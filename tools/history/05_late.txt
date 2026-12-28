@@ -137,7 +137,7 @@ brief You will reign for sixty-eight years. Make friends of the enemies of the S
 goal great population 34 by=670
 goal mutul ally ti by=660
 goal temple wonder Tikal opt
-goal star technology Zero by=683
+goal star technology Engineering by=683
 goal hold hold Lakamha until=683
 event mother | date 615.6 | loyalty Lakamha,25; msg bk|The drum major headdress|Lady Sak K'uk' puts the crown in your hands. She will sit beside you for as long as you need her.
 event snake | date 624 | war ka,bk; msg ka|The Snake has teeth|We have thrown down your city before. It was not much trouble.

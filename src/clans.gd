@@ -341,6 +341,12 @@ static func soldier(sim, f, post):
  var r = row(post)
  if post.has("star"): return r[4] if post.type == "Envoy" else r[5]
  if post.type == "Warden": return sim.Instead.of_camp(post.get("trait", 0))
+ if post.has("tech"):  # they send the best they have themselves
+  var own = "Stone warrior"
+  for k in sim.UNITS:
+   var u = sim.UNITS[k]
+   if u[7] == "Land" and sim.Instead.common(sim, k) and u[2] > sim.UNITS[own][2] and knows(sim, post, u[0]): own = k
+  return own
  if f.age < 5: return r[4]
  var best = "Spearmen"
  for k in sim.UNITS:
@@ -497,7 +503,7 @@ static func release(sim, post):
  post.overlord = -1
 
 ## Their walls and spears, which grow with the age of the attacker.
-static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else (16.0 + 7.0 * f.age if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
+static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else (16.0 + 7.0 * int(post.get("age", f.age)) if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
 
 ## A blow against a small power: [damage dealt, damage taken].
 static func brunt(sim, u, post):
@@ -538,10 +544,17 @@ static func assault(sim, u, post):
 # ---- a city state is a people of one city
 ## Its own town: residents, land, buildings and walls that grow with the world's age as anyone's would.
 const RAISED = [["Granary", 2], ["Monument", 2], ["Barracks", 4], ["City walls", 4], ["Market", 4], ["Library", 4], ["Temple", 4], ["Workshop", 5], ["Garden", 5], ["Bathhouse", 5], ["Aqueduct", 5], ["Bank", 8], ["School", 8], ["University", 8], ["Hospital", 9], ["Factory", 10], ["Research lab", 11]]
+## The age a free city lives in: that of the peoples round it, unless its scenario says what it had reached.
+static func era(sim, post):
+ var now = sim.Hordes.times(sim)
+ return clampi(int(post.age) + maxi(0, now - int(post.get("since", now))), 0, sim.AGES.size() - 1) if post.has("age") else now
+static func knows(sim, post, k):
+ return k == "" or k in post.tech or not k in post.lacks and sim.lore.nodes.has(k) and sim.lore.nodes[k].age < era(sim, post)
+
 static func seat(sim, post):
  if post.type != "Envoy" or post.has("star") or post.at < 0 or post.get("fallen", false): return null
  if not post.has("city"):
-  var age = sim.Hordes.times(sim)
+  var age = era(sim, post)
   var n = 2 + age * 2
   post.city = {"at": post.at, "owner": post.id, "name": post.label, "pop": n, "people": float(n), "census": n, "food": 2, "desks": {}, "prod": 0, "job": "", "built": RAISED.filter(func(r): return r[1] < age).map(func(r): return r[0]), "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": sim.turn, "loyalty": 100.0, "urban": []}
   post.city.land = Array(sim.world.patch(post.at, 1))
@@ -550,7 +563,7 @@ static func seat(sim, post):
 static func prosper(sim, post):
  var c = seat(sim, post)
  if c == null: return
- var age = sim.Hordes.times(sim)
+ var age = era(sim, post)
  var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
  # An oasis never becomes a capital. In a scenario a town grows to the size its weight at that date allows.
  top *= post.get("weight", 1.0)
@@ -559,7 +572,7 @@ static func prosper(sim, post):
  c.census = c.pop
  if (sim.turn + post.id) % 9 == 0:
   for r in RAISED:
-   if r[1] > age or r[0] in c.built: continue
+   if r[1] > age or r[0] in c.built or post.has("tech") and sim.BUILD.has(r[0]) and not knows(sim, post, sim.BUILD[r[0]][0]): continue
    c.built.append(r[0])
    if r[0] == "City walls": c.wall = sim.era_of(age)
    break
@@ -801,7 +814,7 @@ static func defend(sim, post):
   var c = seat(sim, post)
   var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt
-  sim.clashed(u.owner, post.at, u.at, -1, "Archers" if f.age < 7 else ("Musketeers" if f.age < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
+  sim.clashed(u.owner, post.at, u.at, -1, "Archers" if post.get("age", f.age) < 7 else ("Musketeers" if post.get("age", f.age) < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)
   sim.bury()
   return

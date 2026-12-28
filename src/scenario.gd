@@ -369,7 +369,7 @@ static func keep_up(sim):
   var n = 0
   for k in sim.lore.order:
    if n >= 4: break
-   if k in f.tech or sim.lore.nodes[k].age >= due - f.lag: continue
+   if k in f.tech or k in f.get("lacks", []) or sim.lore.nodes[k].age >= due - f.lag or not sim.lore.nodes[k].needs.all(func(x): return x in f.tech): continue
    f.tech.append(k)
    n += 1
   f.age = maxi(f.age, mini(due - f.lag, sim.lore.age_of(sim, f)))
@@ -579,6 +579,7 @@ static func begin(sim):
   if sim.cities.any(func(c): return sim.world.near(c.at, q.at) < 4.5) or sim.posts.any(func(o): return sim.world.near(o.at, q.at) < 4.5): continue
   q.id = sim.players.size() + sim.posts.size()
   sim.posts.append(q)
+  for f in sim.players: while f.opinion.size() <= q.id: f.opinion.append(0)
  parcel(sim, s, ids)
  sim.claim_land()
  for f in sim.players: if not f.has("dormant"): grounds(sim, sim.towns(f.id), f.id, s.peoples[ids[f.id]])
@@ -608,6 +609,8 @@ static func people(sim, f, row):
   elif k not in f.tech: f.tech.append(k)
  if f.tech.is_empty(): f.tech = ["Hunting & Gathering"]
  f.age = age
+ # What its neighbours never brought it does not come by itself either: it has to be learned.
+ f.lacks = row.get("tech", []).filter(func(k): return str(k).begins_with("-")).map(func(k): return str(k).trim_prefix("-"))
  f.target = ""
  f.stock.Gold = int(row.get("gold", 20 + 25 * age))
  var gov = row.get("government", "")
@@ -650,18 +653,26 @@ static func state(sim, row, at = -1):
  sim.posts.append({"at": at, "type": "Envoy", "label": row.get("name", sim.Clans.STATES[j][0]), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
  if row.has("land"): sim.posts.back().land = row.land
  var post = sim.posts.back()
+ if row.has("age"):
+  post.since = sim.Hordes.times(sim)
+  post.age = clampi(int(row.age), 0, sim.AGES.size() - 1)
+  post.tech = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < post.age)
+  for k in row.get("tech", []):
+   if str(k).begins_with("-"): post.tech.erase(str(k).trim_prefix("-"))
+   elif k not in post.tech: post.tech.append(k)
+  post.lacks = row.get("tech", []).filter(func(k): return str(k).begins_with("-")).map(func(k): return str(k).trim_prefix("-"))
  for f in sim.players: while f.opinion.size() <= post.id: f.opinion.append(0)
  # It grows to the size its age allows unless the file says otherwise.
  var c = sim.Clans.seat(sim, post)
  if row.has("pop"):
   c.pop = maxi(1, int(row.pop))
-  post.weight = clampf(c.pop / (2.0 + 2.0 * sim.Hordes.times(sim)), 0.2, 1.2)
+  post.weight = clampf(c.pop / (2.0 + 2.0 * sim.Clans.era(sim, post)), 0.2, 1.2)
   if c.pop < 5: c.built = c.built.filter(func(k): return k in ["Granary", "Monument"])
   c.people = float(c.pop)
   c.census = c.pop
  if row.get("bare", false): c.built = []
  for k in row.get("built", []): if k not in c.built and sim.BUILD.has(k): c.built.append(k)
- if "City walls" in c.built: c.wall = sim.era_of(sim.Hordes.times(sim))
+ if "City walls" in c.built: c.wall = sim.era_of(sim.Clans.era(sim, post))
  if row.has("ground"): post.drawn = row.ground
  var ids = sim.options.scenario.ids
  if ids.has(row.get("overlord", "")): post.overlord = ids[row.overlord]
@@ -796,7 +807,8 @@ static func settle(sim, f, row):
  for c in row.get("cities", []): for x in mine: if x.name == c.name: furnish(sim, f, x, c)
  # What lies in store at the capital.
  var stock = {"Wood": 6 + 2 * f.age, "Stone": 6 + 2 * f.age}
- if f.age > 3: stock.merge({"Copper": 6, "Iron": 4 + f.age, "Horses": 4})
+ if f.age > 3:
+  for r in [["Metallurgy", "Copper", 6], ["Iron", "Iron", 4 + f.age], ["Horseriding", "Horses", 4], ["Wheel", "Horses", 4]]: if r[0] in f.tech: stock[r[1]] = r[2]
  stock.merge(row.get("stock", {}), true)
  if mine: for k in stock: sim.gain(f, k, int(stock[k]), sim.capital(f.id))
  if f.has("creed"):

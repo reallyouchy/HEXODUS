@@ -32,7 +32,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   `absent` [names]: great people and pieces that never appear in this scenario.
 - Events know `great` {person, who} and `treasure` {item, who}, both as something that happens and as something to wait for.
   What an event of the story will bring is kept for it.
-- `states` can also have `land` (how wide they roam), `pop` (which also sets how far they can grow), `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
+- `states` can also have `age` and `tech` as a people has (which soldiers they lend, how well they build and defend), `land` (how wide they roam), `pop` (which also sets how far they can grow), `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
   no longer be met loses. `hold` with `until` is judged on that date. `towns` counts
@@ -61,6 +61,9 @@ All the built-in scenarios but Washington's are written as short notes in `tools
   of `tools/history/01_blocks_*.txt`, each the peoples and free cities of one region in one age. `with`, `without` and `states` correct one world.
 - `tools/ground.py` gives every town its tile, on the tile maps in `tools/land` (written by `tools/land.gd`; write them again when the Earth
   of the generator, `isles`, `sail` or `omit` change). `python3 tools/scenarios.py Saladin` also reports what was moved, crowded or left out.
+- `tools/history/techs.lst` says when each technology reached each of 23 parts of the world, and `tools/techs.py` which part a people or a free city belongs to and who was ahead of or behind the neighbours.
+  From these the script writes the `age` and `tech` of every people and free city. A `tech=` in the notes still adds to it or takes away; the age in the notes only picks the soldiers, and those a people could not have had yet become older ones.
+- `tools/history/washington.world.json` holds the peoples of Washington's world as written by hand; the script fills in the rest of that world.
 - `tools/history/states.lst` says how great each free city was, and `BECAME` in the script what a town is called from which year on.
 
 `tests/scenarios.gd` checks every file and rebuilds Washington with the maker's own tools.

@@ -107,7 +107,20 @@
    "capital": "Pi-Ramesses",
    "government": "Autocracy",
    "tech": [
-    "Philosophy"
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Philosophy",
+    "Glassmaking",
+    "Sculpture"
    ],
    "war": [
     "ht"
@@ -205,7 +218,22 @@
    "opinion": {
     "eg": -50,
     "as": -30
-   }
+   },
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "as": {
    "look": "Ashurbanipal",
@@ -235,20 +263,16 @@
    ],
    "units": [
     {
-     "unit": "Siege tower",
-     "at": "Assur"
-    },
-    {
      "unit": "Spearmen",
      "at": "Assur",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Archers",
      "at": "Nineveh"
     },
     {
-     "unit": "Siege tower",
+     "unit": "Spearmen",
      "at": "Nineveh"
     },
     {
@@ -260,7 +284,22 @@
    "opinion": {
     "ht": -30,
     "ba": -20
-   }
+   },
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "ba": {
    "look": "Nebuchadnezzar",
@@ -290,19 +329,16 @@
    ],
    "units": [
     {
-     "unit": "Kasir guard",
-     "at": "Babylon"
-    },
-    {
      "unit": "Spearmen",
-     "at": "Babylon"
+     "at": "Babylon",
+     "count": 2
     },
     {
      "unit": "Archers",
      "at": "Ur"
     },
     {
-     "unit": "Kasir guard",
+     "unit": "Spearmen",
      "at": "Ur"
     }
    ],
@@ -310,7 +346,22 @@
    "opinion": {
     "ht": 20,
     "as": -25
-   }
+   },
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "el": {
    "look": "Darius",
@@ -356,7 +407,22 @@
      "at": "Anshan"
     }
    ],
-   "capital": "Susa"
+   "capital": "Susa",
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "my": {
    "look": "Alexander",
@@ -386,19 +452,16 @@
    ],
    "units": [
     {
-     "unit": "Companion",
-     "at": "Mycenae"
-    },
-    {
      "unit": "Spearmen",
-     "at": "Mycenae"
+     "at": "Mycenae",
+     "count": 2
     },
     {
      "unit": "Archers",
      "at": "Knossos"
     },
     {
-     "unit": "Companion",
+     "unit": "Spearmen",
      "at": "Knossos"
     },
     {
@@ -407,7 +470,16 @@
      "count": 3
     }
    ],
-   "capital": "Mycenae"
+   "capital": "Mycenae",
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ]
   },
   "ku": {
    "look": "Amanirenas",
@@ -456,7 +528,15 @@
    "capital": "Napata",
    "opinion": {
     "eg": -20
-   }
+   },
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "-Calendar",
+    "-Wheel"
+   ]
   },
   "urn": {
    "look": "Otto",
@@ -477,14 +557,9 @@
    ],
    "units": [
     {
-     "unit": "Loricatus",
-     "at": "Unstrut",
-     "count": 2
-    },
-    {
      "unit": "Spearmen",
      "at": "Unstrut",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -493,7 +568,11 @@
     }
    ],
    "capital": "Unstrut",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ]
   },
   "nor": {
    "look": "Harald",
@@ -516,7 +595,7 @@
     {
      "unit": "Spearmen",
      "at": "Voldtofte",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -525,18 +604,14 @@
     {
      "unit": "Chariot",
      "at": "Voldtofte"
-    },
-    {
-     "unit": "Longship",
-     "at": "Voldtofte"
-    },
-    {
-     "unit": "Galley",
-     "at": "Voldtofte"
     }
    ],
    "capital": "Voldtofte",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ]
   },
   "mon": {
    "look": "Conqueror",
@@ -557,13 +632,9 @@
    ],
    "units": [
     {
-     "unit": "Norman knight",
-     "at": "Terramare",
-     "count": 2
-    },
-    {
      "unit": "Spearmen",
-     "at": "Terramare"
+     "at": "Terramare",
+     "count": 3
     },
     {
      "unit": "Archers",
@@ -571,13 +642,22 @@
     }
    ],
    "capital": "Terramare",
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ]
   },
   "sab": {
    "look": "Harun",
    "name": "Saba",
    "ruler": "The mukarrib",
-   "age": 5,
+   "age": 4,
    "gold": 360,
    "cities": [
     {
@@ -592,36 +672,39 @@
    ],
    "units": [
     {
-     "unit": "Ghulam",
-     "at": "Marib",
-     "count": 2
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Marib"
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Marib"
-    },
-    {
      "unit": "Spearmen",
-     "at": "Marib"
+     "at": "Marib",
+     "count": 5
     },
     {
-     "unit": "War galley",
+     "unit": "Galley",
      "at": "Marib"
     }
    ],
    "capital": "Marib",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "ura": {
    "look": "Tamar",
    "name": "Urartu",
    "ruler": "The king at Tushpa",
-   "age": 5,
+   "age": 4,
    "gold": 260,
    "cities": [
     {
@@ -636,27 +719,29 @@
    ],
    "units": [
     {
-     "unit": "Khevsur",
-     "at": "Tushpa",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Tushpa",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Tushpa"
-    },
-    {
      "unit": "Spearmen",
-     "at": "Tushpa"
+     "at": "Tushpa",
+     "count": 7
     }
    ],
    "capital": "Tushpa",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "man": {
    "look": "Cyrus",
@@ -705,7 +790,22 @@
     }
    ],
    "capital": "Ecbatana",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "dmt": {
    "look": "Ezana",
@@ -726,31 +826,31 @@
    ],
    "units": [
     {
-     "unit": "Sarawit",
-     "at": "Yeha",
-     "count": 2
-    },
-    {
      "unit": "Spearmen",
-     "at": "Yeha"
+     "at": "Yeha",
+     "count": 4
     },
     {
      "unit": "Archers",
      "at": "Yeha"
-    },
-    {
-     "unit": "Galley",
-     "at": "Yeha"
     }
    ],
    "capital": "Yeha",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "-Calendar",
+    "-Wheel"
+   ]
   },
   "nok": {
    "look": "Shaka",
    "name": "Nok",
    "ruler": "The potters of Jos",
-   "age": 4,
+   "age": 3,
    "gold": 70,
    "cities": [
     {
@@ -765,14 +865,9 @@
    ],
    "units": [
     {
-     "unit": "Impi",
+     "unit": "Stone warrior",
      "at": "Taruga",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Taruga",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -781,7 +876,11 @@
    ],
    "capital": "Taruga",
    "tech": [
-    "-Bronze"
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "-Animal Husbandry"
    ],
    "land": 3
   },
@@ -804,14 +903,9 @@
    ],
    "units": [
     {
-     "unit": "Saadi arquebusier",
+     "unit": "Stone warrior",
      "at": "Zinkekra",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Zinkekra",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -819,7 +913,13 @@
     }
    ],
    "capital": "Zinkekra",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ]
   },
   "sha": {
    "look": "QinShiHuang",
@@ -840,14 +940,9 @@
    ],
    "units": [
     {
-     "unit": "Terracotta guard",
-     "at": "Yin",
-     "count": 3
-    },
-    {
      "unit": "Spearmen",
      "at": "Yin",
-     "count": 3
+     "count": 6
     },
     {
      "unit": "Archers",
@@ -857,7 +952,13 @@
    ],
    "capital": "Yin",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ]
   },
   "zho": {
    "look": "Akbar",
@@ -878,14 +979,9 @@
    ],
    "units": [
     {
-     "unit": "Mansabdar",
-     "at": "Zhouyuan",
-     "count": 2
-    },
-    {
      "unit": "Spearmen",
      "at": "Zhouyuan",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -897,7 +993,13 @@
    "opinion": {
     "sha": -10
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ]
   },
   "shu": {
    "look": "Kupe",
@@ -933,7 +1035,13 @@
     }
    ],
    "capital": "Sanxingdui",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ]
   },
   "jom": {
    "look": "Nobunaga",
@@ -963,8 +1071,9 @@
    ],
    "units": [
     {
-     "unit": "Samurai",
-     "at": "Sannai"
+     "unit": "Stone warrior",
+     "at": "Sannai",
+     "count": 3
     },
     {
      "unit": "Spear thrower",
@@ -973,21 +1082,24 @@
     {
      "unit": "Stone warrior",
      "at": "Kasori"
-    },
-    {
-     "unit": "Galley",
-     "at": "Sannai",
-     "count": 2
     }
    ],
    "capital": "Sannai",
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ]
   },
   "afa": {
    "look": "Genghis",
    "name": "Afanasievo",
    "ruler": "The wagon chiefs",
-   "age": 3,
+   "age": 4,
    "gold": 40,
    "cities": [
     {
@@ -1002,21 +1114,22 @@
    ],
    "units": [
     {
-     "unit": "Keshig",
+     "unit": "Spearmen",
      "at": "Karakol",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Archers",
      "at": "Karakol"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Karakol"
     }
    ],
    "capital": "Karakol",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ]
   },
   "and": {
    "look": "Tomyris",
@@ -1046,9 +1159,9 @@
    ],
    "units": [
     {
-     "unit": "Horse Archer",
+     "unit": "Archers",
      "at": "Sintashta",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Spearmen",
@@ -1061,14 +1174,15 @@
     {
      "unit": "Archers",
      "at": "Botai"
-    },
-    {
-     "unit": "Archers",
-     "at": "Sintashta"
     }
    ],
    "capital": "Sintashta",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ]
   },
   "gon": {
    "look": "Cyrus",
@@ -1116,7 +1230,22 @@
    ],
    "capital": "Gonur",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ]
   },
   "kur": {
    "look": "Ashoka",
@@ -1137,14 +1266,9 @@
    ],
    "units": [
     {
-     "unit": "War elephant",
-     "at": "Hastinapura",
-     "count": 3
-    },
-    {
      "unit": "Spearmen",
      "at": "Hastinapura",
-     "count": 2
+     "count": 5
     },
     {
      "unit": "Archers",
@@ -1154,7 +1278,14 @@
    ],
    "capital": "Hastinapura",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ]
   },
   "kos": {
    "look": "Samudragupta",
@@ -1175,14 +1306,9 @@
    ],
    "units": [
     {
-     "unit": "Ashvapati",
-     "at": "Ayodhya",
-     "count": 2
-    },
-    {
      "unit": "Spearmen",
      "at": "Ayodhya",
-     "count": 2
+     "count": 4
     },
     {
      "unit": "Archers",
@@ -1191,7 +1317,14 @@
    ],
    "capital": "Ayodhya",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ]
   },
   "don": {
    "look": "Ram",
@@ -1212,26 +1345,24 @@
    ],
    "units": [
     {
-     "unit": "Chang suek",
+     "unit": "Axemen",
      "at": "Phong Chau",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Phong Chau"
+     "count": 4
     },
     {
      "unit": "Archers",
-     "at": "Phong Chau"
-    },
-    {
-     "unit": "Galley",
      "at": "Phong Chau"
     }
    ],
    "capital": "Phong Chau",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ]
   },
   "olm": {
    "look": "Moctezuma",
@@ -1266,11 +1397,11 @@
      "count": 2
     },
     {
-     "unit": "Spearmen",
+     "unit": "Stone warrior",
      "at": "San Lorenzo"
     },
     {
-     "unit": "Spearmen",
+     "unit": "Stone warrior",
      "at": "Chalcatzingo"
     },
     {
@@ -1281,8 +1412,11 @@
    "capital": "San Lorenzo",
    "government": "Autocracy",
    "tech": [
-    "-Horseriding",
-    "-Bronze"
+    "Religion",
+    "-Animal Husbandry",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
    ],
    "land": 3
   },
@@ -1318,7 +1452,7 @@
      "at": "Chavin de Huantar"
     },
     {
-     "unit": "Spearmen",
+     "unit": "Stone warrior",
      "at": "Chavin de Huantar"
     },
     {
@@ -1328,7 +1462,10 @@
    ],
    "capital": "Chavin de Huantar",
    "tech": [
-    "-Horseriding"
+    "Masonry",
+    "Religion",
+    "-Metallurgy",
+    "-Wheel"
    ],
    "land": 3
   },
@@ -1336,7 +1473,7 @@
    "look": "Pakal",
    "name": "Maya",
    "ruler": "The lords of Nakbe",
-   "age": 3,
+   "age": 4,
    "gold": 50,
    "cities": [
     {
@@ -1359,12 +1496,19 @@
      "at": "Nakbe"
     },
     {
-     "unit": "Spearmen",
+     "unit": "Stone warrior",
      "at": "Nakbe"
     }
    ],
    "capital": "Nakbe",
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Religion",
+    "-Animal Husbandry",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ]
   },
   "lap": {
    "look": "Kupe",
@@ -1411,13 +1555,20 @@
      "at": "Nenumbo"
     },
     {
-     "unit": "Galley",
+     "unit": "Stone warrior",
      "at": "Nenumbo",
      "count": 3
     }
    ],
    "capital": "Nenumbo",
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Celestial Navigation",
+    "Religion"
+   ]
   }
  },
  "states": [
@@ -1429,6 +1580,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1440,6 +1601,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 6
   },
   {
@@ -1451,6 +1628,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -1462,6 +1649,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1473,6 +1670,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1484,6 +1691,11 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1495,6 +1707,11 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1506,6 +1723,11 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1517,6 +1739,11 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1528,6 +1755,11 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1539,6 +1771,11 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1550,6 +1787,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1561,6 +1808,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1572,6 +1829,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -1583,6 +1850,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1594,6 +1867,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1605,6 +1884,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1616,6 +1901,12 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1627,6 +1918,12 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1638,6 +1935,11 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1649,6 +1951,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1660,6 +1968,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1671,6 +1985,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 2
   },
   {
@@ -1682,6 +2002,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1693,6 +2019,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 2
   },
   {
@@ -1704,6 +2036,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -1715,6 +2055,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -1726,6 +2074,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -1737,6 +2093,11 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -1748,6 +2109,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1759,6 +2126,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -1770,6 +2145,12 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -1781,6 +2162,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1792,6 +2189,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1803,6 +2216,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1814,6 +2243,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1825,6 +2270,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1836,6 +2297,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1847,6 +2324,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -1858,6 +2351,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1869,6 +2378,22 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1880,6 +2405,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1891,6 +2432,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1902,6 +2459,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1913,6 +2486,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1924,6 +2513,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1935,6 +2540,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1946,6 +2567,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1957,6 +2594,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -1968,6 +2621,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -1979,6 +2642,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -1990,6 +2660,22 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -2001,6 +2687,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 3
   },
   {
@@ -2012,6 +2708,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -2023,6 +2729,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2034,6 +2752,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -2045,6 +2770,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -2056,6 +2791,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2067,6 +2814,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -2078,6 +2832,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2089,6 +2855,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -2100,6 +2873,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -2111,6 +2891,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2122,6 +2914,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2133,6 +2932,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2144,6 +2950,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "-Animal Husbandry"
+   ],
    "pop": 3
   },
   {
@@ -2155,6 +2969,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "-Animal Husbandry"
+   ],
    "pop": 3
   },
   {
@@ -2166,6 +2988,15 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion",
+    "-Pottery"
+   ],
    "pop": 3
   },
   {
@@ -2177,6 +3008,15 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion",
+    "-Pottery"
+   ],
    "pop": 3
   },
   {
@@ -2188,6 +3028,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2199,6 +3051,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2210,6 +3074,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2221,6 +3097,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2232,6 +3120,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2243,6 +3143,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2254,6 +3166,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2265,6 +3189,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2276,6 +3212,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2287,6 +3235,15 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "-Calendar",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -2298,6 +3255,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2309,6 +3278,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 6
   },
   {
@@ -2320,6 +3296,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 4
   },
   {
@@ -2331,6 +3314,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -2342,6 +3331,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -2353,6 +3349,15 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2364,6 +3369,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 4
   },
   {
@@ -2375,6 +3387,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2386,6 +3405,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -2397,6 +3423,14 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2408,6 +3442,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -2419,6 +3459,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 3
   },
   {
@@ -2430,6 +3476,12 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 2
   },
   {
@@ -2441,6 +3493,12 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "Bronze",
+    "-Calendar"
+   ],
    "pop": 2
   },
   {
@@ -2452,6 +3510,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2463,6 +3529,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2474,6 +3548,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2485,6 +3567,14 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2496,6 +3586,14 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2507,6 +3605,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2518,6 +3624,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2529,6 +3643,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 4
   },
   {
@@ -2540,6 +3662,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 4
   },
   {
@@ -2551,6 +3681,22 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Writing",
+    "Bronze",
+    "Literature",
+    "Sailing",
+    "Currency",
+    "Geometry",
+    "Medicine",
+    "Glassmaking",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -2562,6 +3708,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 3
   },
   {
@@ -2573,6 +3727,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 6
   },
   {
@@ -2584,6 +3746,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 4
   },
   {
@@ -2595,6 +3765,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 6
   },
   {
@@ -2606,6 +3784,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 4
   },
   {
@@ -2617,6 +3803,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 3
   },
   {
@@ -2628,6 +3822,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 3
   },
   {
@@ -2639,6 +3841,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze",
+    "Sailing"
+   ],
    "pop": 3
   },
   {
@@ -2650,6 +3860,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2661,6 +3878,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2672,6 +3896,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Government",
+    "Bronze"
+   ],
    "pop": 3
   },
   {
@@ -2683,6 +3914,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2694,6 +3932,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2705,6 +3950,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2716,6 +3973,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2727,6 +3996,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2738,6 +4014,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2749,6 +4032,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2760,6 +4050,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2771,6 +4073,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2782,6 +4091,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -2793,6 +4109,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2804,6 +4127,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -2815,6 +4145,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Religion",
+    "-Calendar",
+    "-Hierarchy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2826,6 +4163,15 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -2837,6 +4183,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2848,6 +4201,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -2859,6 +4219,13 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 3
   },
   {
@@ -2870,6 +4237,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2881,6 +4255,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2892,6 +4278,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2903,6 +4296,15 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -2914,6 +4316,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2925,6 +4337,15 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Construction",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2936,6 +4357,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2947,6 +4380,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2958,6 +4403,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2969,6 +4426,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2980,6 +4449,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -2991,6 +4472,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3002,6 +4495,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3013,6 +4513,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3024,6 +4536,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3035,6 +4559,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3046,6 +4582,13 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -3057,6 +4600,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3068,6 +4622,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3079,6 +4644,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3090,6 +4666,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3101,6 +4688,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3112,6 +4710,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3123,6 +4732,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3134,6 +4754,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3145,6 +4776,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 3
   },
   {
@@ -3156,6 +4794,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3167,6 +4812,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3178,6 +4835,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3189,6 +4858,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3200,6 +4881,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3211,6 +4904,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3222,6 +4927,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3233,6 +4950,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3244,6 +4973,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3255,6 +4996,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3266,6 +5019,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3277,6 +5042,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3288,6 +5065,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3299,6 +5088,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3310,6 +5111,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -3321,6 +5134,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   }
  ]

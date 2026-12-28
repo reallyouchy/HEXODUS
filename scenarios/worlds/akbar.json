@@ -69,7 +69,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Kabul"
     },
     {
@@ -86,7 +86,7 @@
      "at": "Lahore"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Lahore"
     },
     {
@@ -107,7 +107,13 @@
     "su": -50,
     "ra": -30,
     "gu": -10
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "su": {
    "look": "Timur",
@@ -143,7 +149,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Delhi",
      "count": 2
     },
@@ -173,13 +179,19 @@
    ],
    "opinion": {
     "mu": -60
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "ra": {
    "look": "Rajaraja",
    "name": "Mewar",
    "ruler": "Udai Singh II",
-   "age": 7,
+   "age": 8,
    "gold": 360,
    "cities": [
     {
@@ -219,7 +231,13 @@
    },
    "opinion": {
     "mu": -30
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "gu": {
    "look": "Mansa",
@@ -253,7 +271,7 @@
      "at": "Ahmedabad"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Ahmedabad",
      "count": 2
     },
@@ -271,7 +289,7 @@
      "at": "Ahmedabad"
     },
     {
-     "unit": "Galleon",
+     "unit": "Galley",
      "at": "Ahmedabad",
      "count": 2
     }
@@ -282,7 +300,13 @@
    },
    "opinion": {
     "mu": -10
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "vi": {
    "look": "Ashoka",
@@ -326,7 +350,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Vijayanagara"
     },
     {
@@ -343,7 +367,7 @@
      "at": "Kanchi"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Kanchi"
     },
     {
@@ -355,7 +379,7 @@
      "at": "Madurai"
     },
     {
-     "unit": "Galleon",
+     "unit": "Galley",
      "at": "Vijayanagara"
     }
    ],
@@ -365,7 +389,13 @@
    },
    "opinion": {
     "bi": -40
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "bi": {
    "look": "Saladin",
@@ -391,7 +421,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Bijapur",
      "count": 2
     },
@@ -414,7 +444,13 @@
    },
    "opinion": {
     "vi": -40
-   }
+   },
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "pt": {
    "look": "JohnII",
@@ -461,7 +497,17 @@
    "capital": "Goa",
    "faith": {
     "name": "Christianity"
-   }
+   },
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "sa": {
    "look": "Cyrus",
@@ -541,7 +587,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Isfahan"
     },
     {
@@ -558,7 +604,7 @@
      "at": "Herat"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Herat"
     },
     {
@@ -581,13 +627,22 @@
    },
    "opinion": {
     "mu": 15
-   }
+   },
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "uz": {
    "look": "Genghis",
    "name": "Uzbeks",
    "ruler": "Abdullah Khan",
-   "age": 7,
+   "age": 8,
    "gold": 300,
    "cities": [
     {
@@ -660,13 +715,25 @@
    "opinion": {
     "sa": -35,
     "mu": -15
-   }
+   },
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ]
   },
   "mi": {
    "look": "WuZetian",
    "name": "Ming",
    "ruler": "Jiajing",
-   "age": 8,
+   "age": 9,
    "gold": 1600,
    "cities": [
     {
@@ -875,20 +942,27 @@
      "at": "Hanyang"
     },
     {
-     "unit": "Galleon",
+     "unit": "Galley",
      "at": "Hanyang"
     }
    ],
    "capital": "Hanyang",
    "faith": {
     "name": "Confucianism"
-   }
+   },
+   "tech": [
+    "Printing Press",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Zero"
+   ]
   },
   "ja": {
    "look": "Kamehameha",
    "name": "Kyushu",
    "ruler": "Otomo Sorin",
-   "age": 7,
+   "age": 8,
    "gold": 260,
    "cities": [
     {
@@ -928,13 +1002,19 @@
      "at": "Kagoshima"
     }
    ],
-   "capital": "Kagoshima"
+   "capital": "Kagoshima",
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Zero"
+   ]
   },
   "nsp": {
    "look": "Isabella",
    "name": "New Spain",
    "ruler": "The viceroy at Mexico",
-   "age": 9,
+   "age": 8,
    "gold": 1200,
    "cities": [
     {
@@ -984,7 +1064,7 @@
      "at": "Mexico City"
     },
     {
-     "unit": "Line infantry",
+     "unit": "Musketeers",
      "at": "Guadalajara"
     },
     {
@@ -992,7 +1072,7 @@
      "at": "Guadalajara"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Merida"
     },
     {
@@ -1008,7 +1088,7 @@
      "at": "Guatemala"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Mexico City"
     },
     {
@@ -1022,13 +1102,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
    "ruler": "Charles V",
-   "age": 9,
+   "age": 8,
    "gold": 800,
    "cities": [
     {
@@ -1067,18 +1157,15 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Munich"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Munich"
+     "at": "Munich",
+     "count": 2
     },
     {
      "unit": "Loricatus",
      "at": "Mainz"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Mainz"
     },
     {
@@ -1090,7 +1177,7 @@
      "at": "Munich"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Munich"
     }
    ],
@@ -1099,13 +1186,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "fra": {
    "look": "Napoleon",
    "name": "France",
    "ruler": "Henry II",
-   "age": 9,
+   "age": 8,
    "gold": 900,
    "cities": [
     {
@@ -1138,25 +1235,22 @@
    ],
    "units": [
     {
-     "unit": "Old Guard",
+     "unit": "Swordsmen",
      "at": "Paris",
      "count": 2
     },
     {
      "unit": "Musketeers",
-     "at": "Bordeaux"
+     "at": "Bordeaux",
+     "count": 2
     },
     {
-     "unit": "Line infantry",
-     "at": "Bordeaux"
-    },
-    {
-     "unit": "Old Guard",
+     "unit": "Swordsmen",
      "at": "Lyon",
      "count": 2
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Paris"
     },
     {
@@ -1168,11 +1262,11 @@
      "at": "Bordeaux"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Bordeaux"
     },
     {
-     "unit": "Line infantry",
+     "unit": "Musketeers",
      "at": "Lyon"
     },
     {
@@ -1185,13 +1279,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "spa": {
    "look": "Isabella",
    "name": "Spain",
    "ruler": "Philip II",
-   "age": 9,
+   "age": 8,
    "gold": 1500,
    "cities": [
     {
@@ -1239,14 +1343,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Naples"
+     "at": "Naples",
+     "count": 2
     },
     {
-     "unit": "Line infantry",
-     "at": "Naples"
-    },
-    {
-     "unit": "Line infantry",
+     "unit": "Musketeers",
      "at": "Seville"
     },
     {
@@ -1254,7 +1355,7 @@
      "at": "Seville"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Barcelona"
     },
     {
@@ -1266,7 +1367,7 @@
      "at": "Madrid"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Naples"
     },
     {
@@ -1284,13 +1385,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "por": {
    "look": "JohnII",
    "name": "Portugal",
    "ruler": "John III",
-   "age": 9,
+   "age": 8,
    "gold": 700,
    "cities": [
     {
@@ -1307,18 +1418,14 @@
     {
      "unit": "Musketeers",
      "at": "Lisbon",
-     "count": 2
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Lisbon"
+     "count": 3
     },
     {
      "unit": "Cannon",
      "at": "Lisbon"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Lisbon"
     },
     {
@@ -1337,13 +1444,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "eng": {
    "look": "Elizabeth",
    "name": "England",
    "ruler": "Mary I",
-   "age": 9,
+   "age": 8,
    "gold": 700,
    "cities": [
     {
@@ -1369,19 +1486,12 @@
     {
      "unit": "Musketeers",
      "at": "London",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Musketeers",
-     "at": "York"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "York"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "London"
+     "at": "York",
+     "count": 2
     },
     {
      "unit": "Cannon",
@@ -1392,7 +1502,7 @@
      "at": "York"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "York"
     },
     {
@@ -1411,13 +1521,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "pol": {
    "look": "Casimir",
    "name": "Poland-Lithuania",
    "ruler": "Sigismund Augustus",
-   "age": 9,
+   "age": 8,
    "gold": 700,
    "cities": [
     {
@@ -1456,14 +1576,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Vilna"
+     "at": "Vilna",
+     "count": 2
     },
     {
-     "unit": "Line infantry",
-     "at": "Vilna"
-    },
-    {
-     "unit": "Line infantry",
+     "unit": "Musketeers",
      "at": "Kiev"
     },
     {
@@ -1471,7 +1588,7 @@
      "at": "Kiev"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Krakow"
     },
     {
@@ -1487,7 +1604,7 @@
      "at": "Vilna"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Kiev"
     },
     {
@@ -1500,13 +1617,22 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ]
   },
   "den": {
    "look": "Cnut",
    "name": "Denmark",
    "ruler": "Christian III",
-   "age": 9,
+   "age": 8,
    "gold": 500,
    "cities": [
     {
@@ -1545,18 +1671,15 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Oslo"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Oslo"
+     "at": "Oslo",
+     "count": 2
     },
     {
      "unit": "Huscarl",
      "at": "Nidaros"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Nidaros"
     },
     {
@@ -1574,13 +1697,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
    "ruler": "Gustav Vasa",
-   "age": 9,
+   "age": 8,
    "gold": 400,
    "cities": [
     {
@@ -1614,14 +1747,11 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Turku"
+     "at": "Turku",
+     "count": 2
     },
     {
-     "unit": "Line infantry",
-     "at": "Turku"
-    },
-    {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Turku",
      "count": 2
     },
@@ -1640,13 +1770,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "mos": {
    "look": "Catherine",
    "name": "Russia",
    "ruler": "Ivan the Terrible",
-   "age": 9,
+   "age": 8,
    "gold": 900,
    "cities": [
     {
@@ -1703,18 +1843,15 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Novgorod"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Novgorod"
+     "at": "Novgorod",
+     "count": 2
     },
     {
      "unit": "Cossack",
      "at": "Astrakhan"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Astrakhan"
     },
     {
@@ -1730,11 +1867,11 @@
      "at": "Arkhangelsk"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Arkhangelsk"
     },
     {
-     "unit": "Line infantry",
+     "unit": "Musketeers",
      "at": "Moscow"
     },
     {
@@ -1747,13 +1884,22 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ]
   },
   "bra": {
    "look": "Frederick",
    "name": "Brandenburg",
    "ruler": "The elector",
-   "age": 9,
+   "age": 8,
    "gold": 300,
    "cities": [
     {
@@ -1768,21 +1914,17 @@
    ],
    "units": [
     {
-     "unit": "Potsdam Giants",
+     "unit": "Swordsmen",
      "at": "Berlin",
      "count": 2
     },
     {
      "unit": "Musketeers",
      "at": "Berlin",
-     "count": 2
+     "count": 3
     },
     {
-     "unit": "Line infantry",
-     "at": "Berlin"
-    },
-    {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Berlin"
     }
    ],
@@ -1791,13 +1933,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "tra": {
    "look": "Stephen",
    "name": "Transylvania",
    "ruler": "The prince",
-   "age": 9,
+   "age": 8,
    "gold": 360,
    "cities": [
     {
@@ -1819,14 +1971,10 @@
     {
      "unit": "Musketeers",
      "at": "Gyulafehervar",
-     "count": 2
+     "count": 3
     },
     {
-     "unit": "Line infantry",
-     "at": "Gyulafehervar"
-    },
-    {
-     "unit": "Dragoons",
+     "unit": "Horsemen",
      "at": "Gyulafehervar"
     }
    ],
@@ -1835,7 +1983,16 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ]
   },
   "ott": {
    "look": "Suleyman",
@@ -1906,7 +2063,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Thessalonica",
      "count": 2
     },
@@ -1923,7 +2080,7 @@
      "at": "Belgrade"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Belgrade"
     },
     {
@@ -1961,7 +2118,16 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "geo": {
    "look": "Tamar",
@@ -1987,7 +2153,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Tbilisi",
      "count": 2
     },
@@ -2005,7 +2171,16 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "yem": {
    "look": "Harun",
@@ -2031,7 +2206,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Sanaa",
      "count": 2
     },
@@ -2053,7 +2228,16 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "mar": {
    "look": "Mansur",
@@ -2088,7 +2272,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Marrakesh",
      "count": 2
     },
@@ -2121,7 +2305,16 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "alg": {
    "look": "Timur",
@@ -2156,7 +2349,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Tlemcen",
      "count": 2
     },
@@ -2183,7 +2376,16 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "tun": {
    "look": "Harun",
@@ -2209,7 +2411,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Tunis"
     },
     {
@@ -2231,13 +2433,22 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "sog": {
    "look": "Askia",
    "name": "Songhai",
    "ruler": "Askia Daoud",
-   "age": 8,
+   "age": 7,
    "gold": 900,
    "cities": [
     {
@@ -2275,11 +2486,11 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Timbuktu"
     },
     {
-     "unit": "Musketeers",
+     "unit": "Swordsmen",
      "at": "Timbuktu"
     },
     {
@@ -2292,11 +2503,11 @@
      "at": "Gao"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Gao"
     },
     {
-     "unit": "Cannon",
+     "unit": "Catapult",
      "at": "Timbuktu"
     },
     {
@@ -2304,7 +2515,7 @@
      "at": "Timbuktu"
     },
     {
-     "unit": "Galleon",
+     "unit": "Galley",
      "at": "Gao"
     }
    ],
@@ -2313,13 +2524,24 @@
    "faith": {
     "name": "Islam"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ]
   },
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
    "ruler": "Gelawdewos",
-   "age": 8,
+   "age": 6,
    "gold": 360,
    "cities": [
     {
@@ -2348,11 +2570,11 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Barara"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Aksum"
     },
     {
@@ -2374,13 +2596,25 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Stirrup",
+    "Machines",
+    "Theology",
+    "Gunpowder",
+    "Architecture",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama"
+   ]
   },
   "ada": {
    "look": "Saladin",
    "name": "Adal",
    "ruler": "The imam of Harar",
-   "age": 8,
+   "age": 6,
    "gold": 300,
    "cities": [
     {
@@ -2400,7 +2634,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Harar",
      "count": 2
     },
@@ -2426,13 +2660,25 @@
    "opinion": {
     "eth": -40
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Stirrup",
+    "Machines",
+    "Theology",
+    "Gunpowder",
+    "Architecture",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama"
+   ]
   },
   "bor": {
    "look": "Timur",
    "name": "Bornu",
    "ruler": "The mai",
-   "age": 8,
+   "age": 7,
    "gold": 360,
    "cities": [
     {
@@ -2461,15 +2707,15 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Ngazargamu"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Kawar"
     },
     {
-     "unit": "Musketeers",
+     "unit": "Swordsmen",
      "at": "Kawar"
     },
     {
@@ -2478,7 +2724,7 @@
      "count": 2
     },
     {
-     "unit": "Cannon",
+     "unit": "Catapult",
      "at": "Ngazargamu"
     }
    ],
@@ -2488,13 +2734,24 @@
     "name": "Islam"
    },
    "face": "Askia",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ]
   },
   "mut": {
    "look": "Tomyris",
    "name": "Mutapa",
    "ruler": "The mwenemutapa",
-   "age": 7,
+   "age": 4,
    "gold": 420,
    "cities": [
     {
@@ -2509,38 +2766,37 @@
    ],
    "units": [
     {
-     "unit": "Horse Archer",
+     "unit": "Archers",
+     "at": "Zvongombe",
+     "count": 5
+    },
+    {
+     "unit": "Swordsmen",
      "at": "Zvongombe",
      "count": 3
-    },
-    {
-     "unit": "Knights",
-     "at": "Zvongombe",
-     "count": 2
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Zvongombe"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Zvongombe"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Zvongombe"
     }
    ],
    "capital": "Zvongombe",
    "government": "Autocracy",
    "face": "Shaka",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ]
   },
   "ben": {
    "look": "Kupe",
    "name": "Benin",
    "ruler": "The oba",
-   "age": 8,
+   "age": 6,
    "gold": 460,
    "cities": [
     {
@@ -2569,32 +2825,42 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Swordsmen",
      "at": "Benin"
     },
     {
-     "unit": "Pike and shot",
-     "at": "Oyo"
+     "unit": "Swordsmen",
+     "at": "Oyo",
+     "count": 2
     },
     {
      "unit": "Musketeers",
-     "at": "Oyo"
-    },
-    {
-     "unit": "Knights",
      "at": "Oyo"
     }
    ],
    "capital": "Benin",
    "government": "Autocracy",
    "face": "Mansa",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Gunpowder",
+    "Diplomacy",
+    "-Wheel",
+    "-Sailing",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Philosophy",
+    "-Engineering"
+   ]
   },
   "lub": {
    "look": "Hiawatha",
    "name": "Luba",
    "ruler": "The mulopwe",
-   "age": 7,
+   "age": 4,
    "gold": 200,
    "cities": [
     {
@@ -2614,29 +2880,37 @@
      "count": 2
     },
     {
-     "unit": "Knights",
+     "unit": "Swordsmen",
      "at": "Upemba",
      "count": 2
     },
     {
-     "unit": "Crossbowmen",
-     "at": "Upemba"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Upemba"
+     "unit": "Archers",
+     "at": "Upemba",
+     "count": 2
     }
    ],
    "capital": "Upemba",
    "government": "Autocracy",
    "face": "Nzinga",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ]
   },
   "mgl": {
    "look": "Genghis",
    "name": "Mongols",
    "ruler": "The great khan",
-   "age": 7,
+   "age": 8,
    "gold": 220,
    "cities": [
     {
@@ -2691,13 +2965,25 @@
    ],
    "capital": "Karakorum",
    "government": "Autocracy",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ]
   },
   "oir": {
    "look": "Timur",
    "name": "Oirats",
    "ruler": "The taishi",
-   "age": 7,
+   "age": 8,
    "gold": 160,
    "cities": [
     {
@@ -2752,7 +3038,19 @@
    "opinion": {
     "mgl": -20
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ]
   },
   "jap": {
    "look": "Nobunaga",
@@ -2787,7 +3085,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Odawara",
      "count": 2
     },
@@ -2805,7 +3103,7 @@
      "at": "Odawara"
     },
     {
-     "unit": "Galleon",
+     "unit": "Galley",
      "at": "Kyoto",
      "count": 3
     }
@@ -2815,7 +3113,13 @@
    "faith": {
     "name": "Shinto"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Zero"
+   ]
   },
   "kaz": {
    "look": "Tomyris",
@@ -2850,7 +3154,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Turgai",
      "count": 2
     },
@@ -2881,7 +3185,19 @@
     "name": "Islam"
    },
    "face": "Genghis",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ]
   },
   "kaa": {
    "look": "Attila",
@@ -2907,7 +3223,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Kazan",
      "count": 2
     },
@@ -2930,7 +3246,16 @@
     "name": "Islam"
    },
    "face": "Suleyman",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ]
   },
   "cri": {
    "look": "Harun",
@@ -2965,11 +3290,11 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Bakhchisaray"
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Azov"
     },
     {
@@ -2996,7 +3321,16 @@
     "name": "Islam"
    },
    "face": "Timur",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "ayu": {
    "look": "Ram",
@@ -3022,7 +3356,7 @@
      "count": 4
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Ayutthaya",
      "count": 2
     },
@@ -3050,7 +3384,14 @@
    "faith": {
     "name": "Buddhism"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ]
   },
   "tou": {
    "look": "Rajaraja",
@@ -3080,12 +3421,12 @@
    ],
    "units": [
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Pegu",
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Ava",
      "count": 2
     },
@@ -3126,13 +3467,20 @@
    "opinion": {
     "ayu": -35
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ]
   },
   "dvt": {
    "look": "Sejong",
    "name": "Dai Viet",
    "ruler": "The Le emperor",
-   "age": 8,
+   "age": 9,
    "gold": 560,
    "cities": [
     {
@@ -3223,7 +3571,7 @@
      "count": 3
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Demak",
      "count": 2
     },
@@ -3247,7 +3595,14 @@
     "name": "Islam"
    },
    "face": "Gajah",
-   "land": 2
+   "land": 2,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ]
   },
   "khm": {
    "look": "Jayavarman",
@@ -3273,7 +3628,7 @@
      "count": 2
     },
     {
-     "unit": "Pike and shot",
+     "unit": "Halberdiers",
      "at": "Lovek",
      "count": 2
     },
@@ -3298,7 +3653,14 @@
    "opinion": {
     "ayu": -30
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ]
   },
   "prv": {
    "look": "JohnII",
@@ -3385,7 +3747,17 @@
     "name": "Christianity"
    },
    "face": "Isabella",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "bzl": {
    "look": "PedroII",
@@ -3445,13 +3817,23 @@
    "faith": {
     "name": "Christianity"
    },
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ]
   },
   "map": {
    "look": "Shaka",
    "name": "Mapuche",
    "ruler": "The toqui",
-   "age": 6,
+   "age": 3,
    "gold": 120,
    "cities": [
     {
@@ -3466,23 +3848,9 @@
    ],
    "units": [
     {
-     "unit": "Impi",
+     "unit": "Stone warrior",
      "at": "Arauco",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Arauco",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Arauco"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Arauco",
-     "count": 2
+     "count": 8
     },
     {
      "unit": "Archers",
@@ -3491,13 +3859,22 @@
    ],
    "capital": "Arauco",
    "face": "Hiawatha",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ]
   },
   "chi": {
    "look": "Quanah",
    "name": "Gran Chichimeca",
    "ruler": "The people of the arrow",
-   "age": 5,
+   "age": 2,
    "gold": 60,
    "cities": [
     {
@@ -3512,22 +3889,9 @@
    ],
    "units": [
     {
-     "unit": "Comanche rider",
+     "unit": "Stone warrior",
      "at": "Zacatecas",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Zacatecas",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Zacatecas"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Zacatecas"
+     "count": 7
     },
     {
      "unit": "Archers",
@@ -3535,13 +3899,20 @@
     }
    ],
    "capital": "Zacatecas",
-   "land": 3
+   "land": 3,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ]
   },
   "ton": {
    "look": "Kupe",
    "name": "Tonga",
    "ruler": "The Tu'i Tonga",
-   "age": 5,
+   "age": 4,
    "gold": 140,
    "cities": [
     {
@@ -3561,23 +3932,28 @@
      "count": 2
     },
     {
-     "unit": "Swordsmen",
-     "at": "Mu'a"
+     "unit": "Stone warrior",
+     "at": "Mu'a",
+     "count": 2
     },
     {
-     "unit": "Horsemen",
-     "at": "Mu'a"
-    },
-    {
-     "unit": "War galley",
+     "unit": "Galley",
      "at": "Mu'a",
      "count": 4
     }
    ],
    "capital": "Mu'a",
    "tech": [
-    "-Iron",
-    "-Horseriding"
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
    ],
    "land": 2
   },
@@ -3585,7 +3961,7 @@
    "look": "Kamehameha",
    "name": "Hawaii",
    "ruler": "Pa'ao's heirs",
-   "age": 5,
+   "age": 4,
    "gold": 100,
    "cities": [
     {
@@ -3600,13 +3976,9 @@
    ],
    "units": [
     {
-     "unit": "Swordsmen",
+     "unit": "Stone warrior",
      "at": "Kailua",
-     "count": 2
-    },
-    {
-     "unit": "Horsemen",
-     "at": "Kailua"
+     "count": 3
     },
     {
      "unit": "Archers",
@@ -3618,14 +3990,22 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Galley",
      "at": "Kailua"
     }
    ],
    "capital": "Kailua",
    "tech": [
-    "-Iron",
-    "-Horseriding"
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
    ],
    "land": 2
   },
@@ -3633,7 +4013,7 @@
    "look": "Shaka",
    "name": "Maori",
    "ruler": "The chiefs of the great canoes",
-   "age": 5,
+   "age": 4,
    "gold": 60,
    "cities": [
     {
@@ -3657,31 +4037,33 @@
    ],
    "units": [
     {
-     "unit": "Impi",
-     "at": "Hokianga"
+     "unit": "Stone warrior",
+     "at": "Hokianga",
+     "count": 2
     },
     {
-     "unit": "Swordsmen",
-     "at": "Hokianga"
+     "unit": "Stone warrior",
+     "at": "Kaikoura",
+     "count": 2
     },
     {
-     "unit": "Horsemen",
-     "at": "Kaikoura"
-    },
-    {
-     "unit": "Impi",
-     "at": "Kaikoura"
-    },
-    {
-     "unit": "War galley",
+     "unit": "Galley",
      "at": "Hokianga",
      "count": 3
     }
    ],
    "capital": "Hokianga",
    "tech": [
-    "-Iron",
-    "-Horseriding"
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
    ],
    "face": "Kupe",
    "land": 2
@@ -3696,6 +4078,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3706,6 +4095,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3716,6 +4112,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3726,6 +4130,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3736,6 +4151,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3747,6 +4173,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3758,6 +4195,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -3769,6 +4216,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3780,6 +4237,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3791,6 +4258,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3802,6 +4276,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3813,6 +4294,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3824,6 +4316,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3834,6 +4337,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -3845,6 +4359,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ],
    "pop": 6
   },
   {
@@ -3856,6 +4380,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ],
    "pop": 6
   },
   {
@@ -3867,6 +4401,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ],
    "pop": 4
   },
   {
@@ -3878,6 +4422,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -3889,6 +4444,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ],
    "pop": 4
   },
   {
@@ -3900,6 +4465,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -3911,6 +4487,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3922,6 +4508,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -3933,6 +4529,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3944,6 +4550,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -3955,6 +4571,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3966,6 +4592,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -3977,6 +4613,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3988,6 +4634,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -3999,6 +4655,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4010,6 +4676,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4021,6 +4697,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4032,6 +4718,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4043,6 +4739,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4054,6 +4760,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4065,6 +4781,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4076,6 +4802,16 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4087,6 +4823,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 2
   },
   {
@@ -4098,6 +4846,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 2
   },
   {
@@ -4109,6 +4867,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4120,6 +4888,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4131,6 +4909,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 2
   },
   {
@@ -4142,6 +4932,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 4
   },
   {
@@ -4153,6 +4955,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 4
   },
   {
@@ -4164,6 +4978,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 2
   },
   {
@@ -4175,6 +5001,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 4
   },
   {
@@ -4186,6 +5024,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 2
   },
   {
@@ -4197,6 +5045,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4208,6 +5067,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 2
   },
   {
@@ -4219,6 +5090,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 6,
+   "tech": [
+    "Stirrup",
+    "Machines",
+    "Theology",
+    "Gunpowder",
+    "Architecture",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama"
+   ],
    "pop": 6
   },
   {
@@ -4229,6 +5113,20 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Horseriding",
+    "-Literature",
+    "-Drama",
+    "-Stirrup",
+    "-Theater"
+   ],
    "pop": 6
   },
   {
@@ -4240,6 +5138,20 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Horseriding",
+    "-Literature",
+    "-Drama",
+    "-Stirrup",
+    "-Theater"
+   ],
    "pop": 6
   },
   {
@@ -4251,6 +5163,20 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Horseriding",
+    "-Literature",
+    "-Drama",
+    "-Stirrup",
+    "-Theater"
+   ],
    "pop": 6
   },
   {
@@ -4262,6 +5188,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 4
   },
   {
@@ -4273,6 +5211,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 6,
+   "tech": [
+    "Diplomacy",
+    "-Wheel",
+    "-Sailing",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Philosophy",
+    "-Engineering"
+   ],
    "pop": 4
   },
   {
@@ -4284,6 +5235,19 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 6,
+   "tech": [
+    "Diplomacy",
+    "-Wheel",
+    "-Sailing",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Philosophy",
+    "-Engineering"
+   ],
    "pop": 4
   },
   {
@@ -4295,6 +5259,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -4306,6 +5282,19 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 6,
+   "tech": [
+    "Diplomacy",
+    "-Wheel",
+    "-Sailing",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Philosophy",
+    "-Engineering"
+   ],
    "pop": 4
   },
   {
@@ -4317,6 +5306,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 6
   },
   {
@@ -4328,6 +5329,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 6
   },
   {
@@ -4339,6 +5352,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 6
   },
   {
@@ -4350,6 +5375,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 7,
+   "tech": [
+    "Architecture",
+    "Zero",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Glassmaking",
+    "-Machines"
+   ],
    "pop": 6
   },
   {
@@ -4361,6 +5398,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -4372,6 +5421,20 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Pottery",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Animal Husbandry",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -4383,6 +5446,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -4394,6 +5469,19 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 6,
+   "tech": [
+    "Stirrup",
+    "Machines",
+    "Theology",
+    "Gunpowder",
+    "Architecture",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama"
+   ],
    "pop": 4
   },
   {
@@ -4405,6 +5493,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ],
    "pop": 6
   },
   {
@@ -4416,6 +5516,18 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 5,
+   "tech": [
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Currency"
+   ],
    "pop": 4
   },
   {
@@ -4427,6 +5539,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Bronze",
+    "Iron",
+    "Sculpture",
+    "-Calendar",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -4438,6 +5562,19 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 6,
+   "tech": [
+    "Diplomacy",
+    "-Wheel",
+    "-Sailing",
+    "-Horseriding",
+    "-Writing",
+    "-Literature",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Philosophy",
+    "-Engineering"
+   ],
    "pop": 4
   },
   {
@@ -4449,6 +5586,20 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Banking",
+    "Astronomy",
+    "-Wheel",
+    "-Horseriding",
+    "-Literature",
+    "-Drama",
+    "-Stirrup",
+    "-Theater"
+   ],
    "pop": 4
   },
   {
@@ -4460,6 +5611,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 4
   },
   {
@@ -4471,6 +5633,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ],
    "pop": 4
   },
   {
@@ -4482,6 +5657,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4493,6 +5675,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Printing Press",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Zero"
+   ],
    "pop": 4
   },
   {
@@ -4504,6 +5694,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 6
   },
   {
@@ -4515,6 +5715,7 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 9,
    "pop": 4
   },
   {
@@ -4526,6 +5727,7 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 9,
    "pop": 6
   },
   {
@@ -4537,6 +5739,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ],
    "pop": 4
   },
   {
@@ -4548,6 +5763,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ],
    "pop": 4
   },
   {
@@ -4559,6 +5787,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Drama",
+    "-Algebra",
+    "-Theater",
+    "-Zero"
+   ],
    "pop": 4
   },
   {
@@ -4570,6 +5808,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ],
    "pop": 4
   },
   {
@@ -4581,6 +5832,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 4
   },
   {
@@ -4592,6 +5854,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 4
   },
   {
@@ -4603,6 +5876,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4614,6 +5898,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy",
+    "-Sailing",
+    "-Celestial Navigation",
+    "-Geometry",
+    "-Drama",
+    "-Glassmaking",
+    "-Theater"
+   ],
    "pop": 6
   },
   {
@@ -4625,6 +5922,17 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4636,6 +5944,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4647,6 +5966,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4658,6 +5988,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4669,6 +6010,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Metallurgy",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Bronze",
+    "Iron",
+    "-Agriculture"
+   ],
    "pop": 2
   },
   {
@@ -4680,6 +6032,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4691,6 +6053,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4702,6 +6071,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4713,6 +6089,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -4724,6 +6107,13 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4735,6 +6125,13 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4746,6 +6143,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4757,6 +6162,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4768,6 +6181,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4779,6 +6200,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4790,6 +6219,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4801,6 +6238,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4812,6 +6257,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4823,6 +6276,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4834,6 +6295,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4845,6 +6314,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4856,6 +6333,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4867,6 +6352,14 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4878,6 +6371,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   },
   {
@@ -4889,6 +6392,14 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Cartography",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4899,6 +6410,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 9
   },
   {
@@ -4910,6 +6432,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4920,6 +6453,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4931,6 +6475,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -4942,6 +6497,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4953,6 +6519,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4964,6 +6541,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4975,6 +6563,17 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 6
   },
   {
@@ -4986,6 +6585,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -4997,6 +6606,16 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5008,6 +6627,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -5019,6 +6650,16 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5030,6 +6671,17 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 8,
+   "tech": [
+    "Anatomy",
+    "Cartography",
+    "Printing Press",
+    "Diplomacy",
+    "Scholasticism",
+    "Painting",
+    "Banking",
+    "Astronomy"
+   ],
    "pop": 4
   },
   {
@@ -5041,6 +6693,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5052,6 +6714,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5063,6 +6733,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5074,6 +6752,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5085,6 +6773,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5096,6 +6797,19 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5107,6 +6821,19 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5118,6 +6845,19 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5129,6 +6869,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5140,6 +6893,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5151,6 +6917,19 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5162,6 +6941,19 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5173,6 +6965,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5184,6 +6989,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5195,6 +7013,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5206,6 +7037,19 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Religion",
+    "Laws",
+    "Government",
+    "Geometry",
+    "Medicine",
+    "Sculpture",
+    "-Animal Husbandry",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5217,6 +7061,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -5228,6 +7080,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -5239,6 +7103,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 4
   },
   {
@@ -5250,6 +7126,19 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5261,6 +7150,14 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 2,
+   "tech": [
+    "Shamanism",
+    "Herblism",
+    "Ancestor Worship",
+    "Mythology",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5272,6 +7169,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5283,6 +7192,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5294,6 +7215,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5305,6 +7238,18 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5316,6 +7261,18 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5327,6 +7284,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5338,6 +7307,18 @@
    ],
    "land": 3,
    "fixed": true,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5349,6 +7330,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5360,6 +7353,18 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Domestication",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5371,6 +7376,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5382,6 +7398,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5393,6 +7420,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5404,6 +7442,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5415,6 +7464,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5426,6 +7486,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5437,6 +7508,17 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5448,6 +7530,17 @@
    ],
    "fixed": true,
    "land": 2,
+   "age": 1,
+   "tech": [
+    "Fishing",
+    "Animism",
+    "Cave Art",
+    "Shamanism",
+    "Herblism",
+    "Mythology",
+    "Ancestor Worship",
+    "Religion"
+   ],
    "pop": 2
   },
   {
@@ -5459,6 +7552,16 @@
    ],
    "land": 2,
    "fixed": true,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5470,6 +7573,16 @@
    ],
    "fixed": true,
    "land": 1,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5480,6 +7593,19 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 2
   },
   {
@@ -5490,6 +7616,19 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5501,6 +7640,19 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 4,
+   "tech": [
+    "Masonry",
+    "Celestial Navigation",
+    "Religion",
+    "Laws",
+    "Government",
+    "Sailing",
+    "Drama",
+    "Sculpture",
+    "-Metallurgy",
+    "-Wheel"
+   ],
    "pop": 4
   },
   {
@@ -5512,6 +7664,16 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 4
   },
   {
@@ -5523,6 +7685,16 @@
    ],
    "fixed": true,
    "land": 3,
+   "age": 3,
+   "tech": [
+    "Herblism",
+    "Ancestor Worship",
+    "Hierarchy",
+    "Mythology",
+    "Religion",
+    "Sailing",
+    "Sculpture"
+   ],
    "pop": 2
   }
  ]

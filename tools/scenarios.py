@@ -19,6 +19,7 @@ Fields are written in the order of the tables in src/scenario.gd, parted by comm
 import json, math, multiprocessing, re, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from ground import settle
+import techs
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Natural wonders this coarse Earth can only hold in the wrong country, or in the way of a capital (the same list as in land.gd).
 OMIT = [10, 17, 21, 27, 31, 37, 38, 41, 45, 46, 48, 49]
@@ -370,6 +371,20 @@ def full(k, s, w):
         for u in f["units"]: seen.setdefault((u["unit"], u["at"]), []).append(u.get("count", 1))
         f["units"] = [{"unit": k[0], "at": k[1], **({"count": sum(n)} if sum(n) > 1 else {})} for k, n in seen.items()]
         if f.get("overlord", "") and f["overlord"] not in peoples: del f["overlord"]
+    year, learn = s["start"]["year"], {g["tech"] for g in s["goals"] if g.get("tech")}
+    for p, f in peoples.items():  # what they knew by then, with what the note itself says
+        seat = next((c["at"] for c in f["cities"] if c["name"] == f["capital"]), f["cities"][0]["at"])
+        f["age"], f["tech"], _ = techs.lore(f["name"], seat, year, f.get("tech", []) + (["-" + k for k in learn] if p == s["you"] else []))
+        known = techs.knows(f["age"], f["tech"])
+        if not f["tech"]: del f["tech"]
+        troops = {}
+        for u in f["units"]:
+            kind = u["unit"] if u["unit"] == UNIQUE.get(f["look"]) and p == s["you"] else techs.arm(u["unit"], known)
+            troops[kind, u["at"]] = troops.get((kind, u["at"]), 0) + u.get("count", 1)
+        f["units"] = [{"unit": k[0], "at": k[1], **({"count": n} if n > 1 else {})} for k, n in troops.items()]
+    for q in towns:
+        q["age"], q["tech"], _ = techs.lore(q["name"], q["at"], year, q.get("tech", []))
+        if not q["tech"]: del q["tech"]
     for q in towns: q.setdefault("pop", weigh(q["name"], s["start"]["year"]))
     if REPORT and k in REPORT: print(k, len(peoples), "peoples", len(towns), "states, start", s["start"]["year"], "; no room:", ", ".join(lost))
     m = {x: v for x, v in {**w["map"], **s.get("map", {})}.items() if x != "land"}
