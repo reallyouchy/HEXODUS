@@ -2,6 +2,9 @@ extends RefCounted
 ## A map drawn by hand: how it is written down, how a brush changes a tile, and how it becomes a world to play on.
 ## A map is plain data and fits in JSON: its size as `Planet.generate` takes it ("freq" or "depth"), then one letter for each tile
 ## in "kind" and "bio", the side a river leaves by in "river" (0 to 5, "." for none), and "res" as {name: [tiles]}.
+## Newer maps also say which rivers carry ships in "wide" [tiles], how a coast stands in "shore" ("c" cliff, "b" beach, "." as it
+## falls), and where the natural wonders lie in "marvels" {name: [tiles]}. A map without these keys leaves them to the game.
+## On a tile the same things are `wide`, `shore` and `marvel` [name, which of its tiles this is].
 const Works = preload("res://src/works.gd")
 const KINDS = {"d": "Deep ocean", "s": "Shallow ocean", "l": "Lake", "p": "Plains", "h": "Hills", "m": "Mountains", "v": "Volcano"}
 const BIOS = {"g": "Grassland", "a": "Savannah", "d": "Desert", "f": "Forest", "j": "Jungle", "t": "Taiga", "u": "Tundra", "i": "Ice", "m": "Marsh", "w": "Swamp", "b": "Bog",
@@ -16,6 +19,20 @@ const CLIMATE = {"Ice": [-0.1, -0.01, 0.3], "Tundra": [0.04, 0.19, 0.3], "Taiga"
  "Desert": [0.45, 1.0, 0.08], "Jungle": [0.82, 1.05, 0.75], "Marsh": [0.42, 0.75, 0.6], "Swamp": [0.67, 1.0, 0.75], "Bog": [0.2, 0.45, 0.6], "Sea ice": [-0.1, 0.03, 1.0]}
 const EMPTY = "."
 
+## A long list of tiles is written in runs: the first tile, how many follow on from it, the next first tile, and so on.
+static func runs(list):
+ var out = []
+ var ids = list.duplicate()
+ ids.sort()
+ for i in ids:
+  if out and i == out[-2] + out[-1]: out[-1] += 1
+  elif not out or i > out[-2] + out[-1]: out.append_array([i, 1])
+ return out
+static func unruns(row, top):
+ var out = []
+ for k in range(0, row.size() - 1, 2): for i in range(maxi(0, int(row[k])), mini(top, int(row[k]) + int(row[k + 1]))): out.append(i)
+ return out
+
 static func flip(d):
  var out = {}
  for k in d: out[d[k]] = k
@@ -26,8 +43,12 @@ static func count_of(map): return 10 * int(map.freq) * int(map.freq) + 2 if map.
 ## The settings of a new game on this map.
 static func settings(map):
  var out = size_of(map)
- out.merge({"type": "earth", "wonders": [], "paint": map})
+ out.merge({"type": "earth", "wonders": map.get("marvels", {}).keys().map(called).filter(func(k): return k >= 0), "paint": map})
  return out
+## Which natural wonder bears this name.
+static func called(name):
+ for k in Works.Planet.NATURALS.size(): if Works.Planet.NATURALS[k][1] == name: return k
+ return -1
 
 ## Whether this is a map that can be read. A shared file may hold anything.
 static func sound(map):
@@ -36,25 +57,48 @@ static func sound(map):
  if not map.has("freq") and not map.has("depth"): return false
  if map.has("freq") and (map.freq < 4 or map.freq > 60) or map.has("depth") and (map.depth < 2 or map.depth > 6): return false
  for k in ["kind", "bio", "river"]: if not map.get(k) is String or map[k].length() != count_of(map): return false
- return map.get("res", {}) is Dictionary
+ if map.has("shore") and (not map.shore is String or map.shore.length() != count_of(map)): return false
+ return map.get("res", {}) is Dictionary and map.get("marvels", {}) is Dictionary and map.get("wide", []) is Array
 
-## The world as a map to keep or send.
-static func read(w, size):
+## The world as a map to keep or send. A world the game has `made` tells its great rivers, coasts and wonders in its own words.
+static func read(w, size, made = false):
  var kinds = flip(KINDS)
  var bios = flip(BIOS)
  var kind = PackedStringArray()
  var bio = PackedStringArray()
  var river = PackedStringArray()
  var res = {}
+ var wide = []
+ var marvels = {}
+ var shore = PackedStringArray()
  for i in w.tiles.size():
   var t = w.tiles[i]
+  if made:
+   if t.get("navigable", false) and not t.water: wide.append(i)
+   shore.append(stands(w, i))
+   if t.has("natural"): marvels.get_or_add(t.natural, []).push_front(i) if t.wonder_center == i else marvels.get_or_add(t.natural, []).append(i)
+  else:
+   if t.has("wide"): wide.append(i)
+   shore.append(t.get("shore", EMPTY))
+   if t.has("marvel"): marvels.get_or_add(t.marvel[0], []).append([t.marvel[1], i])
   kind.append(kinds.get(t.kind, "p"))
   bio.append(bios.get(t.bio, EMPTY))
   river.append(EMPTY if t.river < 0 else str(t.adj.find(t.river)))
   if t.res: res.get_or_add(t.res, []).append(i)
  var out = size.duplicate()
- out.merge({"kind": "".join(kind), "bio": "".join(bio), "river": "".join(river), "res": res})
+ if not made: for k in marvels:
+  marvels[k].sort()
+  marvels[k] = marvels[k].map(func(e): return e[1])
+ out.merge({"kind": "".join(kind), "bio": "".join(bio), "river": "".join(river), "res": res, "wide": runs(wide), "shore": "".join(shore), "marvels": marvels})
  return out
+
+static func by_sea(w, i): return not w.tiles[i].water and w.tiles[i].adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake")
+## How the coast of a finished world stands at a tile: "c", "b", or "." away from the sea.
+static func stands(w, i):
+ var t = w.tiles[i]
+ if not by_sea(w, i): return EMPTY
+ var sea = t.adj.filter(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake")
+ return "c" if not t.has("haven") and sea.filter(func(a): return w.edge_cliff(i, a)).size() * 2 > sea.size() else "b"
 
 ## Puts the map on a bare grid.
 static func write(w, map):
@@ -69,6 +113,14 @@ static func write(w, map):
   t.res = ""
   var side = map.river[i]
   t.river = t.adj[int(side)] if side.is_valid_int() and int(side) < t.adj.size() and not t.water else -1
+  for k in ["wide", "shore", "marvel", "navigable", "natural", "natural_id", "wonder_center"]: t.erase(k)
+  if map.has("shore") and map.shore[i] in ["c", "b"] and not t.water: t.shore = map.shore[i]
+ for i in unruns(map.get("wide", []), w.tiles.size()): if w.tiles[i].river >= 0: w.tiles[i].wide = true
+ for k in map.get("marvels", {}):
+  if called(k) < 0 or not map.marvels[k] is Array: continue
+  for n in map.marvels[k].size():
+   var i = int(map.marvels[k][n])
+   if i >= 0 and i < w.tiles.size(): w.tiles[i].marvel = [k, n]
  for k in map.get("res", {}):
   if not Works.RES.has(k): continue
   for i in map.res[k]: if int(i) >= 0 and int(i) < w.tiles.size(): w.tiles[int(i)].res = k
@@ -110,6 +162,11 @@ static func set_kind(w, i, kind):
  elif was: t.bio = usual(t)
  if kind != "Plains" and t.bio in MIRES: t.bio = {"Marsh": "Grassland", "Swamp": "Forest", "Bog": "Taiga"}[t.bio]
  if t.water or kind in ["Mountains", "Volcano"]: t.river = -1
+ if t.river < 0: t.erase("wide")
+ # Ships need level water, so a great river that is raised into hills is a small one from here up.
+ elif kind == "Hills" and t.has("wide"): narrow(w, i)
+ if t.water: t.erase("shore")
+ if t.has("marvel") and t.water != was: clear_marvel(w, t.marvel[0])
  if kind in ["Mountains", "Volcano"]: for a in t.adj: if w.tiles[a].river == i: w.tiles[a].river = -1
  if t.res and not fits(t.res, t): t.res = ""
 
@@ -119,14 +176,115 @@ static func step(w, i, by):
  var to = LADDER[clampi(at + by, 0, LADDER.size() - 1)]
  if to != t.kind and not (t.kind == "Volcano" and by > 0): set_kind(w, i, to)
 
+## Any country can be painted on any ground. Hills and mountains keep their shape and water becomes a plain. Only a wetland
+## has to lie flat, and only the sea can hold what grows in it: the deep rises to a shelf for a reef.
 static func set_bio(w, i, bio):
  var t = w.tiles[i]
  if bio in SEA_BIOS:
-  if t.water and t.kind != "Lake" and (t.kind == "Shallow ocean" or bio == "Sea ice"): t.bio = bio
- elif t.water:
-  if bio == "": t.bio = t.kind
- elif bio == "": t.bio = usual(t)
- elif bio not in MIRES or t.kind == "Plains": t.bio = bio
+  if not t.water or t.kind == "Lake": return
+  if t.kind == "Deep ocean" and bio != "Sea ice": set_kind(w, i, "Shallow ocean")
+  t.bio = bio
+ elif bio == "": t.bio = t.kind if t.water else usual(t)
+ else:
+  if t.water or bio in MIRES and t.kind != "Plains": set_kind(w, i, "Plains")
+  t.bio = bio
+  if t.res and not fits(t.res, t): t.res = ""
+
+## A coast that is all cliff lets nobody embark or land. A beach does.
+static func set_shore(w, i, how):
+ var t = w.tiles[i]
+ if not by_sea(w, i): return
+ if how == "": t.erase("shore")
+ elif how != "c" or t.bio not in MIRES: t.shore = how
+
+# ---- rivers that carry ships
+## Everything downstream of a great river is as great, all the way to the sea or the lake it ends in. `touch` is told of each tile first.
+static func widen(w, i, touch = Callable()):
+ for n in w.tiles.size():
+  if i < 0 or w.tiles[i].water: return
+  if touch.is_valid(): touch.call(i)
+  if w.tiles[i].river >= 0:
+   if w.tiles[i].kind == "Hills": set_kind(w, i, "Plains")
+   w.tiles[i].wide = true
+  i = w.tiles[i].river
+## And whatever flows into a small river is no greater than it.
+static func narrow(w, i, touch = Callable()):
+ var all = [i]
+ for j in all:
+  if touch.is_valid(): touch.call(j)
+  w.tiles[j].erase("wide")
+  for a in w.tiles[j].adj: if w.tiles[a].river == j and w.tiles[a].has("wide") and a not in all: all.append(a)
+
+## What the rivers of a map will come to: "dry" holds those with no end, or of a single tile, and "ships" those that will carry
+## ships. A great river is at least three tiles long, ends in a sea or a lake, and never runs into a smaller one.
+static func streams(w):
+ var T = w.tiles
+ var fed = {}
+ var ends = {}
+ for i in T.size(): if T[i].river >= 0: fed[T[i].river] = fed.get(T[i].river, 0) + 1
+ var dry = {}
+ for i in T.size():
+  if T[i].river < 0: continue
+  var run = []
+  var j = i
+  while not ends.has(j) and T[j].river >= 0 and not T[j].water and run.size() < T.size():
+   run.append(j)
+   j = T[j].river
+  var good = ends.get(j, 0) if ends.has(j) else (2 if T[j].water else 1 if T[j].bio in MIRES and T[j].river < 0 else 0)
+  for r in run: ends[r] = good
+  if good == 0 or not fed.has(i) and T[T[i].river].water: dry[i] = true
+ var ships = {}
+ for i in T.size():
+  var j = i
+  if T[i].has("wide") and ends.get(i, 0) == 2: while j >= 0 and not T[j].water and not ships.has(j):
+   ships[j] = true
+   j = T[j].river
+ var again = true
+ while again:
+  again = false
+  var joins = {}
+  for i in ships: joins[T[i].river] = joins.get(T[i].river, 0) + 1
+  for i in ships.keys():
+   if joins.has(i): continue
+   var run = [i]
+   while ships.has(T[run[-1]].river) and joins.get(T[run[-1]].river, 0) < 2: run.append(T[run[-1]].river)
+   if run.size() > 2: continue
+   for r in run: ships.erase(r)
+   again = true
+ return {"dry": dry, "ships": ships}
+
+# ---- natural wonders
+static func clear_marvel(w, name): for t in w.tiles: if t.has("marvel") and t.marvel[0] == name: t.erase("marvel")
+## The tiles a wonder would take if it began here, or the reason it cannot, in words.
+static func marvel_ground(w, i, name):
+ var k = called(name)
+ var P = Works.Planet
+ var t = w.tiles[i]
+ var flows = k in P.RIVERINE or k == 51
+ if t.has("marvel") and t.marvel[0] != name: return "%s lies here" % t.marvel[0]
+ if k in P.MARINE_NATURALS:
+  if not t.water or t.kind == "Lake" or t.bio == "Sea ice": return "It belongs in the open sea"
+ elif t.water: return "It belongs on land"
+ elif k in P.RIVERINE and t.river < 0: return "It belongs on a river"
+ elif not flows and k != 0 and (t.river >= 0 or t.adj.any(func(a): return w.tiles[a].river == i)): return "No river may run through it"
+ elif k in [10, 40, 47] and not by_sea(w, i): return "It belongs on a coast"
+ # What the game asks of the land when it chooses for itself: how warm a place is and how much water it carries.
+ var held = {}
+ for j in w.patch(i, 3):
+  held[j] = 0 if w.tiles[j].has("marvel") and w.tiles[j].marvel[0] != name else 9
+  w.tiles[j].heat = warmth(w.tiles[j])
+  w.tiles[j].flow = 4.0
+ var area = w.footprint(k, i, held)
+ return area if area else ("The river has to run on for %d tiles below here" % P.NATURALS[k][0] if k in P.RIVERINE else "There is no room for it here")
+static func set_marvel(w, i, name, area):
+ var k = called(name)
+ clear_marvel(w, name)
+ for n in area.size():
+  var t = w.tiles[area[n]]
+  if k in Works.Planet.MARINE_NATURALS and t.kind != "Shallow ocean": set_kind(w, area[n], "Shallow ocean")
+  t.res = ""
+  t.marvel = [name, n]
+ if k != 0: w.ready(k, area)
 
 static func set_res(w, i, res):
  var t = w.tiles[i]
@@ -162,6 +320,14 @@ static func runs_dry(w, i):
 static func lay(w, map):
  write(w, map)
  var T = w.tiles
+ w.opts.wide = map.has("wide")
+ if map.has("wide"):
+  var great = streams(w).ships
+  for i in T.size():
+   if not great.has(i): T[i].erase("wide")
+   else:
+    T[i].wide = true
+    if T[i].kind == "Hills": T[i].kind = "Plains"
  # How far from the shore each tile lies: the land rises inland.
  var inland = PackedInt32Array()
  inland.resize(T.size())
@@ -225,6 +391,17 @@ static func lay(w, map):
   if t.adj.any(func(a): return T[a].water and T[a].kind != "Lake") and t.form == "": t.form = "Coast"
   t.soil = clampf(0.25 + (0.5 if t.river >= 0 else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   if t.kind == "Plains" and t.heat > 0.4 and t.bio not in MIRES and t.adj.filter(func(a): return not T[a].water).size() >= 4: out.append(i)
+ return out
+
+## How steep the shores of a drawn map are, for `Planet.shore_rise`, or nothing where the map leaves them all to the game.
+static func shores(w):
+ var out = PackedFloat32Array()
+ if not w.tiles.any(func(t): return t.has("shore")): return out
+ if w.shore_noise == null: w.grain()
+ out.resize(w.tiles.size())
+ for i in w.tiles.size():
+  var t = w.tiles[i]
+  if not t.water: out[i] = {"c": 2.0, "b": -2.0}.get(t.get("shore", ""), clampf(w.shore_noise.get_noise_3dv(t.p) * 3.0, -1.0, 1.0))
  return out
 
 ## Maps kept on this computer. One file is one map, and can be sent to anyone.

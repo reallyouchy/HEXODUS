@@ -248,7 +248,8 @@ static func terms(s, mode, sim, difficulty = 1):
   for id in ids: for c in s.peoples[id].get("cities", []): if c.at is Array: map.sites.append(c.at)
  for k in ["freq", "depth", "seed"]: if map.has(k): map[k] = int(map[k])
  if not map.has("freq") and not map.has("depth"): map.depth = 5
- map.wonders = range(sim.Planet.NATURALS.size()) if map.get("wonders", true) else []
+ # A drawn map holds its own natural wonders.
+ if not map.has("paint"): map.wonders = range(sim.Planet.NATURALS.size()) if map.get("wonders", true) else []
  var over = {"scenario": s, "civs": ids.map(func(id): return worn[id]), "characters": ids.map(func(id): return s.peoples[id].get("character", "Historic")), "hues": hue, "difficulty": difficulty, "map": map, "minors": 0, "turn_limit": int(s.get("limit", 0)), "years": 480, "disasters": int(s.get("disasters", 1)), "aliens": true, "true_time": false, "corsairs": 1}
  if mode == "story": over.victories = []
  return [int(map.get("seed", 1775)), over.civs[0], 1, 1, over]
@@ -315,7 +316,10 @@ static func found(sim, s, ids):
   if r[1] == null and at == null: at = sim.Planet.Earth.STATE_HOMES.get(r[2].get("look", r[2].get("name", "")))
   if at == null: continue
   var who = r[1].id if r[1] else -2
-  var i = ground(sim, at, who)
+  # A town put on its tile by hand stays there.
+  var i = spot(sim, at) if r[2].get("fixed", false) else -1
+  if i >= 0 and (sim.world.waterway(i) or sim.world.hallowed(i) or sim.world.tiles[i].kind in ["Mountains", "Volcano"] or sim.city_at(i) or sim.post_at(i)): i = -1
+  if i < 0: i = ground(sim, at, who)
   if i < 0 and r[3]: i = ground(sim, at, who, 5, 2)
   if i < 0 and r[3]: i = ground(sim, at, who, 9, 2)
   s.moved[r[2].get("name", "")] = -1.0 if i < 0 else snappedf(sim.world.tiles[i].p.angle_to(sim.world.from_latlon(at[0], at[1])) / sim.world.spacing, 0.1) if at is Array else 0.0
@@ -380,15 +384,24 @@ static func begin(sim):
  for i in ids.size(): s.ids[ids[i]] = i
  for f in sim.players: people(sim, f, s.peoples[ids[f.id]])
  found(sim, s, ids)
- # The clans that history forgot keep to land nobody holds.
+ # Camps placed by hand stand where they were put. Otherwise the clans that history forgot keep to land nobody holds.
+ if s.has("camps"):
+  camps = []
+  for q in s.camps: camp(sim, q)
  for q in camps:
   if sim.cities.any(func(c): return sim.world.near(c.at, q.at) < 4.5) or sim.posts.any(func(o): return sim.world.near(o.at, q.at) < 4.5): continue
   q.id = sim.players.size() + sim.posts.size()
   sim.posts.append(q)
  parcel(sim, s, ids)
  sim.claim_land()
+ for f in sim.players: if not f.has("dormant"): grounds(sim, sim.towns(f.id), f.id, s.peoples[ids[f.id]])
+ for q in sim.posts: if q.has("drawn"):
+  grounds(sim, [q.city], q.id, {"ground": q.drawn})
+  q.erase("drawn")
  for f in sim.players: if not f.has("dormant"): settle(sim, f, s.peoples[ids[f.id]])
+ works(sim, s)
  bonds(sim, s)
+ for f in sim.players: if not f.has("dormant"): followers(sim, f, s.peoples[ids[f.id]])
  finish(sim)
  for f in sim.players:
   if f.has("dormant"): continue
@@ -446,7 +459,77 @@ static func state(sim, row, at = -1):
  if at < 0: return
  sim.posts.append({"at": at, "type": "Envoy", "label": row.get("name", sim.Clans.STATES[j][0]), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
  if row.has("land"): sim.posts.back().land = row.land
+ var post = sim.posts.back()
+ for f in sim.players: while f.opinion.size() <= post.id: f.opinion.append(0)
+ # It grows to the size its age allows unless the file says otherwise.
+ var c = sim.Clans.seat(sim, post)
+ if row.has("pop"):
+  c.pop = maxi(1, int(row.pop))
+  c.people = float(c.pop)
+  c.census = c.pop
+ if row.get("bare", false): c.built = []
+ for k in row.get("built", []): if k not in c.built and sim.BUILD.has(k): c.built.append(k)
+ if "City walls" in c.built: c.wall = sim.era_of(sim.Hordes.times(sim))
+ if row.has("ground"): post.drawn = row.ground
+ var ids = sim.options.scenario.ids
+ if ids.has(row.get("overlord", "")): post.overlord = ids[row.overlord]
+ for id in row.get("opinion", {}): if ids.has(id): sim.players[ids[id]].opinion[post.id] = clampi(int(row.opinion[id]), -100, 100)
+
+static func camp(sim, row):
+ var j = sim.Clans.CLANS.map(func(r): return r[0]).find(row.get("clan", ""))
+ var at = ground(sim, row.at) if j >= 0 else -1
+ if at < 0: return
+ sim.posts.append({"at": at, "type": "Warden", "label": row.get("name", row.clan), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
  for f in sim.players: while f.opinion.size() <= sim.posts.back().id: f.opinion.append(0)
+
+## Land painted tile by tile: these cities hold exactly it and the ground they stand on, each tile going to the nearest of them.
+## No people's own city ever stands on another's land.
+static func grounds(sim, mine, who, row):
+ if not row.has("ground") or mine.is_empty(): return
+ var w = sim.world
+ var held = {}
+ var towns_ = sim.cities + sim.posts.filter(func(q): return q.has("city")).map(func(q): return q.city)
+ for c in towns_: for i in c.get("land", []): held[i] = c
+ for c in mine:
+  for i in c.land: held.erase(i)
+  c.land = [c.at]
+  held[c.at] = c
+ for i in sim.Planet.Paint.unruns(row.ground, w.tiles.size()):
+  if towns_.any(func(c): return c.at == i): continue
+  if held.has(i): held[i].land.erase(i)
+  var near = mine.reduce(func(a, b): return a if w.near(a.at, i) <= w.near(b.at, i) else b)
+  near.land.append(i)
+  held[i] = near
+ sim.claim_land()
+
+## What was built on the land by hand: fields, mines, forts, roads and lines, as {name: tiles}.
+static func works(sim, s):
+ var W = sim.Works
+ for k in s.get("works", {}):
+  if not W.INFRA.has(k): continue
+  for i in sim.Planet.Paint.unruns(s.works[k], sim.world.tiles.size()):
+   var t = sim.world.tiles[i]
+   if t.water != W.INFRA[k].get("water", false) and not t.get("navigable", false) or t.kind in ["Mountains", "Volcano"]: continue
+   if sim.Highways.link(k):
+    if sim.Highways.slot(k) == "road": t.road = k
+    else: t[sim.Highways.slot(k)] = true
+    continue
+   if sim.city_at(i) or t.has("urban") or t.get("wonder", "") or sim.world.hallowed(i): continue
+   if k in ["Farm", "Pasture", "Plantation", "Solar farm", "Coal plant", "Nuclear plant"]: sim.Life.clear_forest(sim, i)
+   t.improvement = k
+   if k in ["Mine", "Oil well"]:
+    var was = sim.p
+    if t.owner >= 0 and t.owner < sim.players.size(): sim.p = sim.players[t.owner]
+    W.strike(sim, i, k)
+    sim.p = was
+
+## How many in a hundred of a city's residents follow each people's faith.
+static func followers(sim, f, row):
+ for q in row.get("cities", []):
+  var c = town(sim, q.name)
+  if c == null or c.owner != f.id or not q.has("faiths"): continue
+  c.faith = {}
+  for id in q.faiths: if sim.options.scenario.ids.has(id): c.faith[int(sim.options.scenario.ids[id])] = roundi(c.pop * clampf(float(q.faiths[id]), 0.0, 100.0) / 100.0)
 
 ## Borders, buildings, worked land and troops, once every city of the world stands.
 static func settle(sim, f, row):
@@ -458,7 +541,7 @@ static func settle(sim, f, row):
  for c in row.get("cities", []):
   var town = null
   for x in mine: if x.name == c.name: town = x
-  if town == null: continue
+  if town == null or row.has("ground"): continue
   borders(sim, town, c)
  sim.redraw_borders()
  for c in mine: if c.name == row.get("capital", ""): f.capital = c.at
@@ -510,14 +593,23 @@ static func furnish(sim, f, c, row):
  if not row.get("bare", false) and "City walls" not in list and f.age >= 4 and (c.at == f.get("capital", -1) or c.pop >= 9) and "Masonry" in f.tech: list.append("City walls")
  for k in list:
   if k in c.built or k == "Palace": continue
+  var site = plot(sim, c, k, row.get("sites", {}).get(k, -1))
   if k in sim.WONDERS:
-   if sim.wonders.has(k) or sim.place_choice(c, k) < 0: continue
+   if sim.wonders.has(k) or site < 0 and sim.place_choice(c, k) < 0: continue
    sim.wonders[k] = f.id
   c.built.append(k)
   if k == "City walls": c.wall = sim.era_of(f.age)
-  sim.raise_work(c, k)
- # Fields, herds and mines round it, one for each resident.
- var left = c.pop
+  if site < 0: sim.raise_work(c, k)
+  else:
+   c.sites[k] = site
+   sim.Life.clear_forest(sim, site)
+   sim.world.tiles[site].improvement = ""
+   sim.world.tiles[site]["wonder" if k in sim.WONDERS else "building"] = k
+ if row.has("hp"): c.hp = clampi(int(row.hp), 1, sim.city_max(c))
+ # Fields, herds and mines round it, one for each resident, unless its land was laid out by hand.
+ var tended = {}
+ for k in sim.options.scenario.get("works", {}): if not sim.Highways.link(k): for i in sim.Planet.Paint.unruns(sim.options.scenario.works[k], sim.world.tiles.size()): tended[i] = true
+ var left = c.pop if not c.land.any(func(i): return tended.has(i)) else 0
  for i in c.land.duplicate():
   if left <= 0: break
   var t = sim.world.tiles[i]
@@ -532,6 +624,22 @@ static func furnish(sim, f, c, row):
   t.improvement = pick
   if pick == "Mine": sim.Works.strike(sim, i, pick)
   left -= 1
+
+## The tile chosen by hand for a building or a wonder. A wonder that was given none, and has no ground of its own kind here, takes
+## the nearest that is free. Returns -1 where the game should choose.
+static func plot(sim, c, k, at):
+ if not c.has("sites"): c.sites = {}
+ var W = sim.Works
+ var sea = W.SITES.get(k, {}).get("water", false)
+ var open = func(i):
+  var t = sim.world.tiles[i]
+  return i in c.land and i != c.at and t.water == sea and not t.has("urban") and not t.get("wonder", "") and not t.get("building", "") and not sim.world.hallowed(i) and sim.city_at(i) == null
+ at = int(at)
+ if at >= 0 and at < sim.world.tiles.size() and open.call(at): return at
+ if k not in sim.WONDERS or k in W.HEART or sim.place_choice(c, k) >= 0: return -1
+ var free = c.land.filter(func(i): return open.call(i) and sim.world.tiles[i].kind != "Volcano" and not sim.world.waterway(i) if not sea else open.call(i))
+ free.sort_custom(func(a, b): return sim.world.near(c.at, a) < sim.world.near(c.at, b))
+ return free[0] if free else -1
 
 ## Troops at a city, by its name, or at a place. More of them than fit spread out over the ground about it.
 static func troops(sim, f, kind, count, at, row = {}):
@@ -553,6 +661,7 @@ static func troops(sim, f, kind, count, at, row = {}):
   u.xp = int(row.get("xp", 0))
   if row.get("name", ""): u.name = row.name
   if row.get("guard", false): u.defend = true
+  if row.has("hp"): u.hp = clampi(int(row.hp), 1, 100)
   if sim.world.tiles[u.at].owner != f.id: sim.establish(u)
   if u.supply != -1: u.supply_due = sim.turn
   out.append(u)
@@ -594,6 +703,11 @@ static func pacify(sim, a, b):
 
 ## Charts at the start: "all", or as many degrees round the capital. Unset, sea-going ages know the world.
 static func see(sim, f, row):
+ # What was painted tile by tile is all they know. Their towns and troops look out from there as in any game.
+ if row.has("sight"):
+  f.seen = {}
+  for i in sim.Planet.Paint.unruns(row.sight, sim.world.tiles.size()): f.seen[i] = true
+  return
  var how = row.get("known", "all" if f.age >= 9 else 38)
  if f.id > 0 and how is String: how = 25
  if how is String:
@@ -711,7 +825,9 @@ static func arrive(sim, f):
  f.erase("dormant")
  for c in row.get("cities", []): if town(sim, c.name) == null: city(sim, f, c)
  sim.claim_land()
+ grounds(sim, sim.towns(f.id), f.id, row)
  settle(sim, f, row)
+ followers(sim, f, row)
  finish(sim)
  see(sim, f, row)
  sim.refresh_vision(f)

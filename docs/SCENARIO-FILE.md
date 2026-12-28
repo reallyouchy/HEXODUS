@@ -8,6 +8,8 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
 - `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
   A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map.
+  A painted map also holds `wide` (runs of river tiles that carry ships), `shore` (a letter a tile: `c` cliff, `b` beach) and
+  `marvels` {natural wonder: tiles}. Maps without them leave all three to the game.
 - `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; each look
   serves one people. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
   `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`
@@ -15,6 +17,13 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   - `cities`: `name`, `at` [latitude, longitude] or a tile, `pop`, `loyalty`, `land` (border in tiles), `built` (added to what such a town
     usually has; `bare` for only these), `colony`, `anger` and `grievance` (loyalty lost each turn while this people rules), `hearts` {id: percent}.
   - `units`: `unit`, `at` a city's name or a place, `count`, `force` 1 to 4, `xp`, `name`. `claims`: [latitude, longitude, radius].
+    `sites` {building or wonder: tile} puts one on a tile of the city's land, `faiths` {id: percent} says whom its people follow, `hp` its health.
+  - `units` also take `hp`, and `guard` for troops dug in.
+  - `ground`: the land they hold, tile by tile, in place of `land` and `claims`. `sight`: the tiles they have found, in place of `known`.
+    Lists of tiles are written in runs: the first tile, how many follow on from it, the next first tile, and so on.
+- `works` {name: runs of tiles}: fields, mines, forts, roads and lines on the land. A city with any on its land gets no fields of its own.
+- `camps`: [{`clan`, `at`}] places barbarian camps by hand. Without it the clans camp where nobody lives.
+- `states` can also have `pop`, `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
   no longer be met loses. `hold` with `until` is judged on that date. `towns` counts

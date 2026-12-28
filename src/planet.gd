@@ -1449,6 +1449,14 @@ func shape_rivers():
   if selected.any(func(j): return near(i, j) < 3.0): continue
   selected.append(i)
  mouths = selected
+ # A map drawn by hand says itself which of its rivers carry ships.
+ if opts.get("wide", false):
+  mouths = []
+  for t in tiles:
+   if not t.has("wide") or t.river < 0: continue
+   t.navigable = true
+   t.canyon = false
+   t.falls = false
  var idx = 0
  while idx < mouths.size():
   var i = mouths[idx]
@@ -2139,6 +2147,7 @@ func place_naturals(earth):
  var wanted = opts.get("wonders", range(NATURALS.size()))
  var order = [0, 3, 1, 7, 24, 25, 42, 30, 51, 28, 4, 9, 16, 33, 26, 53, 52, 21, 46, 50, 31, 35, 29, 17, 45, 47, 48, 40, 39, 34, 37, 36, 6, 12, 2, 27, 55, 56, 57, 58, 54, 44, 38, 43, 49, 41, 15, 20, 5, 8, 22, 14, 23, 13, 32, 11, 18, 19, 10].filter(func(k): return k in wanted or float(k) in wanted)
  var gap = offing()
+ var drawn = opts.paint.get("marvels") if opts.has("paint") else null
  for k in order:
   var e = NATURALS[k]
   var target = from_latlon(e[2], e[3])
@@ -2149,6 +2158,11 @@ func place_naturals(earth):
    if k not in heritage.cells.values(): continue
    area = Heritage.SITES[tiles.size()][k].duplicate()
    ready(k, area)
+  # So does a map drawn by hand.
+  if drawn is Dictionary:
+   area = drawn.get(e[1], []).map(func(i): return int(i)).filter(func(i): return i >= 0 and i < tiles.size() and not tiles[i].has("natural_id"))
+   if area.is_empty(): continue
+   if k != 0: ready(k, area)
   # First the right country as it stands, then the right climate and ground, then the best there is,
   # which prepare() makes over. The room kept between wonders gives way before a wonder is left out.
   for pass_ in 4:
@@ -3911,7 +3925,8 @@ func assign_havens():
 var walls = {}
 func assign_coasts():
  # On the true Earth the shores are the real ones.
- shores = Shores.survey(self) if Earth.on(self) else PackedFloat32Array()
+ # On a drawn map they stand as they were painted.
+ shores = Shores.survey(self) if Earth.on(self) else Paint.shores(self)
  assign_havens()
  for i in tiles.size():
   var t = tiles[i]
@@ -3974,6 +3989,7 @@ func edge_cliff(a, b):
  var sea = o if not u.water else u
  if sea.kind == "Lake" or sea.bio == "Sea ice" or land.bio in ["Mangroves"] + WETLANDS: return false
  if land.river == (b if not u.water else a): return false
+ if land.has("shore"): return land.shore == "c"
  if land.has("haven") and land.haven == (b if not u.water else a): return false
  if land.get("natural_id", -1) in [17, 34]: return true
  return edge_rise(a, b) > 0.01
