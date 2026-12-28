@@ -8,6 +8,6 @@ func _init():
 			var song = a.compose(who, age)
 			print(who, " ", age, " ", song.notes.size(), " notes ", Time.get_ticks_msec() - t, " ms")
 			var f = FileAccess.open("res://build/anthem_%s_%d.json" % [who, age], FileAccess.WRITE)
-			f.store_string(JSON.stringify({"length": song.length, "notes": song.notes, "seats": a.SEATS, "pans": [-0.6, -0.3, 0.0, 0.3, 0.6]}))
+			f.store_string(JSON.stringify({"length": song.length, "notes": song.notes, "section": song.section, "order": song.order, "seats": a.SEATS, "pans": [-0.6, -0.3, 0.0, 0.3, 0.6]}))
 	a.free()
 	quit()

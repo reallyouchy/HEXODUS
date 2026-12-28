@@ -31,8 +31,8 @@ def mix(args):
             c = min(len(s), n - i); dry[0, i:i + c] += s[:c] * min(1, 1 - pan); dry[1, i:i + c] += s[:c] * min(1, 1 + pan); s = s[c:]; i = 0
     h = np.fromfile('build/hall.f32', '<f4').reshape(-1, 2).T * 2; k = int(np.argmax(np.abs(h[0]) > .01)); h = h[:, k:]
     wet = np.stack([np.fft.irfft(np.fft.rfft(dry[c]) * np.fft.rfft(np.pad(h[c], (0, max(0, n - h.shape[1])))[:n]), n) for c in (0, 1)]).astype('<f4')
-    wet.T.tofile(f'build/{who}_{age}.f32'); eight = n // 8
-    level = [20 * np.log10(np.sqrt((wet[:, i * eight:(i + 1) * eight] ** 2).mean()) + 1e-9) for i in range(8)]; top = sum(parts.values())
+    wet.T.tofile(f'build/{who}_{age}.f32'); eight = int(song['section'] * SR)
+    level = [20 * np.log10(np.sqrt((wet[:, i * eight:(i + 1) * eight] ** 2).mean()) + 1e-9) for i in range(len(song['order']))]; top = sum(parts.values())
     return f"{age:2d} peak {np.abs(wet).max():.2f} sections {' '.join(f'{v:.0f}' for v in level)}  " + ' '.join(f'{k}:{10 * np.log10(v / top):.0f}' for k, v in sorted(parts.items(), key=lambda p: -p[1])[:14])
 if __name__ == '__main__':
     who = sys.argv[1]; ages = [int(a) for a in sys.argv[2:]] or range(15); (os.path.exists('build/band.npy') or np.save('build/band.npy', pack(), allow_pickle=True))

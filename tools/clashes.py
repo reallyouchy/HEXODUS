@@ -2,7 +2,7 @@
 import json, sys
 from collections import Counter
 who, age = sys.argv[1], sys.argv[2]; song = json.load(open(f'build/anthem_{who}_{age}.json')); kit = 'tek ka dum riq zill taiko tom crash gong swell snare bass_drum e_kick e_clap e_hat e_open'.split()
-notes = [(n[0], n[0] + n[1], n[2], round(n[3]), n[4]) for n in song['notes'] if n[2] not in kit and n[1] > .25]; seen = Counter(); where = Counter(); total = 0; sec = song['length'] / 8
+notes = [(n[0], n[0] + n[1], n[2], round(n[3]), n[4]) for n in song['notes'] if n[2] not in kit and n[1] > .25]; seen = Counter(); where = Counter(); total = 0; sec = song['section']
 for i, a in enumerate(notes):
     for b in notes[i + 1:]:
         if b[0] >= a[1]: break

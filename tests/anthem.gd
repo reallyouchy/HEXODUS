@@ -6,9 +6,25 @@ func run():
 	root.add_child(a)
 	var kit = load("res://audio/band/kit.res").get_meta("notes")
 	for key in a.BOOK:
+		var row = a.BOOK[key]
+		for k in ["root", "mode", "bpm", "beats", "solo", "second", "low", "old", "bow", "pluck", "harp", "drums", "grace", "a", "b"]: if not row.has(k): push_error("%s has no %s" % [key, k])
+		for t in ["a", "b"]:
+			# Each tune is eight bars, and every bar line falls where a bar ends.
+			var at = 0.0
+			var bars = 0
+			for w in row[t].split("|"):
+				var line = a.read(w + " 1")
+				at = line[-1][0]
+				bars += 1
+				if absf(at - row.beats) > 0.01: push_error("%s: bar %d of %s has %s beats" % [key, bars, t, at])
+				for n in line: if n[2] < -4 or n[2] > 11: push_error("%s: %s leaves the voice's reach in bar %d" % [key, t, bars])
+			if bars != 8: push_error("%s: %s has %d bars" % [key, t, bars])
+		var kit_row = a.RHYTHMS[row.drums]
+		for part in kit_row: for who in kit_row[part]: if kit_row[part][who].length() != (12 if row.beats == 3 or row.get("swing", false) else 16): push_error("%s: the drums do not fit the metre" % key)
+		if row.root < 52 or row.root > 63: push_error("%s: the home note is out of range" % key)
 		for age in 15:
 			var song = a.compose(key, age)
-			assert(song.notes.size() > 100 and song.length > 120.0 and song.length < 260.0)
+			assert(song.notes.size() > 100 and song.length > 145.0 and song.length < 235.0)
 			for n in song.notes:
 				if kit.has(n[2]): continue
 				assert(ResourceLoader.exists("res://audio/band/%s.res" % n[2]), n[2])
