@@ -51,6 +51,14 @@ Two jobs, in this order: a theme for every leader (below), then the scenarios (`
 - It plugs in at `score()` in `src/main.gd`, which now picks `age_*` or `leader_<key>`. The title keeps `orbits`. Volume follows `vol_music`.
 - `tools/score.py`, `tools/songs.py` and `tools/music.py` made the present music.
 
+### Where it stands
+
+Steps 1 and 2 are built: `tools/band.py` and `tools/band.gd` make `audio/band/` (77 instruments and a drum kit, 12 MB), `src/anthem.gd` writes
+and plays the themes, `src/anthem_book.gd` holds one row for each leader (Cleopatra so far), and `score()` in `src/main.gd` uses a theme where
+the book has one and the older music where it has not. To hear a theme: `godot --headless --script tools/impulse.gd` once, then
+`tools/listen.gd -- <leader>`, `tools/listen.py <leader>` and `tools/reel.py <leader> <folder>`. `tools/clashes.py` finds notes that grate.
+The other leaders wait for the owner of the game to listen to the first. Write rows for them, and add the drum rhythms, keys and ornaments they need.
+
 ### Order of work
 
 1. The instrument pack and the sequencer, with one leader heard in all 15 ages.

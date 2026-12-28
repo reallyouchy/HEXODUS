@@ -1,4 +1,5 @@
 extends Node
+const Anthem = preload("res://src/anthem.gd")
 const Menu = preload("res://src/ui/menu.gd")
 const Almanac = preload("res://src/almanac.gd")
 const Controls = preload("res://src/controls.gd")
@@ -42,6 +43,7 @@ var pace = 1
 var world_seed = 78
 var muted = false
 var music = AudioStreamPlayer.new()
+var anthem = Anthem.new()
 var field = preload("res://src/soundfields.gd").new()
 var landscape_quality = 1 if OS.has_feature("web") else 2
 var photo = false
@@ -195,6 +197,7 @@ func _ready():
  atlas.globe = g
  atlas.ui = ui
  add_child(music)
+ add_child(anthem)
  add_child(field)
  music.stream = preload("res://audio/orbits.ogg")
  music.stream.loop = true
@@ -279,7 +282,26 @@ func sfx(k):
  a.play()
 
 ## Music follows the moment: title theme, the age you live in, space, or a leader's motif.
+## Whose theme is heard, and in which age: the ruler on screen, otherwise your own. Empty where the people has none yet.
+func anthem_now():
+ if modal == "Warlord" or not (mode in ["play", "solar", "galaxy", "cosmos", "surface"]) or sim == null: return ["", 0]
+ var f = sim.p
+ if modal in ["Audience", "Self"] and partner >= 0:
+  if partner >= sim.players.size(): return ["", 0]
+  f = sim.players[partner]
+ var key = sim.CIVS[f.civ][6]
+ return [key, clampi(f.age, 0, 14)] if Anthem.has(key) else ["", 0]
+
 func score():
+ var whose = ["", 0] if music.stream_paused else anthem_now()
+ anthem.loud = vol_music
+ anthem.cue(whose[0], whose[1])
+ if whose[0]:
+  if tune != "anthem":
+   tune = "anthem"
+   create_tween().tween_property(music, "volume_db", -60.0, 0.8)
+  return
+ if tune == "anthem" and music.stream_paused: return
  var want = "orbits"
  if mode in ["solar", "galaxy", "cosmos", "surface"]: want = "age_space"
  elif mode == "play":
@@ -6678,7 +6700,7 @@ func court_says(mood):
 ## The level is heard while the bar moves and kept once it is let go.
 func hear_volume(v, key):
  set(key, v)
- music.volume_db = (-7.0 if tune == "orbits" else -10.0) + linear_to_db(max(vol_music, 0.001))
+ if tune != "anthem": music.volume_db = (-7.0 if tune == "orbits" else -10.0) + linear_to_db(max(vol_music, 0.001))
 
 func set_volume(v, key):
  hear_volume(v, key)
