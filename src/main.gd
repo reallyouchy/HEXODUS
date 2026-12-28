@@ -3985,6 +3985,34 @@ func check_globe(folder):
  await RenderingServer.frame_post_draw
  get_viewport().get_texture().get_image().save_jpg(folder.path_join("scenario.jpg"))
  if sim.Scenario.on(sim) and sim.turn > turn: print("CHECK a scenario can be played")
+ # The heaviest world there is: Saladin in 1187, with how long the others take over their turns.
+ play_scenario("res://scenarios/saladin.json", "story", true)
+ while mode != "play": await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ print("CHECK Saladin's world: %d peoples, %d units" % [sim.players.size(), sim.units.size()])
+ var first = sim.turn
+ for k in 2:
+  turn = sim.turn
+  var began = Time.get_ticks_msec()
+  next_turn()
+  for i in 2000:
+   if sim.turn > turn: break
+   await get_tree().process_frame
+  print("CHECK a turn took %.1f seconds" % ((Time.get_ticks_msec() - began) / 1000.0))
+  for i in 4: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("saladin.jpg"))
+ if sim.turn > first + 1: print("CHECK the largest scenario can be played")
+ show_title()
+ for i in 5: await get_tree().process_frame
+ open_maker()
+ for i in 600:
+  if maker and maker.visible: break
+  await get_tree().process_frame
+ for i in 30: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("maker.jpg"))
+ if maker and maker.visible: print("CHECK the map maker opens")
  shutdown()
 
 func check_theme(key, words):
