@@ -4003,6 +4003,24 @@ func check_globe(folder):
  await RenderingServer.frame_post_draw
  get_viewport().get_texture().get_image().save_jpg(folder.path_join("saladin.jpg"))
  if sim.turn > first + 1: print("CHECK the largest scenario can be played")
+ # The first world of history: Sumer alone in 2700 BCE, as a sandbox, until others have come.
+ play_scenario("res://scenarios/gilgamesh.json", "sandbox", true)
+ while mode != "play": await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ var here = func(): return sim.players.filter(func(f): return not f.has("dormant") and sim.towns(f.id)).size()
+ var alone = here.call()
+ for k in 8:
+  turn = sim.turn
+  next_turn()
+  for i in 2000:
+   if sim.turn > turn: break
+   await get_tree().process_frame
+  if here.call() > alone: break
+ for i in 4: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("sumer.jpg"))
+ print("CHECK Sumer's world: %d people at first, %d by turn %d, %s" % [alone, here.call(), sim.turn, sim.date()])
+ if alone == 1 and here.call() > 1: print("CHECK Sumer starts alone and others follow")
  show_title()
  for i in 5: await get_tree().process_frame
  open_maker()

@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.50.0 with every scenario set in a full world of its date, the finished map maker, and floods on plains only.
+# Last asked for: 0.50.0 with only the real peoples of each date, their true rulers and coasts, and Sumer alone at the start.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
@@ -92,7 +92,7 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'The game did not close' }
           if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
           'The game opens in a window and closes cleanly.'
-      - name: Hear the themes, play turns on the globe, in a scenario and in the largest one, and open the map maker
+      - name: Hear the themes, play turns on the globe, in a scenario, in the largest one and in the first, and open the map maker
         shell: pwsh
         run: |
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
@@ -101,7 +101,7 @@ jobs:
           if (-not $p.WaitForExit(2100000)) { $p.Kill(); Get-Content globe.log; throw 'The game was not done after 35 minutes' }
           Get-Content globe.log | Select-String 'CHECK|ERROR' | Select-Object -First 30
           if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
-          foreach ($line in 'the title theme plays', 'the globe can be played', "the ruler's theme plays", 'a scenario can be played', 'the largest scenario can be played', 'the map maker opens') { if (-not (Select-String -Quiet -SimpleMatch $line globe.log)) { throw "Not seen: $line" } }
+          foreach ($line in 'the title theme plays', 'the globe can be played', "the ruler's theme plays", 'a scenario can be played', 'the largest scenario can be played', 'Sumer starts alone and others follow', 'the map maker opens') { if (-not (Select-String -Quiet -SimpleMatch $line globe.log)) { throw "Not seen: $line" } }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -112,6 +112,7 @@ jobs:
             globe.jpg
             scenario.jpg
             saladin.jpg
+            sumer.jpg
             maker.jpg
             *.log
           if-no-files-found: ignore
