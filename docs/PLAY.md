@@ -41,7 +41,6 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.52.1
 
 - **Food by terrain.** Every tile of the same terrain and biome feeds the same, all year. Soil, rain, warmth, season and the size of herds no longer matter. Grassland, savannah, forest, jungle and wetland give 2, taiga and tundra 1, desert and ice 0. Hills give 1 less. A river adds 2, the bank of a great river 1, an oasis 2, animals, crops and fish 1, a farm 2. Shallow sea and lakes give 2, deep sea 1. Then come structures and bonuses.
-- **Sky dome**: +1 food on every land tile inside.
 
 ## New in 0.52.0
 
