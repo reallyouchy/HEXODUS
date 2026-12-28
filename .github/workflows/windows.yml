@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.50.0, with 48 city states, 14 clans, clear lightbulbs, glowing tree cards, five map sizes, looks for every age and homelands for small powers.
+# Last asked for: 0.50.0 with a theme for every leader, city state and clan, the main theme, and 71 scenarios with their maker.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
@@ -57,7 +57,7 @@ jobs:
   windows:
     needs: build
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -92,16 +92,16 @@ jobs:
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'The game did not close' }
           if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
           'The game opens in a window and closes cleanly.'
-      - name: Start a campaign and play a turn on the globe
+      - name: Hear the themes, play a turn on the globe and a turn of a scenario
         shell: pwsh
         run: |
           $dir = (Get-Item 'HEXODUS-*-windows-x86_64').FullName
           $p = Start-Process "$dir/HEXODUS.exe" "--log-file `"$pwd\globe.log`" -- `"--check-globe=$pwd`"" -WorkingDirectory $dir -PassThru
           $null = $p.Handle
-          if (-not $p.WaitForExit(1200000)) { $p.Kill(); Get-Content globe.log; throw 'The globe was not ready after 20 minutes' }
+          if (-not $p.WaitForExit(2100000)) { $p.Kill(); Get-Content globe.log; throw 'The game was not done after 35 minutes' }
           Get-Content globe.log | Select-String 'CHECK|ERROR' | Select-Object -First 30
           if ($p.ExitCode -ne 0) { throw ('The game ended with code 0x{0:X8}' -f $p.ExitCode) }
-          if (-not (Select-String -Quiet 'the globe can be played' globe.log)) { throw 'No turn was played' }
+          foreach ($line in 'the title theme plays', 'the globe can be played', "the ruler's theme plays", 'a scenario can be played') { if (-not (Select-String -Quiet -SimpleMatch $line globe.log)) { throw "Not seen: $line" } }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -110,5 +110,6 @@ jobs:
             title.png
             menu.jpg
             globe.jpg
+            scenario.jpg
             *.log
           if-no-files-found: ignore

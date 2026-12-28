@@ -1042,7 +1042,7 @@ var gauge
 var gauge_note
 ## A scenario, as a story or as a sandbox. The world is built behind the ruler who will lead it.
 const Tales = preload("res://src/ui/scenarios.gd")
-func play_scenario(path, how):
+func play_scenario(path, how, plain = false):
  var s = Tales.whole(self, path)
  if s == null: return
  var fresh = Sim.new()
@@ -1050,7 +1050,7 @@ func play_scenario(path, how):
  sim.CIVS = fresh.RULERS.duplicate(true)
  var row = Tales.row_of(self, s, s.you)
  sim.CIVS[args[1]] = row
- loading_view(row)
+ if not plain: loading_view(row)
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -3883,6 +3883,7 @@ func check_globe(folder):
  await RenderingServer.frame_post_draw
  get_viewport().get_texture().get_image().save_jpg(folder.path_join("menu.jpg"))
  print("CHECK menu")
+ await check_theme("HEXODUS", "the title theme plays")
  open("Setup")
  await get_tree().process_frame
  start_campaign()
@@ -3899,7 +3900,30 @@ func check_globe(folder):
  get_viewport().get_texture().get_image().save_jpg(folder.path_join("globe.jpg"))
  print("CHECK turn %d" % sim.turn)
  if sim.turn > turn: print("CHECK the globe can be played")
+ await check_theme(sim.CIVS[sim.p.civ][6], "the ruler's theme plays")
+ # Then a scenario: Washington in 1775, as a story.
+ play_scenario("res://scenarios/washington.json", "story", true)
+ while mode != "play": await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ print("CHECK scenario of %d tiles, %d peoples, %d units, turn %d" % [sim.world.tiles.size(), sim.players.size(), sim.units.size(), sim.turn])
+ turn = sim.turn
+ next_turn()
+ for i in 400:
+  if sim.turn > turn: break
+  await get_tree().process_frame
+ for i in 4: await get_tree().process_frame
+ await RenderingServer.frame_post_draw
+ get_viewport().get_texture().get_image().save_jpg(folder.path_join("scenario.jpg"))
+ if sim.Scenario.on(sim) and sim.turn > turn: print("CHECK a scenario can be played")
  shutdown()
+
+func check_theme(key, words):
+ for i in 600:
+  if anthem.playing[0] == key and anthem.ringing.size() > 0:
+   print("CHECK ", words)
+   return
+  await get_tree().process_frame
+ print("CHECK no theme: ", anthem.asked, " ", anthem.playing)
 
 func capture():
  var folder = OS.get_environment("HEXODUS_CAPTURES")
@@ -7369,6 +7393,7 @@ func shutdown():
  exiting = true
  set_process(false)
  set_process_unhandled_input(false)
+ anthem.done = true
  # The field is a mixer. Its loops are the players below it.
  for player in effect_pool + [music] + field.playing.values():
   player.stop()
