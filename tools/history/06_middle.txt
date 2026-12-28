@@ -245,7 +245,7 @@ je Charlemagne|Jerusalem|Guy of Lusignan|7|420|9|2|gov=Oligarchy;faith=Christian
 by Justinian|Byzantium|Isaac II|7|700|9|2|faith=Christianity;op=ru:-20,sa:15 : Constantinople 16!50, Thessalonica 7, Trebizond 5
 ru Suleyman|Sultanate of Rum|Kilij Arslan II|7|360|9|0|faith=Islam;op=by:-30,ge:-25 : Konya 8, Ankara 5
 ge Tamar|Georgia|Tamar|7|360|8|0|gov=Autocracy;faith=Christianity;op=el:-25,ru:-20,by:10 : Tbilisi 8, Kutaisi 5
-el Timur|Eldiguzids|Qizil Arslan|7|360|8|0|faith=Islam;op=ge:-25 : Tabriz 8, Ecbatana 7, Ani 5!45
+el Timur|Eldiguzids|Qizil Arslan|7|360|8|0|faith=Islam;op=ge:-25 : Tabriz 8, Hamadan 7, Ani 5!45
 zg Nebuchadnezzar|Zengids of Mosul|Izz al-Din|7|320|6|0|faith=Islam;op=sa:-10 : Mosul 7
 ab Harun|Abbasids|Al-Nasir|7|600|6|0|faith=Islam;op=sa:5 : Baghdad 14
 en Elizabeth|England|Richard|7|600|10|4|gov=Autocracy;faith=Christianity;op=sa:-20,fr:-10 : London 8, Rouen 8, Burdigala 7

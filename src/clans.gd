@@ -214,7 +214,9 @@ static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
    out.civs.append(k)
    out.homes.append(out.homes[out.civs.find(kin[0])])
    continue
-  var spot = berth.call([sim.HOMELANDS[k]] + Earth.SECOND.get(sim.RULERS[k][6], []), 2.5 if n < 2000 else 3.3)
+  var places = [sim.HOMELANDS[k]] + Earth.SECOND.get(sim.RULERS[k][6], [])
+  if timed: for o in civs: if o != k and sim.RULERS[o][0] == sim.RULERS[k][0]: places += [sim.HOMELANDS[o]] + Earth.SECOND.get(sim.RULERS[o][6], [])
+  var spot = berth.call(places, 2.5 if n < 2000 else 3.3)
   # A player is never the one left out: with every place taken, the nearest open country has to do.
   if spot == null and out.civs.size() < humans: spot = sim.HOMELANDS[k]
   if spot == null: out.absent.append(k)
@@ -543,6 +545,8 @@ static func prosper(sim, post):
  if c == null: return
  var age = sim.Hordes.times(sim)
  var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
+ # An oasis never becomes a capital. In a scenario a town grows to the size its weight at that date allows.
+ top *= post.get("weight", 1.0)
  c.people = minf(top, c.people * (1.0 + 0.028 * (1.0 - c.people / (top + 4.0))))
  c.pop = maxi(1, roundi(c.people))
  c.census = c.pop

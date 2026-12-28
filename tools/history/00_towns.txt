@@ -115,3 +115,4 @@ town Chang'an 34.3 108.9
 town Luoyang 34.7 112.4
 town Jiankang 32.1 118.8
 town Venta 52.7 1.2
+town Hamadan 34.8 48.5

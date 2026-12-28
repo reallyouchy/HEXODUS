@@ -8,14 +8,15 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
 - `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
   A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map.
+  `sail` true opens the great rivers of the Earth to ships; `omit` [numbers] leaves out natural wonders by their place in `NATURALS`.
   A painted map also holds `wide` (runs of river tiles that carry ships), `shore` (a letter a tile: `c` cliff, `b` beach,
   and from `À` on, 192 and a bit for each side that is a cliff) and `marvels` {natural wonder: tiles}. A coast with no letter is a
   beach. An island that is cliffs all round gets one beach. Maps without `wide` or `marvels` leave those to the game.
-- `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; each look
-  serves one people. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
+- `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; several
+  peoples can share a look, and each keeps its own name and color. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
   `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`
   ("all" or degrees round the capital), `arrives` {year, month}, `overlord`, `war` [ids], `allies` [ids], `opinion` {id: n}, `pacts` {id: [names]}.
-  - `cities`: `name`, `at` [latitude, longitude] or a tile, `pop`, `loyalty`, `land` (border in tiles), `built` (added to what such a town
+  - `cities`: `name`, `at` [latitude, longitude] or a tile, `pop`, `loyalty`, `land` (border in tiles), `fixed` (the exact tile, not moved by the rules below), `built` (added to what such a town
     usually has; `bare` for only these), `colony`, `anger` and `grievance` (loyalty lost each turn while this people rules), `hearts` {id: percent}.
   - `units`: `unit`, `at` a city's name or a place, `count`, `force` 1 to 4, `xp`, `name`. `claims`: [latitude, longitude, radius].
     `sites` {building or wonder: tile} puts one on a tile of the city's land, `faiths` {id: percent} says whom its people follow, `hp` its health.
@@ -31,7 +32,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   `absent` [names]: great people and pieces that never appear in this scenario.
 - Events know `great` {person, who} and `treasure` {item, who}, both as something that happens and as something to wait for.
   What an event of the story will bring is kept for it.
-- `states` can also have `pop`, `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
+- `states` can also have `land` (how wide they roam), `pop` (which also sets how far they can grow), `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
   no longer be met loses. `hold` with `until` is judged on that date. `towns` counts
@@ -40,7 +41,26 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
 - `world`: built-in scenarios can name a file in `scenarios/worlds` that is laid under them. Tables merge field by field, a null
   removes, lists replace, and events are added. A shared file never uses it, because the maker writes scenarios whole.
 
+## Where things stand
+
+When a world is raised (`found` in `src/scenario.gd`), towns are set down by weight, the player's seat and the towns of the goals first.
+A town stands on its true place or the nearest free ground, on its own landmass, three tiles from strangers, or two where three would
+take it far from home. Land goes to the nearest town, and what does not hang together with its town is given up. This holds for scenarios of players too.
+
+## Who leads a sandbox
+
+`coming` lists the rulers of `HOUR` whose year is still ahead. One takes over a people only if it is their own, by its name or a name in `KIN`.
+Any other comes to a free place their people truly held (`HOMELANDS`, `SECOND` in `src/earth.gd`), and is left out when there is none. A people led
+by a player keeps its ruler. Whoever picks a later ruler looks on, at most 60 turns, and the calendar then goes back to its own stride.
+Games with true-time starts follow the same rule (`true_time`, `crown_due`, `awaken` in `src/simulation.gd`).
+
 All the built-in scenarios but Washington's are written as short notes in `tools/history/*.txt` and turned into files by
 `python3 tools/scenarios.py`, whose first lines explain the notes. Change the notes, not the files.
+
+- Every story has a whole world of its own in `scenarios/worlds`. Its notes give the peoples that matter; `use` fills the rest from the blocks
+  of `tools/history/01_blocks_*.txt`, each the peoples and free cities of one region in one age. `with`, `without` and `states` correct one world.
+- `tools/ground.py` gives every town its tile, on the tile maps in `tools/land` (written by `tools/land.gd`; write them again when the Earth
+  of the generator, `isles`, `sail` or `omit` change). `python3 tools/scenarios.py Saladin` also reports what was moved, crowded or left out.
+- `tools/history/states.lst` says how great each free city was, and `BECAME` in the script what a town is called from which year on.
 
 `tests/scenarios.gd` checks every file and rebuilds Washington with the maker's own tools.

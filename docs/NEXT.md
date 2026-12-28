@@ -93,4 +93,4 @@ piano, organ and rock kit in the Information age and the electronics after it ar
 
 ## 2. Scenarios
 
-Built, all 71 leaders with it. The plan and what became of it stand in `docs/SCENARIOS.md`.
+Built, all 71 leaders with it, each in a whole world of its date, and a sandbox can be led by anyone in it or still to come. The plan and what became of it stand in `docs/SCENARIOS.md`.

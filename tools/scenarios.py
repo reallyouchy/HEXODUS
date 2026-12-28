@@ -190,6 +190,18 @@ def alike(c):
     looks = (["Santiago", "Havana", "Tiwanaku", "Caral", "La Paz"] if lon < -30 else ["Geneva", "Ragusa", "Venice", "Riga", "Monaco"] if lat > 36 and lon < 45
         else ["Palmyra", "Petra", "Tyre", "Kish"] if lat > 15 and lon < 60 else ["Timbuktu", "Benin City", "Mogadishu", "Great Zimbabwe"] if lon < 60 else ["Kathmandu", "Bukhara", "Maragheh", "Singapore", "Lhasa"])
     return looks[sum(map(ord, c["name"])) % len(looks)]
+BECAME = [("Burdigala", 900, "Bordeaux"), ("Ecbatana", 640, "Hamadan"), ("Taxila", 650, "Peshawar"), ("Lugdunum", 700, "Lyon"), ("Mogontiacum", 700, "Mainz"), ("Barcino", 700, "Barcelona"), ("Massilia", 800, "Marseille"), ("Massalia", -120, "Massilia"), ("Lutetia", 400, "Paris"),
+    ("Meroe", 400, "Alwa"), ("Pataliputra", 1100, "Patna"), ("Gurganj", 1250, "Urgench"), ("Ji", 940, "Yanjing"), ("Gauda", 1150, "Gaur"), ("Luguvalium", 650, "Carlisle"), ("Roma", 800, "Rome"), ("Corduba", 711, "Cordoba"), ("Otrar", 1500, "Turkistan"), ("Ray", 1230, "Tehran"), ("Koenigsberg", 0, "Königsberg"),
+    ("St Petersburg", 0, "Saint Petersburg"), ("Bogota", 1538, "Bogotá"), ("Pune", 0, "Poona"), ("Cuzco", -9999, "Cusco")]
+RANK = {}
+for line in (ROOT / "tools/history/states.lst").read_text().splitlines():
+    if ":" in line and not line.startswith("#"):
+        for n in line.split(":")[1].split(","): RANK[n.strip()] = line.split(":")[0]
+def weigh(name, year):
+    """Residents of a free city: a band, a small town, a town or a great one, by the measure of its time."""
+    kind = RANK.get(name) or ("band" if re.search(r"(hunters|foragers|fishers|herders|gatherers|peoples?|San|Islanders|islanders|builders|engravers|forebears|potters|farmers)$", name) else "small")
+    old = year < -900
+    return {"band": 2, "small": 3 if old else 4, "town": 4 if old else 6, "great": 6 if old else 9}[kind]
 ROOM = 2.7  # two towns nearer than this many degrees stand on each other's toes
 def full(k, s, w):
     """The whole world of one story: its own peoples first, then those of the blocks wherever there is still room."""
@@ -289,6 +301,20 @@ def full(k, s, w):
         near = [(a["row"]["name"], b["row"]["name"]) for i, a in enumerate(seats) for b in seats[:i] if a["tile"] is not None and b["tile"] is not None and a["who"] != b["who"] and apart(a["put"], b["put"]) < 2.55 * 1.43]
         print("   close:", len(near), ", ".join("~".join(x) for x in near if any(t["weight"] >= 25 for t in seats if t["row"]["name"] in x)))
     if REPORT and k in REPORT: print("   moved:", ", ".join(far))
+    every = {c["name"] for f in peoples.values() for c in f["cities"]} | {q["name"] for q in towns}
+    for old, since, new in BECAME:  # a place goes by the name of its time, unless the story itself uses the other
+        if old not in every or s["start"]["year"] < since or old in sharp or new in every: continue
+        for f in peoples.values():
+            if f["capital"] == old: f["capital"] = new
+            for c in f["cities"]:
+                if c["name"] == old: c["name"] = new
+            for u in f["units"]:
+                if u["at"] == old: u["at"] = new
+        for q in towns:
+            if q["name"] == old:
+                q.setdefault("look", old)
+                q["name"] = new
+        every = every - {old} | {new}
     held = [c["at"] for f in peoples.values() for c in f["cities"]] + [q["at"] for q in towns]
     for q in towns:  # those with nobody near roam wide
         near = min((apart(q["at"], h) for h in held if h != q["at"]), default=99)
@@ -306,6 +332,7 @@ def full(k, s, w):
         for u in f["units"]: seen.setdefault((u["unit"], u["at"]), []).append(u.get("count", 1))
         f["units"] = [{"unit": k[0], "at": k[1], **({"count": sum(n)} if sum(n) > 1 else {})} for k, n in seen.items()]
         if f.get("overlord", "") and f["overlord"] not in peoples: del f["overlord"]
+    for q in towns: q.setdefault("pop", weigh(q["name"], s["start"]["year"]))
     if REPORT and k in REPORT: print(k, len(peoples), "peoples", len(towns), "states, start", s["start"]["year"], "; no room:", ", ".join(lost))
     m = {x: v for x, v in {**w["map"], **s.get("map", {})}.items() if x != "land"}
     return {"map": m, "start": s["start"], "step": s.get("step", w["step"]), "peoples": peoples, "states": towns}

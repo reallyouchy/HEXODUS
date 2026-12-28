@@ -249,24 +249,32 @@ const HOUR = {"Gilgamesh": -2700, "Sargon": -2334, "Hammurabi": -1764, "Ramses":
 ## The age a year belongs to, as the files count them: whoever lives in it knows everything of the ages before.
 static func age_of(year): return [-3300, -1200, 500, 1000, 1300, 1600, 1800].filter(func(y): return year >= y).size() + 3
 
+## Names under which the people of a ruler went before that ruler's day. Only a people of one's own is ever taken over.
+const KIN = {"Amanirenas": ["Kerma"], "Ashurbanipal": ["Assur"], "Ashoka": ["Magadha"], "Casimir": ["Polans"], "Catherine": ["Muscovy", "Moscow", "Vladimir-Suzdal", "Kievan Rus", "Rus"], "Cleopatra": ["Old Kingdom Egypt", "Ptolemaic Egypt"], "Ramses": ["Old Kingdom Egypt"], "Cnut": ["Danes"], "Conqueror": ["Normandy"], "Cyrus": ["Persians"], "Darius": ["Persians"], "Frederick": ["Brandenburg"], "Gustavus": ["Svear"],
+"Harald": ["Norway"], "Isabella": ["Leon and Castile", "Castile and Aragon"], "Justinian": ["Eastern Rome"], "Lincoln": ["Thirteen Colonies", "United Colonies"], "Washington": ["Thirteen Colonies", "Virginia"], "Mansur": ["Marinids", "Almohads"], "Moctezuma": ["Mexica"], "Nobunaga": ["Yamato", "Wa"], "Sejong": ["Goryeo", "Silla"], "Stephen": ["Magyars"], "Tomyris": ["Massagetae"], "William": ["Burgundian Netherlands"],
+"Bolivar": ["New Granada"], "Askia": ["Gao"], "Kupe": ["Maori"]}
 ## Those still to come, the nearest first: [{key, year, host}]. The host is the people on the map that such a ruler will
-## lead, or "" for one that has to find ground of its own.
+## lead, or "" for one that has a free place of its own to go to. Whoever has neither is not in this world.
 static func coming(sim, s):
  var now = int(s.get("start", {}).get("year", 0))
  var out = []
+ var towns = []
+ for id in s.peoples: for c in s.peoples[id].get("cities", []): if c.at is Array: towns.append(c.at)
+ for q in s.get("states", []): towns.append(q.at if q.get("at") is Array else sim.Planet.Earth.STATE_HOMES.get(q.get("look", q.get("name", "")), [90, 0]))
  for k in HOUR:
   if HOUR[k] <= now: continue
   var row = sim.RULERS.filter(func(r): return r[6] == k)[0]
   var homes = [sim.HOMELANDS[sim.RULERS.find(row)]] + sim.Planet.Earth.SECOND.get(k, [])
+  # Whoever leads a people already is not still to come.
+  if s.peoples.values().any(func(f): return f.get("face", "") == k and f.get("name", "") == row[0] or f.get("ruler", "") == row[1]): continue
   var host = ""
   for id in s.peoples:
    var f = s.peoples[id]
    if f.get("arrives") != null: continue
-   var look = maxi(0, look_of(sim, f))
    # A look can be lent to a people of quite another country, so the land has to be right as well.
    if not f.get("cities", []).any(func(c): return c.at is Array and homes.any(func(h): return degrees(h, c.at) < 4.5)): continue
-   if f.get("look", "") == k or f.get("name", "") == row[0] or sim.RULERS[look][0] == row[0] and host == "": host = id
-   if f.get("look", "") == k: break
+   if f.get("name", row[0]) == row[0] or f.name in KIN.get(k, []): host = id
+  if host == "" and not homes.any(func(h): return towns.all(func(t): return degrees(h, t) > 2.9)): continue
   out.append({"key": k, "year": HOUR[k], "host": host})
  out.sort_custom(func(a, b): return a.year < b.year)
  return out
@@ -336,7 +344,7 @@ static func berth(sim, f, row):
  var k = sim.root(f.civ)
  for h in [sim.HOMELANDS[k]] + sim.Planet.Earth.SECOND.get(sim.RULERS[k][6], []):
   var i = ground(sim, h, f.id, 1, APART)
-  if i >= 0 and sim.world.tiles[i].owner < 0: return i
+  if i >= 0: return i
  if f.id >= maxi(1, sim.humans): return -1
  for reach in [6, 14, 40]:
   var low = INF
@@ -647,6 +655,8 @@ static func state(sim, row, at = -1):
  var c = sim.Clans.seat(sim, post)
  if row.has("pop"):
   c.pop = maxi(1, int(row.pop))
+  post.weight = clampf(c.pop / (2.0 + 2.0 * sim.Hordes.times(sim)), 0.2, 1.2)
+  if c.pop < 5: c.built = c.built.filter(func(k): return k in ["Granary", "Monument"])
   c.people = float(c.pop)
   c.census = c.pop
  if row.get("bare", false): c.built = []
@@ -1078,6 +1088,10 @@ static func arrive(sim, f):
   if i < 0:
    f.dormant = NEVER
    return
+  # The nearest neighbor is three tiles away. What it held here goes to the newcomers.
+  for c in sim.cities + sim.posts.filter(func(q): return q.has("city")).map(func(q): return q.city):
+   for j in [i] + Array(sim.world.tiles[i].adj): c.land.erase(j)
+  for j in [i] + Array(sim.world.tiles[i].adj): sim.world.tiles[j].owner = -1
   var g = sim.world.latlon(sim.world.tiles[i].p)
   var name = row.capital if town(sim, row.capital) == null else sim.CIVS[f.civ][0]
   row.cities = [{"name": name, "at": [g[0], g[1]], "pop": 5, "land": 2}]

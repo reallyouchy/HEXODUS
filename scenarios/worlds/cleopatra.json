@@ -2241,7 +2241,8 @@
     36.59
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Palmyra",
@@ -2250,7 +2251,8 @@
     40.01
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Bukhara",
@@ -2259,7 +2261,8 @@
     66.73
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 9
   },
   {
    "name": "Dodona",
@@ -2268,7 +2271,8 @@
     19.96
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Brigantes",
@@ -2278,7 +2282,8 @@
     -4.07
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Hibernia",
@@ -2288,7 +2293,8 @@
     -8.92
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Caledones",
@@ -2298,7 +2304,8 @@
     -4.33
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Noricum",
@@ -2308,7 +2315,8 @@
     15.52
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Odrysians",
@@ -2318,7 +2326,8 @@
     25.93
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Cimbri",
@@ -2328,7 +2337,8 @@
     8.34
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Goths",
@@ -2338,7 +2348,8 @@
     19.5
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Venedi",
@@ -2348,7 +2359,8 @@
     25.86
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Zarubintsy",
@@ -2358,7 +2370,8 @@
     32.01
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Dyakovo",
@@ -2368,7 +2381,8 @@
     37.75
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Estonians",
@@ -2378,7 +2392,8 @@
     26.6
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Fenni",
@@ -2388,7 +2403,8 @@
     25.34
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Karelian fishers",
@@ -2398,7 +2414,8 @@
     33.37
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Sami forebears",
@@ -2408,7 +2425,8 @@
     23.18
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Trondelag",
@@ -2418,7 +2436,8 @@
     10.32
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Pyanobor",
@@ -2428,7 +2447,8 @@
     53.18
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Pechora hunters",
@@ -2438,7 +2458,8 @@
     52.72
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Colchis",
@@ -2448,7 +2469,8 @@
     42.94
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Gutnish traders",
@@ -2458,7 +2480,8 @@
     14.59
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Gerrha",
@@ -2468,7 +2491,8 @@
     49.27
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Qedar",
@@ -2478,7 +2502,8 @@
     41.04
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Yathrib",
@@ -2488,7 +2513,8 @@
     40.21
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Hadramawt",
@@ -2498,7 +2524,8 @@
     49.63
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Dhofar",
@@ -2508,7 +2535,8 @@
     54.62
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Mazun",
@@ -2518,7 +2546,8 @@
     56.23
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Najd herders",
@@ -2528,7 +2557,8 @@
     44.52
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Kinda",
@@ -2538,7 +2568,8 @@
     45.2
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Atropatene",
@@ -2548,7 +2579,8 @@
     47.0
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Carmania",
@@ -2558,7 +2590,8 @@
     57.92
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Gedrosia",
@@ -2568,7 +2601,8 @@
     61.55
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Sakastan",
@@ -2578,7 +2612,8 @@
     61.77
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Arachosia",
@@ -2588,7 +2623,8 @@
     66.33
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Galatia",
@@ -2598,7 +2634,8 @@
     32.49
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Pontus",
@@ -2608,7 +2645,8 @@
     39.06
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Lepcis",
@@ -2618,7 +2656,8 @@
     14.32
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Cyrene",
@@ -2628,7 +2667,8 @@
     21.08
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 6
   },
   {
    "name": "Siwa",
@@ -2638,7 +2678,8 @@
     25.45
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Dakhla",
@@ -2648,7 +2689,8 @@
     28.18
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Gaetuli",
@@ -2658,7 +2700,8 @@
     3.88
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Tuareg forebears",
@@ -2668,7 +2711,8 @@
     5.51
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Draa",
@@ -2678,7 +2722,8 @@
     -8.63
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Sanhaja",
@@ -2688,7 +2733,8 @@
     -12.34
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Tibesti herders",
@@ -2698,7 +2744,8 @@
     17.72
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Taghaza salt",
@@ -2708,7 +2755,8 @@
     -4.1
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Jenne-jeno",
@@ -2718,7 +2766,8 @@
     -3.93
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Dhar Nema",
@@ -2728,7 +2777,8 @@
     -8.0
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Senegambia",
@@ -2738,7 +2788,8 @@
     -14.61
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Kintampo",
@@ -2748,7 +2799,8 @@
     -1.27
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Urewe",
@@ -2758,7 +2810,8 @@
     31.11
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Batalimo",
@@ -2768,7 +2821,8 @@
     18.32
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Rhapta",
@@ -2778,7 +2832,8 @@
     38.44
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Opone",
@@ -2788,7 +2843,8 @@
     50.81
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Matola",
@@ -2798,7 +2854,8 @@
     32.16
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 4
   },
   {
    "name": "Kwale",
@@ -2808,7 +2865,8 @@
     38.36
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Kalundu",
@@ -2818,7 +2876,8 @@
     27.81
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Kalahari San",
@@ -2828,7 +2887,8 @@
     21.8
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Cape herders",
@@ -2838,7 +2898,8 @@
     20.89
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Congo farmers",
@@ -2848,7 +2909,8 @@
     16.99
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Lake Chad towns",
@@ -2858,7 +2920,8 @@
     14.55
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Angola foragers",
@@ -2868,7 +2931,8 @@
     15.92
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Sudd herders",
@@ -2878,7 +2942,8 @@
     32.42
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Katanga smiths",
@@ -2888,7 +2953,8 @@
     26.22
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Samhan",
@@ -2898,7 +2964,8 @@
     128.33
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Emishi",
@@ -2908,7 +2975,8 @@
     140.94
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Buyeo",
@@ -2918,7 +2986,8 @@
     125.68
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Xianbei",
@@ -2928,7 +2997,8 @@
     118.1
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Dian",
@@ -2938,7 +3008,8 @@
     102.47
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Yuanshan",
@@ -2948,7 +3019,8 @@
     120.97
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Loulan",
@@ -2958,7 +3030,8 @@
     90.0
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Khotan",
@@ -2968,7 +3041,8 @@
     80.18
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 9
   },
   {
    "name": "Kucha",
@@ -2978,7 +3052,8 @@
     82.73
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Zhangzhung",
@@ -2988,27 +3063,30 @@
     81.04
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Qiang",
    "look": "Tiwanaku",
    "at": [
-    33.32,
-    99.23
+    32.15,
+    98.19
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Tashtyk",
    "look": "Hattusa",
    "at": [
-    54.0,
-    90.0
+    53.97,
+    92.64
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Dingling",
@@ -3018,7 +3096,8 @@
     106.14
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Altai herders",
@@ -3028,7 +3107,8 @@
     87.6
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Sargat",
@@ -3038,7 +3118,8 @@
     71.91
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Ob fishers",
@@ -3048,7 +3129,8 @@
     69.58
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Kulay",
@@ -3058,7 +3140,8 @@
     82.6
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Lena fishers",
@@ -3068,7 +3151,8 @@
     129.32
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Taimyr hunters",
@@ -3078,7 +3162,8 @@
     96.12
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Kolyma hunters",
@@ -3088,7 +3173,8 @@
     152.45
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Old Koryaks",
@@ -3098,7 +3184,8 @@
     161.47
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Vilyuy hunters",
@@ -3108,7 +3195,8 @@
     112.34
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Mathura",
@@ -3118,7 +3206,8 @@
     77.2
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 9
   },
   {
    "name": "Kalinga",
@@ -3128,7 +3217,8 @@
     85.17
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 9
   },
   {
    "name": "Muziris",
@@ -3138,7 +3228,8 @@
     76.08
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Bharuch",
@@ -3148,7 +3239,8 @@
     71.58
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Saka of Sindh",
@@ -3158,7 +3250,8 @@
     67.52
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Tamralipti",
@@ -3168,17 +3261,19 @@
     89.18
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Pundra",
    "look": "Kathmandu",
    "at": [
-    26.07,
-    88.3
+    27.33,
+    92.59
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Anuradhapura",
@@ -3188,7 +3283,8 @@
     81.48
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Jiaozhi",
@@ -3198,7 +3294,8 @@
     105.9
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Dvaravati",
@@ -3208,7 +3305,8 @@
     99.79
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Ban Chiang",
@@ -3218,7 +3316,8 @@
     103.08
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Kedah",
@@ -3228,7 +3327,8 @@
     101.08
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Kutai",
@@ -3238,7 +3338,8 @@
     116.43
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 6
   },
   {
    "name": "Niah",
@@ -3248,7 +3349,8 @@
     113.82
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Kantoli",
@@ -3258,7 +3360,8 @@
     103.52
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Barus",
@@ -3268,7 +3371,8 @@
     98.12
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Cagayan",
@@ -3278,7 +3382,8 @@
     121.53
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Butuan",
@@ -3288,7 +3393,8 @@
     125.49
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 4
   },
   {
    "name": "Toraja",
@@ -3298,7 +3404,8 @@
     119.58
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Banda",
@@ -3308,7 +3415,8 @@
     128.15
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 6
   },
   {
    "name": "Lake Sentani",
@@ -3318,7 +3426,8 @@
     139.3
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Bali",
@@ -3328,7 +3437,8 @@
     116.13
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 6
   },
   {
    "name": "Adena",
@@ -3338,7 +3448,8 @@
     -81.85
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Tchefuncte",
@@ -3348,7 +3459,8 @@
     -90.0
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Crystal River",
@@ -3358,7 +3470,8 @@
     -82.04
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Pukara",
@@ -3368,7 +3481,8 @@
     -70.94
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Chiripa",
@@ -3378,7 +3492,8 @@
     -66.58
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "La Tolita",
@@ -3388,7 +3503,8 @@
     -78.63
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "San Agustin",
@@ -3398,7 +3514,8 @@
     -75.13
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Marajo potters",
@@ -3408,7 +3525,8 @@
     -49.67
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Basketmakers",
@@ -3418,7 +3536,8 @@
     -109.71
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "San Pedro farmers",
@@ -3428,7 +3547,8 @@
     -111.45
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Channel Islanders",
@@ -3438,7 +3558,8 @@
     -120.27
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Marpole",
@@ -3448,7 +3569,8 @@
     -120.09
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 4
   },
   {
    "name": "Hopewell",
@@ -3458,7 +3580,8 @@
     -88.99
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 6
   },
   {
    "name": "Point Peninsula",
@@ -3468,7 +3591,8 @@
     -76.18
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "High Plains hunters",
@@ -3478,7 +3602,8 @@
     -104.58
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Pampas hunters",
@@ -3488,7 +3613,8 @@
     -62.76
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Fuegians",
@@ -3498,7 +3624,8 @@
     -70.07
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Orinoco farmers",
@@ -3508,7 +3635,8 @@
     -64.36
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Dorset",
@@ -3518,7 +3646,8 @@
     -70.73
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Norton people",
@@ -3528,7 +3657,8 @@
     -157.06
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Barren Grounds hunters",
@@ -3538,7 +3668,8 @@
     -113.07
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Central Amazon",
@@ -3548,7 +3679,8 @@
     -61.75
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Upper Xingu",
@@ -3558,7 +3690,8 @@
     -54.19
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Sambaqui",
@@ -3568,7 +3701,8 @@
     -49.6
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 4
   },
   {
    "name": "Tafi",
@@ -3578,7 +3712,8 @@
     -64.81
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 4
   },
   {
    "name": "Arnhem Land",
@@ -3588,7 +3723,8 @@
     133.68
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Brewarrina",
@@ -3598,7 +3734,8 @@
     147.65
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Murujuga",
@@ -3608,7 +3745,8 @@
     117.55
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Swan River people",
@@ -3618,7 +3756,8 @@
     116.53
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Budj Bim",
@@ -3628,7 +3767,8 @@
     142.73
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Western Desert people",
@@ -3638,7 +3778,8 @@
     131.07
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Torres peoples",
@@ -3648,7 +3789,8 @@
     143.43
    ],
    "fixed": true,
-   "land": 3
+   "land": 3,
+   "pop": 2
   },
   {
    "name": "Palawa",
@@ -3658,7 +3800,8 @@
     147.55
    ],
    "fixed": true,
-   "land": 2
+   "land": 2,
+   "pop": 2
   },
   {
    "name": "Kuk",
@@ -3668,7 +3811,8 @@
     143.96
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   },
   {
    "name": "Huon peoples",
@@ -3678,7 +3822,8 @@
     147.54
    ],
    "fixed": true,
-   "land": 1
+   "land": 1,
+   "pop": 2
   },
   {
    "name": "Shield hunters",
@@ -3688,7 +3833,8 @@
     -90.0
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Innu forebears",
@@ -3698,7 +3844,8 @@
     -64.93
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Keewatin hunters",
@@ -3708,7 +3855,8 @@
     -97.71
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Parkland hunters",
@@ -3718,7 +3866,8 @@
     -101.77
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Yukon hunters",
@@ -3728,7 +3877,8 @@
     -131.2
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Sambaqui builders",
@@ -3738,7 +3888,8 @@
     -42.22
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Caatinga hunters",
@@ -3748,7 +3899,8 @@
     -40.81
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Chaco hunters",
@@ -3758,7 +3910,8 @@
     -59.75
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Cerrado hunters",
@@ -3768,7 +3921,8 @@
     -46.64
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Putumayo fishers",
@@ -3778,7 +3932,8 @@
     -70.18
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Guiana foragers",
@@ -3788,7 +3943,8 @@
     -55.07
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Mato Grosso foragers",
@@ -3798,7 +3954,8 @@
     -57.63
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Lake Huron fishers",
@@ -3808,7 +3965,8 @@
     -79.96
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Ozark hunters",
@@ -3818,7 +3976,8 @@
     -92.92
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Piedmont hunters",
@@ -3828,7 +3987,8 @@
     -79.39
    ],
    "land": 2,
-   "fixed": true
+   "fixed": true,
+   "pop": 2
   },
   {
    "name": "Patagonians",
@@ -3838,7 +3998,8 @@
     -69.94
    ],
    "land": 3,
-   "fixed": true
+   "fixed": true,
+   "pop": 4
   }
  ]
 }

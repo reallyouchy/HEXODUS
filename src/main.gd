@@ -593,7 +593,7 @@ func setup_panel():
  ui.rule(d, 38, 667, 1074)
  ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
  var gone = absent_text()
- if gone: ui.txt(d, gone, 40, 716, 770, 40, 14, Color("ffb09a"), false, 0, true).tooltip_text = gone
+ if gone: ui.txt(d, gone, 40, 722, 770, 40, 14, Color("ffb09a"), false, 0, true).tooltip_text = gone
  ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
 
 ## Another seat takes this people. Whoever held it takes the seat's old one.
