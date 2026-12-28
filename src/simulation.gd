@@ -908,8 +908,21 @@ func seat():
   if due: c.built.append("Palace")
   else: c.built.erase("Palace")
 
+## The towns of a people, in the order they were founded. Asked for tens of thousands of times a turn, so the roll is kept
+## until a town comes, goes or changes hands (recount).
+var rolls = {}
+var rolls_for = [null, -1, null]
+func recount(): rolls_for[1] = -1
 func towns(id):
- return cities.filter(func(c): return c.owner == id)
+ var n = cities.size()
+ if n == 0: return []
+ if rolls_for[1] != n or not is_same(rolls_for[0], cities) or not is_same(rolls_for[2], cities[n - 1]):
+  rolls = {}
+  for c in cities:
+   if rolls.has(c.owner): rolls[c.owner].append(c)
+   else: rolls[c.owner] = [c]
+  rolls_for = [cities, n, cities[n - 1]]
+ return rolls[id].duplicate() if rolls.has(id) else []
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
 const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
@@ -2020,7 +2033,17 @@ func city_means(c):
  if "Factory" in c.built and ("Fusion plant" in c.built or c.get("powered", false)): rate += 2
  return rate
 
+## What a city makes. While a round is worked through, what others ask about a city that is not on the move is read once a turn.
+var yields_read = {}
 func income(c, worked = null):
+ if not brisk or worked != null or c.owner == p.id: return earn(c, worked)
+ var now = [turn, c.pop, c.built.size(), c.owner]
+ var hit = yields_read.get(c.at)
+ if hit and hit[0] == now: return hit[1].duplicate()
+ var out = earn(c)
+ yields_read[c.at] = [now, out]
+ return out.duplicate()
+func earn(c, worked = null):
  var f = players[c.owner]
  var b = c.built
  var food = 1 + int(world.tiles[c.at].river >= 0) + int(has("Domestication", f)) + 8 * int(has("Planetary Engineering", f))
@@ -3669,6 +3692,7 @@ func seize(u, target):
  var name = unit_name(target)
  if target.has("trade"): Trade.pillage(self, u, target)
  target.owner = p.id
+ recount()
  target.mp = 0
  target.supply = -1
  for k in ["path", "name", "skip"]: target.erase(k)
@@ -3892,6 +3916,7 @@ func attack(u, target, is_city):
    Siege.seized(self, target, loser)
    Sparks.reveal(self, p, players[loser], "conquest")
    target.owner = p.id
+   recount()
    if loser < players.size() and towns(loser).is_empty(): players[loser].overrun = true
    target.job = ""
    target.queue = []
@@ -4441,6 +4466,8 @@ func project():
 # Prefer a short path toward an opponent. Breadth-first search avoids getting stuck at coasts.
 ## AI settlers pick the best open site near home: food, rivers, coast and deposits, with room to grow where there is some.
 var no_site = {}
+## Every tile too near a settlement to found another on.
+var hemmed = {}
 func settle_site(u):
  var best = -1
  var top = -99.0
@@ -4451,14 +4478,16 @@ func settle_site(u):
  var anchors = [p.home] + towns(p.id).map(func(c): return c.at)
  var pool = {}
  for a in anchors: for i in world.patch(a, 9): pool[i] = true
- var taken = {}
- for q in cities + posts: if q.at >= 0: for i in world.patch(q.at, 2): taken[i] = true
+ var stamp = [turn, cities.size(), posts.size()]
+ if hemmed.get("for") != stamp:
+  hemmed = {"for": stamp, "at": {}}
+  for q in cities + posts: if q.at >= 0: for i in world.patch(q.at, 2): hemmed.at[i] = true
+ var taken = hemmed.at
  var worth = {}
  for i in pool:
   var t = world.tiles[i]
-  if t.get("navigable", false) or t.water or t.owner >= 0 or world.hallowed(i) or t.kind in ["Mountains", "Volcano"]: continue
+  if t.water or t.owner >= 0 or taken.has(i) or t.get("navigable", false) or world.hallowed(i) or t.kind in ["Mountains", "Volcano"]: continue
   if not anchors.any(func(a): return world.near(a, i) < 7.0) or Colonies.beyond(self, p, i) > 0.0: continue
-  if taken.has(i): continue
   var score = 0.0
   for j in [i] + t.adj:
    if not worth.has(j): worth[j] = world.tile_food(world.tiles[j]) * 1.5 + (2.0 if world.tiles[j].res else 0.0) + (2.5 if Works.farm_lacks(self, j, p).is_empty() else 0.0)
@@ -4778,8 +4807,9 @@ func ai():
     continue
   if u.kind not in CIVIL and p.war and (u.hp < 75 or (turn + u.uid) % 3 == 0) and pillage(u) == "": continue
   var targets = []
+  var sore = p.has("wronged")
   if Intrigue.ai_unit(self, u): continue
-  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war or Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
+  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war or sore and Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
   # Ships look for what lies on or beside the water, and make for the water nearest to it.
   if UNITS[u.kind][7] == "Sea": targets = targets.filter(func(v): return berth_by(u, v.at) >= 0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
@@ -4972,6 +5002,13 @@ func omens():
   log_event(f.id, "%s   ·   %s" % [eclipsed, Gifts.words("SKY", eclipsed)])
   Gifts.event(self, f, "eclipse")
 
+## In a crowded world the peoples that no player has met take their decisions every third turn, or every second one while at
+## war. Their cities still grow, build and learn every turn, so nothing but their moves is slower.
+const CROWD = 20
+func idles(f):
+ if players.size() < CROWD or (turn - f.id) % (3 if f.war.is_empty() else 2) == 0: return false
+ return range(maxi(1, humans)).all(func(id): return f.id not in players[id].war and f.id not in players[id].allies and not met(players[id], f))
+
 func next_turn():
  brisk = true
  play_round()
@@ -5021,6 +5058,7 @@ func play_round():
    if Scenario.on(self): Scenario.arrive(self, p)
    else: awaken(p)
   if active < maxi(1, humans): break
+  if idles(p): continue
   shifts.clear()
   ai()
   shifts.clear()

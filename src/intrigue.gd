@@ -24,7 +24,7 @@ static func fair(sim, u, v):
 static func open_to(sim, u, owner): return owner in sim.players[u.owner].war or hired(u) and owner >= 0 and owner < sim.players.size() and owner != u.owner
 
 ## Hired men who have lately done this people harm. Its troops and cities may answer them.
-static func outlaw(sim, f, v): return hired(v) and v.owner < sim.players.size() and v.owner != f.id and sim.turn - f.get("wronged", {}).get(v.owner, -99) <= 10
+static func outlaw(sim, f, v): return f.has("wronged") and hired(v) and v.owner < sim.players.size() and v.owner != f.id and sim.turn - f.get("wronged", {}).get(v.owner, -99) <= 10
 
 ## ---------------------------------------------------------------- the ladder
 static func since(sim, f, key, id): return sim.turn - f.get(key, {}).get(id, -999)

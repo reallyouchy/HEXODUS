@@ -379,13 +379,13 @@ static func city(sim, c):
  if c.owner >= sim.players.size(): return {"flat": {}, "rate": {}}
  var f = sim.players[c.owner]
  var all = whole(sim, f)
- var now = [c.built.size(), c.works.size(), c.pop, c.get("land", []).size(), f.war.size(), sim.active]
+ var now = [c.built.size(), c.works.size(), c.pop, c.get("land", []).size(), f.war.size(), sim.active == c.owner]
  var hit = all.towns.get(c.at)
  if hit and hit[0] == now: return hit[1]
  # Counting asks the game things that may ask for this again, so an unfinished answer stands in meanwhile.
  var out = {"flat": {}, "rate": {}, "from": []}
  all.towns[c.at] = [now, out]
- if hit:
+ if hit and (hit[0][0] != now[0] or hit[0][1] != now[1] or hit[0][3] != now[3]):
   # The city has changed since the list was made: read its own sources again.
   kept.erase(f.id)
   all = whole(sim, f)

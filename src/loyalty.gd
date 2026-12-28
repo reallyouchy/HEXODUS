@@ -230,6 +230,7 @@ static func join(sim, q, id, taken = false):
  var c = q.city
  var f = sim.players[id]
  c.owner = id
+ sim.recount()
  c.hp = 60 if taken else 100
  c.loyalty = 50.0 if taken else 75.0
  if taken: c.taken = sim.turn

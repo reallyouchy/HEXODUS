@@ -318,6 +318,7 @@ static func honor(sim, a, b, t):
   if c:
    c.stock = {} if not c.has("stock") else c.stock
    c.owner = b.id
+   sim.recount()
    c.job = ""
    c.queue = []
    c.loyalty = 60.0

@@ -271,7 +271,15 @@ const ARMS = ["Stone Tools", "Metallurgy", "Bronze", "Iron", "Horseriding", "Eng
 
 ## What a people could learn of from another: technologies the other has, whose discovery this one is ready for.
 static func lessons(sim, f, other):
- return sim.lore.order.filter(func(k): return k in other.tech and awaits(sim, f, k) and sim.lore.nodes[k].needs.all(func(x): return x in f.tech))
+ return ready(sim, f).filter(func(k): return k in other.tech)
+## What a people stands ready to discover. The same for whomever it hears from, so it is worked out once until it learns more.
+static var readied = {}
+static func ready(sim, f):
+ var now = [sim.get_instance_id(), sim.turn, f.tech.size(), f.get("found", {}).size(), f.age]
+ if readied.has(f.id) and readied[f.id][0] == now: return readied[f.id][1]
+ var out = sim.lore.order.filter(func(k): return awaits(sim, f, k) and sim.lore.nodes[k].needs.all(func(x): return x in f.tech))
+ readied[f.id] = [now, out]
+ return out
 static func pick(f, open): return f.target if f.get("target", "") in open else open[0]
 
 ## Ways of sending word. Each makes all of it quicker, and matters more than how far apart two peoples live.

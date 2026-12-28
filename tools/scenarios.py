@@ -130,9 +130,15 @@ def read(path):
             elif k == "use":
                 for b in rest.split(","):
                     b = BLOCKS[b.strip()]
+                    # Two blocks may call different peoples by one id. The later gets a number.
+                    new = {x: x if x not in now["peoples"] else x + "2" for x in b["peoples"]}
                     for x, f in b["peoples"].items():
-                        assert x not in now["peoples"], f"two peoples are called {x}"
-                        now["peoples"][x] = json.loads(json.dumps(f))
+                        f = json.loads(json.dumps(f))
+                        for q in ("war", "allies"):
+                            if q in f: f[q] = [new.get(y, y) for y in f[q]]
+                        for q in ("opinion", "pacts"):
+                            if q in f: f[q] = {new.get(y, y): z for y, z in f[q].items()}
+                        now["peoples"][new[x]] = f
                     now["states"] += json.loads(json.dumps(b["states"]))
             elif k == "with":  # city states on top of those there are
                 now.setdefault("states", []).extend(states(rest))

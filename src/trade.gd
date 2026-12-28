@@ -383,11 +383,15 @@ static func pillage(sim, u, prey):
 ## Partners and lanes follow from the merchants now on the road.
 static func sync(sim):
  sim.trade_web = {}
+ var bands = {}
  for f in sim.players: f.routes = []
+ for u in sim.units:
+  if not u.has("trade"): continue
+  if not bands.has(u.owner): bands[u.owner] = []
+  bands[u.owner].append(u)
  for f in sim.players:
   f.lanes = []
-  for u in sim.units:
-   if u.owner != f.id or not u.has("trade"): continue
+  for u in bands.get(f.id, []):
    var tr = u.trade
    if tr.owner != f.id and not closed(sim, f.id, tr.owner):
     if tr.owner not in f.routes: f.routes.append(tr.owner)
