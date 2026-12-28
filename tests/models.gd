@@ -24,6 +24,11 @@ func run():
 		for n in 5: for part in ["Bulwark_%d" % n, "Turret_%d" % n, "Fort_%d" % n]: if age == 0 and not s.meshes.has(part): miss.call("walls", part, "no model")
 	var land = range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].kind == "Plains" and not sim.world.tiles[i].water and not sim.city_at(i))[0]
 	var sea = range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].water)[0]
+	# Every kind of ore and stone is told apart, and the look of the land and the town moves on with the ages.
+	for k in sim.Works.GEMS: if not s.meshes.has(k): miss.call("resource", k, "no stone of its own")
+	for k in ["Temple", "School", "University", "Hospital", "Courthouse", "Harbor", "Theater", "Market", "Library", "Barn", "Ranch", "Adit", "Headframe", "Lodge cabin", "Sawmill shed", "Quarry pit"]:
+		for look in ["_c", "_d", "_e"]: if not s.meshes.has(k + look): miss.call("age", k, "no look " + look)
+	for n in 15: for k in ["Yard_%d", "Gear_%d"]: if not s.meshes.has(k % n): miss.call("age", k % n, "no model")
 	for k in sim.Works.INFRA:
 		if sim.Highways.link(k) or k == "Sea wall": continue
 		# Works in a river and earthworks are carved out of the land itself, once a map is laid out round them.

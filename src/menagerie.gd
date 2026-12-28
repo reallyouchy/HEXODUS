@@ -13,6 +13,9 @@ static func ball(st, at, size, col, code = FUR, yaw = 0.0, lean = 0.0):
 
 ## A four-footed beast: body, neck, head, legs, tail, and one or two humps.
 static func beast(col, o = {}):
+ # Colours set from code reach the card as they are, where those of a model file are darkened first: without this fur bleaches in the sun.
+ col = col.srgb_to_linear().lerp(col, 0.2)
+ if o.has("wool"): o.wool = o.wool.srgb_to_linear().lerp(o.wool, 0.2)
  var st = Stone.open()
  var long_ = o.get("long", 0.05)
  var fat = o.get("fat", 0.022)

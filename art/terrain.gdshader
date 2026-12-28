@@ -144,7 +144,7 @@ void vertex(){
 	if(reveal<.5 && texelFetch(state,ivec2(cells.x%64,cells.x/64),0).r<.5)VERTEX=normalize(VERTEX)*10.02;
 }
 void fragment(){
-	float puddle=0.,tarn_=0.;
+	float puddle=0.;
 	vec3 dir=normalize(place);
 	vec3 nm=normalize(mn);
 	// Carved rock (natural arches, UV2.x 2) keeps its true normals, overhangs and undersides included.
@@ -363,22 +363,9 @@ void fragment(){
 		float marsh=0.;
 		if(bog>0.){
 		marsh=smoothstep(.08,.88,bog+(.34*(f1-.5)+.22*(f2-.5)+.12*(vnoise(place*31.)-.5))*smoothstep(0.,.2,bog)*smoothstep(1.,.75,bog));
-		// Ponds and winding leads between the tussocks. Their edge is as fine as the ground is seen.
-		float bend=.10*(vnoise(place*23.)-.5)+.05*(vnoise(place*61.)-.5);
-		float pond=vnoise(place*5.3+3.1)+bend;
-		float lead=.5-abs(vnoise(place*3.7+vec3(6.1,2.4,8.3))-.5)+.6*bend;
-		float still=max(smoothstep(.56,.68,pond),smoothstep(.45,.488,lead));
-		still*=smoothstep(.3,.62,marsh)*(1.-smoothstep(.10,.24,slope))*(1.-smoothstep(.02,.2,fl.r)*.5);
-		float pool=smoothstep(.42,.58,still);
-		float brim_=smoothstep(.08,.42,still)*(1.-pool);
-		// Dark peaty ground, a trodden wet brim, then brown water that deepens to the middle, green with duckweed at its edge.
+		// The water itself is cut into the land (planet.gd, landscape), so the ground only darkens into a trodden wet brim.
 		col=mix(col,col*vec3(.78,.86,.76),marsh*.5);
-		col=mix(col,col*vec3(.52,.55,.46),brim_*.8);
-		vec3 mere=mix(vec3(.17,.27,.22),vec3(.07,.215,.25),smoothstep(.5,1.,still))*(.86+.28*vnoise(place*13.+vec3(TIME*.05,0.,0.)));
-		mere=mix(mere,vec3(.17,.27,.07),smoothstep(.56,.7,f2+.25*(f1-.5))*(1.-smoothstep(.7,1.,still))*.75);
-		col=mix(col,mere,pool*.94);
-		puddle=pool;
-		tarn_=pool;
+		col=mix(col,col*vec3(.55,.57,.47),smoothstep(.03,.4,COLOR.a)*marsh*.75);
 		}
 		// Floodplains: lush green meadows along the river; in a flood, muddy sheets of water.
 		col=mix(col,vec3(.31,.47,.2)*(.85+.3*gd.g),fl.r*(.3+.45*clamp(COLOR.a*3.,0.,1.))*(1.-dry)*(1.-sw.w*.6));
@@ -1439,8 +1426,6 @@ void fragment(){
 	}
 	EMISSION=mix(vec3(1.,.58,.27),vec3(1.,.86,.66),wired)*lights*(.16+.1*wired);
 	EMISSION+=vec3(.05,.07,.09)*puddle*(1.-night);
-	// Standing water in a marsh gives back the sky, the more the flatter it is seen.
-	EMISSION+=vec3(.42,.56,.66)*tarn_*(.10+.5*pow(1.-clamp(dot(normalize(up_v),VIEW),0.,1.),2.))*(1.-night)*(1.-lens.a*.7)*(.45+.55*visibility);
 	EMISSION+=glow_tone*lit*(alien?1.3:.3+1.1*night);
 	if(reveal>.5 || st.r>.5)EMISSION+=vec3(1.95,.29+.38*lava,.024)*lava*(1.-lens.a*.75);
 }

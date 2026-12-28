@@ -108,12 +108,12 @@ var star_sel = ""
 var body_sel = ""
 var setup_tab = 0
 var civ_offset = 0
-var seats = [0, 1, 2, 3, 4, 5, 6, 7]
+var seats = [0, 1, 2, 3, 4, 5]
 ## Who leads each seat: "Historic", "Random" or one of Temperament.KINDS.
-var characters = ["Historic", "Historic", "Historic", "Historic", "Historic", "Historic", "Historic", "Historic"]
-var controllers = ["Human", "AI", "AI", "AI", "AI", "AI", "AI", "AI"]
+var characters = ["Historic", "Historic", "Historic", "Historic", "Historic", "Historic"]
+var controllers = ["Human", "AI", "AI", "AI", "AI", "AI"]
 var difficulty = 1
-var minors = 12
+var minors = 9
 var aliens = true
 var true_time = false
 var quick = false
@@ -680,12 +680,12 @@ func setup_players(d):
  ui.btn(d, "−", 170, 122, 46, 38, set_count.bind(maxi(2, seats.size() - 1)), 0, "One people fewer", 20)
  ui.txt(d, str(seats.size()), 216, 128, 52, 28, 20, ui.PALE, true, 1)
  ui.btn(d, "+", 268, 122, 46, 38, set_count.bind(mini(most, seats.size() + 1)), 0, "One people more, up to all %d" % most, 20)
- var presets = [2, 4, 6, 8, 12, 16, 24, 32, most]
+ var presets = [2, 3, 4, 6, 8, 12, 16, 24, most]
  for j in presets.size():
   var n = presets[j]
   ui.btn(d, "All %d" % n if n == most else str(n), 330 + j * 69, 122, 92 if n == most else 63, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world%s" % [n, ". A crowded world suits a large map, and turns take longer" if n > 12 else ""], 16)
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
- var towns = [0, 3, 6, 9, 12, 18, 24, 36, 48]
+ var towns = [0, 3, 5, 9, 12, 18, 24, 30, 36]
  if minors not in towns: towns[-1] = minors
  for j in 9:
   var n = towns[j]
@@ -866,7 +866,7 @@ func disaster_row(d, y): option_row(d, y, "Disasters", ["Off", "Normal", "Freque
 func rich_row(d, y): option_row(d, y, "Resources", RICH_OPTS.map(func(x): return x[0]), riches, func(j): riches = j; rebuild(), ["Half as many deposits, herds and crops as usual", "Small clusters, spread as they are on Earth", "Half as many again"])
 
 ## How many peoples each size of world is made for. Choosing a size seats that many, and more or fewer can still be set.
-const SEATS = [4, 8, 16, 32]
+const SEATS = [3, 6, 12, 24]
 func size_tips(): return range(4).map(func(j): return "Made for %d peoples and %d city states%s" % [SEATS[j], Sim.Clans.share(SEATS[j]), ["", "", ". Islands and coasts in finer detail", ". Takes the longest to build, and turns take longer"][j]])
 func pick_size(j):
  map_size = j

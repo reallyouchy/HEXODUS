@@ -50,7 +50,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/bulwarks.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/eras.glb"), preload("res://art/bulwarks.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -259,11 +259,19 @@ const TALLEST = {"Windmill": 120, "Turbine": 182, "Coal plant": 150, "Nuclear pl
  "Barn": 88, "Farmhouse": 84, "Silo": 90, "Lodge cabin": 88, "Sawmill shed": 88, "Villa": 78, "Ranch": 76, "Pumpjack": 80, "Missile silo": 75, "Mulberry grove": 78, "Haystack": 40, "Spoil": 50, "Tank": 55,
  "Arc_0": 219, "Broadcast tower": 172, "Stock exchange": 124, "Factory": 115, "Foundry": 111, "Refinery": 115, "Courthouse": 111, "Pagoda": 120, "Temple": 110, "Stele field": 102, "Workshop": 88, "Watermill": 88, "Polder mill": 94, "Market": 92, "Granary": 88, "University": 111, "Monument": 102, "Spaceport": 118, "Külliye": 112, "Tenshu": 118, "Meeting house": 95}
 var highs = {}
+## While the works of a tile are laid out this holds the letter of the owner's age, and each takes the look of that age if it has one.
+var dressing = ""
+## Public buildings and works go with their age: huts and awnings first, then brick and copper, iron and glass, and shells of light.
+static func dress(age): return "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age >= 12 else "")))
+## The name of a model without the letter of its age.
+static func plain(k): return k.left(-2) if k.length() > 2 and k[-2] == "_" and k[-1] in "acde" else k
 func put(out, k, tr, near = 0):
- if k in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
- if TALLEST.has(k) and meshes.has(k):
+ if dressing and meshes.has(k + dressing): k += dressing
+ var kind = plain(k)
+ if kind in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
+ if (TALLEST.has(k) or TALLEST.has(kind)) and meshes.has(k):
   if not highs.has(k): highs[k] = maxf(0.0001, meshes[k].get_aabb().end.y)
-  tr.basis = tr.basis.scaled_local(Vector3.ONE * minf(1.0, TALLEST[k] * 0.001 * width() / (highs[k] * tr.basis.y.length())))
+  tr.basis = tr.basis.scaled_local(Vector3.ONE * minf(1.0, TALLEST.get(k, TALLEST.get(kind)) * 0.001 * width() / (highs[k] * tr.basis.y.length())))
  out.append([k, tr, near])
 
 func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
@@ -1085,10 +1093,9 @@ func model_for(k, owner = -1):
   if civ == "Maurya": return "Stupa"
  if k == "Sacred site" and owner >= 0 and owner < g.sim.players.size():
   return g.sim.Faiths.SITES.get(g.sim.players[owner].get("site", ""), ["", {}, k])[2]
- # Public buildings go with their age: huts and awnings first, then brick and copper, iron and glass, and shells of light.
  var age = age_of(owner)
- var dress = "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age >= 12 else "")))
- if dress and meshes.has(k + dress): return k + dress
+ var look = dress(age)
+ if look and meshes.has(k + look): return k + look
  if k == "Smelter": return "Smelter_a" if age < 9 else "Smelter_d"
  return k if meshes.has(k) else LOOKS.get(k, k)
 
@@ -1383,6 +1390,37 @@ func uphill(i):
  return best
 
 func infrastructure(i, t, res, out):
+ var from = out.size()
+ var age = age_of(t.owner)
+ dressing = dress(age)
+ lay_works(i, t, res, out)
+ dressing = ""
+ if t.improvement in GEARED: gear(i, "Gear_%d" % clampi(age, 0, 14), out, from)
+
+const GEARED = ["Farm", "Plantation", "Pasture", "Mine", "Quarry", "Lumber mill", "Camp", "Windmill", "Fort", "Sky dome", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Hydro dam", "Tin dredge", "Mulberry grove"]
+## The tools of the trade, which change with every age, stand on open ground beside the works.
+func gear(i, k, out, from):
+ var W: float = width()
+ var held = []
+ for n in range(from, out.size()):
+  var e = out[n]
+  if e[2] == 0 and meshes.has(e[0]):
+   var box = meshes[e[0]].get_aabb()
+   held.append([e[1] * box.get_center(), 0.5 * Vector2(box.size.x, box.size.z).length() * e[1].basis.x.length()])
+ var left = 2
+ for j in 60:
+  var a = j * GOLDEN + rand(i, 31) * TAU
+  var q = 0.1 + 0.25 * j / 60.0
+  var v = offset(i, sin(a) * q, cos(a) * q)
+  if depth(v, i) < 0.09 or not ground_ok(v, i, 0.04, 0.6): continue
+  var tr = spot(v, i, a, 1.6, 0.0, 0.6)
+  if held.any(func(h): return h[0].distance_to(tr.origin) < h[1] * 0.85 + 0.026 * W): continue
+  put(out, k, tr, 1)
+  held.append([tr.origin, 0.12 * W])
+  left -= 1
+  if left == 0: return
+
+func lay_works(i, t, res, out):
  var w = g.w
  var k = t.improvement
  var yaw = rand(i, 1) * TAU
@@ -1638,7 +1676,9 @@ func deposit(i, t, res, out):
     var v = offset(i, sin(a) * q, cos(a) * q)
     if ground_ok(v, i, 0.02, 0.8): put(out, res, spot(v, i, rand(i, j + 60) * TAU, (1.0 if j else 1.15) * (0.75 if res == "Ivory" and j == n - 1 else 1.0), 0.0, 0.7), 1)
   "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(5), 0.38, out)
-  "Wood": scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
+  "Wood":
+   scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
+   if ground_ok(t.p, i, 0.04, 0.8): put(out, "Timber", spot(t.p, i, rand(i, 6) * TAU, 1.5, 0.0, 0.8), 1)
   "Oil":
    for j in 4: put(out, "Seep", spot(offset(i, sin(j * GOLDEN) * 0.09 * j, cos(j * GOLDEN) * 0.09 * j), i, j * 1.7, 1.9 - 0.25 * j, -0.003, 1.0))
   _:
@@ -1775,6 +1815,7 @@ func town(c, out):
  for k in marks(stage, age, c): civic.append([k, k])
  if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
+ var doors = []
  civic.sort_custom(func(a, b): return int(a[0] == "Palace") * 2 + int(a[0] == "Sacred site" and c.has("holy")) > int(b[0] == "Palace") * 2 + int(b[0] == "Sacred site" and c.has("holy")))
  for e in civic:
   var k = e[0]
@@ -1821,6 +1862,20 @@ func town(c, out):
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   if e.size() > 2: shatter(out, from, c.at)
   taken.append([placed[0], 0.05 * size])
+  if e.size() < 3 and k != "Harbor" and k != "Watermill": doors.append([placed, 0.05 * size])
+ # What stands about a public building belongs to its age, from the hearth to the hovering car.
+ for e in doors:
+  for j in 8:
+   var a = e[0][2] + [0.75, -0.75, 1.5, -1.5, 0.0, 2.3, -2.3, 3.1][j]
+   var ax = Vector2(sin(a), cos(a)) * (e[1] + 0.026)
+   var u = g.pose(e[0][0])
+   var v = (e[0][0] + (u.x * ax.x + u.z * ax.y) * w.spacing).normalized()
+   var id = w.locate(v, e[0][1])
+   var tr = spot(v, id, e[0][2], 1.5, 0.0, 0.5)
+   if w.tiles[id].improvement or w.tiles[id].get("wonder", "") or not fits.call(v, id, 0.02) or not ground_ok(v, id, 0.03, 0.6) or not room.call("Yard_%d" % clampi(age, 0, 14), tr, id): continue
+   put(out, "Yard_%d" % clampi(age, 0, 14), tr, 1)
+   taken.append([v, 0.024])
+   break
  if "Great Wall" in c.built: long_wall(c, out)
  if "City walls" in c.built: walls(c, out, taken)
  elif "City walls" in c.get("broken", []):

@@ -3349,26 +3349,48 @@ func sample(v: Vector3, c: int, visual: bool = false):
   facies.x *= 1.0 - 0.85 * green
 
  var mire = null
- # The pools of an ordinary marsh are painted by the ground itself, point by point, for a mesh is too coarse for them.
- # Only the great fan of the Okavango is real water between its islands.
- if visual and wetw > 0.0 and about_delta(near_ids) >= 0:
-  # Still, shallow water, level with the ground.
-  var level: float = hsum / wsum
+ var sunk: float = 0.0
+ # A wetland is moulded out of the land: ponds and winding leads of the same water as a lake, with firm ground between.
+ if visual and wetw > 0.0:
+  # Still, shallow water, a hand below the turf.
+  var level: float = hsum / wsum - 0.004
   var hold: float = 1.0 - smoothstep(0.0, 0.1, (sea * wsum + lakew) / wsum)
-  var winding: float = absf(detail.get_noise_3dv(v * 3.1 + Vector3(6.1, 2.4, 8.3))) + 0.12 * detail.get_noise_3dv(v * 12.0)
-  var broad: float = detail.get_noise_3dv(v * 4.6 + Vector3(1.7, 9.2, 3.3))
-  var pool: float = maxf(1.0 - smoothstep(0.03, 0.075, winding), smoothstep(0.13, 0.22, broad))
-  pool *= smoothstep(0.42, 0.56, wetw / wsum) * hold * (1.0 - smoothstep(0.0, 0.3, run))
-  # The fan of the Okavango: open channels that part again and again, and lagoons between them.
-  var fan: Vector2 = Landmarks.delta(self, about_delta(near_ids), v)
-  pool = maxf(pool * (1.0 - fan.y), fan.x * hold)
+  var damp: float = smoothstep(0.52, 0.76, wetw / wsum) * hold * (1.0 - smoothstep(0.0, 0.3, run))
+  # The country settles level around its pools, with low tussocks.
+  h = lerpf(h, minf(h, level + 0.008 + 0.012 * absf(detail.get_noise_3dv(v * 7.0))), damp)
+  var winding: float = absf(detail.get_noise_3dv(v * 2.0 + Vector3(6.1, 2.4, 8.3))) + 0.05 * detail.get_noise_3dv(v * 9.0)
+  var broad: float = detail.get_noise_3dv(v * 2.7 + Vector3(1.7, 9.2, 3.3)) + 0.05 * detail.get_noise_3dv(v * 11.0)
+  var pool: float = maxf(1.0 - smoothstep(0.02, 0.085, winding), smoothstep(0.09, 0.25, broad))
+  # Every tile of marsh holds a few ponds of its own, whatever the lie of the leads.
+  if damp > 0.0:
+   for id: int in near_ids:
+    var q: Dictionary = tiles[id]
+    if q.bio not in WETLANDS or q.water: continue
+    var side: Vector3 = q.p.cross(Vector3.UP if absf(q.p.y) < 0.95 else Vector3.RIGHT).normalized()
+    var fore: Vector3 = side.cross(q.p)
+    for n in 3:
+     var a: float = id * 2.4 + n * 2.1
+     var size: float = 0.13 + 0.05 * fposmod(id * 0.618 + n * 0.37, 1.0)
+     var from: Vector3 = v - q.p - (side * cos(a) + fore * sin(a)) * 0.29 * spacing
+     var far: float = Vector2(from.dot(side), 1.35 * from.dot(fore)).rotated(a).length() / spacing + 0.07 * broad
+     pool = maxf(pool, 1.0 - smoothstep(size * 0.45, size, far))
+  pool *= damp
+  # The middle of a tile is dry, for whoever stands or builds there.
+  if cell.p.distance_squared_to(v) < 0.04 * spacing * spacing: pool *= smoothstep(0.09, 0.19, v.distance_to(cell.p) / spacing)
+  var delta: int = about_delta(near_ids)
+  if delta >= 0:
+   # The fan of the Okavango: open channels that part again and again, and lagoons between them.
+   var fan: Vector2 = Landmarks.delta(self, delta, v)
+   pool = maxf(pool * (1.0 - fan.y), fan.x * hold)
   # Where the ground already falls away to a river or the shore there is nothing to hold a pool.
-  pool *= smoothstep(level - 0.014, level - 0.003, h)
+  pool *= smoothstep(level - 0.016, level - 0.002, h)
   if pool < 0.04: pool = 0.0
-  h = lerpf(h, minf(h, level - 0.013), pool)
-  # Away from the pools the sheet stays under the ground.
-  if pool <= 0.0: level = minf(level, h - 0.004)
+  # The bank slopes into the water and the bed goes on falling to the middle.
+  h = lerpf(h, minf(h, level - 0.006 - 0.034 * pool), smoothstep(0.0, 0.5, pool))
+  # The sheet lies level under the turf round a pool, and sinks away where the marsh ends.
+  if damp < 0.5 and pool <= 0.0: level = minf(level, h - 0.004)
   wet = maxf(wet, 0.9 * pool)
+  sunk = pool
   mire = Vector2(lift(level) * lay, hold)
  if visual:
   # Dry land behind the beach never dips to the sea, or every swell would stand in the hollows.
@@ -3384,7 +3406,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   if not alone and (sea < 0.9 and not cell.water or sea > 0.0 and sea < 0.9 and lakew == 0.0):
    var inland: float = shore_line(v, sea, even)
    var floor_h: float = minf(0.003 + (BEACH if inland > 0.0 else 3.0) * inland, 0.024)
-   h = maxf(h, floor_h - 0.6 * run - dye[5])
+   h = maxf(h, lerpf(floor_h, minf(floor_h, 0.005), sunk) - 0.6 * run - dye[5])
   h = lift(maxf(h, dam - 2.0 * dye[5])) * lay
  # Basalt counts up from zero and marsh counts down, so one number carries both to the shader
  # and wet ground fades into dry without regard to the cells.

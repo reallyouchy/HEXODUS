@@ -1338,6 +1338,26 @@ func fan_layout(sub, rows):
     faces.append([Vector2i(r - 1, j - 1), Vector2i(r, j), Vector2i(r - 1, j)])
  return [rows, points, faces]
 
+## Marsh is cut finely all through, so that its ponds have round banks, but keeps the plain rim of its neighbours.
+func marsh_layout(sub, much, rows):
+ var points = [Vector2i(0, 0)]
+ var faces = []
+ var last = 0
+ for r in range(1, rows + 1):
+  var width = mini(r, much) if r < rows else sub
+  for j in width + 1: points.append(Vector2i(r, j))
+  # Walk both rows at once and always join on whichever side lags behind.
+  var a = 0
+  var b = 0
+  while a < last or b < width:
+   if b < width and (a == last or (b + 1) * last <= (a + 1) * width):
+    faces.append([Vector2i(r - 1, a), Vector2i(r, b), Vector2i(r, b + 1)])
+    b += 1
+   else:
+    faces.append([Vector2i(r - 1, a), Vector2i(r, b), Vector2i(r - 1, a + 1)])
+    a += 1
+  last = width
+ return [rows, points, faces, much]
 
 func vis_h(x): return Planet.lift(x) * w.lay
 # Ground is cut only where it can be seen ------------------------------------------------------
@@ -1420,7 +1440,7 @@ func build_world():
  for j in sub + 1:
   spokes[1].append(Vector2i(sub, j))
   if j: spokes[2].append([Vector2i(0, 0), Vector2i(sub, j - 1), Vector2i(sub, j)])
- layouts = [fan_layout(sub, sub), fan_layout(sub, sub + 6 + quality), fan_layout(sub, sub + 9 + quality), fan_layout(sub, sub + 3 + quality), spokes]
+ layouts = [fan_layout(sub, sub), fan_layout(sub, sub + 6 + quality), fan_layout(sub, sub + 9 + quality), fan_layout(sub, sub + 3 + quality), spokes, marsh_layout(sub, 8 + 2 * quality, 10 + 2 * quality)]
  for i in w.tiles.size():
   var t = w.tiles[i]
   surface_heights[i] = t.height if t.water else maxf(0.005, w.landscape(t.p, i)[0])
@@ -1550,11 +1570,12 @@ func tile_begin(id, quick):
  var kind = 0
  if open: kind = 4
  elif vent or landmark: kind = 2
+ elif t.bio in Planet.WETLANDS and not t.water: kind = 5
  # In a hurry only the middle and the rim are cut, which is all that shows from high up.
  elif quick: kind = 4
  elif t.kind in ["Mountains", "Hills"] or shoreline: kind = 1
  elif t.river >= 0 or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
- return {"id": id, "at": 0, "quick": quick and (not open or t.river >= 0), "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
+ return {"id": id, "at": 0, "quick": quick and kind != 5 and (not open or t.river >= 0), "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
   "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
   "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
   "wv": PackedVector3Array(), "wn": PackedVector3Array(), "wc": PackedColorArray(), "wu": PackedVector2Array(), "wu2": PackedVector2Array(), "wi": PackedInt32Array(), "wlo": PackedInt32Array(),
@@ -1604,6 +1625,7 @@ func tile_wedge(job, k):
  var ti = job.ti
  var lo = job.lo
  var rim_at = job.rim
+ var many = job.layout[3] if job.layout.size() > 3 else sub
  var index = {}
  var base = tv.size()
  var lowest = 9.0
@@ -1614,7 +1636,8 @@ func tile_wedge(job, k):
   var j = ij.y
   var v = t.p
   if i > 0:
-   var rim = b if j == 0 else (c if j == mini(i, sub) else edge_point(b, c, float(j) / mini(i, sub)))
+   var width = mini(i, many) if i < rows else sub
+   var rim = b if j == 0 else (c if j == width else edge_point(b, c, float(j) / width))
    v = rim if i == rows else t.p.lerp(rim, float(i) / rows).normalized()
   # Rim samples are shared with the neighbours, so that they meet exactly.
   var store = rim_cache if i == rows else job.cache
@@ -1627,7 +1650,7 @@ func tile_wedge(job, k):
   index[ij] = tv.size() - base
   if i == rows: rim_at.append(tv.size())
   pts.append([v, h, s])
-  if s.size() > 5 and s[5] != null and s[5].x > h: mire = true
+  if s.size() > 5 and s[5] != null and s[5].x > h and (t.bio in Planet.WETLANDS or w.about_delta([id]) >= 0): mire = true
   tv.append(v * (R + h))
   tn.append(v)
   var col = s[1]
@@ -1688,8 +1711,8 @@ func tile_wedge(job, k):
   var bog = q[2][5] if q[2].size() > 5 else null
   if bog != null:
    y = lerpf(maxf(level, minf(bog.x, q[1]) - 0.02), bog.x, bog.y)
-   deep = lerpf(deep, maxf(0.0, y - q[1]), bog.y)
-   sea[0] = sea[0].lerp(Color(0.0, 0.5, 0.9, 1.0) if w.tiles[id].get("natural_id", 0) != 51 else Color(0.6, 0.0, 0.0, 0.5), smoothstep(0.0, 0.3, bog.y))
+   deep = lerpf(deep, 4.0 * maxf(0.0, y - q[1]), bog.y)
+   sea[0] = sea[0].lerp(Color(0.0, 0.0, 0.0, 1.0) if w.tiles[id].get("natural_id", 0) != 51 else Color(0.6, 0.0, 0.0, 0.5), smoothstep(0.0, 0.3, bog.y))
   elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
   job.wv.append(q[0] * (R + y))
   job.wn.append(q[0])

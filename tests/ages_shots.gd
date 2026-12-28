@@ -45,6 +45,10 @@ func city(pop):
 		c.built += ["Library", "Market", "Granary"] + (Array(OS.get_environment("BUILT").split(",")) if OS.get_environment("BUILT") else [])
 		c.land = w.patch(c.at, 2)
 		sim.claim_land()
+		# WORKS="Pasture,Mine,Quarry" lays those on the land about the city.
+		var free = w.patch(c.at, 2).filter(func(j): return j != c.at and not w.tiles[j].water and w.tiles[j].river < 0 and w.tiles[j].kind != "Mountains")
+		free.reverse()
+		if OS.get_environment("WORKS"): for k in OS.get_environment("WORKS").split(","): if free: w.tiles[free.pop_back()].improvement = k
 		sim.refresh_vision(sim.p)
 		return c
 	return null

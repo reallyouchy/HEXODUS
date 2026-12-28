@@ -184,7 +184,7 @@ func run():
 			var t = sim.world.tiles[i]
 			if t.water or t.kind == "Lake": continue
 			var name_ = t.bio + " " + t.kind + " " + t.form
-			if t.bio in ["Marsh", "Swamp", "Mangroves", "Wetland", "Bog", "Peatland"] and not seen_.has(t.bio): seen_[t.bio] = i
+			if t.bio in ["Marsh", "Swamp", "Mangroves", "Wetland", "Bog", "Peatland"] and (not seen_.has(t.bio) or t.adj.filter(func(a): return sim.world.tiles[a].bio in ["Marsh", "Swamp", "Bog"]).size() > sim.world.tiles[seen_[t.bio]].adj.filter(func(a): return sim.world.tiles[a].bio in ["Marsh", "Swamp", "Bog"]).size()): seen_[t.bio] = i
 		print("WET ", seen_, " forms ", seen_.values().map(func(i): return [sim.world.tiles[i].kind, sim.world.tiles[i].form]))
 		for i in sim.world.tiles.size(): if seen_.values().any(func(j): return sim.world.near(i, j) < 7.0): p.seen[i] = true
 		for i in p.seen: p.vision[i] = true
