@@ -8,6 +8,7 @@ func begin(opts):
 	app.open("Setup")
 	app.world_seed = int(OS.get_environment("SEED"))
 	app.last_seed = -1
+	if OS.get_environment("KINDS") == "Okavango": app.wanted = [51]
 	app.start_campaign()
 	for i in 4000:
 		await process_frame
@@ -256,9 +257,9 @@ func run():
 		app.select(-1, false)
 		app.g.cycle = false
 		app.hud.visible = false
-		for k in ["Wetland", "Lake", "Estuary", "Delta"]:
+		for k in (OS.get_environment("KINDS").split(",") if OS.has_environment("KINDS") else ["Wetland", "Lake", "Estuary", "Delta"]):
 			for wide in [true, false]:
-				var at = range(w.tiles.size()).filter(func(i): return w.tiles[i].river >= 0 and w.tiles[i].get("outlet", "") == k and w.tiles[i].get("navigable", false) == wide and w.tiles[i].heat > 0.3 and not w.tiles[i].has("natural_id"))
+				var at = range(w.tiles.size()).filter(func(i): return w.tiles[i].river >= 0 and w.tiles[i].get("outlet", "") == ("Wetland" if k == "Okavango" else k) and (w.tiles[w.tiles[i].river].get("natural_id", 0) == 51) == (k == "Okavango") and w.tiles[i].get("navigable", false) == wide and w.tiles[i].heat > 0.3 and not w.tiles[i].has("natural_id"))
 				var label = "mouth_%s_%s" % [k, "wide" if wide else "small"]
 				if at.is_empty():
 					print("no ", label)
@@ -269,8 +270,8 @@ func run():
 					p.vision[j] = true
 				app.update_map(true)
 				app.g.focus(w.tiles[at].river, true)
-				app.g.distance = 2.0
-				app.g.range_now = 2.0
+				app.g.distance = 2.7 if k in ["Wetland", "Okavango"] else 2.0
+				app.g.range_now = app.g.distance
 				if OS.has_environment("COUNT"):
 					print("has ", label)
 					continue

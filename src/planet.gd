@@ -3489,23 +3489,24 @@ func sample(v: Vector3, c: int, visual: bool = false):
   h = lerpf(h, minf(h, level + 0.008 + 0.012 * absf(detail.get_noise_3dv(v * 7.0))), damp)
   var winding: float = absf(detail.get_noise_3dv(v * 2.0 + Vector3(6.1, 2.4, 8.3))) + 0.05 * detail.get_noise_3dv(v * 9.0)
   var broad: float = detail.get_noise_3dv(v * 2.7 + Vector3(1.7, 9.2, 3.3)) + 0.05 * detail.get_noise_3dv(v * 11.0)
-  var pool: float = maxf(1.0 - smoothstep(0.02, 0.085, winding), smoothstep(0.09, 0.25, broad))
+  var pool: float = maxf(1.0 - smoothstep(0.014, 0.068, winding), smoothstep(0.13, 0.28, broad))
   # Every tile of marsh holds a few ponds of its own, whatever the lie of the leads.
   var mouth: float = 0.0
   if wetw / wsum > 0.35:
    for id: int in near_ids:
     var q: Dictionary = tiles[id]
     if q.bio not in WETLANDS or q.water: continue
-    for stream: int in q.get("mouths", []):
+    # The Okavango has a head of its own, as wide as its river.
+    for stream: int in ([] if q.get("natural_id", -1) == 51 else q.get("mouths", [])):
      # The pool reaches some way up the stream and widens toward the marsh, so that the river opens into it.
      var gap: float = INF
-     for n in 5: gap = minf(gap, v.distance_to(river_at(stream, 0.56 + 0.075 * n)[0]) / spacing - 0.035 * n)
-     mouth = maxf(mouth, (1.0 - smoothstep(0.06, 0.17, gap + 0.06 * broad)) * smoothstep(0.35, 0.5, wetw / wsum) * hold)
+     for n in 5: gap = minf(gap, v.distance_to(river_at(stream, 0.56 + 0.075 * n)[0]) / spacing - 0.022 * n)
+     mouth = maxf(mouth, (1.0 - smoothstep(0.05, 0.155, gap + 0.06 * broad)) * smoothstep(0.5, 0.64, wetw / wsum) * hold)
     var side: Vector3 = q.p.cross(Vector3.UP if absf(q.p.y) < 0.95 else Vector3.RIGHT).normalized()
     var fore: Vector3 = side.cross(q.p)
     for n in 3:
      var a: float = id * 2.4 + n * 2.1
-     var size: float = 0.13 + 0.05 * fposmod(id * 0.618 + n * 0.37, 1.0)
+     var size: float = 0.115 + 0.045 * fposmod(id * 0.618 + n * 0.37, 1.0)
      var from: Vector3 = v - q.p - (side * cos(a) + fore * sin(a)) * 0.29 * spacing
      var far: float = Vector2(from.dot(side), 1.35 * from.dot(fore)).rotated(a).length() / spacing + 0.07 * broad
      pool = maxf(pool, 1.0 - smoothstep(size * 0.45, size, far))
@@ -4250,7 +4251,9 @@ func river_course(id, t, a, ab, sd):
  if river_stem(t.river) != id:
   # A tributary leans into the main stream instead of doubling back to face it.
   into = into.lerp((k1[0] - k0[0]).normalized(), 0.6).normalized()
- var to_sea = tiles[t.river].water
+ # A marsh takes a river in as a lake does.
+ var to_pool = t.get("outlet", "") == "Wetland" or tiles[t.river].kind == "Lake"
+ var to_sea = tiles[t.river].water or to_pool
  if to_sea: into = (k1[0] - k0[0]).normalized()
  var small = t.get("width", 0.06) < 0.08
  # Below Victoria Falls the Zambezi runs in a zigzag of gorges, each cut along a joint in the basalt.
@@ -4268,7 +4271,9 @@ func river_course(id, t, a, ab, sd):
   # Meanders die away with zero slope at both ends.
   var calm = smoothstep(0.0, 0.3, f) * smoothstep(1.0, 0.7, f)
   # The last reach runs straight out, so the mouth opens toward the sea.
-  if to_sea: calm *= 1.0 - smoothstep(0.32, 0.6, f)
+  # Before still water the loops ease off sooner.
+  if to_pool: calm *= 0.7 * (1.0 - smoothstep(0.15, 0.45, f))
+  elif to_sea: calm *= 1.0 - smoothstep(0.32, 0.6, f)
   var bend = TAU * f * 1.75 + phase
   if zigzag:
    var x = f * 2.6

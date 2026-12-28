@@ -1479,9 +1479,14 @@ static func delta(w, id, v):
  # The head of the fan is the river itself, as wide as it comes in.
  var up = w.feeder(id)
  if up >= 0:
-  var back = (w.tiles[up].p - ax[2]).slide(ax[2]).normalized()
-  var along_ = clampf(off.dot(back), -0.12, 0.6)
-  near = minf(near, (off - back * along_).length() - 0.055 - 0.05 * smoothstep(0.25, -0.05, along_))
+  # It follows the bed of the river, and from the end of that runs on to the middle of the fan.
+  for n in 10:
+   var at = w.river_at(up, 0.55 + 0.05 * n)[0]
+   near = minf(near, v.distance_to(at) / w.spacing - 0.055 - 0.005 * n)
+  var tip = w.river_at(up, 1.0)[0]
+  var on = ax[2] - tip
+  var u = clampf((v - tip).dot(on) / maxf(1e-9, on.length_squared()), 0.0, 1.0)
+  near = minf(near, v.distance_to(tip + on * u) / w.spacing - 0.105)
  var water = 1.0 - smoothstep(-0.004, 0.014, near)
  # Lagoons where a channel has been left behind.
  water = maxf(water, smoothstep(0.4, 0.46, w.detail.get_noise_3dv(v * 8.0 + Vector3(4, 7, 1))))

@@ -41,6 +41,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.52.2
 
 - **River mouths** melt into the sea, lakes and marshes. The water takes on the color and level of what it joins, its foam settles and its edges dissolve. Lake shores open for the river, and marsh pools reach a little way up the stream.
+- The color of a river changes gradually over its last stretch, from turquoise to the blue of a marsh or the green of a lake.
+- A river’s last bend eases into a smooth curve where it enters a marsh or a lake.
+- **Wetlands** hold a little less open water and more firm ground.
 
 ## New in 0.52.1
 

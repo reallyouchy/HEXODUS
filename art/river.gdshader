@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, shadows_disabled;
 // Running water, painted with the colours and ripples of water.gdshader so that one melts into the other.
-// UV: cell plus 0.4 times what it runs into (1 marsh, 0.5 lake, 0 sea, -1 estuary), square of the distance from midstream in half widths (1 is the water's edge).
+// UV: cell plus 0.4 times what it runs into (1 marsh, 0.5 lake, 0.25 the Okavango, 0 sea, -1 estuary), square of the distance from midstream in half widths (1 is the water's edge).
 // NORMAL carries the way it flows. COLOR: climate, strength (0 where the sea or a lake takes over),
 // depth class, white water. UV2.x: discharge.
 uniform float foreign=0.;
@@ -53,6 +53,8 @@ void fragment(){
 	float dist=length(VERTEX);
 	float near=1.-smoothstep(4.,15.,dist);
 	float s=sqrt(max(0.,off2));
+	// How far it has already taken on the colour of the water ahead: UV2.y from 0 to .45.
+	float tone=clamp(UV2.y/.45,0.,1.)*(1.-smoothstep(.46,.6,UV2.y));
 	// Ripples ride downstream, quickest in the middle. Two copies cross-fade so neither smears.
 	vec3 run=normalize(flow+vec3(1e-5))*(.35+.65*(1.-min(1.,off2)))*(1.+2.2*white)*(1.-.6*sea);
 	float t=TIME;
@@ -71,8 +73,8 @@ void fragment(){
 	float depth=across*mix(.05,.20,big)*pool;
 	float still_=clamp(into*2.,0.,1.);
 	// A lake is shallow and clear at its shore, and its bed shows through.
-	float clear_=clamp(1.-abs(into-.5)*2.5,0.,1.);
-	depth=mix(depth,mix(mix(.075,.055,still_),.022,clear_),smoothstep(.0,.6,sea));
+	float clear_=clamp(1.-abs(into-.5)*4.,0.,1.);
+	depth=mix(depth,mix(mix(.075,.13,still_),.022,clear_),max(tone,smoothstep(.0,.6,sea)));
 	float warm=COLOR.r;
 	float tropics=smoothstep(.45,.75,warm);
 	vec3 shallow=mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics);
@@ -93,15 +95,17 @@ void fragment(){
 	bed*=1.+.7*smoothstep(.10,.3,abs(chop.x+tiny.y))*near;
 	col=mix(col,bed*vec3(.72,.95,.86),.62*exp(-depth*34.)*(1.-smoothstep(.1,.5,sea)));
 	// Long slicks and seams where fast water slides past slow.
-	float seam=(fine.x*1.6+chop.y)*(1.-smoothstep(.0,.6,sea));
+	float seam=(fine.x*1.6+chop.y)*(1.-smoothstep(.0,.6,sea))*(1.-.7*tone);
 	col*=1.+.34*seam+.10*tiny.x;
 	// Banks stand over the water and shade its edge.
 	col*=mix(1.,mix(.62,1.,smoothstep(.0,.30,1.-shore)),1.-smoothstep(.0,.4,sea));
 	// Nearing other water it takes on the colour of that water before it gives way to it: see water.gdshader.
 	float join=smoothstep(.0,.5,sea+.10*(patchy-.5)*smoothstep(.0,.1,sea));
+	join=max(join,smoothstep(.0,1.,tone+.18*(patchy-.5)*tone));
 	vec3 open_=mix(mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics),mix(vec3(.07,.25,.32),vec3(.02,.35,.42),tropics),smoothstep(.0,.10,depth));
 	open_=mix(open_,deep,smoothstep(.06,.34,depth));
 	open_=mix(open_,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),.85*still_);
+	open_=mix(open_,vec3(.06,.25,.19),.6*clear_);
 	open_=mix(open_,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),.4*max(0.,-into));
 	col=mix(col,open_*(1.+.16*fine.x),join);
 	// Lakes that natural wonders hold: 1 is the ink blue of a drowned crater, 2 the milky green under a glacier.
@@ -124,7 +128,7 @@ void fragment(){
 	float torn=smoothstep(.30,.72,vn3(place*vec3(29.)-run*2.2*a0)*(1.-swap)+vn3(place*vec3(29.)-run*2.2*a1+4.7)*swap+.25*(1.-s)-.12);
 	foam=clamp(foam,0.,1.)*mix(1.,.3+.6*torn,veil);
 	// Falling water: long threads that break into spray on the way down.
-	foam*=1.-.92*smoothstep(.0,.4,sea);
+	foam*=(1.-.92*smoothstep(.0,.4,sea))*(1.-.8*tone);
 	float drop=smoothstep(-.5,-.9,UV2.y);
 	float fall=length(place);
 	// Threads finer than a pixel would crawl, so they melt away first.
