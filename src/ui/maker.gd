@@ -7,7 +7,7 @@ const HEIGHT = [["Raise", "Raise"], ["Lower", "Lower"], ["Lowland", "Plains"], [
 const TOOLS = ["Land", "Height", "Biome", "Coasts", "Rivers", "Resources", "Wonders", "Move"]
 const BRUSH = [["1", 1], ["7", 2], ["19", 3], ["61", 5], ["Fill", -1]]
 const HELP = {"Land": "New land takes the biome of its latitude.", "Height": "Raise and lower go one step a stroke, from deep sea to mountains.", "Biome": "Goes on any ground. Hills and mountains keep their shape, and water becomes a plain. Reefs and kelp stay in the sea.",
- "Coasts": "Nobody can embark or land at a cliff. A beach lets them. Coasts you leave alone fall as the game likes.", "Rivers": "Drag from the spring to the sea, or from the sea inland. Navigable rivers are at least 3 tiles long. Orange has no end yet and would run dry.",
+ "Coasts": "Nobody can embark or land at a cliff. Every coast is a beach until you paint a cliff there. An island always keeps one beach.", "Rivers": "Drag from the spring to the sea, or from the sea inland. Navigable rivers are at least 3 tiles long. Orange has no end yet and would run dry.",
  "Resources": "Click a tile to place it. Sea life and oil go in coastal water.", "Wonders": "Click a tile. There is one of each, so placing it again moves it.", "Move": "Drag to move the map. The right button does so with any brush."}
 
 static func names(tool):
@@ -15,7 +15,7 @@ static func names(tool):
   "Land": return LAND
   "Height": return HEIGHT
   "Biome": return [["By latitude", "By latitude"]] + (Paint.LAND_BIOS + Paint.SEA_BIOS).map(func(k): return [k, k])
-  "Coasts": return [["Cliffs", "Cliffs"], ["Beaches", "Beaches"], ["As it falls", "As it falls"]]
+  "Coasts": return [["Cliffs", "Cliffs"], ["Beaches", "Beaches"]]
   "Rivers": return [["River", "Draw"], ["Navigable", "Ships"], ["Erase", "Erase"]]
   "Wonders":
    var all = Paint.Works.Planet.NATURALS.map(func(r): return r[1])

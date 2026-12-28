@@ -2,8 +2,9 @@ extends RefCounted
 ## A map drawn by hand: how it is written down, how a brush changes a tile, and how it becomes a world to play on.
 ## A map is plain data and fits in JSON: its size as `Planet.generate` takes it ("freq" or "depth"), then one letter for each tile
 ## in "kind" and "bio", the side a river leaves by in "river" (0 to 5, "." for none), and "res" as {name: [tiles]}.
-## Newer maps also say which rivers carry ships in "wide" [tiles], how a coast stands in "shore" ("c" cliff, "b" beach, "." as it
-## falls), and where the natural wonders lie in "marvels" {name: [tiles]}. A map without these keys leaves them to the game.
+## Newer maps also say which rivers carry ships in "wide" [tiles], how a coast stands in "shore" ("c" cliff, "b" beach, "."
+## no coast, and in a copy of a finished world a letter from "À" on that says which of its sides are cliffs), and where the natural wonders lie in "marvels" {name: [tiles]}. A map without these keys leaves them to the game, but for its
+## coasts, which are all beaches.
 ## On a tile the same things are `wide`, `shore` and `marvel` [name, which of its tiles this is].
 const Works = preload("res://src/works.gd")
 const KINDS = {"d": "Deep ocean", "s": "Shallow ocean", "l": "Lake", "p": "Plains", "h": "Hills", "m": "Mountains", "v": "Volcano"}
@@ -96,12 +97,75 @@ static func read(w, size, made = false):
  return out
 
 static func by_sea(w, i): return not w.tiles[i].water and w.tiles[i].adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake")
-## How the coast of a finished world stands at a tile: "c", "b", or "." away from the sea.
+## How the coast of a finished world stands at a tile, side by side.
 static func stands(w, i):
- var t = w.tiles[i]
  if not by_sea(w, i): return EMPTY
- var sea = t.adj.filter(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake")
- return "c" if not t.has("haven") and sea.filter(func(a): return w.edge_cliff(i, a)).size() * 2 > sea.size() else "b"
+ var t = w.tiles[i]
+ var walls = 0
+ var sea = 0
+ for k in t.adj.size():
+  if not w.tiles[t.adj[k]].water or w.tiles[t.adj[k]].kind == "Lake": continue
+  sea |= 1 << k
+  if w.edge_cliff(i, t.adj[k]): walls |= 1 << k
+ return letter(walls, sea)
+const SIDES = 0xC0
+static func letter(walls, sea): return "b" if walls & sea == 0 else ("c" if walls & sea == sea else String.chr(SIDES + (walls & sea)))
+## Whether a tile whose coast is written `how` is a cliff on its side k.
+static func wall(how, k): return how == "c" or how != "b" and how != "" and bool(how.unicode_at(0) - SIDES >> k & 1)
+static func written(how): return how in ["c", "b"] or how != "" and how.unicode_at(0) > SIDES and how.unicode_at(0) < SIDES + 64
+
+## The White Cliffs are cliffs whoever paints them.
+const CHALK = [17, 34]
+static func chalk(t): return t.has("marvel") and called(t.marvel[0]) in CHALK
+
+## Makes every coast one thing or the other. What nobody has painted is a beach, ground that no longer meets the sea forgets
+## what it was, and a land that is cliffs all round keeps one beach where a boat can be drawn up. `touch` is told of each
+## tile before it changes.
+static func settle(w, touch = Callable(), only = null):
+ var T = w.tiles
+ var some = range(T.size()) if only == null else only
+ var coast = []
+ for i in some:
+  var t = T[i]
+  if t.water: continue
+  var now = ""
+  if by_sea(w, i):
+   coast.append(i)
+   now = "c" if chalk(t) else t.get("shore", "b")
+   if now not in ["c", "b"]:
+    var sea = 0
+    for k in t.adj.size(): if T[t.adj[k]].water and T[t.adj[k]].kind != "Lake": sea |= 1 << k
+    now = letter(now.unicode_at(0) - SIDES, sea)
+  if now == t.get("shore", ""): continue
+  if touch.is_valid(): touch.call(i)
+  if now: t.shore = now
+  else: t.erase("shore")
+ var open = {}
+ for i in coast:
+  if open.has(i): continue
+  var land = [i]
+  var met = {i: true}
+  var free = false
+  var best = -1
+  for x in land:
+   var t = T[x]
+   var sea = false
+   for a in t.adj:
+    if T[a].water:
+     if T[a].kind == "Lake": continue
+     sea = true
+     if not w.edge_cliff(x, a): free = true
+    elif not met.has(a):
+     met[a] = true
+     land.append(a)
+   if free: break
+   # The lowest stretch of the wall makes the best landing.
+   if sea and not chalk(t) and (best < 0 or lofty(t) < lofty(T[best])): best = x
+  open.merge(met)
+  if free or best < 0: continue
+  if touch.is_valid(): touch.call(best)
+  T[best].shore = "b"
+static func lofty(t): return ["Plains", "Hills", "Volcano", "Mountains"].find(t.kind)
 
 ## Puts the map on a bare grid.
 static func write(w, map):
@@ -117,7 +181,7 @@ static func write(w, map):
   var side = map.river[i]
   t.river = t.adj[int(side)] if side.is_valid_int() and int(side) < t.adj.size() and not t.water else -1
   for k in ["wide", "shore", "marvel", "navigable", "natural", "natural_id", "wonder_center"]: t.erase(k)
-  if map.has("shore") and map.shore[i] in ["c", "b"] and not t.water: t.shore = map.shore[i]
+  if map.has("shore") and written(map.shore[i]) and not t.water: t.shore = map.shore[i]
  for i in unruns(map.get("wide", []), w.tiles.size()): if w.tiles[i].river >= 0: w.tiles[i].wide = true
  for k in map.get("marvels", {}):
   if called(k) < 0 or not map.marvels[k] is Array: continue
@@ -127,6 +191,7 @@ static func write(w, map):
  for k in map.get("res", {}):
   if not Works.RES.has(k): continue
   for i in map.res[k]: if int(i) >= 0 and int(i) < w.tiles.size(): w.tiles[int(i)].res = k
+ settle(w)
 
 ## An open ocean of the given size, ready to be drawn on.
 static func blank(w, size):
@@ -197,8 +262,9 @@ static func set_bio(w, i, bio):
 static func set_shore(w, i, how):
  var t = w.tiles[i]
  if not by_sea(w, i): return
- if how == "": t.erase("shore")
- elif how != "c" or t.bio not in MIRES: t.shore = how
+ # Wet ground and a rock with sea all round it have no cliffs.
+ if how == "c" and (t.bio in MIRES or t.adj.all(func(a): return w.tiles[a].water)) or how == "b" and chalk(t): return
+ t.shore = how
 
 # ---- rivers that carry ships
 ## Everything downstream of a great river is as great, all the way to the sea or the lake it ends in. `touch` is told of each tile first.
@@ -396,15 +462,22 @@ static func lay(w, map):
   if t.kind == "Plains" and t.heat > 0.4 and t.bio not in MIRES and t.adj.filter(func(a): return not T[a].water).size() >= 4: out.append(i)
  return out
 
-## How steep the shores of a drawn map are, for `Planet.shore_rise`, or nothing where the map leaves them all to the game.
+## How steep the shores of a drawn map are, for `Planet.shore_rise`, or nothing on a world that was not drawn.
+## A tile that is cliff on some sides only has them told one by one in `Planet.rims`.
 static func shores(w):
  var out = PackedFloat32Array()
+ w.rims = {}
  if not w.tiles.any(func(t): return t.has("shore")): return out
- if w.shore_noise == null: w.grain()
  out.resize(w.tiles.size())
  for i in w.tiles.size():
   var t = w.tiles[i]
-  if not t.water: out[i] = {"c": 2.0, "b": -2.0}.get(t.get("shore", ""), clampf(w.shore_noise.get_noise_3dv(t.p) * 3.0, -1.0, 1.0))
+  if t.water: continue
+  var how = t.get("shore", "b")
+  out[i] = {"c": 2.0, "b": -2.0}.get(how, 0.0)
+  if how in ["c", "b"]: continue
+  var row = PackedFloat32Array()
+  for k in t.adj.size(): row.append(0.0 if not w.tiles[t.adj[k]].water else (2.0 if wall(how, k) else -2.0))
+  w.rims[i] = row
  return out
 
 ## Maps kept on this computer. One file is one map, and can be sent to anyone.

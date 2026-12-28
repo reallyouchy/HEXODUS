@@ -3955,9 +3955,24 @@ func shore_rise(v: Vector3, c: int) -> float:
   if g <= 0.0: continue
   g *= g
   sum += g
-  total += g * shores[id]
+  total += g * (shores[id] if not rims.has(id) else rim(id, v))
  return 0.15 * own + (0.3 * total / sum if sum > 0.0 else 0.0)
 
+
+## The sides of the tiles that are cliff on some and beach on others, and how steep such a tile is toward `v`.
+var rims = {}
+func rim(id: int, v: Vector3) -> float:
+ var row: PackedFloat32Array = rims[id]
+ var t = tiles[id]
+ var sum: float = 0.0
+ var total: float = 0.0
+ for k: int in row.size():
+  if row[k] == 0.0: continue
+  var g: float = 1.0 - v.distance_squared_to((t.p + tiles[t.adj[k]].p) * 0.5) / (spacing * spacing * 0.36)
+  if g <= 0.0: continue
+  sum += g * g
+  total += g * g * row[k]
+ return total / sum if sum > 0.0 else 0.0
 
 ## The shore of the White Cliffs is a wall from end to end.
 func chalk_shore(v, cell, c):
@@ -3989,7 +4004,7 @@ func edge_cliff(a, b):
  var sea = o if not u.water else u
  if sea.kind == "Lake" or sea.bio == "Sea ice" or land.bio in ["Mangroves"] + WETLANDS: return false
  if land.river == (b if not u.water else a): return false
- if land.has("shore"): return land.shore == "c"
+ if land.has("shore"): return land.shore == "c" or land.shore != "b" and Paint.wall(land.shore, land.adj.find(b if not u.water else a))
  if land.has("haven") and land.haven == (b if not u.water else a): return false
  if land.get("natural_id", -1) in [17, 34]: return true
  return edge_rise(a, b) > 0.01

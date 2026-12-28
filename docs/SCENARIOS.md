@@ -64,7 +64,7 @@ undo, saved maps in `user://maps` and Play.
   `ring_tile`) and `on_change`.
 - `src/ui/maker.gd`: the panels and windows.
 
-Coasts are painted as cliffs or beaches, great rivers as rivers that carry ships (three tiles at least, down to a sea or a lake,
+Every coast is a beach until it is painted as a cliff, and a copy of the Earth keeps the cliffs it has (`Paint.settle`), great rivers as rivers that carry ships (three tiles at least, down to a sea or a lake,
 hills on their way made level), and natural wonders by a click. Any country goes on any ground. `Paint.streams` says which
 rivers will carry ships and which would run dry.
 

@@ -8,8 +8,9 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
 - `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
   A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map.
-  A painted map also holds `wide` (runs of river tiles that carry ships), `shore` (a letter a tile: `c` cliff, `b` beach) and
-  `marvels` {natural wonder: tiles}. Maps without them leave all three to the game.
+  A painted map also holds `wide` (runs of river tiles that carry ships), `shore` (a letter a tile: `c` cliff, `b` beach,
+  and from `À` on, 192 and a bit for each side that is a cliff) and `marvels` {natural wonder: tiles}. A coast with no letter is a
+  beach. An island that is cliffs all round gets one beach. Maps without `wide` or `marvels` leave those to the game.
 - `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; each look
   serves one people. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
   `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`

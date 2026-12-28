@@ -429,6 +429,7 @@ func badge(at, r, rim, tex, ink = Color.WHITE, ground = Color("0d2129")):
  if tex: stamp(tex, at, r * 1.32, ink)
 
 ## The two ends of a side on the screen, drawn a little into the tile, or [].
+func by_sea(i): return not w.tiles[i].water and (w.tiles[i].has("shore") or Paint.by_sea(w, i))
 func side(i, k, inset):
  var t = w.tiles[i]
  var out = []
@@ -449,11 +450,11 @@ func draw_marks():
  var great = {}
  var cliffs = PackedVector2Array()
  var beaches = PackedVector2Array()
- var coasts = px > 18.0 or tool == "Coasts" and not on_tile.is_valid()
+ var coasts = px > 9.0 or not on_tile.is_valid()
  for i in T.size():
   var t = T[i]
   var tall = t.kind == "Hills" or not globe_on and t.kind in ["Mountains", "Volcano"]
-  if t.river < 0 and t.res == "" and not (tall and px > 12.0) and not t.has("marvel") and not (coasts and t.has("shore")): continue
+  if t.river < 0 and t.res == "" and not (tall and px > 12.0) and not t.has("marvel") and not (coasts and by_sea(i)): continue
   var at = spot(t.p, lift_of(t))
   if at == null or not view.has_point(at): continue
   if t.river >= 0:
@@ -468,14 +469,15 @@ func draw_marks():
   if tall and px > 12.0: high.append([at, t])
   if t.res: goods.append([at + (Vector2(px * 0.2, px * 0.2) if tall and px > 12.0 else Vector2.ZERO), t.res, tall])
   if t.has("marvel"): great.get_or_add(t.marvel[0], []).append([t.marvel[1], at, i])
-  if coasts and t.has("shore"):
+  if coasts and by_sea(i):
    var by = across(i)
-   for k in by.size(): if T[by[k]].water and T[by[k]].kind != "Lake" and t.river != by[k]: (cliffs if t.shore == "c" else beaches).append_array(side(i, k, 0.08))
+   # The game's own rule says which is which.
+   for k in by.size(): if T[by[k]].water and T[by[k]].kind != "Lake": (cliffs if t.has("shore") and w.edge_cliff(i, by[k]) else beaches).append_array(side(i, k, 0.08))
  var wide = clampf(px * 0.12, 1.4, 6.0)
- if beaches: marks.draw_multiline(beaches, Color("ffe9a8"), clampf(px * 0.12, 1.5, 5.0), true)
+ if beaches: marks.draw_multiline(beaches, Color("ffe9a8"), clampf(px * 0.12, 1.0, 5.0), true)
  if cliffs:
-  marks.draw_multiline(cliffs, Color("2b1d14"), clampf(px * 0.2, 2.5, 9.0), true)
-  marks.draw_multiline(cliffs, Color("b89a7c"), clampf(px * 0.07, 1.0, 3.0), true)
+  marks.draw_multiline(cliffs, Color("2b1d14"), clampf(px * 0.2, 1.4, 9.0), true)
+  if px > 12.0: marks.draw_multiline(cliffs, Color("b89a7c"), clampf(px * 0.07, 1.0, 3.0), true)
  if lines[RIVER]: marks.draw_multiline(lines[RIVER], RIVER, wide, true)
  if lines[SHIPS]:
   marks.draw_multiline(lines[SHIPS], Color("0f3566"), wide * 3.4)
@@ -628,11 +630,21 @@ func end():
  painting = false
  if on_tile.is_valid(): return tale.lift()
  if before.is_empty(): return
+ shape_coasts()
  past.append(before)
  if past.size() > 60: past.pop_front()
  future.clear()
  before = {}
  changed()
+
+## Once a stroke is done every coast it touched is a cliff or a beach.
+func shape_coasts():
+ var near = {}
+ for j in before:
+  near[j] = true
+  for a in w.tiles[j].adj: near[a] = true
+ Paint.settle(w, func(j): if not before.has(j): before[j] = state(j), near.keys())
+ marks.queue_redraw()
 
 func marvel(i):
  before = {}
@@ -711,7 +723,7 @@ func dab(i):
      if before[j][0] == w.tiles[j].kind: Paint.step(w, j, 1 if choice == "Raise" else -1)
     else: Paint.set_kind(w, j, choice)
    "Biome": Paint.set_bio(w, j, "" if choice == "By latitude" else choice)
-   "Coasts": Paint.set_shore(w, j, {"Cliffs": "c", "Beaches": "b"}.get(choice, ""))
+   "Coasts": Paint.set_shore(w, j, "c" if choice == "Cliffs" else "b")
    "Rivers":
     w.tiles[j].river = -1
     w.tiles[j].erase("wide")
