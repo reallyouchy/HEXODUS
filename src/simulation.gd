@@ -3747,7 +3747,7 @@ func combat_mods(u, target, is_city):
 func fallout(at):
  for j in world.patch(at, 2):
   var c = city_at(j)
-  if c: c.pollution = c.get("pollution", 0.0) + 30.0
+  if c and not world.tiles[j].get("domed", false): c.pollution = c.get("pollution", 0.0) + 30.0
  work_cache.clear()
  shifts.clear()
  society.warming += 0.15

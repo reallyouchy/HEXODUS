@@ -54,8 +54,11 @@ func play_round(sim, rng):
   if "Recycling center" in c.built: dirt *= 0.5
   if "Ecology" in f.tech: dirt *= 0.75
   if sim.statecraft.active(sim, "Climate pact"): dirt *= 0.6
-  dirt *= 1.0 - sim.Governors.sum(sim, c, "clean") / 100.0
-  c["pollution"] = clamp(c.get("pollution", 0.0) * 0.9 + dirt, 0.0, 60.0)
+  dirt *= maxf(0.0, 1.0 - sim.Governors.sum(sim, c, "clean") / 100.0)
+  # The air under a sky dome is filtered: none of it gathers there, and what hung over the city clears in a few turns. What is
+  # made still goes out into the world and warms it.
+  if sim.world.tiles[c.at].get("domed", false): c["pollution"] = maxf(0.0, c.get("pollution", 0.0) * 0.6 - 1.0)
+  else: c["pollution"] = clamp(c.get("pollution", 0.0) * 0.9 + dirt, 0.0, 60.0)
   emissions += dirt
   f.carbon += dirt
   f.carbon_sum = f.get("carbon_sum", 0.0) + dirt

@@ -174,5 +174,18 @@ func _initialize():
 		var n = w.tile_food(t) if not t.improvement else -1
 		sum[n] = sum.get(n, 0) + 1
 	print("land by food ", sum)
+	# A dome keeps the air of its city clean, and health follows from that alone
+	var hub = sim.cities.filter(func(x): return x.owner < sim.players.size())[0]
+	var rng = RandomNumberGenerator.new()
+	hub.built.append("Factory")
+	hub.pollution = 40.0
+	var sick = sim.health(hub)
+	var plot = sim.territory(hub).filter(func(i): return i != hub.at and not sim.world.tiles[i].water)[0]
+	sim.world.tiles[plot].improvement = "Sky dome"
+	sim.Terraform.mark(sim)
+	assert(sim.world.tiles[hub.at].domed)
+	for i in 8: sim.society.play_round(sim, rng)
+	print("under a dome: pollution %.1f, health %d to %d, emissions %.2f" % [hub.pollution, sick, sim.health(hub), sim.society.emissions])
+	assert(hub.pollution == 0.0 and sim.society.emissions > 0.0)
 	print("PASS51 OK")
 	quit()

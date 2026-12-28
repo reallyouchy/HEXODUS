@@ -80,7 +80,7 @@ static func dome_over(sim, f, place, tile):
  for i in frame(sim, place).rings(tile, REACH): if i in domes(sim, f, place): return i
  return -1
 
-## At home the tiles under any dome are marked, so that farms, storms and the sea know it at a glance.
+## At home the tiles under any dome are marked, so that storms, foul air and the sea know it at a glance.
 static func mark(sim):
  var w = sim.world
  for t in w.tiles: t.erase("domed")
