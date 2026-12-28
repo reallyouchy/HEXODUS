@@ -59,7 +59,7 @@ Tracks Master Development Pass II. **Implemented** works in play. **Partial** wo
 
 | Feature | State | Notes |
 | --- | --- | --- |
-| Six victory paths | Implemented, tested | Domination (residents and rival capitals), cultural (cultural majority and tourism), religious (faith majority across peoples), economic (share of world wealth, reserves and routes), scientific (the launch sequence ending in Exodus) and diplomatic (five alliances). Progress for every path shows in the Chronicle. After victory, Keep playing continues as a sandbox. |
+| Six victory paths | Implemented, tested | Domination (half of the rival capitals), cultural (cultural majority and tourism), religious (faith majority across peoples), economic (share of world wealth, reserves and routes), scientific (the launch sequence ending in Exodus) and diplomatic (five alliances). Progress for every path shows in the Chronicle. After victory, Keep playing continues as a sandbox. |
 
 | New-game setup | Implemented, tested | Players tab: leader and human or AI for each of four seats (hotseat for several humans). Map tab: land share (archipelago to pangaea), climate, rainfall, tectonic plates, typed or rerolled seed, reveal map. Game tab: difficulty (AI output 80–150%), pace, turn limit or none, and each victory path on or off. Options are saved with the campaign. World size: standard (2,562 cells) or large (10,242 cells); models and decorations scale with the cells. |
 
@@ -139,7 +139,8 @@ Open unless listed above.
 
 ## 0.12
 
-- `src/clans.gd` holds city states and barbarian clans. Owners below `players.size()` are peoples; ids from there on are `posts`.
+- `docs/NEXT.md` says what comes next.
+- `src/clans.gd` holds city states and barbarian clans; `LANDS` is the ground each looks for, scored after the peoples have chosen. Owners below `players.size()` are peoples; ids from there on are `posts`.
 - `Planet.geodesic` builds a sphere at any frequency (`map.freq`). `depth` still gives the two older sizes.
 - `Planet.shoreline` shapes every sea coast from the blended share of sea, so waterlines and cliffs ignore cell borders.
 - `HIGH` and `DEEP` in planet.gd pin the elevation range on generated maps.

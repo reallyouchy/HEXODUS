@@ -22,7 +22,8 @@ static func draw(app, d, w, h):
  ui.txt(side, sim.label(id).to_upper(), 22, 12, 426, 46, 33, ui.PALE, true, 0)
  var rank = sim.Clans.standing(sim, me, post) if city else 0
  var tie = ["At war", Color("f0a48c")] if war else (["You are suzerain", ui.GOLD] if rank == 2 else (["Friend", ui.SEA] if rank == 1 else ["Neutral", ui.MUTED]))
- ui.txt(side, row[1], 24, 58, 250, 24, 16, ui.GOLD)
+ var land = "" if post.has("star") else sim.Clans.LANDS.get(row[0], [""])[0]
+ ui.fit(ui.txt(side, row[1] + ("   ·   " + land if land else ""), 24, 58, 296, 24, 16, ui.GOLD), 296)
  ui.txt(side, tie[0], 250, 58, 198, 24, 16, tie[1], false, 2)
  ui.rule(side, 22, 88, 426)
  var y = 98

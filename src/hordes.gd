@@ -4,6 +4,9 @@ extends RefCounted
 ## siege to towns. A town they storm is razed. Bands and camps live in the list of beasts, so that
 ## everything that can hunt an animal can fight them.
 const NAMES = ["Ashfoot", "Black Heron", "Red Hand", "Wolfskin", "Bone River", "Broken Spear", "Crow Hill", "Salt Wind", "Long Night", "Burnt Oak", "Grey Mare", "Thornwall", "Raven Ford", "Stone Jaw", "White Ash", "Hollow Moon"]
+## The land each tribe comes from, and pitches its camps on when there is some to be had.
+const HAUNTS = {"Ashfoot": {"Desert": 2.4, "warm": 1.0}, "Black Heron": {"Wetland": 2.6, "Lake": 1.6}, "Red Hand": {"Savannah": 2.4}, "Wolfskin": {"Taiga": 2.4, "cool": 1.2}, "Bone River": {"river": 3.0}, "Broken Spear": {"Grassland": 2.2}, "Crow Hill": {"Hills": 2.6}, "Salt Wind": {"coast": 4.0},
+ "Long Night": {"cool": 3.0, "Tundra": 1.6}, "Burnt Oak": {"Forest": 2.4}, "Grey Mare": {"Steppe": 2.4, "Grassland": 1.0, "game": 1.2}, "Thornwall": {"Jungle": 2.4, "Savannah": 1.0}, "Raven Ford": {"river": 2.4, "Forest": 1.2}, "Stone Jaw": {"Mountains": 2.2, "Hills": 1.2}, "White Ash": {"Forest": 1.8, "cool": 1.6}, "Hollow Moon": {"Desert": 1.6, "Hills": 1.6}}
 const CROWD = [0.45, 0.8, 1.0, 1.25, 1.4, 1.35, 1.2, 1.1, 0.9, 0.5, 0.2, 0.0]
 const CAMP = "Barbarian camp"
 
@@ -198,18 +201,26 @@ static func pitch(sim, rng, age):
  var w = sim.world
  var camps = sim.beasts.filter(func(b): return b.kind == CAMP)
  if camps.size() >= most(sim, age) or rng.randf() > 0.5: return
+ var tribe = NAMES[rng.randi() % NAMES.size()]
  var best = -1
+ var top = -INF
+ var seen = 0
  for n in 80:
   var i = rng.randi() % w.tiles.size()
   var t = w.tiles[i]
   if t.owner >= 0 or t.kind not in ["Plains", "Hills"] or t.get("natural_id", 0) > 0 or t.bio == "Ice" or not sim.Wildlife.open(sim, i): continue
   if sim.players.any(func(f): return f.vision.has(i)) or camps.any(func(b): return w.near(b.at, i) < 3.5): continue
   if sim.cities.any(func(c): return w.near(c.at, i) < 2.5) or sim.posts.any(func(q): return q.at >= 0 and w.near(q.at, i) < 2.5): continue
-  best = i
-  break
+  # Of the first few places that would do, the one most like the land this tribe comes from.
+  var worth = w.suits(w.start_features(i), HAUNTS.get(tribe, {}))
+  if worth > top:
+   top = worth
+   best = i
+  seen += 1
+  if seen >= 6: break
  if best < 0: return
  var b = sim.Wildlife.add(sim, CAMP, best)
- b.tribe = NAMES[rng.randi() % NAMES.size()]
+ b.tribe = tribe
  b.level = 1
  b.max = 90 + 8 * age
  b.hp = b.max

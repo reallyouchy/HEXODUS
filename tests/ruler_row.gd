@@ -10,7 +10,7 @@ func run():
 	app.show_title()
 	app.open("Setup")
 	app.world_seed = 78
-	app.map_size = 3
+	app.map_size = 4
 	var n_ = int(OS.get_environment("N")) if OS.has_environment("N") else 40
 
 	app.set_count(n_)

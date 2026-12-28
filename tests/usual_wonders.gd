@@ -9,22 +9,22 @@ func run():
 	var draws = {}
 	for i in 6:
 		app.open("Setup")
-		assert(app.map_size == 1 and app.wanted.size() == 7)
+		assert(app.map_size == 2 and app.wanted.size() == 7)
 		var d = app.wanted.duplicate()
 		d.sort()
 		draws[str(d)] = 1
 	assert(draws.size() > 1)
-	for row in [[0, 4], [2, 12], [3, 18], [1, 7]]:
+	for row in [[0, 2], [1, 4], [3, 12], [4, 18], [2, 7]]:
 		app.map_size = row[0]
 		app.usual_draw()
 		assert(app.wanted.size() == row[1])
 	app.toggle_wonder(app.wanted[0])
 	var kept = app.wanted.duplicate()
-	app.map_size = 2
+	app.map_size = 3
 	app.usual_draw()
 	app.open("Setup")
 	assert(app.wanted == kept and kept.size() == 6)
-	app.map_size = 1
+	app.map_size = 2
 	app.some_wonders(app.usual_wonders())
 	app.launch()
 	var held = app.sim.world.naturals.size()

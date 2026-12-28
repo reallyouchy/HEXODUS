@@ -285,8 +285,9 @@ func start_features(i):
   if n.res in ["Wheat", "Corn", "Rice"]: f.grain = 1.0
  return f
 
-func start_score(features, civ):
- var weights = START_BIASES[civ][1]
+func start_score(features, civ): return suits(features, START_BIASES[civ][1])
+
+func suits(features, weights):
  var result = 0.0
  for key in weights: result += weights[key] * features.get(key, 0.0)
  return result
@@ -818,6 +819,7 @@ func generate(s, settings = {}):
  if Pace.on: await Pace.rest(0.18, "Forests climb to the tree line and herds move with the grass")
  var civs = opts.get("start_civs", [])
  var sites = {}
+ var lands = opts.get("lands", [])
  if civs and not opts.has("homes"):
   for i in spots: sites[i] = start_features(i)
  var seats = opts.get("seats", 4)
@@ -859,6 +861,8 @@ func generate(s, settings = {}):
    var score = rand.randf() + (1.28 if t.river >= 0 else 0) + (0.74 if t.bio in ["Grassland", "Savannah", "Forest"] else 0) + (0.97 if t.adj.any(func(a): return tiles[a].water) else 0) + t.soil * 0.5
    if k < seats and k < civs.size() and sites.has(i):
     score += start_score(sites[i], civs[k])
+   # City states and clans have a taste in land too, but only among what the peoples have left.
+   elif k >= seats and k - seats < lands.size() and sites.has(i): score += suits(sites[i], lands[k - seats])
    for x in starts:
     if near(i, x) < (apart if k < seats else apart * 0.64): score -= 30
    if score > best:

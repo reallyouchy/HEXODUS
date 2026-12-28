@@ -362,7 +362,7 @@ static func suffer(sim, c):
 static func taste(sim, c):
  var f = sim.players[c.owner]
  var temper = sim.Temperament.warmth(sim, f)
- if temper <= -8 and c.pop <= 4 and c.works.is_empty() and not sim.is_capital(c): return "raze"
+ if temper <= -8 and c.pop <= 2 and c.works.is_empty() and not sim.is_capital(c): return "raze"
  return "puppet" if sim.towns(f.id).size() > 8 else "annex"
 
 ## A puppet council chooses its own work.

@@ -42,7 +42,19 @@ const STATES = [
  ["Reykjavik", "Hearth city", "+2 industry each turn in your capital and +2 science", {"industry": 2, "lore": 2}, "Galley", "Deep heat", "bonus", "+1 industry and +3 health in every settlement"],
  ["Panama", "Isthmus city", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Canal zone", "bonus", "+2 gold for each trade route, and ships move 1 farther"],
  ["Malacca", "Monsoon city", "+4 gold each turn", {"gold": 4}, "Archers", "Harbour law", "bonus", "+1 gold for each trade route and each people at peace with you"],
- ["Muscat", "Incense city", "+3 gold and +2 culture each turn", {"gold": 3, "culture": 2}, "Camel archer", "Monsoon pilots", "bonus", "+2 movement at sea and +1 gold in every coastal settlement"]]
+ ["Muscat", "Incense city", "+3 gold and +2 culture each turn", {"gold": 3, "culture": 2}, "Camel archer", "Monsoon pilots", "bonus", "+2 movement at sea and +1 gold in every coastal settlement"],
+ ["Petra", "Cistern city", "+3 gold and +1 culture each turn", {"gold": 3, "culture": 1}, "Camel archer", "Rose cisterns", "bonus", "+2 food and +2 health in every desert settlement"],
+ ["Hong Kong", "Exchange city", "+5 gold each turn", {"gold": 5}, "Galley", "Ticker tape", "bonus", "+8% gold in every settlement"],
+ ["Timbuktu", "Book city", "+3 science and +1 gold each turn", {"lore": 3, "gold": 1}, "Camel archer", "Desert libraries", "bonus", "+2 science for each place of learning"],
+ ["Mogadishu", "Weaver city", "+3 gold each turn and +2 food in your capital", {"gold": 3, "food": 2}, "Archers", "Merchant hosts", "bonus", "+2 gold for each people at peace with you"],
+ ["Novgorod", "Assembly city", "+2 culture each turn and +3 industry in your capital", {"culture": 2, "industry": 3}, "Spearmen", "Town assembly", "bonus", "+4 loyalty and +1 happiness in every settlement"],
+ ["Riga", "Amber city", "+3 gold and +1 science each turn", {"gold": 3, "lore": 1}, "Spearmen", "Hanse privileges", "bonus", "+1 gold for each market, bank or harbor and 1 more trade route"],
+ ["Vilnius", "Tolerant city", "+2 culture and +2 science each turn", {"culture": 2, "lore": 2}, "Horsemen", "Statute of the realm", "bonus", "+1 science and +1 happiness for each faith followed here"],
+ ["Monaco", "Casino city", "+4 gold and +1 culture each turn", {"gold": 4, "culture": 1}, "Galley", "House odds", "bonus", "+2 gold and +2 tourism in every coastal settlement"],
+ ["Santiago", "Vineyard city", "+3 food each turn in your capital and +2 culture", {"food": 3, "culture": 2}, "Horsemen", "Valley vines", "bonus", "+1 gold and +1 happiness for each plantation"],
+ ["Benin City", "Bronze city", "+3 culture each turn and +2 industry in your capital", {"culture": 3, "industry": 2}, "Spearmen", "Brass casters", "bonus", "+20% influence for each great work here"],
+ ["Yerevan", "Stone city", "+3 industry each turn in your capital and +1 culture", {"industry": 3, "culture": 1}, "Horsemen", "Cross-stones", "bonus", "+20% influence for each quarry, and quarries give 1 more industry"],
+ ["Apia", "Lagoon village", "+3 food each turn in your capital and +2 culture", {"food": 3, "culture": 2}, "Galley", "Sacred lagoon", "bonus", "+1 food for each shallow sea tile"]]
 const RAPA = 8
 ## [name, temper, what it means, chance of a raid each turn, relations needed for peace, mercenary, price factor]
 const CLANS = [
@@ -71,6 +83,68 @@ const STAR_CLANS = [
  ["Night Tithe", "Wanderers", "They raid deep, and honor a gift for a long time", 0.0, 5, "Void raider", 0.9],
  ["Bone Sails", "Keepers", "They leave others alone until someone settles too near", 0.0, -25, "Void raider", 1.2],
  ["Grinning Sun", "Zealots", "They hate settled worlds, and the larger the world the more they hate it", 0.0, 30, "Void raider", 1.4]]
+
+## The land each small power looks for, in the words and weights of the peoples' START_BIASES. The peoples choose first, and a
+## small power with no such land left to it takes the next best it can find.
+const LANDS = {
+ "Nassau": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Zanzibar": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Nan Madol": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Apia": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Singapore": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Havana": ["Warm islands", {"coast": 4.0, "sea": 1.0, "warm": 2.0}],
+ "Rapa Nui": ["Lonely ocean coasts", {"coast": 4.0, "sea": 1.4}],
+ "Algiers": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Tyre": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Byblos": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Beirut": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Ragusa": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Valletta": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Monaco": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Argos": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Durban": ["Mild coasts and hills", {"coast": 4.0, "Hills": 1.2}],
+ "Doha": ["Coasts at the desert's edge", {"coast": 3.6, "Desert": 1.8, "warm": 1.0}],
+ "Muscat": ["Coasts at the desert's edge", {"coast": 3.6, "Desert": 1.8, "warm": 1.0}],
+ "Mogadishu": ["Coasts at the desert's edge", {"coast": 3.6, "Desert": 1.8, "warm": 1.0}],
+ "Petra": ["Desert and dry hills", {"Desert": 2.4, "Hills": 1.2}],
+ "Palmyra": ["Desert and dry hills", {"Desert": 2.4, "Hills": 1.2}],
+ "Timbuktu": ["River at the desert's edge", {"river": 3.4, "Desert": 1.4, "Savannah": 1.0}],
+ "Kish": ["River at the desert's edge", {"river": 3.4, "Desert": 1.4, "Savannah": 1.0}],
+ "Caral": ["River at the desert's edge", {"river": 3.4, "Desert": 1.4, "Savannah": 1.0}],
+ "Bukhara": ["Dry steppe and oases", {"Steppe": 2.0, "Desert": 1.0, "river": 1.6}],
+ "Hattusa": ["Dry highlands", {"Hills": 2.2, "Mountains": 1.0, "Steppe": 1.0, "Grassland": 0.5}],
+ "Maragheh": ["Dry highlands", {"Hills": 2.2, "Mountains": 1.0, "Steppe": 1.0, "Grassland": 0.5}],
+ "Yerevan": ["Dry highlands", {"Hills": 2.2, "Mountains": 1.0, "Steppe": 1.0, "Grassland": 0.5}],
+ "Lhasa": ["High mountain valleys", {"Mountains": 2.4, "Hills": 1.6}],
+ "Kathmandu": ["High mountain valleys", {"Mountains": 2.4, "Hills": 1.6}],
+ "La Paz": ["High mountain valleys", {"Mountains": 2.4, "Hills": 1.6}],
+ "Tiwanaku": ["High mountain valleys", {"Mountains": 2.4, "Hills": 1.6}],
+ "Geneva": ["Mountains and lakes", {"Lake": 2.6, "Mountains": 1.8, "cool": 0.8}],
+ "Santiago": ["Valleys under the mountains", {"Mountains": 1.8, "river": 2.0, "soil": 1.4}],
+ "Dodona": ["Wooded hills", {"Forest": 2.0, "Hills": 1.6}],
+ "Vilnius": ["Wooded hills", {"Forest": 2.0, "Hills": 1.6}],
+ "Great Zimbabwe": ["Savannah and high stone", {"Savannah": 2.4, "Hills": 1.6}],
+ "Benin City": ["Rainforest", {"Jungle": 2.6, "warm": 1.4, "river": 1.0}],
+ "Kuala Lumpur": ["Rainforest", {"Jungle": 2.6, "warm": 1.4, "river": 1.0}],
+ "Panama": ["Rainforest by the sea", {"Jungle": 1.8, "coast": 3.6, "warm": 1.4}],
+ "Malacca": ["Rainforest by the sea", {"Jungle": 1.8, "coast": 3.6, "warm": 1.4}],
+ "Hong Kong": ["Rainforest by the sea", {"Jungle": 1.8, "coast": 3.6, "warm": 1.4}],
+ "Venice": ["Lagoons and wet coasts", {"coast": 3.6, "Wetland": 2.6}],
+ "Cahokia": ["Great river plains", {"river": 3.6, "soil": 1.6, "Grassland": 1.0}],
+ "Armagh": ["Green hills", {"Grassland": 2.0, "Hills": 1.0, "cool": 1.0}],
+ "Novgorod": ["Cold forests and rivers", {"cool": 2.4, "Taiga": 1.6, "Forest": 1.0, "river": 1.6}],
+ "Riga": ["Cold coasts and forest", {"coast": 3.6, "cool": 2.0, "Forest": 1.2}],
+ "Reykjavik": ["Cold ocean coasts", {"coast": 4.0, "sea": 0.8, "cool": 3.0}],
+ "Wolf clan": ["Deep woods", {"Forest": 2.4, "Taiga": 1.6}],
+ "Iron clan": ["Hills with ore", {"Hills": 2.0, "ore": 1.6}],
+ "Sea wolves": ["Open coasts", {"coast": 4.6, "sea": 0.8}],
+ "Horse lords": ["Open grass and steppe", {"Grassland": 1.8, "Steppe": 2.4, "game": 1.2}],
+ "Stone kin": ["Mountain country", {"Mountains": 2.4, "Hills": 1.6}],
+ "Ash people": ["Desert and dry country", {"Desert": 2.6, "Savannah": 1.2, "warm": 1.0}]}
+static func lands(names): return names.map(func(k): return LANDS[k][1] if LANDS.has(k) else {})
+## Who stands at each start after the peoples', in the order of `setup`.
+static func roll(seed_, minors, n):
+ return draw(seed_).slice(0, mini(minors, STATES.size())).map(func(j): return STATES[j][0]) + CLANS.slice(0, clan_count(n)).map(func(c): return c[0])
 
 ## The order in which the city states are drawn for a world. Rapa Nui is always among them.
 static func draw(seed_):
@@ -108,8 +182,8 @@ static func muster(seed_, homes, map, minors):
  for j in clan_count(n): names.append(CLANS[j][0])
  return {"order": bag, "names": names}
 
-## The usual number of city states for so many peoples: three for every two.
-static func share(peoples): return mini(ceili(1.5 * peoples), STATES.size())
+## The usual number of city states for so many peoples: two for each.
+static func share(peoples): return mini(2 * peoples, STATES.size())
 
 ## The year each city state was founded, for campaigns in which every people enters history when it truly did.
 const FOUNDED = {"Tyre": -2750, "Byblos": -5000, "Palmyra": -2000, "Argos": -3000, "Dodona": -1400, "Bukhara": -500, "Kish": -3100, "Great Zimbabwe": 1000, "Rapa Nui": 1100, "Nan Madol": 1180, "Ragusa": 614, "Kathmandu": 723, "Hattusa": -2500, "Caral": -2600, "Cahokia": 1050, "Armagh": 445, "Beirut": -1400, "Doha": 1825, "Durban": 1824, "Havana": 1519, "Kuala Lumpur": 1857, "La Paz": 1548, "Nassau": 1670, "Algiers": 944,
@@ -495,12 +569,18 @@ static func conquer(sim, f, post):
 static func wander(sim, post, reach):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, post.id])
+ var taste = LANDS.get(post.label, ["", {}])[1]
+ var best = -INF
+ var goal = -1
  for k in 60:
   var i = rng.randi() % sim.world.tiles.size()
   var t = sim.world.tiles[i]
   if t.water or t.owner >= 0 or sim.world.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.world.near(i, post.at) > reach or sim.post_at(i) or sim.unit_at(i) or sim.crowded(i, post): continue
-  post.at = i
-  return
+  var worth = sim.world.suits(sim.world.start_features(i), taste)
+  if worth > best:
+   best = worth
+   goal = i
+ if goal >= 0: post.at = goal
 
 static func raid(sim, post, hired = false):
  var r = row(post)

@@ -38,6 +38,22 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.50.0
+
+- **Five map sizes**: Tiny (2 peoples, a duel), Small (3), Standard (6), Large (12) and Huge (24), with two city states for every people. Resources can be scarce, standard or abundant.
+- **48 city states**, 24 of them new, each with a ruler, a hall, a favor and a bonus of its own.
+- **Land they know**: city states, clans and barbarian tribes look for the kind of land they come from. Peoples choose first; the others take the next best when their own kind is gone.
+- **A look for every age**: buildings, walls, infrastructure and stones change through all fifteen ages, and a city's buildings keep their places as it grows.
+- **Wetlands** are shaped into the ground with the same water as lakes, and rivers often end in them.
+- **Units for the space ages**: melee, ranged, anti-cavalry, cavalry, siege, scouts, ships and aircraft in each.
+- **Rivals with a plan**: computer peoples settle and explore more, march on one city together and press a war they are winning. Domination asks for half of the rival capitals. Culture, faith and wealth can win from the Information age.
+- **Great people**: work on everyone of your age and the age before at the same time. Quests and discoveries ask for more than an accident.
+- **Observer mode** on any map, with its own turn button.
+- **Traditions**: adopt any whose requirement you have met. A camp can be your capital.
+- **Farms** begin on grassland plains, and on savannah and desert beside a river; other ground waits for its technology. Mines need an ore.
+- **Barbarian camps** may rise wherever nobody can see, up to two for each people. A border that reaches one scatters it.
+- **One style of hover box** everywhere, with what each thing gives, costs and needs.
+
 ## New in 0.49.0
 
 - **Governments**: every era has three, one for each way to rule: by one, by a few and by all. From chiefdom, council of elders and egalitarian band to technocracy, corporatocracy and digital democracy. Policies leave after every other era.
@@ -313,7 +329,7 @@ Seasons reverse across the equator. Temperate farms and open grasslands yield ex
 
 ## New in 0.12
 
-- **World.** Four planet sizes from 1,212 to 10,242 cells, 2–54 peoples and 0–8 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
+- **World.** Five planet sizes from 642 to 10,242 cells, 2–54 peoples and up to 48 city states. Heights cover the same range at every size. On Earth, *True time* brings each people in near the year it entered history.
 - **Calendar.** The game opens near 12,000 BCE and slows as history quickens. The date depends on the turn and the turn limit.
 - **Old Stone Age.** Camps last ten turns, then the band moves on with its stores and may grow to two. Shelter lets people stay. Until Pottery, ground out of sight for more than five turns slips back under the clouds.
 - **Resources.** Crops, herds, ore and shoals spread over their whole tile. Any wooded tile yields wood and any hill yields stone. Tea, cocoa, diamonds and aluminium are new.
