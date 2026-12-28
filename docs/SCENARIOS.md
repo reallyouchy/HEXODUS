@@ -1,6 +1,8 @@
 # Scenarios: the approved plan
 
-Not built yet. Work starts after 0.50.0. This page holds what was agreed, so any session can pick it up.
+This page holds what was agreed. Built so far: the scenario file (`docs/SCENARIO-FILE.md`, `src/scenario.gd`), the screens
+(`src/ui/scenarios.gd`), Washington in 1775 as a story and a sandbox, and the maker, which has rebuilt Washington
+(`tests/scenarios.gd`). The other leaders come in batches: `FAST=1` with that test lists who is still missing.
 
 ## The idea
 

@@ -59,7 +59,7 @@ static func show(app):
  var card = ui.panel(d, 460, 84, 762, 642, Color("164447"), ui.LINE)
  var portrait = ui.put(card, Control.new(), 2, 2, 758, 206)
  portrait.clip_contents = true
- app.stage_view(portrait, 758, 206, row[6], Color(row[7]))
+ app.stage_view(portrait, 758, 206, s.peoples.get(s.you, {}).get("face", row[6]), Color(row[7]))
  var grad = GradientTexture2D.new()
  grad.fill_to = Vector2(0.62, 0.0)
  grad.gradient = Gradient.new()
@@ -107,7 +107,7 @@ class FakeSim extends RefCounted:
 static func box(app):
  var sim = app.sim
  var S = sim.Scenario
- if not S.story(sim) or app.modal: return
+ if not S.story(sim) or app.modal or app.settle and app.actor == null: return
  var ui = app.ui
  var goals = sim.options.scenario.get("goals", [])
  if goals.is_empty(): return

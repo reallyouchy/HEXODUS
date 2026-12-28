@@ -1,0 +1,25 @@
+# The scenario file
+
+One JSON file is one scenario. The game reads it in `src/scenario.gd`, which also holds the tables of goals, conditions and
+actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every field but the first few can be left out.
+
+- `format` 1, `name`, `about` (one line), `brief` (blank lines part paragraphs), `by`, `won`, `lost`.
+- `you`: the id of the people the player leads. `start` {year, month}, `step` months a turn (12 or more shows only years; years
+  before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
+- `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
+  A tile of freq 48 is about 160 km across.
+- `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; each look
+  serves one people. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
+  `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`
+  ("all" or degrees round the capital), `arrives` {year, month}, `overlord`, `war` [ids], `allies` [ids], `opinion` {id: n}, `pacts` {id: [names]}.
+  - `cities`: `name`, `at` [latitude, longitude] or a tile, `pop`, `loyalty`, `land` (border in tiles), `built` (added to what such a town
+    usually has; `bare` for only these), `colony`, `anger` and `grievance` (loyalty lost each turn while this people rules), `hearts` {id: percent}.
+  - `units`: `unit`, `at` a city's name or a place, `count`, `force` 1 to 4, `xp`, `name`. `claims`: [latitude, longitude, radius].
+- `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
+- `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
+  no longer be met loses. `hold` with `until` is judged on that date.
+- `events`: `id`, `when` [conditions, all must be true], `then` [actions], `again`. An event happens once unless `again` is true.
+- `world`: built-in scenarios can name a file in `scenarios/worlds` that is laid under them. Tables merge field by field, a null
+  removes, lists replace, and events are added. A shared file never uses it, because the maker writes scenarios whole.
+
+`tests/scenarios.gd` checks every file and rebuilds Washington with the maker's own tools.

@@ -566,3 +566,9 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Own look for every people.** All 53 civilizations' special units and buildings have their own model, with a picture on the selection and leader screens.
 - **Maps** are drawn at full sharpness, with smooth coasts and relief. More coasts end in cliffs, and landing parties need a beach.
 - **Great people** stand in one row from Imhotep to Valentina Tereshkova, in the order they lived. Each has a portrait of the same figure that walks the map.
+
+## Scenarios
+
+**Scenarios** on the title screen lists real moments of history. **Story** gives you goals, and events that follow what you do. **Sandbox** gives you the same start with nothing scripted and the usual victories. In a story your goals stand at the right of the map.
+
+**Map and Scenario Maker** makes your own. Paint the land under **Map**, then turn to **Scenario** to place peoples, cities, city states, troops and borders, and to write goals and events. **Play** saves it under **Yours**, where **Share** writes one file to send and **Open a file** reads one.

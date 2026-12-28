@@ -501,6 +501,8 @@ func upgrade(u):
  u.kind = next
  u.mp = 0
  return ""
+## Rulers who wear another ruler's face in a scenario: {their key: the face}.
+var faces = {}
 var offers = []
 var speed = 1
 var uid = 0

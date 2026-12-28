@@ -189,10 +189,12 @@ static func seats(s):
 ## The names a scenario gives its peoples and their rulers, worn over the table in rules.gd.
 static func rename(sim):
  sim.CIVS = sim.RULERS
+ sim.faces = {}
  if not on(sim): return
  sim.CIVS = sim.RULERS.duplicate(true)
  for f in sim.options.scenario.peoples.values():
   var row = sim.CIVS[look_of(sim, f)]
+  if f.get("face", ""): sim.faces[row[6]] = f.face
   row[0] = f.get("name", row[0])
   row[1] = f.get("ruler", row[1])
   row[2] = f.get("capital", f.cities[0].name if f.get("cities", []) else row[2])
@@ -296,10 +298,6 @@ static func people(sim, f, row):
  f.age = age
  f.target = ""
  f.stock.Gold = int(row.get("gold", 20 + 25 * age))
- for k in ["Wood", "Stone"]: f.stock[k] = 6 + 2 * age
- for k in ["Copper", "Iron", "Horses"]: if age > 3: f.stock[k] = 4 + age
- f.stock.merge(row.get("stock", {}), true)
- for k in f.stock: f.stock[k] = int(f.stock[k]) if not f.stock[k] is Dictionary else f.stock[k]
  var gov = row.get("government", "")
  if not gov: gov = ["", "", "Council of elders", "Autocracy", "Autocracy", "Autocracy", "Monarchy", "Monarchy", "Monarchy", "Monarchy", "Republic"][mini(age, 10)]
  f.gov = gov if sim.GOVS.has(gov) else ""
@@ -368,6 +366,11 @@ static func settle(sim, f, row):
  if mine: f.home = sim.capital(f.id).at
  elif row.has("at"): f.home = ground(sim, row.at)
  for c in row.get("cities", []): for x in mine: if x.name == c.name: furnish(sim, f, x, c)
+ # What lies in store at the capital.
+ var stock = {"Wood": 6 + 2 * f.age, "Stone": 6 + 2 * f.age}
+ if f.age > 3: stock.merge({"Copper": 6, "Iron": 4 + f.age, "Horses": 4})
+ stock.merge(row.get("stock", {}), true)
+ if mine: for k in stock: sim.gain(f, k, int(stock[k]), sim.capital(f.id))
  if f.has("creed"):
   var home = sim.Faiths.HOMES.get(sim.RULERS[f.civ][0], ["", "", ""])
   f.faith = str(f.creed.get("name", home[0])).left(28)

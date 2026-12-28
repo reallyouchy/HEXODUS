@@ -11,6 +11,9 @@ var ui
 var w = Planet.new()
 var size_now = {"freq": 11}
 var title = "New map"
+## The Earth as the game itself makes it, by its settings, until something is painted over it.
+var pure = {}
+var tale
 var globe_on = false
 ## The brush in hand: [tool, choice], and how many rings it covers. -1 fills a whole region of one kind.
 var tool = "Land"
@@ -51,6 +54,8 @@ var past = []
 var future = []
 
 func _ready():
+ tale = preload("res://src/tale.gd").new(app, self)
+ on_draw.append(tale.draw)
  mouse_filter = Control.MOUSE_FILTER_STOP
  clip_contents = true
  var back = ColorRect.new()
@@ -126,12 +131,14 @@ func fresh(world, size):
  build()
 
 func blank(size):
+ pure = {}
  var next = Planet.new()
  Paint.blank(next, size)
  fresh(next, size)
 
 ## A map of the Earth, or of a world the game makes up, to be changed from there.
 func grown(size, seed_, earth):
+ pure = {"type": "terra", "seed": seed_}.merged(size) if earth else {}
  var next = Planet.new()
  var how = size.duplicate()
  how.merge({"type": "terra" if earth else "earth", "wonders": [], "seats": 0, "minors": 0, "sketch": true})
@@ -142,6 +149,7 @@ func grown(size, seed_, earth):
  fresh(next, size)
 
 func load_map(map):
+ pure = {}
  var next = Planet.new()
  var size = Paint.size_of(map)
  Paint.blank(next, size)
@@ -398,6 +406,7 @@ func end():
  changed()
 
 func changed():
+ pure = {}
  marks.queue_redraw()
  if on_change.is_valid(): on_change.call()
 

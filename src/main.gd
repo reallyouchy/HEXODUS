@@ -470,7 +470,7 @@ func title_text():
  ui.btn(hud, "Multiplayer", 724, y + 118, 177, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
  ui.btn(hud, "Encyclopedia", 539, y + 172, 362, 46, func(): open("Field Guide"), 0, "", 20, true)
  ui.btn(hud, "Settings", 539, y + 226, 362, 46, func(): open("Settings"), 0, "", 20, true)
- ui.btn(hud, "Map Maker", 539, y + 280, 362, 46, open_maker, 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
+ ui.btn(hud, "Map and Scenario Maker", 539, y + 280, 362, 46, open_maker.bind(""), 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
  if not web: ui.btn(hud, "Exit", 539, y + 334, 362, 46, shutdown, 0, "Quit HEXODUS", 20, true)
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 764, 325, 30, 14, ui.MUTED, true)
 
@@ -480,7 +480,7 @@ var maker
 ## The map a new game is played on when the world is set to My map: what `Paint.read` gave, and its name.
 var drawn_map = null
 var drawn_name = ""
-func open_maker():
+func open_maker(path = ""):
  if not maker:
   maker = preload("res://src/maker.gd").new()
   maker.app = self
@@ -494,6 +494,30 @@ func open_maker():
  modal = ""
  maker.look()
  rebuild()
+ if path:
+  toast("Drawing the world")
+  for k in 3: await get_tree().process_frame
+  if maker.tale.take(path): MakerUI.turn_to(self, true)
+  else: toast("This file cannot be read")
+
+func save_tale():
+ var path = maker.tale.save()
+ toast("Saved. It waits under Scenarios, Yours" if path else "It could not be saved")
+ return path
+func play_tale():
+ var path = save_tale()
+ if not path: return
+ hide_maker()
+ show_title()
+ Tales.tab = 1
+ Tales.picked = path
+ open("Scenarios")
+func new_tale():
+ maker.tale.blank()
+ maker.tale.measure()
+ maker.marks.queue_redraw()
+ modal = ""
+ rebuild.call_deferred()
 
 func hide_maker():
  get_viewport().disable_3d = false
@@ -513,7 +537,8 @@ func play_map():
  show_title()
  open("Setup")
  map_world = 2
- map_size = maxi(0, SIZE_OPTS.map(func(x): return x[1]).find(maker.size_now))
+ map_size = SIZE_OPTS.map(func(x): return x[1]).find(maker.size_now)
+ if map_size < 0: map_size = SIZE_OPTS.size() - 1
  set_count(SEATS[map_size])
  setup_tab = 2
  rebuild()
@@ -1048,8 +1073,6 @@ func open_scenario_file():
    Tales.tab = 1
    rebuild())
 
-func open_maker(_path = ""): toast("The maker is still being built")
-
 func embark():
  if "Online" in controllers:
   launch()
@@ -1290,6 +1313,8 @@ func rebuild():
   "Setup": setup_panel()
   "New map": MakerUI.start(self)
   "Maps": MakerUI.files(self)
+  "Tales": MakerUI.tales(self)
+  "New scenario": new_tale()
   "Knowledge": knowledge()
   "Culture": culture()
   "Religion": religion()
@@ -6313,6 +6338,8 @@ const Xeno = preload("res://src/xeno.gd")
 const Shots = preload("res://src/shots.gd")
 
 func stage_view(parent, w, h, key, _banner = Color("ecc889")):
+ # In a scenario a ruler can wear the face of another.
+ if sim: key = sim.faces.get(key, key)
  stage_want = key
  stage_host = ui.put(parent, Control.new(), 0, 0, w, h)
  stage_host.clip_contents = true

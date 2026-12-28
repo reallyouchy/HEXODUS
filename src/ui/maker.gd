@@ -1,6 +1,7 @@
 extends RefCounted
 ## The panels round the map maker: the bar along the top, the brushes on the left, and the windows for a new map and for saved ones.
 const Paint = preload("res://src/paint.gd")
+const Story = preload("res://src/ui/tale.gd")
 const LAND = [["Land", "Plains"], ["Coast", "Shallow ocean"], ["Deep sea", "Deep ocean"], ["Lake", "Lake"]]
 const HEIGHT = [["Raise", "Raise"], ["Lower", "Lower"], ["Lowland", "Plains"], ["Hills", "Hills"], ["Mountains", "Mountains"], ["Volcano", "Volcano"]]
 const TOOLS = ["Land", "Height", "Biome", "Rivers", "Resources", "Move"]
@@ -29,13 +30,19 @@ static func show(app):
  # An open window stands alone, as it does over the game.
  if app.modal: return
  var bar = ui.panel(app.hud, 0, 0, 1440, 56)
- ui.txt(bar, m.title, 20, 8, 330, 40, 24, ui.PALE, true)
- for j in 2: ui.btn(bar, ["Flat map", "Globe"][j], 560 + j * 162, 9, 154, 38, func(): m.globe_on = j == 1; m.look(); app.rebuild(), 3 if m.globe_on == (j == 1) else 0, "Both show and change the same world")
+ ui.fit(ui.txt(bar, m.tale.s.name if m.tale.open else m.title, 20, 8, 300, 40, 22, ui.PALE, true), 300)
+ for j in 2: ui.btn(bar, ["Map", "Scenario"][j], 330 + j * 104, 9, 98, 38, func(): turn_to(app, j == 1), 3 if m.tale.open == (j == 1) else 0, ["Paint the land", "Peoples, cities, armies, goals and events"][j])
+ for j in 2: ui.btn(bar, ["Flat map", "Globe"][j], 560 + j * 108, 9, 102, 38, func(): m.globe_on = j == 1; m.look(); app.rebuild(), 3 if m.globe_on == (j == 1) else 0, "Both show and change the same world")
  var x = 906
- for b in [["Undo", m.undo, "Ctrl+Z"], ["Redo", m.redo, "Ctrl+Y"], ["New", func(): app.open("New map"), "Start from an ocean, the Earth or a generated world"], ["Maps", func(): app.open("Maps"), "Save this map or open another"], ["Play", app.play_map, "Begin a new civilization on this map"]]:
+ if m.tale.open:
+  for b in [["New", func(): app.open("New scenario"), "Start from an empty scenario"], ["Open", func(): app.open("Tales"), "Open one of yours, or a copy of one from history"], ["Save", app.save_tale, "Keep it under Yours in the list of scenarios"], ["Play", app.play_tale, "Save it and go to its page"]]:
+   ui.btn(bar, b[0], x + 90, 9, 84, 38, b[1], 1 if b[0] == "Play" else 0, b[2])
+   x += 90
+ else: for b in [["Undo", m.undo, "Ctrl+Z"], ["Redo", m.redo, "Ctrl+Y"], ["New", func(): app.open("New map"), "Start from an ocean, the Earth or a generated world"], ["Maps", func(): app.open("Maps"), "Save this map or open another"], ["Play", app.play_map, "Begin a new civilization on this map"]]:
   ui.btn(bar, b[0], x, 9, 84, 38, b[1], 1 if b[0] == "Play" else 0, b[2])
   x += 90
  ui.glyph(bar, "Close", 1384, 9, 42, 38, app.leave_maker, "Back to the title", 2)
+ if m.tale.open: return Story.show(app)
  var d = ui.panel(app.hud, 16, 72, 268, 722)
  for j in TOOLS.size():
   var k = TOOLS[j]
@@ -68,6 +75,34 @@ static func show(app):
  if a.get_parent() is ScrollContainer: a.get_parent().set_deferred("scroll_vertical", m.keep_scroll)
  ui.txt(d, HELP[m.tool], 16, 632, 238, 84, 14, ui.MUTED, false, 0, true)
 
+static func turn_to(app, story):
+ var m = app.maker
+ m.tale.open = story
+ m.on_tile = m.tale.click if story else Callable()
+ m.tale.measure()
+ m.marks.queue_redraw()
+ app.rebuild()
+
+## Scenarios to open: those made here, and copies of those from history.
+static func tales(app):
+ var ui = app.ui
+ var S = Story.Scenario
+ var list = S.shelf(S.MINE) + S.shelf(S.DIR)
+ var d = app.frame("Open a scenario", 760, 620)
+ var a = ui.scroll(d, 40, 92, 690, 500, list.size() * 48)
+ for j in list.size():
+  var r = list[j]
+  var mine = r.path.begins_with("user://")
+  var b = ui.btn(a, "", 0, j * 48, 664, 43, func():
+   app.modal = ""
+   app.rebuild()
+   app.toast("Drawing the world")
+   for k in 3: await app.get_tree().process_frame
+   if not app.maker.tale.take(r.path): return app.toast("This file cannot be read")
+   turn_to(app, true), 0, r.about)
+  ui.fit(ui.txt(b, r.name, 14, 2, 420, 38, 18, ui.PALE, true), 420)
+  ui.txt(b, "%s   ·   %s" % [S.say({"step": 12}, r.start), "Yours" if mine else "A copy"], 440, 2, 210, 38, 14, ui.MUTED, false, 2)
+
 static func scrolled(a): return a.get_parent().scroll_vertical if a.get_parent() is ScrollContainer else 0
 
 static func pick(app, k):
@@ -80,11 +115,13 @@ static func pick(app, k):
 
 ## A new map: how large, and what lies on it at first.
 static var size_at = 4
+## The largest is fine enough for the cities of one country, and is what the scenarios from history use.
+static func sizes(app): return app.SIZE_OPTS + [["Grand · 23,042", {"freq": 48}]]
 static func start(app):
  var ui = app.ui
  var d = app.frame("A new map", 1000, 330)
- app.option_row(d, 96, "World size", app.SIZE_OPTS.map(func(x): return x[0]), size_at, func(j): size_at = j; app.rebuild(), "A tile is about 450 km across on Standard and 240 km on Huge")
- var size = app.SIZE_OPTS[size_at][1]
+ app.option_row(d, 96, "World size", sizes(app).map(func(x): return x[0]), size_at, func(j): size_at = j; app.rebuild(), "A tile is about 450 km across on Standard and 240 km on Huge")
+ var size = sizes(app)[size_at][1]
  var go = func(how, title):
   app.modal = ""
   app.rebuild()
