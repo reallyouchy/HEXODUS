@@ -449,11 +449,11 @@ func draw_marks():
  var great = {}
  var cliffs = PackedVector2Array()
  var beaches = PackedVector2Array()
- var coasts = px > 9.0 or tool == "Coasts" and not on_tile.is_valid()
+ var coasts = px > 18.0 or tool == "Coasts" and not on_tile.is_valid()
  for i in T.size():
   var t = T[i]
   var tall = t.kind == "Hills" or not globe_on and t.kind in ["Mountains", "Volcano"]
-  if t.river < 0 and t.res == "" and not (tall and px > 10.0) and not t.has("marvel") and not (coasts and t.has("shore")): continue
+  if t.river < 0 and t.res == "" and not (tall and px > 12.0) and not t.has("marvel") and not (coasts and t.has("shore")): continue
   var at = spot(t.p, lift_of(t))
   if at == null or not view.has_point(at): continue
   if t.river >= 0:
@@ -465,8 +465,8 @@ func draw_marks():
     var col = DRY if water.dry.has(i) or t.has("wide") and not water.ships.has(i) else (SHIPS if t.has("wide") else RIVER)
     lines[col].append_array([at, to])
     if t.has("wide"): bends.append([at, col])
-  if tall and px > 10.0: high.append([at, t])
-  if t.res: goods.append([at + (Vector2(px * 0.2, px * 0.2) if tall and px > 10.0 else Vector2.ZERO), t.res, tall])
+  if tall and px > 12.0: high.append([at, t])
+  if t.res: goods.append([at + (Vector2(px * 0.2, px * 0.2) if tall and px > 12.0 else Vector2.ZERO), t.res, tall])
   if t.has("marvel"): great.get_or_add(t.marvel[0], []).append([t.marvel[1], at, i])
   if coasts and t.has("shore"):
    var by = across(i)

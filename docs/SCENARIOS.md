@@ -64,4 +64,11 @@ undo, saved maps in `user://maps` and Play.
   `ring_tile`) and `on_change`.
 - `src/ui/maker.gd`: the panels and windows.
 
-Natural wonders are not on a drawn map yet.
+Coasts are painted as cliffs or beaches, great rivers as rivers that carry ships (three tiles at least, down to a sea or a lake,
+hills on their way made level), and natural wonders by a click. Any country goes on any ground. `Paint.streams` says which
+rivers will carry ships and which would run dry.
+
+On the scenario side, brushes lay borders, what each people has found, and works on the land. `src/tale.gd` keeps them as
+`ground`, `sight` and `works` (see SCENARIO-FILE.md) and works out whose land is whose by the same rules as the game. The colours,
+the borders and the veil over unknown tiles are drawn by one shader for both views, `DRESS` in `src/maker.gd`.
+`tests/drawn.gd` plays a drawn map and checks that everything on it stands as it was drawn.

@@ -76,7 +76,8 @@ static func read(w, size, made = false):
   if made:
    if t.get("navigable", false) and not t.water: wide.append(i)
    shore.append(stands(w, i))
-   if t.has("natural"):
+   # The polar lights are kept as the one place they are named for. The game spreads them round both circles.
+   if t.has("natural") and (t.natural_id != 0 or t.wonder_center == i):
     var area = marvels.get_or_add(t.natural, [])
     area.insert(0 if t.wonder_center == i else area.size(), i)
   else:

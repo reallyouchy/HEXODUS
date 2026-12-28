@@ -6,7 +6,7 @@ const TABS = ["Scenario", "Peoples", "Cities", "Goals", "Events"]
 const ABOUT = [["name", "line", "Name"], ["about", "line", "In one line"], ["by", "line", "Made by"], ["start", "date", "It begins"], ["step", "number", "Months a turn"], ["you", "people", "You lead"], ["calm", "number", "Turns without other wars"],
  ["limit", "number", "Last turn, 0 for none"], ["disasters", "disasters", "Disasters"], ["clans", "flag", "Barbarian clans"], ["brief", "text", "Briefing"], ["won", "text", "When it is won"], ["lost", "text", "When it is lost"]]
 const PEOPLE = [["name", "line", "Name"], ["ruler", "line", "Ruler"], ["look", "look", "Plays like"], ["face", "face", "Looks like"], ["color", "color", "Colour"], ["age", "age", "Age"], ["tech", "techs", "Also knows"], ["government", "government", "Government"], ["policies", "policies", "Policies"],
- ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"]]
+ ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["faith", "beliefs", "Its beliefs"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"]]
 const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["hp", "number", "Health, 1 to 100"], ["built", "buildings", "Buildings and wonders"], ["bare", "flag", "Only these buildings"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"], ["faiths", "faiths", "Faith of"]]
 const UNIT = [["unit", "unit", "Troops"], ["count", "number", "How many"], ["force", "force", "Size"], ["xp", "number", "Experience"], ["hp", "number", "Health, 1 to 100"], ["guard", "flag", "Dug in"], ["name", "line", "Name"]]
 const STATE = [["look", "state", "City state"], ["name", "line", "Name"], ["pop", "number", "Residents"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["overlord", "people?", "Sworn to"], ["opinion", "regard", "Liked by"]]
@@ -53,6 +53,7 @@ static func field(app, a, y, row, k, sort, label):
  var ui = app.ui
  var t = app.maker.tale
  var sim = app.sim
+ if sort == "beliefs" and not row.get("faith"): return y
  ui.fit(ui.txt(a, label, 4, y, 128, 34, 14, ui.TEXT), 128)
  var x = 136
  var wide = 280
@@ -161,6 +162,8 @@ static func field(app, a, y, row, k, sort, label):
   "goal", "event":
    var list = t.s[sort + "s"].filter(func(o): return o != row)
    pick.call(list.map(func(o): return o.id), list.map(func(o): return o.id if sort == "event" else Scenario.words(Fake.new(t.s), o)))
+  "beliefs":
+   return chips(app, a, y, row.faith, "beliefs", sim.Faiths.BELIEFS.keys() if row.faith.get("beliefs", []).size() < sim.Faiths.LIMIT else row.faith.beliefs)
   "cities": return chips(app, a, y, row, k, t.all_cities())
   "techs": return chips(app, a, y, row, k, sim.lore.order.filter(func(n): return sim.lore.nodes[n].age >= int(row.get("age", 5))) + sim.lore.order.filter(func(n): return sim.lore.nodes[n].age < int(row.get("age", 5))).map(func(n): return "-" + n))
   "policies": return chips(app, a, y, row, k, sim.POLICIES.keys())

@@ -299,7 +299,11 @@ func mark():
 
 func undo():
  if past.is_empty(): return
- s = past.pop_back()
+ # The story and its words stay as they are now. Only what lies on the map goes back.
+ var was = past.pop_back()
+ for k in ["you", "peoples", "states", "camps", "works"]:
+  if was.has(k): s[k] = was[k]
+  else: s.erase(k)
  city = null
  army = null
  if not s.peoples.has(who): who = s.you
