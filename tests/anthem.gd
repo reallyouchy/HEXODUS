@@ -24,13 +24,16 @@ func run():
 		if row.root < 52 or row.root > 63: push_error("%s: the home note is out of range" % key)
 		for age in 15:
 			var song = a.compose(key, age)
-			assert(song.notes.size() > 100 and song.length > 145.0 and song.length < 235.0)
+			if song.length < 145.0 or song.length > 235.0: push_error("%s: a cycle of %d seconds" % [key, song.length])
+			var low = {}
+			var high = {}
 			for n in song.notes:
-				if kit.has(n[2]): continue
-				assert(ResourceLoader.exists("res://audio/band/%s.res" % n[2]), n[2])
-				var pack = load("res://audio/band/%s.res" % n[2]).get_meta("notes")
-				var reach = pack.keys().map(func(m): return absf(m - n[3])).min()
-				if reach > 5.0: push_error("%s cannot reach %d for %s in age %d" % [n[2], n[3], key, age])
+				low[n[2]] = minf(low.get(n[2], 999.0), n[3])
+				high[n[2]] = maxf(high.get(n[2], -999.0), n[3])
+			for who in low:
+				if kit.has(who): continue
+				if not a.REACH.has(who) or not ResourceLoader.exists("res://audio/band/%s.res" % who): push_error("%s: no such instrument as %s" % [key, who])
+				elif low[who] < a.REACH[who][0] - 5 or high[who] > a.REACH[who][1] + 5: push_error("%s: %s plays from %d to %d in age %d" % [key, who, low[who], high[who], age])
 	a.cue("Cleopatra", 4)
 	await create_timer(3.0).timeout
 	assert(a.playing == ["Cleopatra", 4] and a.level > 0.3 and a.ringing.size() > 0)

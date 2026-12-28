@@ -69,13 +69,13 @@ All 71 themes are one set; Cleopatra's row is the model. `src/anthem_book.gd` ho
 list as the key, the same as `audio/leader_<key>.ogg`. The game reads both. Loudness, form, keys, chords, orchestration, electric guitars, bass,
 piano, organ and rock kit in the Information age and the electronics after it are all done by `src/anthem.gd` for every row alike: a row never sets them.
 
-- **Fields, all of them:** `root, mode, bpm, beats, solo, second, low, old, bow, pluck, harp, drums, grace, a, b`; `swing: true` for a beat in threes.
+- **Fields, all of them:** `root, mode, bpm, beats, solo, second, low, old, bow, pluck, harp, drums, grace, a, b`; `swing: true` for a beat in threes (write those beats as `5d 6t`, two thirds and a third, or three `t`).
 - **Tunes:** `a` and `b` are eight bars each, with `|` between bars. `a` is the theme people should be able to hum: a clear opening figure, brought back
   or answered in bar 3, half open at bar 4, highest around bars 5 and 6, home on `1` held for two beats or more in bar 8. `b` contrasts (other rhythm,
   other register), rests on a degree other than 1 in bar 4, and ends on `1`. Three to six notes a bar, mostly steps with one or two leaps that
   are the tune's own, a long note in every second bar. Original tunes only: no folk song, anthem or known melody.
 - **Range:** degrees from `5,` to `3'`, most of them between `1` and `1'`. `root` from 53 to 62.
-- **Pace:** 66 to 120 beats a minute in four, 84 to 132 in three. Quick tunes repeat sections by themselves, so every cycle lasts 2:30 to 3:50.
+- **Pace:** 66 to 120 beats a minute in four, 84 to 114 in three. Quick tunes repeat sections by themselves, so every cycle lasts 2:30 to 3:55.
 - **Scale:** choose the `mode` of the people; for five-note scales take a mode that contains them and leave out the other degrees in both tunes.
 - **Voices:** `solo` is the people's own instrument and carries the first age alone, so it must be able to sing (wind, bowed or voice; a plucked solo needs `grace: "tremolo"`).
   `second` answers it and differs in colour. `low` is a drone. `old` is plucked or struck. `bow` is bowed or blown and held. `pluck` and `harp` ring. All from `BAND` in `tools/band.py`.

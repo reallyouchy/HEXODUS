@@ -511,7 +511,7 @@ func compose(key, in_age):
  # Quick tunes pass through the theme and the answer a second time, with the voices exchanged, so that every cycle lasts about three minutes.
  var order_of = [DAWN, THEME, ANSWER, JOURNEY, STILL, DANCE, TRIUMPH, RETURN]
  if 64.0 * bar * beat < 150.0: order_of = [DAWN, THEME, ANSWER, JOURNEY, STILL, THEME, DANCE, ANSWER, TRIUMPH, RETURN]
- if 80.0 * bar * beat < 140.0: order_of = [DAWN, THEME, ANSWER, JOURNEY, THEME, STILL, ANSWER, JOURNEY, DANCE, THEME, TRIUMPH, RETURN]
+ if 80.0 * bar * beat < 150.0: order_of = [DAWN, THEME, ANSWER, JOURNEY, THEME, STILL, ANSWER, JOURNEY, DANCE, THEME, TRIUMPH, RETURN]
  var met = []
  for i in order_of.size():
   var s = order_of[i]
@@ -553,6 +553,7 @@ func read(text):
     "e": long = 0.5
     "s": long = 0.25
     "t": long = 1.0 / 3.0
+    "d": long = 2.0 / 3.0
     ".": long *= 1.5
   if deg > -50: line.append([at, long, deg, off])
   at += long
@@ -655,6 +656,7 @@ func resting(s, b):
 func put(s, at, long, who, note, db, slide = 0.0, rise = 0.0):
  if not leading and resting(s, at / bar): return
  var t = clampf(at / (8.0 * bar), 0.0, 1.0)
+ if REACH.has(who) and not leading: note = within(note, REACH[who][0] - 4, REACH[who][1] + 4)
  db += lerpf(SWELL[s][0], SWELL[s][1], t)
  if age > INFO and not leading and not (who in WIRED): db += YIELD[age - INFO]
  var sway = dice.randfn(0.0, 0.006) if at > 0.01 else 0.0
