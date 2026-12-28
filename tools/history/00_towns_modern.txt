@@ -37,7 +37,7 @@ town Vienna 48.2 16.3
 town Pressburg 48.3 17.6
 town Isfahan 32.7 51.7
 town Baghdad of the Safavids 33.3 44.4
-town Naples 40.9 14.5
+town Naples 39.9 15.8
 town Milan 45.5 9.2
 town Madrid 40.4 -3.7
 town Antwerp 51.0 4.4

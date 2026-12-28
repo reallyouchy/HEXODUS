@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": 1768,
@@ -34,8 +35,8 @@
     {
      "name": "Vienna",
      "at": [
-      48.0,
-      16.19
+      48.91,
+      17.66
      ],
      "pop": 17,
      "fixed": true
@@ -43,8 +44,8 @@
     {
      "name": "Prague",
      "at": [
-      49.62,
-      13.17
+      50.59,
+      14.66
      ],
      "pop": 12,
      "fixed": true
@@ -61,8 +62,8 @@
     {
      "name": "Buda",
      "at": [
-      46.14,
-      18.7
+      47.02,
+      20.16
      ],
      "pop": 10,
      "fixed": true
@@ -70,8 +71,8 @@
     {
      "name": "Milan",
      "at": [
-      44.18,
-      10.8
+      45.39,
+      9.94
      ],
      "pop": 10,
      "fixed": true
@@ -79,8 +80,8 @@
     {
      "name": "Brussels",
      "at": [
-      50.3,
-      6.08
+      50.41,
+      3.66
      ],
      "pop": 10,
      "fixed": true
@@ -160,26 +161,26 @@
     {
      "name": "Berlin",
      "at": [
-      51.9,
-      13.83
+      52.88,
+      15.42
      ],
      "pop": 13,
      "fixed": true
     },
     {
-     "name": "Magdeburg",
+     "name": "Koenigsberg",
      "at": [
-      53.51,
-      10.44
+      56.57,
+      22.54
      ],
-     "pop": 7,
+     "pop": 8,
      "fixed": true
     },
     {
      "name": "Breslau",
      "at": [
-      52.48,
-      17.82
+      51.14,
+      18.52
      ],
      "pop": 9,
      "fixed": true
@@ -189,12 +190,11 @@
     {
      "unit": "Potsdam Giants",
      "at": "Berlin",
-     "count": 2
+     "count": 3
     },
     {
      "unit": "Musketeers",
-     "at": "Berlin",
-     "count": 2
+     "at": "Berlin"
     },
     {
      "unit": "Line infantry",
@@ -207,29 +207,32 @@
     },
     {
      "unit": "Dragoons",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Cannon",
      "at": "Berlin",
      "count": 2
     },
     {
-     "unit": "Potsdam Giants",
-     "at": "Magdeburg"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Magdeburg"
+     "unit": "Dragoons",
+     "at": "Berlin"
     },
     {
      "unit": "Line infantry",
-     "at": "Berlin",
-     "count": 2
-    },
-    {
-     "unit": "Cannon",
      "at": "Berlin"
     },
     {
      "unit": "Musketeers",
      "at": "Breslau"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Koenigsberg"
     }
    ],
    "capital": "Berlin",
@@ -306,18 +309,26 @@
     {
      "name": "Dresden",
      "at": [
-      50.22,
-      16.95
+      49.9,
+      10.85
      ],
      "pop": 9,
+     "fixed": true
+    },
+    {
+     "name": "Leipzig",
+     "at": [
+      52.2,
+      11.4
+     ],
+     "pop": 8,
      "fixed": true
     }
    ],
    "units": [
     {
      "unit": "Íjász",
-     "at": "Dresden",
-     "count": 3
+     "at": "Dresden"
     },
     {
      "unit": "Musketeers",
@@ -326,7 +337,12 @@
     },
     {
      "unit": "Line infantry",
-     "at": "Dresden"
+     "at": "Leipzig"
+    },
+    {
+     "unit": "Íjász",
+     "at": "Leipzig",
+     "count": 2
     },
     {
      "unit": "Dragoons",
@@ -601,8 +617,8 @@
     {
      "name": "Kiev",
      "at": [
-      50.41,
-      30.2
+      51.13,
+      32.01
      ],
      "pop": 8,
      "fixed": true
@@ -707,8 +723,8 @@
     {
      "name": "Warsaw",
      "at": [
-      52.37,
-      24.09
+      52.9,
+      21.84
      ],
      "pop": 9,
      "loyalty": 45,
@@ -717,27 +733,18 @@
     {
      "name": "Krakow",
      "at": [
-      50.18,
-      22.92
+      51.0,
+      24.56
      ],
      "pop": 8,
      "loyalty": 45,
      "fixed": true
     },
     {
-     "name": "Danzig",
-     "at": [
-      54.29,
-      21.25
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
      "name": "Vilna",
      "at": [
-      55.99,
-      24.99
+      53.17,
+      25.86
      ],
      "pop": 7,
      "loyalty": 45,
@@ -751,7 +758,8 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Warsaw"
+     "at": "Warsaw",
+     "count": 2
     },
     {
      "unit": "Line infantry",
@@ -763,11 +771,7 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Danzig"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Danzig"
+     "at": "Warsaw"
     }
    ],
    "capital": "Warsaw",
@@ -834,8 +838,8 @@
     {
      "name": "Kamianka",
      "at": [
-      49.57,
-      35.86
+      48.09,
+      35.87
      ],
      "pop": 4,
      "fixed": true
@@ -879,8 +883,8 @@
     {
      "name": "Baghdad",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 9,
      "fixed": true
@@ -1130,8 +1134,8 @@
     {
      "name": "Naples",
      "at": [
-      40.95,
-      13.74
+      38.87,
+      15.73
      ],
      "pop": 14,
      "fixed": true
@@ -2190,8 +2194,8 @@
     {
      "name": "Segu",
      "at": [
-      13.21,
-      -6.56
+      14.59,
+      -6.6
      ],
      "pop": 7,
      "fixed": true
@@ -2199,8 +2203,8 @@
     {
      "name": "Timbuktu",
      "at": [
-      16.2,
-      -2.64
+      17.54,
+      -2.65
      ],
      "pop": 5,
      "fixed": true
@@ -2310,8 +2314,8 @@
     {
      "name": "Kaifeng",
      "at": [
-      34.53,
-      113.76
+      34.33,
+      115.5
      ],
      "pop": 13,
      "fixed": true
@@ -2346,8 +2350,8 @@
     {
      "name": "Wuchang",
      "at": [
-      30.88,
-      113.67
+      29.82,
+      112.54
      ],
      "pop": 12,
      "fixed": true
@@ -2400,8 +2404,8 @@
     {
      "name": "Lhasa",
      "at": [
-      29.86,
-      90.89
+      28.6,
+      91.75
      ],
      "pop": 6,
      "loyalty": 60,
@@ -2410,8 +2414,8 @@
     {
      "name": "Lanzhou",
      "at": [
-      35.44,
-      103.22
+      37.74,
+      103.64
      ],
      "pop": 7,
      "fixed": true
@@ -3199,8 +3203,8 @@
     {
      "name": "Ava",
      "at": [
-      22.16,
-      95.71
+      20.85,
+      96.44
      ],
      "pop": 11,
      "fixed": true
@@ -3922,8 +3926,8 @@
     {
      "name": "Quebec",
      "at": [
-      47.28,
-      -70.66
+      47.26,
+      -72.69
      ],
      "pop": 6,
      "fixed": true
@@ -4289,19 +4293,10 @@
  },
  "states": [
   {
-   "name": "Geneva",
-   "at": [
-    45.73,
-    5.57
-   ],
-   "fixed": true,
-   "land": 1
-  },
-  {
    "name": "Ragusa",
    "at": [
-    40.11,
-    19.96
+    43.15,
+    19.38
    ],
    "fixed": true,
    "land": 1
@@ -4316,11 +4311,11 @@
    "land": 1
   },
   {
-   "name": "Palermo",
-   "look": "Geneva",
+   "name": "Rome",
+   "look": "Monaco",
    "at": [
-    36.95,
-    13.29
+    42.45,
+    13.32
    ],
    "fixed": true,
    "land": 1
@@ -4329,18 +4324,18 @@
    "name": "Kazan",
    "look": "Petra",
    "at": [
-    55.68,
-    48.53
+    56.07,
+    50.84
    ],
    "fixed": true,
-   "land": 2
+   "land": 1
   },
   {
    "name": "Astrakhan",
    "look": "Petra",
    "at": [
-    47.12,
-    47.0
+    45.66,
+    46.75
    ],
    "fixed": true,
    "land": 1
@@ -4388,8 +4383,8 @@
    "name": "Wallachia",
    "look": "Kathmandu",
    "at": [
-    46.6,
-    25.34
+    45.91,
+    27.15
    ],
    "fixed": true,
    "land": 1
@@ -4398,8 +4393,8 @@
    "name": "Moldavia",
    "look": "Kathmandu",
    "at": [
-    46.69,
-    28.79
+    48.18,
+    28.63
    ],
    "fixed": true,
    "land": 1
@@ -4458,8 +4453,8 @@
    "name": "Khiva",
    "look": "Bukhara",
    "at": [
-    41.48,
-    60.32
+    42.85,
+    60.83
    ],
    "land": 2,
    "fixed": true
@@ -4562,7 +4557,7 @@
     14.32
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Barqa",
@@ -4728,8 +4723,8 @@
    "name": "Saint-Louis",
    "look": "Nan Madol",
    "at": [
-    16.03,
-    -16.05
+    14.6,
+    -15.98
    ],
    "fixed": true,
    "land": 2
@@ -4866,8 +4861,8 @@
    "name": "Teke",
    "look": "Caral",
    "at": [
-    -2.95,
-    15.66
+    -2.2,
+    14.33
    ],
    "fixed": true,
    "land": 1
@@ -4936,8 +4931,8 @@
    "name": "Nivkh",
    "look": "Novgorod",
    "at": [
-    52.27,
-    140.23
+    52.83,
+    138.18
    ],
    "fixed": true,
    "land": 2
@@ -4946,8 +4941,8 @@
    "name": "Krasnoyarsk",
    "look": "Novgorod",
    "at": [
-    56.11,
-    92.79
+    56.45,
+    95.09
    ],
    "land": 2,
    "fixed": true
@@ -4979,7 +4974,7 @@
     61.24,
     108.57
    ],
-   "land": 3,
+   "land": 2,
    "fixed": true
   },
   {
@@ -5046,8 +5041,8 @@
    "name": "Karakalpaks",
    "look": "Kish",
    "at": [
-    45.57,
-    61.9
+    46.73,
+    60.41
    ],
    "land": 2,
    "fixed": true
@@ -5076,8 +5071,8 @@
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -5096,8 +5091,8 @@
    "name": "Ahom",
    "look": "Lhasa",
    "at": [
-    27.3,
-    94.31
+    27.27,
+    96.03
    ],
    "land": 2,
    "fixed": true
@@ -5260,7 +5255,7 @@
     -63.92
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Jamaica",
@@ -5314,8 +5309,8 @@
    "name": "Jesuit missions",
    "look": "Santiago",
    "at": [
-    -26.69,
-    -57.06
+    -25.32,
+    -56.64
    ],
    "land": 2,
    "fixed": true
@@ -5578,16 +5573,16 @@
     -157.5
    ],
    "fixed": true,
-   "land": 2
+   "land": 3
   },
   {
    "name": "Yupik",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    60.88,
+    -159.32
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true
   },
   {

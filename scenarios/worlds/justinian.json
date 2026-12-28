@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": 533,
@@ -476,8 +477,8 @@
     {
      "name": "Ctesiphon",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 15,
      "fixed": true
@@ -653,8 +654,8 @@
     {
      "name": "Kamianka",
      "at": [
-      48.9,
-      34.02
+      48.09,
+      35.87
      ],
      "pop": 4,
      "fixed": true
@@ -973,8 +974,8 @@
     {
      "name": "Balkh",
      "at": [
-      37.11,
-      67.37
+      35.82,
+      66.8
      ],
      "pop": 7,
      "fixed": true
@@ -1236,8 +1237,8 @@
     {
      "name": "Luoyang",
      "at": [
-      34.69,
-      112.03
+      35.82,
+      113.2
      ],
      "pop": 14,
      "fixed": true
@@ -1263,8 +1264,8 @@
     {
      "name": "Ye",
      "at": [
-      36.76,
-      116.2
+      38.08,
+      115.67
      ],
      "pop": 9,
      "fixed": true
@@ -1567,8 +1568,8 @@
     {
      "name": "Atil",
      "at": [
-      47.12,
-      47.0
+      45.66,
+      46.75
      ],
      "pop": 7,
      "fixed": true
@@ -2063,8 +2064,8 @@
     {
      "name": "Sri Ksetra",
      "at": [
-      19.56,
-      95.56
+      18.24,
+      96.27
      ],
      "pop": 6,
      "fixed": true
@@ -2072,8 +2073,8 @@
     {
      "name": "Halin",
      "at": [
-      22.16,
-      95.71
+      22.12,
+      97.33
      ],
      "pop": 4,
      "fixed": true
@@ -2551,8 +2552,8 @@
   {
    "name": "Bukhara",
    "at": [
-    40.73,
-    65.46
+    39.56,
+    66.73
    ],
    "fixed": true,
    "land": 1
@@ -2562,6 +2563,16 @@
    "at": [
     43.15,
     19.38
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Mecca",
+   "look": "Petra",
+   "at": [
+    20.72,
+    39.78
    ],
    "fixed": true,
    "land": 1
@@ -2680,8 +2691,8 @@
    "name": "Antes",
    "look": "Novgorod",
    "at": [
-    48.88,
-    26.75
+    48.94,
+    30.35
    ],
    "land": 2,
    "fixed": true
@@ -2690,8 +2701,8 @@
    "name": "Severians",
    "look": "Novgorod",
    "at": [
-    52.48,
-    35.8
+    51.82,
+    33.88
    ],
    "land": 2,
    "fixed": true
@@ -2802,16 +2813,6 @@
    "at": [
     40.37,
     39.06
-   ],
-   "fixed": true,
-   "land": 1
-  },
-  {
-   "name": "Mecca",
-   "look": "Petra",
-   "at": [
-    20.72,
-    39.78
    ],
    "fixed": true,
    "land": 1
@@ -2940,8 +2941,8 @@
    "name": "Khwarazm",
    "look": "Kish",
    "at": [
-    41.48,
-    60.32
+    42.85,
+    60.83
    ],
    "land": 2,
    "fixed": true
@@ -3340,8 +3341,8 @@
    "name": "Volga Bulgars",
    "look": "Armagh",
    "at": [
-    54.68,
-    50.52
+    55.04,
+    52.8
    ],
    "land": 2,
    "fixed": true
@@ -3400,8 +3401,8 @@
    "name": "Evenks",
    "look": "Reykjavik",
    "at": [
-    60.78,
-    122.3
+    62.17,
+    120.99
    ],
    "land": 3,
    "fixed": true
@@ -3440,8 +3441,8 @@
    "name": "Kashmir",
    "look": "Kathmandu",
    "at": [
-    34.2,
-    76.07
+    32.96,
+    75.39
    ],
    "fixed": true,
    "land": 1
@@ -3450,8 +3451,8 @@
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    26.43,
-    69.08
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -3490,8 +3491,8 @@
    "name": "Kamarupa",
    "look": "Lhasa",
    "at": [
-    27.33,
-    92.59
+    24.78,
+    92.52
    ],
    "land": 2,
    "fixed": true
@@ -3750,8 +3751,8 @@
    "name": "Besant hunters",
    "look": "Argos",
    "at": [
-    47.2,
-    -105.3
+    45.89,
+    -104.14
    ],
    "fixed": true,
    "land": 2
@@ -3790,11 +3791,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Central Amazon",

@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": 330,
@@ -183,8 +184,8 @@
     {
      "name": "Ctesiphon",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 14,
      "fixed": true
@@ -798,8 +799,8 @@
     {
      "name": "Danparstadir",
      "at": [
-      49.67,
-      32.12
+      50.37,
+      33.95
      ],
      "pop": 6,
      "fixed": true
@@ -893,8 +894,8 @@
     {
      "name": "Balkh",
      "at": [
-      37.11,
-      67.37
+      35.82,
+      66.8
      ],
      "pop": 7,
      "fixed": true
@@ -1703,8 +1704,8 @@
     {
      "name": "Sri Ksetra",
      "at": [
-      19.56,
-      95.56
+      18.24,
+      96.27
      ],
      "pop": 6,
      "fixed": true
@@ -1712,8 +1713,8 @@
     {
      "name": "Halin",
      "at": [
-      22.16,
-      95.71
+      23.46,
+      94.96
      ],
      "pop": 4,
      "fixed": true
@@ -2209,8 +2210,18 @@
   {
    "name": "Bukhara",
    "at": [
-    40.73,
-    65.46
+    39.56,
+    66.73
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Mecca",
+   "look": "Petra",
+   "at": [
+    20.72,
+    39.78
    ],
    "fixed": true,
    "land": 1
@@ -2339,8 +2350,8 @@
    "name": "Volga Finns",
    "look": "Caral",
    "at": [
-    56.17,
-    44.22
+    57.56,
+    44.35
    ],
    "land": 2,
    "fixed": true
@@ -2381,16 +2392,6 @@
    "at": [
     56.12,
     8.34
-   ],
-   "fixed": true,
-   "land": 1
-  },
-  {
-   "name": "Mecca",
-   "look": "Petra",
-   "at": [
-    20.72,
-    39.78
    ],
    "fixed": true,
    "land": 1
@@ -2509,8 +2510,8 @@
    "name": "Khwarazm",
    "look": "Kish",
    "at": [
-    41.48,
-    60.32
+    42.85,
+    60.83
    ],
    "land": 2,
    "fixed": true
@@ -2919,8 +2920,8 @@
    "name": "Tashtyk",
    "look": "Hattusa",
    "at": [
-    53.97,
-    92.64
+    54.0,
+    90.0
    ],
    "land": 2,
    "fixed": true
@@ -3079,8 +3080,8 @@
    "name": "Kamarupa",
    "look": "Kathmandu",
    "at": [
-    27.33,
-    92.59
+    24.79,
+    90.84
    ],
    "land": 2,
    "fixed": true
@@ -3099,8 +3100,8 @@
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    26.43,
-    69.08
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -3339,8 +3340,8 @@
    "name": "Besant hunters",
    "look": "Argos",
    "at": [
-    47.2,
-    -105.3
+    45.89,
+    -104.14
    ],
    "fixed": true,
    "land": 2
@@ -3379,11 +3380,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Central Amazon",

@@ -98,7 +98,7 @@ eng Elizabeth|England|The Plantagenet king|7|600|8|3|gov=Autocracy;faith=Christi
 fra Napoleon|France|The Capetian king|7|600|9|0|gov=Autocracy;faith=Christianity;land=3 : Paris 12@48.9/2.3, Lyon 6@45.8/4.6
 ger Otto|Holy Roman Empire|The Hohenstaufen|7|600|10|0|gov=Autocracy;faith=Christianity;land=3 : Mainz 8@50.0/8.4, Augsburg 7@48.2/12.4, Magdeburg 6@52.4/12.0
 mil Dido|Lombard League|The rectors of the league|7|700|6|0|gov=Oligarchy;faith=Christianity;land=2 : Milan 9@45.5/9.0
-sic Conqueror|Sicily|The king at Palermo|7|560|6|4|gov=Autocracy;faith=Christianity;land=2 : Palermo 9@38.0/13.6, Naples 7@41.2/14.8
+sic Conqueror|Sicily|The king at Palermo|7|560|6|4|gov=Autocracy;faith=Christianity;land=2 : Palermo 9@38.0/13.6, Naples 7@39.9/15.8
 cas Isabella|Castile|The king at Toledo|7|360|8|0|gov=Autocracy;faith=Christianity;op=alm:-40;land=2 : Toledo 8@40.6/-3.6
 por JohnII|Portugal|The king at Coimbra|7|240|5|1|gov=Autocracy;faith=Christianity;land=2 : Coimbra 6@40.4/-8.4
 ara Pericles|Aragon|The count-king|7|300|6|2|gov=Autocracy;faith=Christianity;land=2 : Barcelona 7@41.6/2.0
@@ -122,7 +122,7 @@ cas Isabella|Castile|The king at Burgos|7|420|8|0|gov=Autocracy;faith=Christiani
 por JohnII|Portugal|The king at Lisbon|7|300|5|2|gov=Autocracy;faith=Christianity;land=2 : Coimbra 6@40.4/-8.4
 ara Pericles|Aragon|The count-king|7|420|7|4|gov=Autocracy;faith=Christianity;land=2 : Barcelona 8@41.6/2.0
 gra Mansur|Granada|The Nasrid emir|7|500|6|1|gov=Autocracy;faith=Islam;land=1 : Granada 8@37.2/-2.6
-nap Dido|Naples|The Angevin king|7|560|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 9@40.9/14.6
+nap Dido|Naples|The Angevin king|7|560|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 9@39.9/15.8
 hun Stephen|Hungary|The Angevin king of Hungary|7|700|9|0|gov=Autocracy;faith=Christianity;land=3 : Buda 9@47.4/19.4, Gyulafehervar 6@46.1/23.8
 pol Casimir|Poland|The king at Krakow|7|360|8|0|gov=Autocracy;faith=Christianity;land=3 : Krakow 8@50.1/19.9, Poznan 5@52.6/16.9
 lit Genghis|Lithuania|Gediminas|7|260|9|0|gov=Autocracy;land=3 : Vilna 6@54.8/25.2
@@ -151,7 +151,7 @@ teu Frederick|Teutonic Order|The grand master|8|500|8|0|gov=Autocracy;faith=Chri
 den Cnut|Kalmar Union|Eric|8|420|7|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 7@55.6/12.2, Stockholm 6@59.4/17.8, Oslo 5@59.9/10.6, Nidaros 5@63.4/10.6, Turku 4@60.8/22.8
 vel Catherine|Novgorod|The veche|8|600|6|0|gov=Oligarchy;faith=Christianity;land=3 : Novgorod 9@58.5/31.3
 mos Lincoln|Moscow|The grand prince|8|420|8|0|gov=Autocracy;faith=Christianity;face=Catherine;land=3 : Moscow 8@55.8/37.8
-with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Naples=Monaco 40.9 14.6, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Burgundy=Doha 51.2 4.4, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Serbia=Ragusa 43.8 21.4, Tarnovo=Hattusa 43.4 25.8, Wallachia=Kathmandu 45.0 25.6, Moldavia=Kathmandu 47.4 27.6, Tver=Novgorod 57.8 36.0, Ryazan=Novgorod 54.0 41.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 62.6 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Caffa=Tyre 45.0 35.0
+with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Naples=Monaco 39.9 15.8, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Edinburgh=Armagh 56.6 -3.6, Reykjavik, Burgundy=Doha 51.2 4.4, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Serbia=Ragusa 43.8 21.4, Tarnovo=Hattusa 43.4 25.8, Wallachia=Kathmandu 45.0 25.6, Moldavia=Kathmandu 47.4 27.6, Tver=Novgorod 57.8 36.0, Ryazan=Novgorod 54.0 41.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 62.6 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Caffa=Tyre 45.0 35.0
 
 block eu_1500         # 1470 to 1530 CE
 hol Otto|Holy Roman Empire|The Habsburg emperor|8|700|10|0|gov=Autocracy;faith=Christianity;land=3 : Vienna 9@48.0/16.0, Augsburg 9@48.8/11.0, Mainz 8@50.4/7.8, Magdeburg 6@52.4/12.0
@@ -161,7 +161,7 @@ pol Casimir|Poland-Lithuania|The Jagiellon king|8|700|12|0|gov=Autocracy;faith=C
 den Cnut|Denmark|The Oldenburg king|8|420|7|5|gov=Autocracy;faith=Christianity;land=3 : Copenhagen 7@55.6/12.2, Oslo 5@59.9/10.6, Nidaros 5@63.4/10.6
 swe Gustavus|Sweden|The regent|8|300|6|1|gov=Oligarchy;faith=Christianity;land=3 : Stockholm 7@59.4/17.8, Turku 4@60.8/22.8
 mos Catherine|Muscovy|Ivan|8|700|12|0|gov=Autocracy;faith=Christianity;land=3 : Moscow 10@55.8/37.8, Novgorod 8@58.5/31.3, Vologda 4@59.4/40.8
-nap Dido|Naples|The king of Naples|8|700|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 11@40.9/14.6, Palermo 8@38.0/13.6
+nap Dido|Naples|The king of Naples|8|700|6|2|gov=Autocracy;faith=Christianity;land=2 : Naples 11@39.9/15.8, Palermo 8@38.0/13.6
 sco Hiawatha|Scotland|The Stewart king|8|240|6|1|gov=Autocracy;faith=Christianity;land=2 : Edinburgh 6@56.0/-3.4
 teu Frederick|Teutonic Order|The grand master|8|360|6|0|gov=Autocracy;faith=Christianity;land=2 : Koenigsberg 6@54.8/21.0
 with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Sardinia=Tiwanaku 40.2 9.0, Dublin=Armagh 53.4 -7.0, Reykjavik, Bretons=Rapa Nui 48.2 -3.2, Lubeck=Riga 54.0 9.4, Riga=Riga 57.2 24.4, Ragusa=Ragusa 43.0 18.4, Wallachia=Kathmandu 45.0 25.6, Moldavia=Kathmandu 47.4 27.6, Smolensk=Novgorod 54.6 32.0, Karelians=Nan Madol 64.0 31.6 land 2, Sami=Rapa Nui 68.0 24.0 land 2, Zavolochye=Riga 63.4 42.6 land 2, Permians=Caral 60.6 54.4 land 2, Pechora hunters=Caral 66.0 54.0 land 2, Lyon=Geneva 45.8 4.8
@@ -169,7 +169,7 @@ with Venice, Milan=Geneva 45.4 8.8, Florence=Monaco 43.2 11.6, Sardinia=Tiwanaku
 block eu_1600         # 1550 to 1650 CE
 hol Otto|Holy Roman Empire|The Habsburg emperor|9|800|10|0|gov=Autocracy;faith=Christianity;land=3 : Vienna 10@48.0/16.0, Prague 9@50.4/14.0, Munich 8@48.0/11.0, Mainz 8@50.4/8.0
 fra Napoleon|France|The king of France|9|900|11|1|gov=Autocracy;faith=Christianity;land=3 : Paris 18@48.9/2.3, Burdigala 9@44.8/-0.4, Lyon 9@45.8/4.8
-spa Isabella|Spain|The king at Madrid|9|1500|12|5|gov=Autocracy;faith=Christianity;land=3 : Madrid 12@40.6/-3.6, Seville 12@37.4/-6.0, Barcelona 9@41.6/2.0, Naples 13@40.9/14.6
+spa Isabella|Spain|The king at Madrid|9|1500|12|5|gov=Autocracy;faith=Christianity;land=3 : Madrid 12@40.6/-3.6, Seville 12@37.4/-6.0, Barcelona 9@41.6/2.0, Naples 13@39.9/15.8
 por JohnII|Portugal|The house of Aviz|9|700|5|5|gov=Autocracy;faith=Christianity;land=2 : Lisbon 12@39.6/-8.8
 eng Elizabeth|England|The king at London|9|700|8|5|gov=Autocracy;faith=Christianity;land=2 : London 14@51.5/-0.1, York 7@54.2/-1.6
 pol Casimir|Poland-Lithuania|The elected king|9|700|12|0|gov=Oligarchy;faith=Christianity;land=3 : Krakow 9@50.1/19.9, Warsaw 9@52.4/21.4, Vilna 8@54.8/25.2, Kiev 7@50.4/30.5
@@ -186,7 +186,7 @@ fra Napoleon|France|The Bourbon king|9|1200|14|4|gov=Autocracy;faith=Christianit
 gbr Elizabeth|Great Britain|The Hanoverian king|9|1500|9|8|gov=Oligarchy;faith=Christianity;land=2 : London 22@51.5/-0.1, York 9@54.2/-1.6, Dublin 8@53.4/-7.0
 spa Isabella|Spain|The Bourbon king of Spain|9|1200|9|4|gov=Autocracy;faith=Christianity;land=3 : Madrid 14@40.6/-3.6, Seville 10@37.4/-6.0, Barcelona 10@41.6/2.0
 por JohnII|Portugal|The Braganza king|9|1000|5|4|gov=Autocracy;faith=Christianity;land=2 : Lisbon 13@39.6/-8.8
-two Dido|Two Sicilies|The king at Naples|9|700|6|1|gov=Autocracy;faith=Christianity;land=2 : Naples 14@40.9/14.6, Palermo 9@38.0/13.6
+two Dido|Two Sicilies|The king at Naples|9|700|6|1|gov=Autocracy;faith=Christianity;land=2 : Naples 14@39.9/15.8, Palermo 9@38.0/13.6
 pru Frederick|Prussia|The Hohenzollern king|9|800|12|0|gov=Autocracy;faith=Christianity;land=2 : Berlin 10@52.6/13.0, Koenigsberg 7@54.8/21.0
 pol Casimir|Poland|The elected king|9|500|7|0|gov=Oligarchy;faith=Christianity;land=3 : Warsaw 9@52.2/21.0, Krakow 8@50.1/19.9, Vilna 7@54.8/25.2
 rus Catherine|Russia|The empress|9|1000|14|2|gov=Autocracy;faith=Christianity;land=3 : Saint Petersburg 11@59.9/30.5, Moscow 14@55.8/37.8, Kiev 8@50.4/30.5, Kazan 8@55.8/48.8, Astrakhan 6@46.6/47.8, Arkhangelsk 5@64.2/41.0
@@ -201,7 +201,7 @@ fra Napoleon|France|Napoleon III|10|2400|16|6|gov=Autocracy;faith=Christianity;l
 gbr Elizabeth|Great Britain|Victoria|10|3600|10|10|gov=Democracy;faith=Christianity;land=2 : London 40@51.5/-0.1, Manchester 20@54.0/-1.8, Dublin 12@53.4/-7.0
 spa Isabella|Spain|Isabella II|10|900|9|3|gov=Autocracy;faith=Christianity;land=3 : Madrid 16@40.6/-3.6, Seville 11@37.4/-6.0, Barcelona 13@41.6/2.0
 por JohnII|Portugal|The king at Lisbon|10|600|4|3|gov=Autocracy;faith=Christianity;land=2 : Lisbon 14@39.6/-8.8
-ita Julius|Italy|Victor Emmanuel|10|900|11|3|gov=Autocracy;faith=Christianity;land=2 : Turin 12@45.4/8.8, Florence 11@43.0/12.0, Naples 16@40.9/14.8, Palermo 11@38.0/13.6
+ita Julius|Italy|Victor Emmanuel|10|900|11|3|gov=Autocracy;faith=Christianity;land=2 : Turin 12@45.4/8.8, Florence 11@43.0/12.0, Naples 16@39.9/15.8, Palermo 11@38.0/13.6
 pru Frederick|Prussia|Wilhelm|10|1500|16|1|gov=Autocracy;faith=Christianity;land=3 : Berlin 18@52.6/13.0, Cologne 13@51.0/7.4, Koenigsberg 9@54.8/21.0
 rus Catherine|Russia|Alexander II|10|1500|18|3|gov=Autocracy;faith=Christianity;land=3 : Saint Petersburg 22@59.9/30.5, Moscow 20@55.8/37.8, Kiev 12@50.4/30.5, Warsaw 13@52.2/21.0, Odessa 11@46.6/31.0, Riga 10@57.0/24.6, Kazan 10@55.8/48.8, Astrakhan 8@46.6/47.8, Tiflis 9@41.7/44.8, Arkhangelsk 6@64.2/41.0, Helsinki 7@60.6/24.0, Orenburg 7@51.8/55.2
 den Cnut|Denmark|The king at Copenhagen|10|500|5|3|gov=Autocracy;faith=Christianity;land=2 : Copenhagen 12@55.6/12.2

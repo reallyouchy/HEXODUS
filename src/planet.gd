@@ -1469,6 +1469,21 @@ func shape_rivers():
    if u.kind == "Plains" and u.flow >= 5.5 and u.heat > 0.11: mouths.append(a)
 
 
+ for i in tiles.size():
+  if not tiles[i].has("sail"): continue
+  # Ships come this far only if they can come all the way from open water.
+  var run = []
+  var j = i
+  while j >= 0 and not tiles[j].water and j not in run and tiles[j].bio != "Ice" and tiles[j].get("natural_id", -1) not in FALLS:
+   run.append(j)
+   j = tiles[j].river
+  if j < 0 or not tiles[j].water: continue
+  for k in run:
+   if tiles[k].kind in ["Mountains", "Volcano"]: tiles[k].kind = "Hills"
+   tiles[k].navigable = true
+   tiles[k].canyon = false
+   tiles[k].falls = false
+ for t in tiles: t.erase("sail")
  for t in tiles: if t.get("natural_id", -1) in FALLS: t.navigable = false
  var trimming = true
  while trimming:

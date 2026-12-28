@@ -17,6 +17,7 @@
    48,
    49
   ],
+  "sail": true,
   "isles": [
    [
     37.0,
@@ -68,8 +69,8 @@
     {
      "name": "Susa",
      "at": [
-      31.93,
-      47.56
+      30.99,
+      48.93
      ],
      "pop": 7,
      "fixed": true
@@ -96,8 +97,8 @@
     {
      "name": "Bactra",
      "at": [
-      37.11,
-      67.37
+      35.82,
+      66.8
      ],
      "pop": 6,
      "fixed": true
@@ -279,8 +280,8 @@
     {
      "name": "Royal Tents",
      "at": [
-      44.55,
-      65.32
+      43.06,
+      62.78
      ],
      "pop": 5,
      "fixed": true
@@ -467,8 +468,8 @@
     {
      "name": "Kamianka",
      "at": [
-      47.41,
-      34.06
+      48.09,
+      35.87
      ],
      "pop": 4,
      "fixed": true
@@ -766,8 +767,8 @@
     {
      "name": "Kyuzeli-gyr",
      "at": [
-      42.85,
-      60.83
+      41.21,
+      58.42
      ],
      "pop": 5,
      "fixed": true
@@ -1105,8 +1106,8 @@
     {
      "name": "Luoyi",
      "at": [
-      34.69,
-      112.03
+      33.57,
+      110.89
      ],
      "pop": 9,
      "fixed": true
@@ -1149,8 +1150,8 @@
     {
      "name": "Linzi",
      "at": [
-      36.53,
-      118.0
+      37.88,
+      117.49
      ],
      "pop": 8,
      "fixed": true
@@ -1189,8 +1190,8 @@
     {
      "name": "Quwo",
      "at": [
-      38.39,
-      112.04
+      37.11,
+      112.63
      ],
      "pop": 7,
      "fixed": true
@@ -1885,8 +1886,8 @@
    "name": "Illyrians",
    "look": "Dodona",
    "at": [
-    43.75,
-    17.66
+    44.04,
+    20.8
    ],
    "land": 2,
    "fixed": true
@@ -1895,8 +1896,8 @@
    "name": "Agathyrsi",
    "look": "Vilnius",
    "at": [
-    45.77,
-    23.78
+    47.26,
+    23.52
    ],
    "land": 2,
    "fixed": true
@@ -1975,8 +1976,8 @@
    "name": "Budini",
    "look": "Novgorod",
    "at": [
-    51.03,
-    35.84
+    51.67,
+    37.78
    ],
    "land": 2,
    "fixed": true
@@ -2285,8 +2286,8 @@
    "name": "Dahae",
    "look": "Kish",
    "at": [
-    40.55,
-    54.64
+    39.13,
+    54.23
    ],
    "land": 2,
    "fixed": true
@@ -2395,8 +2396,8 @@
    "name": "Dia",
    "look": "Benin City",
    "at": [
-    13.78,
-    -5.25
+    14.32,
+    -3.93
    ],
    "land": 2,
    "fixed": true
@@ -2555,8 +2556,8 @@
    "name": "Yan",
    "look": "Dodona",
    "at": [
-    40.56,
-    116.42
+    40.73,
+    114.54
    ],
    "land": 2,
    "fixed": true
@@ -2575,8 +2576,8 @@
    "name": "Wu",
    "look": "Singapore",
    "at": [
-    31.13,
-    119.94
+    32.16,
+    121.2
    ],
    "land": 2,
    "fixed": true
@@ -2585,8 +2586,8 @@
    "name": "Yue",
    "look": "Malacca",
    "at": [
-    27.43,
-    119.64
+    28.77,
+    119.18
    ],
    "fixed": true,
    "land": 1
@@ -2595,8 +2596,8 @@
    "name": "Song",
    "look": "Kish",
    "at": [
-    33.02,
-    116.02
+    34.1,
+    117.24
    ],
    "fixed": true,
    "land": 1
@@ -2625,8 +2626,8 @@
    "name": "Donghu",
    "look": "Argos",
    "at": [
-    44.21,
-    118.64
+    43.98,
+    120.61
    ],
    "land": 2,
    "fixed": true
@@ -2639,14 +2640,14 @@
     120.97
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Baiyue",
    "look": "Caral",
    "at": [
-    22.56,
-    113.96
+    23.8,
+    113.48
    ],
    "land": 2,
    "fixed": true
@@ -2685,8 +2686,8 @@
    "name": "Tagar",
    "look": "Hattusa",
    "at": [
-    53.97,
-    92.64
+    54.0,
+    90.0
    ],
    "land": 2,
    "fixed": true
@@ -2795,8 +2796,8 @@
    "name": "Yenisei hunters",
    "look": "Dodona",
    "at": [
-    60.93,
-    90.0
+    61.31,
+    87.38
    ],
    "fixed": true,
    "land": 2
@@ -2805,8 +2806,8 @@
    "name": "Taxila",
    "look": "Palmyra",
    "at": [
-    33.88,
-    72.53
+    32.81,
+    73.64
    ],
    "land": 2,
    "fixed": true
@@ -2835,8 +2836,8 @@
    "name": "Sindhu",
    "look": "Petra",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -2925,8 +2926,8 @@
    "name": "Halin",
    "look": "Kathmandu",
    "at": [
-    22.16,
-    95.71
+    23.46,
+    94.96
    ],
    "land": 2,
    "fixed": true
@@ -3225,11 +3226,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Saqqaq",
@@ -3245,8 +3246,8 @@
    "name": "Norton people",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    61.8,
+    -157.06
    ],
    "fixed": true,
    "land": 3

@@ -128,7 +128,7 @@ def read(path):
                 TOWNS[name] = [float(lat), float(lon)]
             elif k == "world":
                 w = rest.split()
-                now = WORLDS[w[0]] = {"map": {"type": "terra", "freq": int(w[3]) if len(w) > 3 else 48, "seed": 1775, "omit": OMIT}, "start": date(w[1]), "step": int(w[2]), "peoples": {}, "states": []}
+                now = WORLDS[w[0]] = {"map": {"type": "terra", "freq": int(w[3]) if len(w) > 3 else 48, "seed": 1775, "omit": OMIT, "sail": True}, "start": date(w[1]), "step": int(w[2]), "peoples": {}, "states": []}
             elif k == "block":  # peoples and states of one part of the world at one time, for any world to use
                 now = BLOCKS[rest.strip()] = {"peoples": {}, "states": []}
             elif k == "use":
@@ -231,6 +231,15 @@ def full(k, s, w):
             fresh.append(new[x])
             names |= {f["name"], seat["name"]}
             held.append(seat["at"])
+    for b in use:  # some free cities matter more than the lesser towns round them
+        for q in BLOCKS[b]["states"]:
+            if q["name"] not in ("Rome", "Mecca", "Venice") or q["name"] in never or q["name"] in names: continue
+            q = copy(q)
+            q.setdefault("at", STATES.get(q.get("look", q["name"])) or TOWNS.get(q["name"]))
+            if not room(q["at"], 2.2): continue
+            towns.append(q)
+            names.add(q["name"])
+            held.append(q["at"])
     for who, c in late:
         if c["name"] in names or c["name"] in never or not room(c["at"]): continue
         c = copy(c)

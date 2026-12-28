@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": -1274,
@@ -125,8 +126,8 @@
     {
      "name": "Hattusa",
      "at": [
-      39.7,
-      37.36
+      40.54,
+      35.75
      ],
      "pop": 8,
      "fixed": true
@@ -152,8 +153,8 @@
     {
      "name": "Harran",
      "at": [
-      37.32,
-      38.82
+      38.85,
+      38.94
      ],
      "pop": 3,
      "fixed": true
@@ -216,8 +217,8 @@
     {
      "name": "Assur",
      "at": [
-      36.18,
-      43.53
+      35.26,
+      45.0
      ],
      "pop": 7,
      "fixed": true
@@ -225,8 +226,8 @@
     {
      "name": "Nineveh",
      "at": [
-      34.06,
-      41.64
+      35.57,
+      41.84
      ],
      "pop": 6,
      "fixed": true
@@ -871,8 +872,8 @@
     {
      "name": "Yin",
      "at": [
-      35.64,
-      114.96
+      36.95,
+      114.41
      ],
      "pop": 11,
      "fixed": true
@@ -1129,8 +1130,8 @@
     {
      "name": "Sarazm",
      "at": [
-      40.95,
-      69.19
+      39.67,
+      68.57
      ],
      "pop": 4,
      "fixed": true
@@ -1684,8 +1685,8 @@
    "name": "Volga herders",
    "look": "Bukhara",
    "at": [
-    51.45,
-    47.76
+    50.99,
+    45.66
    ],
    "land": 2,
    "fixed": true
@@ -1894,8 +1895,8 @@
    "name": "Bactrians",
    "look": "Lhasa",
    "at": [
-    37.11,
-    67.37
+    35.82,
+    66.8
    ],
    "land": 2,
    "fixed": true
@@ -1944,8 +1945,8 @@
    "name": "Khwarazm",
    "look": "Kish",
    "at": [
-    42.6,
-    58.9
+    42.85,
+    60.83
    ],
    "land": 2,
    "fixed": true
@@ -2104,8 +2105,8 @@
    "name": "Dia",
    "look": "Benin City",
    "at": [
-    13.78,
-    -5.25
+    14.32,
+    -3.93
    ],
    "land": 2,
    "fixed": true
@@ -2264,8 +2265,8 @@
    "name": "Panlongcheng",
    "look": "Hattusa",
    "at": [
-    30.88,
-    113.67
+    29.6,
+    114.19
    ],
    "land": 2,
    "fixed": true
@@ -2274,8 +2275,8 @@
    "name": "Wucheng",
    "look": "Tiwanaku",
    "at": [
-    28.06,
-    116.34
+    26.76,
+    116.82
    ],
    "land": 2,
    "fixed": true
@@ -2284,8 +2285,8 @@
    "name": "Guifang",
    "look": "Kish",
    "at": [
-    38.49,
-    110.24
+    39.75,
+    109.61
    ],
    "land": 2,
    "fixed": true
@@ -2344,8 +2345,8 @@
    "name": "Amur fishers",
    "look": "Novgorod",
    "at": [
-    49.43,
-    128.64
+    50.46,
+    130.41
    ],
    "fixed": true,
    "land": 3
@@ -2404,8 +2405,8 @@
    "name": "Ymyyakhtakh",
    "look": "Reykjavik",
    "at": [
-    62.76,
-    128.37
+    62.38,
+    131.2
    ],
    "land": 2,
    "fixed": true
@@ -2454,8 +2455,8 @@
    "name": "Yenisei hunters",
    "look": "Dodona",
    "at": [
-    60.93,
-    90.0
+    61.31,
+    87.38
    ],
    "fixed": true,
    "land": 2
@@ -2464,8 +2465,8 @@
    "name": "Gandhara",
    "look": "Petra",
    "at": [
-    33.88,
-    72.53
+    32.81,
+    73.64
    ],
    "land": 2,
    "fixed": true
@@ -2484,8 +2485,8 @@
    "name": "Sindhu",
    "look": "Kish",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -2494,8 +2495,8 @@
    "name": "Dvaraka",
    "look": "Singapore",
    "at": [
-    21.6,
-    70.05
+    22.87,
+    70.59
    ],
    "fixed": true,
    "land": 1
@@ -2594,8 +2595,8 @@
    "name": "Halin",
    "look": "Kathmandu",
    "at": [
-    22.16,
-    95.71
+    23.46,
+    94.96
    ],
    "land": 2,
    "fixed": true
@@ -2894,11 +2895,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Saqqaq",
@@ -2914,8 +2915,8 @@
    "name": "Norton people",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    61.8,
+    -157.06
    ],
    "fixed": true,
    "land": 3

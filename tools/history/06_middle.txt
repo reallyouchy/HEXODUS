@@ -263,7 +263,7 @@ am Mansur|Almohads|Abu Yusuf Yaqub|7|760|12|3|gov=Autocracy;faith=Islam;op=ca:-4
 ca Isabella|Castile|Alfonso VIII|7|360|8|0|gov=Autocracy;faith=Christianity;op=am:-40;land=2 : Toledo 8
 ar Isabella|Aragon|Alfonso II|7|300|6|2|gov=Autocracy;faith=Christianity;land=2 : Zaragoza 7
 pt JohnII|Portugal|Sancho I|7|240|5|1|gov=Autocracy;faith=Christianity;op=am:-30;land=2 : Lisbon 6@38.9/-8.9
-si Conqueror|Sicily|William II|7|560|6|4|gov=Autocracy;faith=Christianity;op=by:-30;land=2 : Palermo 9, Naples 7@40.9/14.5
+si Conqueror|Sicily|William II|7|560|6|4|gov=Autocracy;faith=Christianity;op=by:-30;land=2 : Palermo 9, Naples 7@39.9/15.8
 with Venice, Ragusa, Muscat, Armagh, Reykjavik, Sanaa=Petra 15.4 44.4 land 2, Bahrain=Doha 26.0 50.0, Najd=Palmyra 24.6 46.0 land 2, Kerman=Bukhara 29.6 57.0 land 2, Tarnovo=Hattusa 43.0 25.6 land 2, Edinburgh=Dodona 56.0 -3.6, Estonians=Riga 58.0 25.6, Lithuanians=Vilnius 54.8 24.6, Finns=Kathmandu 61.6 24.6 land 2, Sami=Nan Madol 67.0 24.0 land 2, Awjila=Timbuktu 28.6 21.4, Tuareg=Kish 23.0 6.0 land 2, Sanhaja=Argos 24.0 -9.0 land 2
 
 story Saladin crusade sa 1187.5 2

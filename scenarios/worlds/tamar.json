@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": 1194,
@@ -52,8 +53,8 @@
     {
      "name": "Aleppo",
      "at": [
-      35.8,
-      38.68
+      36.64,
+      37.17
      ],
      "pop": 8,
      "fixed": true
@@ -413,8 +414,8 @@
     {
      "name": "Ecbatana",
      "at": [
-      35.37,
-      49.91
+      34.87,
+      48.17
      ],
      "pop": 7,
      "fixed": true
@@ -479,8 +480,8 @@
     {
      "name": "Mosul",
      "at": [
-      34.68,
-      43.31
+      35.57,
+      41.84
      ],
      "pop": 7,
      "fixed": true
@@ -569,8 +570,8 @@
     {
      "name": "Esztergom",
      "at": [
-      47.61,
-      18.33
+      47.02,
+      20.16
      ],
      "pop": 8,
      "fixed": true
@@ -630,8 +631,8 @@
     {
      "name": "Krakow",
      "at": [
-      52.03,
-      20.14
+      50.68,
+      20.76
      ],
      "pop": 7,
      "fixed": true
@@ -639,8 +640,8 @@
     {
      "name": "Poznan",
      "at": [
-      53.83,
-      17.08
+      52.48,
+      17.82
      ],
      "pop": 5,
      "fixed": true
@@ -844,8 +845,8 @@
     {
      "name": "Kiev",
      "at": [
-      50.41,
-      30.2
+      51.13,
+      32.01
      ],
      "pop": 9,
      "fixed": true
@@ -1238,8 +1239,8 @@
     {
      "name": "Naples",
      "at": [
-      40.95,
-      13.74
+      38.87,
+      15.73
      ],
      "pop": 7,
      "fixed": true
@@ -1539,8 +1540,8 @@
     {
      "name": "Gurganj",
      "at": [
-      42.6,
-      58.9
+      41.21,
+      58.42
      ],
      "pop": 10,
      "fixed": true
@@ -2204,8 +2205,8 @@
     {
      "name": "Kaifeng",
      "at": [
-      34.53,
-      113.76
+      34.33,
+      115.5
      ],
      "pop": 13,
      "fixed": true
@@ -2561,8 +2562,8 @@
     {
      "name": "Saqsin",
      "at": [
-      47.12,
-      47.0
+      47.58,
+      48.99
      ],
      "pop": 4,
      "fixed": true
@@ -2614,8 +2615,8 @@
     {
      "name": "Bolghar",
      "at": [
-      54.68,
-      50.52
+      55.04,
+      52.8
      ],
      "pop": 7,
      "fixed": true
@@ -2744,8 +2745,8 @@
     {
      "name": "Lahore",
      "at": [
-      31.71,
-      74.73
+      31.56,
+      73.01
      ],
      "pop": 8,
      "fixed": true
@@ -3226,8 +3227,8 @@
     {
      "name": "Pagan",
      "at": [
-      20.87,
-      94.83
+      22.18,
+      94.08
      ],
      "pop": 10,
      "fixed": true
@@ -3950,8 +3951,8 @@
    "name": "Tarnovo",
    "look": "Hattusa",
    "at": [
-    43.58,
-    25.75
+    42.06,
+    25.93
    ],
    "land": 2,
    "fixed": true
@@ -4037,6 +4038,16 @@
    "fixed": true
   },
   {
+   "name": "Rome",
+   "look": "Monaco",
+   "at": [
+    40.95,
+    13.74
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
    "name": "Bretons",
    "look": "Rapa Nui",
    "at": [
@@ -4050,8 +4061,8 @@
    "name": "Halych",
    "look": "Vilnius",
    "at": [
-    49.55,
-    24.85
+    48.88,
+    26.75
    ],
    "fixed": true,
    "land": 1
@@ -4070,8 +4081,8 @@
    "name": "Chernihiv",
    "look": "Novgorod",
    "at": [
-    52.48,
-    35.8
+    52.27,
+    39.77
    ],
    "fixed": true,
    "land": 1
@@ -4120,8 +4131,8 @@
    "name": "Mordvins",
    "look": "Bukhara",
    "at": [
-    53.36,
-    43.92
+    53.84,
+    46.07
    ],
    "fixed": true,
    "land": 1
@@ -4320,7 +4331,7 @@
    "name": "Gao",
    "look": "Timbuktu",
    "at": [
-    15.86,
+    17.18,
     0.0
    ],
    "land": 2,
@@ -4340,8 +4351,8 @@
    "name": "Takrur",
    "look": "Nan Madol",
    "at": [
-    16.65,
-    -14.74
+    17.26,
+    -13.43
    ],
    "fixed": true,
    "land": 2
@@ -4409,10 +4420,10 @@
    "name": "Congo towns",
    "look": "Kuala Lumpur",
    "at": [
-    -4.42,
-    15.68
+    -3.66,
+    14.34
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true
   },
   {
@@ -4443,7 +4454,7 @@
     15.92
    ],
    "fixed": true,
-   "land": 2
+   "land": 3
   },
   {
    "name": "Shilluk",
@@ -4519,8 +4530,8 @@
    "name": "Tibetan clans",
    "look": "Lhasa",
    "at": [
-    29.86,
-    90.89
+    28.6,
+    91.75
    ],
    "land": 2,
    "fixed": true
@@ -4559,8 +4570,8 @@
    "name": "Water Tatars",
    "look": "Novgorod",
    "at": [
-    48.58,
-    132.75
+    50.02,
+    132.5
    ],
    "land": 2,
    "fixed": true
@@ -4649,8 +4660,8 @@
    "name": "Evenks",
    "look": "Reykjavik",
    "at": [
-    60.78,
-    122.3
+    62.17,
+    120.99
    ],
    "land": 3,
    "fixed": true
@@ -4689,8 +4700,8 @@
    "name": "Kashmir",
    "look": "Kathmandu",
    "at": [
-    34.34,
-    77.88
+    35.28,
+    74.96
    ],
    "fixed": true,
    "land": 1
@@ -4729,8 +4740,8 @@
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -5029,11 +5040,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Santarem",

@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": -2700,
@@ -75,8 +76,8 @@
     {
      "name": "Susa",
      "at": [
-      33.91,
-      49.58
+      30.99,
+      48.93
      ],
      "pop": 6,
      "fixed": true
@@ -84,8 +85,8 @@
     {
      "name": "Anshan",
      "at": [
-      28.17,
-      52.89
+      30.54,
+      51.96
      ],
      "pop": 4,
      "fixed": true
@@ -210,8 +211,8 @@
     {
      "name": "Mari",
      "at": [
-      35.57,
-      41.84
+      31.91,
+      39.84
      ],
      "pop": 5,
      "fixed": true
@@ -246,8 +247,8 @@
     {
      "name": "Assur",
      "at": [
-      35.26,
-      45.0
+      35.57,
+      41.84
      ],
      "pop": 4,
      "fixed": true
@@ -331,8 +332,8 @@
     {
      "name": "Kish",
      "at": [
-      31.68,
-      42.86
+      33.18,
+      43.08
      ],
      "pop": 7,
      "fixed": true
@@ -374,8 +375,8 @@
     {
      "name": "Lagash",
      "at": [
-      30.06,
-      50.28
+      34.34,
+      46.45
      ],
      "pop": 5,
      "fixed": true
@@ -787,8 +788,8 @@
     {
      "name": "Chengziya",
      "at": [
-      36.53,
-      118.0
+      37.88,
+      117.49
      ],
      "pop": 6,
      "fixed": true
@@ -826,8 +827,8 @@
     {
      "name": "Liangzhu",
      "at": [
-      31.13,
-      119.94
+      30.1,
+      118.71
      ],
      "pop": 6,
      "fixed": true
@@ -835,8 +836,8 @@
     {
      "name": "Shijiahe",
      "at": [
-      31.07,
-      112.0
+      29.82,
+      112.54
      ],
      "pop": 5,
      "fixed": true
@@ -1317,8 +1318,8 @@
    "name": "Middle Dnieper",
    "look": "Kathmandu",
    "at": [
-    50.41,
-    30.2
+    51.13,
+    32.01
    ],
    "land": 2,
    "fixed": true
@@ -1427,8 +1428,8 @@
    "name": "Gutians",
    "look": "Kathmandu",
    "at": [
-    37.3,
-    47.0
+    37.81,
+    48.78
    ],
    "fixed": true,
    "land": 1
@@ -1437,8 +1438,8 @@
    "name": "Kura-Araxes",
    "look": "Yerevan",
    "at": [
-    40.68,
-    44.18
+    41.23,
+    46.0
    ],
    "land": 2,
    "fixed": true
@@ -1447,8 +1448,8 @@
    "name": "Tepe Sialk",
    "look": "Palmyra",
    "at": [
-    33.83,
-    54.44
+    34.39,
+    51.32
    ],
    "fixed": true,
    "land": 1
@@ -1457,8 +1458,8 @@
    "name": "Tepe Hissar",
    "look": "Palmyra",
    "at": [
-    37.7,
-    53.84
+    36.66,
+    55.25
    ],
    "fixed": true,
    "land": 1
@@ -1557,8 +1558,8 @@
    "name": "Khwarazm fishers",
    "look": "Kish",
    "at": [
-    42.6,
-    58.9
+    42.85,
+    60.83
    ],
    "fixed": true,
    "land": 2
@@ -1897,8 +1898,8 @@
    "name": "Majiayao",
    "look": "Kish",
    "at": [
-    35.44,
-    103.22
+    35.28,
+    105.04
    ],
    "land": 2,
    "fixed": true
@@ -1947,8 +1948,8 @@
    "name": "Amur fishers",
    "look": "Novgorod",
    "at": [
-    49.43,
-    128.64
+    50.46,
+    130.41
    ],
    "fixed": true,
    "land": 3
@@ -2017,8 +2018,8 @@
    "name": "Ymyyakhtakh",
    "look": "Reykjavik",
    "at": [
-    62.76,
-    128.37
+    62.38,
+    131.2
    ],
    "land": 2,
    "fixed": true
@@ -2067,8 +2068,8 @@
    "name": "Yenisei hunters",
    "look": "Dodona",
    "at": [
-    60.93,
-    90.0
+    61.31,
+    87.38
    ],
    "fixed": true,
    "land": 2
@@ -2167,8 +2168,8 @@
    "name": "Halin",
    "look": "Kathmandu",
    "at": [
-    22.16,
-    95.71
+    23.46,
+    94.96
    ],
    "land": 2,
    "fixed": true
@@ -2437,11 +2438,11 @@
    "name": "Orinoco fishers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Colossal Cave",

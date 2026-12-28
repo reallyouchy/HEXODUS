@@ -165,6 +165,8 @@ const BIOMES = [[-4.0, -62.0, 11.0, "Jungle"], [0.6, 21.0, 7.0, "Jungle"], [1.0,
 [40.2, -116.6, 4.6, "Desert", true], [39.4, -113.0, 3.2, "Desert", true], [36.6, -115.6, 3.8, "Desert", true], [36.8, -110.4, 3.6, "Desert", true], [32.8, -112.6, 4.4, "Desert", true], [29.4, -105.4, 3.8, "Desert", true]]
 
 const NILE = ["Nile", [-2.0, 30.0], [4.0, 30.6], [12.0, 29.6], [18.0, 28.4], [24.0, 28.6], [28.0, 29.6], [30.6, 30.2], [33.0, 30.0]]
+## Those that carry ships in the worlds of history.
+const SAIL = ["Nile", "Amazon", "Congo", "Niger", "Mississippi", "Missouri", "Yangtze", "Yellow River", "Mekong", "Ganges", "Brahmaputra", "Indus", "Tigris", "Danube", "Volga", "Dnieper", "Ob", "Yenisei", "Lena", "Amur", "Mackenzie", "Yukon", "St Lawrence", "Paraná", "Orinoco", "Murray", "Irrawaddy", "Pearl River", "Senegal", "Amu Darya", "Columbia"]
 ## Great rivers from source to mouth, the greatest first. A later one that meets an earlier becomes its tributary.
 const RIVERS = [
 ["Nile", [-2.0, 30.0], [-1.0, 33.0], [2.0, 32.5], [4.0, 31.6], [9.5, 31.0], [12.0, 32.5], [15.6, 32.5], [18.0, 33.9], [19.8, 33.0], [22.0, 31.5], [24.1, 32.9], [27.0, 31.2], [30.0, 31.2], [31.5, 31.0]],
@@ -473,6 +475,8 @@ static func rivers(w, e):
   # A source on ground an older river already drains moves down to where this one goes its own way.
   while line.size() > 2 and w.tiles[line[0]].river >= 0 and w.tiles[line[1]].river >= 0: line.pop_front()
   if w.tiles[line[0]].river >= 0: line.pop_front()
+  # Ships go up the great rivers, though not to the springs.
+  if w.opts.get("sail", false) and row[0] in SAIL: for j in range(line.size() / 5, line.size()): w.tiles[line[j]].sail = true
   # No other river may cross a wonder. One that would starts below it, or is left out if it ends there.
   for j in range(line.size() - 1, -1, -1):
    if cells.has(line[j]) and not w.tiles[line[j]].water:

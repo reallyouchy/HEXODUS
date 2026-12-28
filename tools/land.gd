@@ -9,7 +9,7 @@ func _init():
 	var a = OS.get_cmdline_user_args()
 	var isles = Array(a[1].split(",", false)).map(func(q): return Array(q.strip_edges().split("/")).map(func(x): return float(x))) if a.size() > 1 else []
 	var w = Sim.new().world
-	w.generate(1775, {"type": "terra", "freq": 48, "seed": 1775, "tsl": true, "homes": [], "seats": 0, "minors": 0, "isles": isles, "wonders": range(Sim.Planet.NATURALS.size()).filter(func(k): return not k in OMIT), "start_civs": []})
+	w.generate(1775, {"type": "terra", "freq": 48, "seed": 1775, "tsl": true, "homes": [], "seats": 0, "minors": 0, "isles": isles, "sail": true, "wonders": range(Sim.Planet.NATURALS.size()).filter(func(k): return not k in OMIT), "start_civs": []})
 	var out = ""
 	for i in w.tiles.size():
 		var t = w.tiles[i]

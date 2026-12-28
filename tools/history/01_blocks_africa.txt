@@ -38,23 +38,25 @@ with Gao=Timbuktu 16.4 0.0 land 2, Kano=Benin City 12.0 8.5 land 2, Takrur=Nan M
 with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 8.6 31.5, Ntusi=Yerevan 0.6 31.4 land 2, Mahilaka=Malacca -14.4 48.6, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Gikuyu=Caral -0.8 36.8
 
 block af_late         # 1320 to 1450 CE
+mal Mansa|Mali|The mansa at Niani|7|900|9|0|gov=Autocracy;faith=Islam;land=3 : Niani 9@11.4/-8.4, Timbuktu 6@16.8/-3.0, Walata 4@17.3/-7.0
 eth Ezana|Ethiopia|The negus|7|340|8|0|gov=Autocracy;faith=Christianity;land=3 : Tegulet 7@10.0/39.0, Aksum 5@14.0/38.4
 kan Askia|Kanem-Bornu|The mai|7|320|8|0|gov=Autocracy;faith=Islam;land=3 : Njimi 7@14.2/15.4, Kawar 3@19.0/13.0
 zim Tomyris|Zimbabwe|The mambo|7|420|7|0|gov=Autocracy;face=Shaka;land=3 : Great Zimbabwe 9@-20.3/30.9
 kil Harun|Kilwa|Hasan ibn Sulaiman|7|560|3|3|faith=Islam;land=2 : Kilwa 7@-9.0/39.4, Sofala 4@-19.8/35.0
 ben Nzinga|Benin|The oba|7|320|6|0|gov=Autocracy;land=3 : Benin 8@6.3/5.6, Ife 6@8.4/4.0
 kon Kupe|Kongo|Lukeni lua Nimi|6|200|6|0|gov=Autocracy;face=Nzinga;land=3 : Mbanza Kongo 7@-6.3/14.3
-with Makuria=Yerevan 18.2 30.8 land 2, Alodia=Petra 15.4 32.8 land 2, Mogadishu 2.0 45.3, Ifat=Muscat 10.4 42.6, Mombasa=Zanzibar -4.0 39.4, Upemba=Hattusa -8.6 26.0 land 2, Jolof=Nan Madol 15.0 -15.6 land 2, Bono=Singapore 7.6 -2.4 land 2, Nri=Kuala Lumpur 6.0 8.0
+with Makuria=Yerevan 18.2 30.8 land 2, Alodia=Petra 15.4 32.8 land 2, Mogadishu 2.0 45.3, Ifat=Muscat 10.4 42.6, Mombasa=Zanzibar -4.0 39.4, Upemba=Hattusa -8.6 26.0 land 2, Jolof=Nan Madol 15.0 -15.6 land 2, Bono=Singapore 7.6 -2.4 land 2, Nri=Kuala Lumpur 6.0 8.0, Gao=Timbuktu 16.3 0.0 land 2, Mossi=Argos 12.0 -1.6 land 2, Kano=Benin City 12.0 8.5 land 2, Air=Petra 17.4 8.0 land 2
 with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 8.6 31.5, Kitara=Caral 0.6 31.4 land 2, Mahilaka=Malacca -14.4 48.6, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Merina=Reykjavik -19.4 46.8
 
 block af_1500         # 1480 to 1600 CE
+sog Askia|Songhai|The askia at Gao|8|900|10|1|gov=Autocracy;faith=Islam;land=3 : Gao 9@16.3/0.0, Timbuktu 8@16.8/-3.0, Djenne 6@13.8/-4.8
 eth Ezana|Ethiopia|The negus|8|360|9|0|gov=Autocracy;faith=Christianity;land=3 : Barara 7@9.4/38.6, Aksum 5@14.0/38.4
 ada Saladin|Adal|The imam of Harar|8|300|9|0|gov=Autocracy;faith=Islam;op=eth:-40;land=3 : Harar 6@9.6/42.6, Zeila 4@11.4/43.6
 bor Timur|Bornu|The mai|8|360|9|0|gov=Autocracy;faith=Islam;face=Askia;land=3 : Ngazargamu 7@13.0/12.4, Kawar 3@19.0/13.0
 mut Tomyris|Mutapa|The mwenemutapa|7|420|8|0|gov=Autocracy;face=Shaka;land=3 : Zvongombe 7@-16.6/31.0
 ben Kupe|Benin|The oba|8|460|7|0|gov=Autocracy;face=Mansa;land=3 : Benin 9@6.3/5.6, Oyo 6@8.6/4.0
 lub Hiawatha|Luba|The mulopwe|7|200|6|0|gov=Autocracy;face=Nzinga;land=3 : Upemba 6@-8.6/26.0
-with Alodia=Petra 15.2 32.8 land 2, Mogadishu 2.0 45.3, Kilwa=Zanzibar -9.0 39.4, Mombasa=Muscat -4.0 39.4, Jolof=Nan Madol 15.0 -15.6 land 2, Akan=Singapore 6.4 -1.6 land 2, Kwararafa=Kuala Lumpur 8.0 10.0, Khami=Great Zimbabwe -20.3 28.5 land 2, Teke=Kish -3.0 15.6
+with Alodia=Petra 15.2 32.8 land 2, Mogadishu 2.0 45.3, Kilwa=Zanzibar -9.0 39.4, Mombasa=Muscat -4.0 39.4, Jolof=Nan Madol 15.0 -15.6 land 2, Akan=Singapore 6.4 -1.6 land 2, Kwararafa=Kuala Lumpur 8.0 10.0, Khami=Great Zimbabwe -20.3 28.5 land 2, Teke=Kish -3.0 15.6, Mali=Byblos 11.4 -8.4 land 2, Mossi=Argos 12.0 -1.6 land 2, Kano=Benin City 12.0 8.5 land 2, Agadez=Dodona 17.4 8.0 land 2
 with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 9.6 31.5, Kitara=Caral 0.6 31.4 land 2, Merina=Reykjavik -19.4 46.8, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Antalaotra=Malacca -14.6 47.6
 
 block af_1630         # 1600 to 1720 CE

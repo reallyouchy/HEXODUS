@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": -31,
@@ -265,8 +266,8 @@
     {
      "name": "Ctesiphon",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 13,
      "fixed": true
@@ -292,8 +293,8 @@
     {
      "name": "Susa",
      "at": [
-      31.93,
-      47.56
+      30.99,
+      48.93
      ],
      "pop": 6,
      "fixed": true
@@ -682,8 +683,8 @@
     {
      "name": "Luoyang",
      "at": [
-      34.69,
-      112.03
+      33.42,
+      112.59
      ],
      "pop": 11,
      "fixed": true
@@ -700,8 +701,8 @@
     {
      "name": "Linzi",
      "at": [
-      36.53,
-      118.0
+      37.88,
+      117.49
      ],
      "pop": 8,
      "fixed": true
@@ -736,8 +737,8 @@
     {
      "name": "Wu",
      "at": [
-      31.13,
-      119.94
+      32.16,
+      121.2
      ],
      "pop": 6,
      "fixed": true
@@ -1118,8 +1119,8 @@
     {
      "name": "Bactra",
      "at": [
-      37.11,
-      67.37
+      35.82,
+      66.8
      ],
      "pop": 7,
      "fixed": true
@@ -1176,8 +1177,8 @@
     {
      "name": "Toprak-kala",
      "at": [
-      41.48,
-      60.32
+      42.85,
+      60.83
      ],
      "pop": 5,
      "fixed": true
@@ -1914,8 +1915,8 @@
     {
      "name": "Sri Ksetra",
      "at": [
-      19.56,
-      95.56
+      18.24,
+      96.27
      ],
      "pop": 6,
      "fixed": true
@@ -1923,8 +1924,8 @@
     {
      "name": "Halin",
      "at": [
-      22.16,
-      95.71
+      23.46,
+      94.96
      ],
      "pop": 4,
      "fixed": true
@@ -2261,8 +2262,8 @@
   {
    "name": "Bukhara",
    "at": [
-    40.73,
-    65.46
+    39.56,
+    66.73
    ],
    "fixed": true,
    "land": 1
@@ -2361,8 +2362,8 @@
    "name": "Zarubintsy",
    "look": "Novgorod",
    "at": [
-    50.41,
-    30.2
+    51.13,
+    32.01
    ],
    "land": 2,
    "fixed": true
@@ -3001,8 +3002,8 @@
    "name": "Qiang",
    "look": "Tiwanaku",
    "at": [
-    32.15,
-    98.19
+    33.32,
+    99.23
    ],
    "land": 2,
    "fixed": true
@@ -3011,8 +3012,8 @@
    "name": "Tashtyk",
    "look": "Hattusa",
    "at": [
-    53.97,
-    92.64
+    54.0,
+    90.0
    ],
    "land": 2,
    "fixed": true
@@ -3161,8 +3162,8 @@
    "name": "Saka of Sindh",
    "look": "Petra",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -3181,8 +3182,8 @@
    "name": "Pundra",
    "look": "Kathmandu",
    "at": [
-    27.33,
-    92.59
+    26.07,
+    88.3
    ],
    "land": 2,
    "fixed": true
@@ -3511,11 +3512,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Dorset",
@@ -3531,8 +3532,8 @@
    "name": "Norton people",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    61.8,
+    -157.06
    ],
    "fixed": true,
    "land": 3

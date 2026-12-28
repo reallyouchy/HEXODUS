@@ -17,6 +17,7 @@
    48,
    49
   ],
+  "sail": true,
   "isles": [
    [
     -21.2,
@@ -704,8 +705,8 @@
     {
      "name": "Kiev",
      "at": [
-      50.41,
-      30.2
+      51.13,
+      32.01
      ],
      "pop": 8,
      "fixed": true
@@ -713,8 +714,8 @@
     {
      "name": "Kazan",
      "at": [
-      55.68,
-      48.53
+      56.07,
+      50.84
      ],
      "pop": 8,
      "fixed": true
@@ -722,8 +723,8 @@
     {
      "name": "Astrakhan",
      "at": [
-      47.12,
-      47.0
+      45.66,
+      46.75
      ],
      "pop": 6,
      "fixed": true
@@ -827,8 +828,8 @@
     {
      "name": "Kaifeng",
      "at": [
-      34.53,
-      113.76
+      34.33,
+      115.5
      ],
      "pop": 13,
      "fixed": true
@@ -845,8 +846,8 @@
     {
      "name": "Wuchang",
      "at": [
-      30.88,
-      113.67
+      29.82,
+      112.54
      ],
      "pop": 12,
      "fixed": true
@@ -899,8 +900,8 @@
     {
      "name": "Lhasa",
      "at": [
-      29.86,
-      90.89
+      28.6,
+      91.75
      ],
      "pop": 6,
      "loyalty": 60,
@@ -909,8 +910,8 @@
     {
      "name": "Lanzhou",
      "at": [
-      35.44,
-      103.22
+      37.74,
+      103.64
      ],
      "pop": 7,
      "fixed": true
@@ -996,19 +997,10 @@
     {
      "name": "Vienna",
      "at": [
-      48.0,
-      16.19
+      49.29,
+      15.44
      ],
      "pop": 13,
-     "fixed": true
-    },
-    {
-     "name": "Milan",
-     "at": [
-      44.18,
-      10.8
-     ],
-     "pop": 9,
      "fixed": true
     }
    ],
@@ -1020,29 +1012,23 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Milan",
+     "at": "Vienna",
      "count": 2
     },
     {
      "unit": "Line infantry",
-     "at": "Milan"
-    },
-    {
-     "unit": "Line infantry",
-     "at": "Vienna"
+     "at": "Vienna",
+     "count": 2
     },
     {
      "unit": "Dragoons",
-     "at": "Milan",
+     "at": "Vienna",
      "count": 2
     },
     {
      "unit": "Cannon",
-     "at": "Vienna"
-    },
-    {
-     "unit": "Cannon",
-     "at": "Milan"
+     "at": "Vienna",
+     "count": 2
     }
    ],
    "capital": "Vienna",
@@ -1211,15 +1197,6 @@
      ],
      "pop": 14,
      "fixed": true
-    },
-    {
-     "name": "Palermo",
-     "at": [
-      36.95,
-      13.29
-     ],
-     "pop": 9,
-     "fixed": true
     }
    ],
    "units": [
@@ -1230,15 +1207,12 @@
     },
     {
      "unit": "Musketeers",
-     "at": "Naples"
-    },
-    {
-     "unit": "Musketeers",
-     "at": "Palermo"
+     "at": "Naples",
+     "count": 2
     },
     {
      "unit": "Line infantry",
-     "at": "Palermo"
+     "at": "Naples"
     },
     {
      "unit": "Dragoons",
@@ -1629,8 +1603,8 @@
     {
      "name": "Baghdad",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 9,
      "fixed": true
@@ -2659,8 +2633,8 @@
     {
      "name": "Segu",
      "at": [
-      13.21,
-      -6.56
+      14.59,
+      -6.6
      ],
      "pop": 7,
      "fixed": true
@@ -2668,8 +2642,8 @@
     {
      "name": "Timbuktu",
      "at": [
-      16.2,
-      -2.64
+      17.54,
+      -2.65
      ],
      "pop": 5,
      "fixed": true
@@ -3427,8 +3401,8 @@
     {
      "name": "Ava",
      "at": [
-      22.16,
-      95.71
+      20.85,
+      96.44
      ],
      "pop": 11,
      "fixed": true
@@ -3677,8 +3651,8 @@
     {
      "name": "Quebec",
      "at": [
-      47.28,
-      -70.66
+      47.26,
+      -72.69
      ],
      "pop": 7,
      "fixed": true
@@ -3826,8 +3800,8 @@
     {
      "name": "Buenos Aires",
      "at": [
-      -34.58,
-      -57.96
+      -34.9,
+      -59.73
      ],
      "pop": 10,
      "fixed": true
@@ -4252,6 +4226,25 @@
    "land": 3
   },
   {
+   "name": "Venice",
+   "at": [
+    45.8,
+    15.52
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Rome",
+   "look": "Monaco",
+   "at": [
+    42.97,
+    11.63
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
    "name": "Cuzco",
    "look": "Havana",
    "at": [
@@ -4304,8 +4297,18 @@
    "name": "Bavaria",
    "look": "Geneva",
    "at": [
-    48.88,
-    9.45
+    47.63,
+    10.36
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Hesse",
+   "look": "Geneva",
+   "at": [
+    50.13,
+    8.48
    ],
    "fixed": true,
    "land": 1
@@ -4314,8 +4317,8 @@
    "name": "Wallachia",
    "look": "Kathmandu",
    "at": [
-    44.4,
-    27.32
+    45.91,
+    27.15
    ],
    "fixed": true,
    "land": 1
@@ -4324,8 +4327,8 @@
    "name": "Moldavia",
    "look": "Kathmandu",
    "at": [
-    47.4,
-    26.96
+    48.18,
+    28.63
    ],
    "fixed": true,
    "land": 1
@@ -4384,8 +4387,8 @@
    "name": "Khiva",
    "look": "Bukhara",
    "at": [
-    41.48,
-    60.32
+    42.85,
+    60.83
    ],
    "land": 2,
    "fixed": true
@@ -4488,7 +4491,7 @@
     14.32
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Barqa",
@@ -4654,8 +4657,8 @@
    "name": "Saint-Louis",
    "look": "Nan Madol",
    "at": [
-    16.03,
-    -16.05
+    14.6,
+    -15.98
    ],
    "fixed": true,
    "land": 2
@@ -4792,8 +4795,8 @@
    "name": "Teke",
    "look": "Caral",
    "at": [
-    -2.95,
-    15.66
+    -2.2,
+    14.33
    ],
    "fixed": true,
    "land": 1
@@ -4862,8 +4865,8 @@
    "name": "Nivkh",
    "look": "Novgorod",
    "at": [
-    52.27,
-    140.23
+    52.83,
+    138.18
    ],
    "fixed": true,
    "land": 2
@@ -4872,8 +4875,8 @@
    "name": "Krasnoyarsk",
    "look": "Novgorod",
    "at": [
-    56.11,
-    92.79
+    56.45,
+    95.09
    ],
    "land": 2,
    "fixed": true
@@ -4905,7 +4908,7 @@
     61.24,
     108.57
    ],
-   "land": 3,
+   "land": 2,
    "fixed": true
   },
   {
@@ -4972,8 +4975,8 @@
    "name": "Karakalpaks",
    "look": "Kish",
    "at": [
-    45.57,
-    61.9
+    46.73,
+    60.41
    ],
    "land": 2,
    "fixed": true
@@ -5002,8 +5005,8 @@
    "name": "Sindh",
    "look": "Kish",
    "at": [
-    25.17,
-    68.55
+    26.29,
+    67.52
    ],
    "land": 2,
    "fixed": true
@@ -5022,8 +5025,8 @@
    "name": "Ahom",
    "look": "Lhasa",
    "at": [
-    27.3,
-    94.31
+    27.27,
+    96.03
    ],
    "land": 2,
    "fixed": true
@@ -5494,16 +5497,16 @@
     -157.5
    ],
    "fixed": true,
-   "land": 2
+   "land": 3
   },
   {
    "name": "Yupik",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    60.88,
+    -159.32
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true
   },
   {

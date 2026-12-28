@@ -17,6 +17,7 @@
    48,
    49
   ],
+  "sail": true,
   "isles": [
    [
     -21.2,
@@ -332,8 +333,8 @@
     {
      "name": "Lower Dnieper",
      "at": [
-      47.41,
-      34.06
+      45.91,
+      34.09
      ],
      "pop": 5,
      "fixed": true
@@ -604,8 +605,8 @@
     {
      "name": "Baghdad",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 14,
      "fixed": true
@@ -990,8 +991,8 @@
     {
      "name": "Awdaghust",
      "at": [
-      17.04,
-      -10.71
+      17.61,
+      -9.39
      ],
      "pop": 4,
      "fixed": true
@@ -1130,8 +1131,8 @@
     {
      "name": "Kaifeng",
      "at": [
-      34.53,
-      113.76
+      34.33,
+      115.5
      ],
      "pop": 18,
      "fixed": true
@@ -1571,8 +1572,8 @@
     {
      "name": "Sharukan",
      "at": [
-      47.88,
-      39.57
+      48.74,
+      37.74
      ],
      "pop": 4,
      "fixed": true
@@ -1580,8 +1581,8 @@
     {
      "name": "Saqsin",
      "at": [
-      47.12,
-      47.0
+      47.58,
+      48.99
      ],
      "pop": 4,
      "fixed": true
@@ -2139,8 +2140,8 @@
     {
      "name": "Pagan",
      "at": [
-      20.87,
-      94.83
+      22.18,
+      94.08
      ],
      "pop": 10,
      "fixed": true
@@ -2763,6 +2764,25 @@
    "land": 3
   },
   {
+   "name": "Rome",
+   "look": "Monaco",
+   "at": [
+    40.39,
+    15.38
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
+   "name": "Venice",
+   "at": [
+    45.16,
+    12.08
+   ],
+   "fixed": true,
+   "land": 1
+  },
+  {
    "name": "Reykjavik",
    "at": [
     65.28,
@@ -2895,8 +2915,8 @@
    "name": "Rostov",
    "look": "Novgorod",
    "at": [
-    57.97,
-    40.13
+    57.39,
+    37.88
    ],
    "land": 2,
    "fixed": true
@@ -2952,25 +2972,6 @@
    "fixed": true
   },
   {
-   "name": "Salerno",
-   "look": "Monaco",
-   "at": [
-    40.39,
-    15.38
-   ],
-   "fixed": true,
-   "land": 1
-  },
-  {
-   "name": "Venice",
-   "at": [
-    45.16,
-    12.08
-   ],
-   "fixed": true,
-   "land": 1
-  },
-  {
    "name": "Sardinia",
    "look": "Tiwanaku",
    "at": [
@@ -3004,8 +3005,8 @@
    "name": "Mosul",
    "look": "Maragheh",
    "at": [
-    37.09,
-    42.03
+    35.57,
+    41.84
    ],
    "fixed": true,
    "land": 1
@@ -3044,8 +3045,8 @@
    "name": "Khwarazm",
    "look": "Bukhara",
    "at": [
-    42.6,
-    58.9
+    41.21,
+    58.42
    ],
    "land": 2,
    "fixed": true
@@ -3054,8 +3055,8 @@
    "name": "Bukhara",
    "look": "Bukhara",
    "at": [
-    38.99,
-    61.19
+    37.88,
+    62.51
    ],
    "fixed": true,
    "land": 1
@@ -3294,7 +3295,7 @@
    "name": "Gao",
    "look": "Timbuktu",
    "at": [
-    15.86,
+    17.18,
     0.0
    ],
    "land": 2,
@@ -3314,8 +3315,8 @@
    "name": "Takrur",
    "look": "Nan Madol",
    "at": [
-    16.65,
-    -14.74
+    17.26,
+    -13.43
    ],
    "fixed": true,
    "land": 1
@@ -3328,7 +3329,7 @@
     -2.56
    ],
    "fixed": true,
-   "land": 2
+   "land": 3
   },
   {
    "name": "Shanga",
@@ -3574,8 +3575,8 @@
    "name": "Tibetan clans",
    "look": "Lhasa",
    "at": [
-    29.86,
-    90.89
+    28.6,
+    91.75
    ],
    "land": 2,
    "fixed": true
@@ -3684,8 +3685,8 @@
    "name": "Evenks",
    "look": "Reykjavik",
    "at": [
-    60.78,
-    122.3
+    62.17,
+    120.99
    ],
    "land": 3,
    "fixed": true
@@ -3724,8 +3725,8 @@
    "name": "Kashmir",
    "look": "Kathmandu",
    "at": [
-    34.05,
-    74.29
+    32.96,
+    75.39
    ],
    "fixed": true,
    "land": 1
@@ -3754,8 +3755,8 @@
    "name": "Kamarupa",
    "look": "Lhasa",
    "at": [
-    24.78,
-    92.52
+    24.79,
+    90.84
    ],
    "land": 2,
    "fixed": true
@@ -4044,11 +4045,11 @@
    "name": "Orinoco farmers",
    "look": "Kuala Lumpur",
    "at": [
-    7.58,
-    -64.8
+    6.31,
+    -64.36
    ],
    "fixed": true,
-   "land": 3
+   "land": 2
   },
   {
    "name": "Santarem",

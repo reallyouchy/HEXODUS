@@ -16,7 +16,8 @@
    46,
    48,
    49
-  ]
+  ],
+  "sail": true
  },
  "start": {
   "year": 1861,
@@ -107,8 +108,8 @@
     {
      "name": "Portland",
      "at": [
-      45.1,
-      -122.11
+      44.81,
+      -124.1
      ],
      "pop": 4,
      "fixed": true
@@ -524,8 +525,8 @@
     {
      "name": "Montreal",
      "at": [
-      45.97,
-      -73.91
+      45.89,
+      -75.86
      ],
      "pop": 9,
      "fixed": true
@@ -919,8 +920,8 @@
     {
      "name": "Kiev",
      "at": [
-      50.41,
-      30.2
+      51.13,
+      32.01
      ],
      "pop": 12,
      "fixed": true
@@ -928,8 +929,8 @@
     {
      "name": "Odessa",
      "at": [
-      46.7,
-      32.3
+      47.46,
+      30.48
      ],
      "pop": 11,
      "fixed": true
@@ -946,8 +947,8 @@
     {
      "name": "Kazan",
      "at": [
-      55.68,
-      48.53
+      56.07,
+      50.84
      ],
      "pop": 10,
      "fixed": true
@@ -955,8 +956,8 @@
     {
      "name": "Astrakhan",
      "at": [
-      47.12,
-      47.0
+      45.66,
+      46.75
      ],
      "pop": 8,
      "fixed": true
@@ -1141,8 +1142,8 @@
     {
      "name": "Vienna",
      "at": [
-      48.0,
-      16.19
+      49.29,
+      15.44
      ],
      "pop": 20,
      "fixed": true
@@ -1270,19 +1271,10 @@
     {
      "name": "Naples",
      "at": [
-      40.95,
-      13.74
+      38.87,
+      15.73
      ],
      "pop": 16,
-     "fixed": true
-    },
-    {
-     "name": "Palermo",
-     "at": [
-      36.95,
-      13.29
-     ],
-     "pop": 11,
      "fixed": true
     }
    ],
@@ -1290,7 +1282,7 @@
     {
      "unit": "Legio X Equestris",
      "at": "Turin",
-     "count": 3
+     "count": 2
     },
     {
      "unit": "Riflemen",
@@ -1307,19 +1299,23 @@
     },
     {
      "unit": "Dragoons",
-     "at": "Palermo"
-    },
-    {
-     "unit": "Riflemen",
-     "at": "Palermo"
-    },
-    {
-     "unit": "Cannon",
      "at": "Turin"
     },
     {
-     "unit": "Dragoons",
+     "unit": "Riflemen",
+     "at": "Turin"
+    },
+    {
+     "unit": "Legio X Equestris",
      "at": "Naples"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Naples"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Florence"
     },
     {
      "unit": "Ironclad",
@@ -1633,8 +1629,8 @@
     {
      "name": "Thessalonica",
      "at": [
-      42.06,
-      25.93
+      42.74,
+      24.24
      ],
      "pop": 9,
      "fixed": true
@@ -1678,8 +1674,8 @@
     {
      "name": "Baghdad",
      "at": [
-      33.77,
-      44.75
+      32.28,
+      44.5
      ],
      "pop": 9,
      "fixed": true
@@ -2576,8 +2572,8 @@
     {
      "name": "Segu",
      "at": [
-      13.21,
-      -6.56
+      14.59,
+      -6.6
      ],
      "pop": 8,
      "fixed": true
@@ -2585,8 +2581,8 @@
     {
      "name": "Timbuktu",
      "at": [
-      16.2,
-      -2.64
+      17.54,
+      -2.65
      ],
      "pop": 5,
      "fixed": true
@@ -2989,8 +2985,8 @@
     {
      "name": "Kaifeng",
      "at": [
-      34.53,
-      113.76
+      34.33,
+      115.5
      ],
      "pop": 14,
      "fixed": true
@@ -3025,8 +3021,8 @@
     {
      "name": "Wuchang",
      "at": [
-      30.88,
-      113.67
+      29.82,
+      112.54
      ],
      "pop": 14,
      "fixed": true
@@ -3080,8 +3076,8 @@
     {
      "name": "Lhasa",
      "at": [
-      29.86,
-      90.89
+      28.6,
+      91.75
      ],
      "pop": 7,
      "loyalty": 55,
@@ -3090,8 +3086,8 @@
     {
      "name": "Lanzhou",
      "at": [
-      35.44,
-      103.22
+      37.74,
+      103.64
      ],
      "pop": 8,
      "fixed": true
@@ -3276,8 +3272,8 @@
     {
      "name": "Krasnoyarsk",
      "at": [
-      56.11,
-      92.79
+      56.45,
+      95.09
      ],
      "pop": 6,
      "fixed": true
@@ -3303,8 +3299,8 @@
     {
      "name": "Khabarovsk",
      "at": [
-      48.09,
-      134.75
+      49.54,
+      134.54
      ],
      "pop": 4,
      "fixed": true
@@ -3474,8 +3470,8 @@
     {
      "name": "Karachi",
      "at": [
-      25.17,
-      68.55
+      26.29,
+      67.52
      ],
      "pop": 6,
      "fixed": true
@@ -3483,8 +3479,8 @@
     {
      "name": "Guwahati",
      "at": [
-      26.05,
-      93.4
+      24.78,
+      92.52
      ],
      "pop": 6,
      "fixed": true
@@ -3680,8 +3676,8 @@
     {
      "name": "Mandalay",
      "at": [
-      22.16,
-      95.71
+      20.85,
+      96.44
      ],
      "pop": 11,
      "fixed": true
@@ -4026,8 +4022,8 @@
     {
      "name": "Buenos Aires",
      "at": [
-      -34.58,
-      -57.96
+      -34.9,
+      -59.73
      ],
      "pop": 13,
      "fixed": true
@@ -4576,8 +4572,8 @@
    "name": "Bavaria",
    "look": "Geneva",
    "at": [
-    48.63,
-    11.74
+    47.63,
+    10.36
    ],
    "fixed": true,
    "land": 1
@@ -4595,8 +4591,8 @@
    "name": "Belgrade",
    "look": "Ragusa",
    "at": [
-    44.04,
-    20.8
+    44.66,
+    19.05
    ],
    "fixed": true,
    "land": 1
@@ -4605,8 +4601,8 @@
    "name": "Bucharest",
    "look": "Kathmandu",
    "at": [
-    46.6,
-    25.34
+    45.91,
+    27.15
    ],
    "fixed": true,
    "land": 1
@@ -4645,8 +4641,8 @@
    "name": "Khiva",
    "look": "Bukhara",
    "at": [
-    41.48,
-    60.32
+    41.21,
+    58.42
    ],
    "land": 2,
    "fixed": true
@@ -4739,7 +4735,7 @@
     14.32
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Barqa",
@@ -4915,8 +4911,8 @@
    "name": "Saint-Louis",
    "look": "Monaco",
    "at": [
-    16.03,
-    -16.05
+    15.23,
+    -14.67
    ],
    "fixed": true,
    "land": 2
@@ -4955,11 +4951,11 @@
    "name": "Benin",
    "look": "Benin City",
    "at": [
-    6.28,
-    6.45
+    5.63,
+    7.76
    ],
    "fixed": true,
-   "land": 1
+   "land": 2
   },
   {
    "name": "Libreville",
@@ -4969,14 +4965,14 @@
     10.36
    ],
    "fixed": true,
-   "land": 2
+   "land": 1
   },
   {
    "name": "Teke",
    "look": "Caral",
    "at": [
-    -2.95,
-    15.66
+    -2.2,
+    14.33
    ],
    "land": 2,
    "fixed": true
@@ -5197,7 +5193,7 @@
     61.24,
     108.57
    ],
-   "land": 3,
+   "land": 2,
    "fixed": true
   },
   {
@@ -5244,8 +5240,8 @@
    "name": "Karakalpaks",
    "look": "Kish",
    "at": [
-    46.49,
-    58.37
+    44.21,
+    61.36
    ],
    "land": 2,
    "fixed": true
@@ -5304,8 +5300,8 @@
    "name": "Kashmir",
    "look": "Lhasa",
    "at": [
-    34.34,
-    77.88
+    35.28,
+    74.96
    ],
    "fixed": true,
    "land": 1
@@ -5504,8 +5500,8 @@
    "name": "Montevideo",
    "look": "Monaco",
    "at": [
-    -32.41,
-    -54.04
+    -32.82,
+    -55.77
    ],
    "fixed": true,
    "land": 1
@@ -5708,16 +5704,16 @@
     -157.5
    ],
    "fixed": true,
-   "land": 2
+   "land": 3
   },
   {
    "name": "Yupik",
    "look": "Nan Madol",
    "at": [
-    62.34,
-    -160.03
+    60.88,
+    -159.32
    ],
-   "land": 2,
+   "land": 3,
    "fixed": true
   },
   {
