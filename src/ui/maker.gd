@@ -4,17 +4,23 @@ const Paint = preload("res://src/paint.gd")
 const Story = preload("res://src/ui/tale.gd")
 const LAND = [["Land", "Plains"], ["Coast", "Shallow ocean"], ["Deep sea", "Deep ocean"], ["Lake", "Lake"]]
 const HEIGHT = [["Raise", "Raise"], ["Lower", "Lower"], ["Lowland", "Plains"], ["Hills", "Hills"], ["Mountains", "Mountains"], ["Volcano", "Volcano"]]
-const TOOLS = ["Land", "Height", "Biome", "Rivers", "Resources", "Move"]
+const TOOLS = ["Land", "Height", "Biome", "Coasts", "Rivers", "Resources", "Wonders", "Move"]
 const BRUSH = [["1", 1], ["7", 2], ["19", 3], ["61", 5], ["Fill", -1]]
-const HELP = {"Land": "New land takes the biome of its latitude.", "Height": "Raise and lower go one step a stroke, from deep sea to mountains.", "Biome": "Reefs, kelp and seagrass grow in coastal water.",
- "Rivers": "Drag from the spring to the sea, or from the sea inland. An orange river has no end yet and would run dry.", "Resources": "Click a tile to place it. Sea life and oil go in coastal water.", "Move": "Drag to move the map. The right button does so with any brush."}
+const HELP = {"Land": "New land takes the biome of its latitude.", "Height": "Raise and lower go one step a stroke, from deep sea to mountains.", "Biome": "Goes on any ground. Hills and mountains keep their shape, and water becomes a plain. Reefs and kelp stay in the sea.",
+ "Coasts": "Nobody can embark or land at a cliff. A beach lets them. Coasts you leave alone fall as the game likes.", "Rivers": "Drag from the spring to the sea, or from the sea inland. Navigable rivers are at least 3 tiles long. Orange has no end yet and would run dry.",
+ "Resources": "Click a tile to place it. Sea life and oil go in coastal water.", "Wonders": "Click a tile. There is one of each, so placing it again moves it.", "Move": "Drag to move the map. The right button does so with any brush."}
 
 static func names(tool):
  match tool:
   "Land": return LAND
   "Height": return HEIGHT
   "Biome": return [["By latitude", "By latitude"]] + (Paint.LAND_BIOS + Paint.SEA_BIOS).map(func(k): return [k, k])
-  "Rivers": return [["Draw", "Draw"], ["Erase", "Erase"]]
+  "Coasts": return [["Cliffs", "Cliffs"], ["Beaches", "Beaches"], ["As it falls", "As it falls"]]
+  "Rivers": return [["River", "Draw"], ["Navigable", "Ships"], ["Erase", "Erase"]]
+  "Wonders":
+   var all = Paint.Works.Planet.NATURALS.map(func(r): return r[1])
+   all.sort()
+   return [["Erase", "Erase"]] + all.map(func(k): return [k, k])
   "Resources": return [["Erase", "Erase"]] + goods().map(func(k): return [k, k])
  return []
 
@@ -47,19 +53,21 @@ static func show(app):
  for j in TOOLS.size():
   var k = TOOLS[j]
   ui.btn(d, k, 14 + (j % 2) * 122, 14 + int(j / 2.0) * 44, 116, 38, func(): pick(app, k), 3 if m.tool == k else 0)
- var y = 156
- if m.tool != "Move" and (m.tool != "Resources" or m.erasing()):
+ var y = 200
+ if m.tool not in ["Move", "Wonders"] and (m.tool not in ["Resources", "Rivers"] or m.erasing()):
   ui.txt(d, "Brush, in tiles", 16, y - 4, 200, 26, 15, ui.GOLD, true)
   for j in BRUSH.size(): ui.btn(d, BRUSH[j][0], 14 + j * 48, y + 24, 44, 34, func(): m.reach = BRUSH[j][1]; app.rebuild(), 3 if m.reach == BRUSH[j][1] else 0, "All joined tiles of the same kind" if BRUSH[j][1] < 0 else "", 14)
   y += 70
  var all = names(m.tool)
  var room = 620 - y
- var rows = ceili(all.size() / 2.0)
+ # The names of wonders are long, so each has a line of its own.
+ var cols = 1 if m.tool == "Wonders" else 2
+ var rows = ceili(all.size() / float(cols))
  var a = ui.scroll(d, 14, y, 246, room, rows * 40) if rows * 40 > room else ui.put(d, Control.new(), 14, y, 246, room)
  for j in all.size():
   var k = all[j][1]
-  var wide = 111 if rows * 40 > room else 116
-  var b = ui.btn(a, "", (j % 2) * (wide + 6), int(j / 2.0) * 40, wide, 35, func(): m.choice = k; m.keep_scroll = scrolled(a); app.rebuild(), 3 if m.choice == k else 0)
+  var wide = (111 if rows * 40 > room else 116) if cols == 2 else 228
+  var b = ui.btn(a, "", (j % cols) * (wide + 6), int(j / float(cols)) * 40, wide, 35, func(): m.choice = k; m.keep_scroll = scrolled(a); app.rebuild(), 3 if m.choice == k else 0)
   var ink = ui.PALE
   var left = 8
   if m.tool == "Resources" and k != "Erase":
@@ -73,12 +81,13 @@ static func show(app):
    left = 29
   ui.fit(ui.txt(b, all[j][0], left, 3, wide - left - 4, 29, 15, ink), wide - left - 4)
  if a.get_parent() is ScrollContainer: a.get_parent().set_deferred("scroll_vertical", m.keep_scroll)
- ui.txt(d, HELP[m.tool], 16, 632, 238, 84, 14, ui.MUTED, false, 0, true)
+ ui.txt(d, HELP[m.tool], 16, 632, 238, 88, 13, ui.MUTED, false, 0, true)
 
 static func turn_to(app, story):
  var m = app.maker
  m.tale.open = story
  m.on_tile = m.tale.click if story else Callable()
+ m.tale.hold = ""
  m.tale.measure()
  m.marks.queue_redraw()
  app.rebuild()
@@ -110,7 +119,7 @@ static func pick(app, k):
  m.tool = k
  m.keep_scroll = 0
  var all = names(k)
- m.choice = all[1 if k == "Resources" else 0][1] if all else ""
+ m.choice = all[1 if k in ["Resources", "Wonders"] else 0][1] if all else ""
  app.rebuild()
 
 ## A new map: how large, and what lies on it at first.

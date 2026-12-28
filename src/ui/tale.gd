@@ -4,12 +4,13 @@ extends RefCounted
 const Scenario = preload("res://src/scenario.gd")
 const TABS = ["Scenario", "Peoples", "Cities", "Goals", "Events"]
 const ABOUT = [["name", "line", "Name"], ["about", "line", "In one line"], ["by", "line", "Made by"], ["start", "date", "It begins"], ["step", "number", "Months a turn"], ["you", "people", "You lead"], ["calm", "number", "Turns without other wars"],
- ["limit", "number", "Last turn, 0 for none"], ["clans", "flag", "Barbarian clans"], ["brief", "text", "Briefing"], ["won", "text", "When it is won"], ["lost", "text", "When it is lost"]]
+ ["limit", "number", "Last turn, 0 for none"], ["disasters", "disasters", "Disasters"], ["clans", "flag", "Barbarian clans"], ["brief", "text", "Briefing"], ["won", "text", "When it is won"], ["lost", "text", "When it is lost"]]
 const PEOPLE = [["name", "line", "Name"], ["ruler", "line", "Ruler"], ["look", "look", "Plays like"], ["face", "face", "Looks like"], ["color", "color", "Colour"], ["age", "age", "Age"], ["tech", "techs", "Also knows"], ["government", "government", "Government"], ["policies", "policies", "Policies"],
  ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"]]
-const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["land", "number", "Border, in tiles"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"]]
-const UNIT = [["unit", "unit", "Troops"], ["count", "number", "How many"], ["force", "force", "Size"], ["xp", "number", "Experience"], ["name", "line", "Name"]]
-const STATE = [["look", "state", "City state"], ["name", "line", "Name"]]
+const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["hp", "number", "Health, 1 to 100"], ["built", "buildings", "Buildings and wonders"], ["bare", "flag", "Only these buildings"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"], ["faiths", "faiths", "Faith of"]]
+const UNIT = [["unit", "unit", "Troops"], ["count", "number", "How many"], ["force", "force", "Size"], ["xp", "number", "Experience"], ["hp", "number", "Health, 1 to 100"], ["guard", "flag", "Dug in"], ["name", "line", "Name"]]
+const STATE = [["look", "state", "City state"], ["name", "line", "Name"], ["pop", "number", "Residents"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["overlord", "people?", "Sworn to"], ["opinion", "regard", "Liked by"]]
+const CAMP = [["clan", "clan", "Clan"]]
 const GOAL = [["text", "line", "In your words"], ["optional", "flag", "Not needed to win"], ["by", "date", "No later than"], ["count", "number", "How many of them"]]
 const EVENT = [["id", "event name", "Name"], ["again", "flag", "Can happen again"]]
 const CHARACTERS = ["Historic", "Conqueror", "Raider", "Schemer", "Opportunist", "Merchant", "Builder", "Scholar", "Zealot", "Guardian", "Diplomat", "Peacemaker", "Isolationist"]
@@ -40,9 +41,9 @@ static func form(app, a, y, row, fields):
  return y
 
 static func summary(app, a, y, words): 
- var l = app.ui.txt(a, words, 4, y, 410, 40, 14, app.ui.MUTED, false, 0, true)
+ var l = app.ui.txt(a, words, 4, y, 410, 84, 14, app.ui.MUTED, false, 0, true)
  l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
- return y + 46
+ return y + 90
 
 static func ids(app): return app.maker.tale.s.peoples.keys()
 static func name_of(app, id): return str(app.maker.tale.s.peoples.get(id, {}).get("name", id))
@@ -124,6 +125,10 @@ static func field(app, a, y, row, k, sort, label):
    ui.choose(a, x, y, wide, 34, all, maxi(0, all.find(row.look)), func(i): row.name = all[i]; set_.call(all[i]))
   "government": pick.call(sim.GOVS.keys(), sim.GOVS.keys())
   "character": ui.choose(a, x, y, wide, 34, CHARACTERS, maxi(0, CHARACTERS.find(row.get(k, "Historic"))), func(i): set_.call(CHARACTERS[i]))
+  "disasters": ui.choose(a, x, y, wide, 34, ["Off", "Normal", "Frequent"], clampi(int(row.get(k, 1)), 0, 2), func(i): set_.call(i))
+  "clan":
+   var all = sim.Clans.CLANS.map(func(r): return r[0])
+   ui.choose(a, x, y, wide, 34, all, maxi(0, all.find(row.get(k, ""))), func(i): set_.call(all[i]))
   "force": ui.choose(a, x, y, wide, 34, ["One unit", "Division", "Corps", "Army"], clampi(int(row.get(k, 1)) - 1, 0, 3), func(i): set_.call(i + 1))
   "age": ui.choose(a, x, y, wide, 34, sim.AGES, clampi(int(row.get(k, 5)), 0, sim.AGES.size() - 1), func(i): set_.call(i), "They know everything of the ages before it")
   "look", "face":
@@ -160,17 +165,17 @@ static func field(app, a, y, row, k, sort, label):
   "techs": return chips(app, a, y, row, k, sim.lore.order.filter(func(n): return sim.lore.nodes[n].age >= int(row.get("age", 5))) + sim.lore.order.filter(func(n): return sim.lore.nodes[n].age < int(row.get("age", 5))).map(func(n): return "-" + n))
   "policies": return chips(app, a, y, row, k, sim.POLICIES.keys())
   "buildings": return chips(app, a, y, row, k, sim.BUILD.keys().filter(func(b): return b != "Palace") + sim.WONDERS.filter(func(b): return not sim.BUILD.has(b)))
-  "stock", "hearts":
+  "stock", "hearts", "faiths", "regard":
    var some = row.get(k, {})
    var n = 0
    for i in some.keys():
     ui.txt(a, i if sort == "stock" else name_of(app, i), x, y + n * 38, 120, 34, 14, ui.PALE)
     var e = line(app, a, x + 126, y + n * 38, 70, str(int(some[i])))
-    e.tooltip_text = "How many" if sort == "stock" else "Out of every hundred residents"
+    e.tooltip_text = {"stock": "How many", "regard": "From -100 to 100"}.get(sort, "Out of every hundred residents")
     e.text_changed.connect(func(v): if v.is_valid_int(): some[i] = int(v))
     ui.btn(a, "Remove", x + 202, y + n * 38, 78, 34, func(): some.erase(i); set_.call(some if some else null), 0, "", 13)
     n += 1
-   var all = (sim.p.stock.keys() if sort == "stock" else ids(app).filter(func(i): return i != t.who)).filter(func(i): return i != "Gold" and not some.has(i))
+   var all = (sim.p.stock.keys() if sort == "stock" else ids(app).filter(func(i): return sort != "hearts" or i != t.who)).filter(func(i): return i != "Gold" and not some.has(i))
    ui.choose(a, x, y + n * 38, wide, 34, ["Add"] + all.map(func(i): return i if sort == "stock" else name_of(app, i)), 0, func(i):
     if i == 0: return
     some[all[i - 1]] = 10 if sort == "stock" else 40
@@ -260,23 +265,80 @@ static func cities(app, a):
  var ui = app.ui
  var t = app.maker.tale
  var y = folk(app, a, 0)
- var tools = [["", "Select", "Click a city or troops to change them"], ["city", "Place cities", "Click open ground for the people in hand"], ["army", "Place troops", "Click a city or open ground"], ["land", "Paint borders", "Click a tile to claim it for the people in hand, and again to give it up"], ["state", "City states", "Click open ground for a city state"], ["erase", "Remove", "Takes the city or the troops in hand off the map"]]
+ var tools = [["", "Select", "Click a town or troops to change them"], ["city", "Place cities", "Click open ground for the people in hand"], ["army", "Place troops", "Click a city or open ground"], ["state", "City states", "Click open ground for a city state"], ["camp", "Camps", "Click open ground for a barbarian camp"], ["ground", "Borders", "Paint the land of the people or city state in hand"], ["sight", "Sight", "Paint what the people in hand has found of the world"], ["work", "Build on land", "Fields, mines, roads, buildings and wonders"], ["undo", "Undo", "Takes back the last change on the map. Ctrl+Z"]]
  for j in tools.size():
   var k = tools[j][0]
   ui.btn(a, tools[j][1], 2 + (j % 3) * 139, y + int(j / 3.0) * 40, 136, 36, func():
-   if k == "erase": t.erase()
-   else: t.hold = k
-   t.done(), 3 if t.hold == k and k != "erase" else 0, tools[j][2], 14)
- y += 88
+   if k == "undo": return t.undo()
+   if k == "ground" and t.city != null and t.city.has("clan"): t.city = null
+   t.hold = k
+   t.done(), 3 if t.hold == k and k != "undo" else 0, tools[j][2], 14)
+ y += 128
+ if t.hold in ["ground", "sight", "work"]: return brushes(app, a, y)
  if t.hold == "army":
   var all = arms(app.sim)
   ui.txt(a, "Next to place", 4, y, 128, 34, 14, ui.TEXT)
   ui.choose(a, 136, y, 280, 34, all, maxi(0, all.find(t.kind)), func(i): t.kind = all[i])
   y += 42
- if t.city != null and t.city in t.s.states: return form(app, a, head(app, a, y, "City state"), t.city, STATE)
+ if t.city != null or t.army != null:
+  if t.city != null:
+   ui.btn(a, "Move", 2, y, 136, 34, func(): t.hold = "move"; t.done(), 3 if t.hold == "move" else 0, "Then click where it should stand", 14)
+   if not t.city.has("clan"): ui.btn(a, "Paint its borders", 141, y, 136, 34, func(): t.hold = "ground"; t.done(), 0, "", 14)
+  ui.btn(a, "Remove", 280, y, 136, 34, func(): t.erase(); t.done(), 0, "Takes it off the map", 14)
+  y += 42
+ if t.city != null and t.city.has("clan"): return form(app, a, head(app, a, y, "Barbarian camp"), t.city, CAMP)
+ if t.city != null and t.city in t.s.states: return form(app, a, head(app, a, y, "City state   ·   " + str(t.city.name)), t.city, STATE)
  if t.city != null: return form(app, a, head(app, a, y, t.city.name + "   ·   " + name_of(app, t.who)), t.city, CITY)
  if t.army != null: return form(app, a, head(app, a, y, "Troops   ·   " + name_of(app, t.who)), t.army, UNIT)
  return summary(app, a, y, "Nothing is in hand. Click a city on the map to change it.")
+
+## The brushes for borders, for sight and for what is built on the land.
+static var shelf = 0
+static func brushes(app, a, y):
+ var ui = app.ui
+ var t = app.maker.tale
+ var m = app.maker
+ var W = t.Paint.Works
+ var words = {"ground": ["Give land", "Take land"], "sight": ["Found", "Unknown"], "work": ["Build", "Clear"]}[t.hold]
+ for j in 2: ui.btn(a, words[j], 2 + j * 209, y, 206, 34, func(): t.give = j == 0; app.rebuild(), 3 if t.give == (j == 0) else 0, "", 15)
+ y += 42
+ if t.brushing():
+  if m.reach < 1: m.reach = 1
+  ui.txt(a, "Brush, in tiles", 4, y, 128, 34, 14, ui.TEXT)
+  var all = [["1", 1], ["7", 2], ["19", 3], ["61", 5]]
+  for j in 4: ui.btn(a, all[j][0], 136 + j * 71, y, 67, 34, func(): m.reach = all[j][1]; app.rebuild(), 3 if m.reach == all[j][1] else 0, "", 14)
+  y += 42
+ match t.hold:
+  "ground":
+   var key = t.hand()
+   if key == "": return summary(app, a, y, "Add a people first.")
+   var row = t.holder(key)
+   if row.has("ground"): ui.btn(a, "Back to the usual borders", 2, y, 414, 34, func(): t.mark(); row.erase("ground"); t.done(), 0, "Forgets what was painted for %s" % row.get("name", ""), 14)
+   return summary(app, a, y + (42 if row.has("ground") else 0), "You paint for %s. A city always stands on its own people's land, so its tile cannot be painted over." % row.get("name", ""))
+  "sight":
+   if t.me() == null: return summary(app, a, y, "Add a people first.")
+   var put = func(v):
+    t.mark()
+    if v == null: t.me().erase("sight")
+    else: t.me().sight = v
+    t.done()
+   ui.btn(a, "All of it", 2, y, 136, 34, func(): put.call([0, m.w.tiles.size()]), 0, "They have charts of the whole world", 14)
+   ui.btn(a, "Nothing", 141, y, 136, 34, func(): put.call([]), 0, "They know only what their towns and troops can see", 14)
+   ui.btn(a, "As usual", 280, y, 136, 34, func(): put.call(null), 3 if not t.me().has("sight") else 0, "What their age would know", 14)
+   return summary(app, a, y + 42, "Dark tiles are unknown to %s when the game begins. Towns and troops still see what lies around them, and find more as they move." % name_of(app, t.who))
+ var shelves = [["Fields and works", W.INFRA.keys().filter(func(k): return not W.INFRA[k].get("link", false))], ["Roads and lines", W.INFRA.keys().filter(func(k): return W.INFRA[k].get("link", false))], ["Buildings", W.PAIRS.keys()], ["Wonders", app.sim.WONDERS.filter(func(k): return k not in W.HEART and W.SITES.has(k))]]
+ for j in 4: ui.btn(a, shelves[j][0], 2 + (j % 2) * 209, y + int(j / 2.0) * 38, 206, 34, func():
+  shelf = j
+  t.work = shelves[j][1][0]
+  t.done(), 3 if shelf == j else 0, "", 14)
+ y += 82
+ var list = shelves[shelf][1]
+ for j in list.size():
+  var k = list[j]
+  var b = ui.btn(a, "", 2 + (j % 2) * 209, y + int(j / 2.0) * 36, 206, 32, func(): t.work = k; t.done(), 3 if t.work == k else 0, W.SITES[k].get("text", "").capitalize() if W.SITES.has(k) else str(W.INFRA.get(k, {}).get("note", "")))
+  ui.icon(b, app.sim.Emblems.of(k), 7, 6, 20)
+  ui.fit(ui.txt(b, k, 34, 1, 168, 29, 14, ui.PALE), 168)
+ return summary(app, a, y + ceili(list.size() / 2.0) * 36 + 6, "Drag to lay it." if shelf < 2 else "Click a tile. It belongs to the nearest city that holds the land, and clearing it takes it away again.")
 
 static func kinds(app, a, y, words, table, add):
  app.ui.choose(a, 2, y, 414, 34, [words] + table.keys().map(func(k): return table[k][0]), 0, func(i): if i:

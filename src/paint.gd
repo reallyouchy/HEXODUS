@@ -76,7 +76,9 @@ static func read(w, size, made = false):
   if made:
    if t.get("navigable", false) and not t.water: wide.append(i)
    shore.append(stands(w, i))
-   if t.has("natural"): marvels.get_or_add(t.natural, []).push_front(i) if t.wonder_center == i else marvels.get_or_add(t.natural, []).append(i)
+   if t.has("natural"):
+    var area = marvels.get_or_add(t.natural, [])
+    area.insert(0 if t.wonder_center == i else area.size(), i)
   else:
    if t.has("wide"): wide.append(i)
    shore.append(t.get("shore", EMPTY))

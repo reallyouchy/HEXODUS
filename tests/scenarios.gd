@@ -31,10 +31,10 @@ func cover(s, name):
 	var S = Sim.Scenario
 	var keys = func(t): return t.map(func(f): return f[0])
 	var look = func(row, known, where): for k in row: if k not in known: fail("%s: the maker has no field for %s of %s" % [name, k, where])
-	look.call(s, keys.call(Forms.ABOUT) + ["format", "map", "peoples", "states", "goals", "events", "look"], "the scenario")
+	look.call(s, keys.call(Forms.ABOUT) + ["format", "map", "peoples", "states", "goals", "events", "look", "works", "camps"], "the scenario")
 	for f in s.peoples.values():
-		look.call(f, keys.call(Forms.PEOPLE) + ["cities", "units", "claims", "war", "allies", "opinion", "pacts", "at"], "a people")
-		for c in f.get("cities", []): look.call(c, keys.call(Forms.CITY) + ["at"], "a city")
+		look.call(f, keys.call(Forms.PEOPLE) + ["cities", "units", "claims", "war", "allies", "opinion", "pacts", "at", "land", "ground", "sight"], "a people")
+		for c in f.get("cities", []): look.call(c, keys.call(Forms.CITY) + ["at", "land", "fixed", "sites"], "a city")
 		for u in f.get("units", []): look.call(u, keys.call(Forms.UNIT) + ["at"], "troops")
 	for g in s.get("goals", []): look.call(g, keys.call(Forms.GOAL) + keys.call(S.GOALS[g.kind][1]) + ["id", "kind"], "a goal")
 	for e in s.get("events", []):
@@ -82,8 +82,12 @@ func rebuild(S):
 			t.kind = u.unit
 			t.click(t.tile(u.at))
 			for r in Forms.UNIT: if u.has(r[0]): t.army[r[0]] = u[r[0]]
-		t.hold = "land"
-		for q in f.get("claims", []): for i in m.w.patch(t.tile(q), int(q[2])): if not m.w.tiles[i].water: t.click(i)
+		if f.get("claims", []):
+			t.hold = "ground"
+			t.city = null
+			t.mark()
+			for q in f.claims: for i in m.w.patch(t.tile(q), int(q[2])): if not m.w.tiles[i].water and not t.land.has(i): t.brush([i])
+			t.lift()
 		for o in f.get("war", []): t.set_terms(id[k], id[o], "war")
 		for o in f.get("opinion", {}): t.me().get_or_add("opinion", {})[id[o]] = f.opinion[o]
 		for o in f.get("pacts", {}): for x in f.pacts[o]: t.set_pact(id[k], id[o], x, true)
