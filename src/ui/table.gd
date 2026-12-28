@@ -90,6 +90,52 @@ static func draw(app, d):
 
 const TIPS = {"Make peace": "The fighting ends", "Embassy": "Envoys in each capital. Other treaties rest on it", "Trade pact": "Merchants earn half as much again between you", "Open borders": "Armies may cross", "Non-aggression": "Breaking it costs loyalty at home", "Research pact": "Each side learns what the other knows", "Migration accord": "People may move freely", "Defensive pact": "If one is attacked, both fight", "Alliance": "Allies in all things"}
 
+## The box under a good where its amount is typed. The table follows every key, and the caret stays where it was.
+static func amount(app, a, side, k, n, most, x, y):
+ var ui = app.ui
+ var t = state(app)
+ var line = ui.put(a, LineEdit.new(), x, y, 52, 22, true)
+ line.name = "Amount_%s_%s" % [side, k.replace(" ", "_").replace("-", "_")]
+ line.text = str(n) if n else ""
+ line.placeholder_text = "0"
+ line.max_length = 6
+ line.editable = most > 0
+ line.context_menu_enabled = false
+ line.alignment = HORIZONTAL_ALIGNMENT_CENTER
+ line.tooltip_text = "Type how much, up to %d" % most
+ line.add_theme_font_override("font", ui.BODY)
+ line.add_theme_font_size_override("font_size", 15)
+ line.add_theme_constant_override("minimum_character_width", 0)
+ for look in [["normal", ui.LINE], ["focus", ui.GOLD], ["read_only", Color(ui.LINE, 0.3)]]:
+  var box = StyleBoxFlat.new()
+  box.bg_color = Color(0.01, 0.06, 0.08, 0.85)
+  box.border_color = look[1]
+  box.set_border_width_all(1)
+  box.set_corner_radius_all(3)
+  box.content_margin_left = 2
+  box.content_margin_right = 2
+  line.add_theme_stylebox_override(look[0], box)
+ line.size = Vector2(52, 22)
+ line.text_changed.connect(func(word): typed(app, side, k, word, most, line.caret_column))
+ line.focus_entered.connect(func(): if not line.has_meta("kept"): line.select_all.call_deferred())
+ if t.get("typing", []).slice(0, 2) == [side, k]:
+  var at = t.typing[2]
+  t.typing = []
+  line.set_meta("kept", true)
+  (func():
+   if is_instance_valid(line) and line.is_inside_tree():
+    line.grab_focus()
+    line.deselect()
+    line.caret_column = at).call_deferred()
+
+static func typed(app, side, k, word, most, caret):
+ var t = state(app)
+ var digits = ""
+ for c in word: if c >= "0" and c <= "9": digits += c
+ var n = clampi(int(digits), 0, most)
+ t.typing = [side, k, caret]
+ change(app, side, k, n - t.deal[side].goods.get(k, 0), most)
+
 static func half(app, d, side, f, g):
  var ui = app.ui
  var sim = app.sim
@@ -120,12 +166,12 @@ static func half(app, d, side, f, g):
   var k = goods[i][0]
   var most = goods[i][1]
   var n = deal[side].goods.get(k, 0)
-  var cell = ui.btn(a, "", i % 4 * 74, int(i / 4) * 82, 70, 78, change.bind(app, side, k, step(k), most) if most > n else Callable(), 3 if n else 0, "%s   ·   %d held%s" % [k, most, "   ·   Shift adds ten at a time"])
+  var cell = ui.btn(a, "", i % 4 * 74, int(i / 4) * 82, 70, 78, change.bind(app, side, k, step(k), most) if most > n else Callable(), 3 if n else 0, "%s   ·   %d held%s" % [k, most, "   ·   Click to add, or type an amount. Shift adds ten at a time"])
   if n: cell.modulate = Color.WHITE
   cell.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 2 and n: change(app, side, k, -step(k), most))
   ui.icon(cell, "res/" + k if ResourceLoader.exists("res://art/icons/res/%s.svg" % k) else "Workshop", 20, 6, 30, Color.WHITE)
+  amount(app, a, side, k, n, most, i % 4 * 74 + 9, int(i / 4) * 82 + 35)
   if n:
-   ui.txt(cell, str(n), 2, 36, 66, 22, 17, ui.PALE, true, 1)
    ui.btn(a, "−", i % 4 * 74 + 3, int(i / 4) * 82 + 3, 20, 20, change.bind(app, side, k, -step(k), most), 0, "Take some back", 14)
   ui.txt(cell, "of %d" % most if n else str(most), 2, 56, 66, 18, 12, ui.MUTED, false, 1)
  var y = rows * 82 + 4

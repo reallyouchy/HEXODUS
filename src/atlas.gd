@@ -607,7 +607,7 @@ func _draw():
   if b.kind == "Barbarian camp":
    picture("../production/rebel", pos, 20, Color("ffb09a"))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
-   if show.names: camp_boxes[b.uid] = tag(pos + Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]], null if calm else Arms.RED, Color("120c0dee"))
+   if show.names: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]], null if calm else Arms.RED, Color("120c0dee"))
    if camp_boxes.get(b.uid): taken.append(camp_boxes[b.uid])
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
@@ -704,10 +704,19 @@ func _draw():
   var hover = rect.has_point(last_mouse)
   var tint = ui.GOLD if info[1] else ui.SEA
   if info[0] > game.p.stock.Gold: tint = Color("ef967e")
-  draw_rect(rect, Color("2f918ad0") if hover else ui.INK)
-  draw_rect(rect, tint, false, 2.0 if hover or info[1] else 1.0)
-  draw_string(ui.BODY, rect.position + Vector2(0, 19), "%d g" % info[0], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 15, tint)
-  if info[1]: tag(rect.get_center() - Vector2(0, 28), "Next ~%dt" % info[1], ui.GOLD, 13)
+  var poor = info[0] > game.p.stock.Gold
+  # A plate with a coin and the price, and a small point that shows which tile it is for.
+  var foot = Vector2(rect.get_center().x, rect.end.y)
+  draw_colored_polygon(PackedVector2Array([foot + Vector2(-6, -1), foot + Vector2(6, -1), foot + Vector2(0, 7)]), tint)
+  plate(rect, tint, Color("2f918a") if hover and not poor else ui.INK, 2 if hover or info[1] else 1)
+  var coin = rect.position + Vector2(15, rect.size.y / 2.0)
+  var gild = Color("8a7a68") if poor else Color("f2c14e")
+  draw_circle(coin, 8.0, gild.darkened(0.45))
+  draw_circle(coin, 6.6, gild)
+  draw_arc(coin, 4.2, 0, TAU, 20, gild.darkened(0.35), 1.2, true)
+  draw_string(ui.BODY, rect.position + Vector2(27, 20), game.Money.sum(game.p, info[0]) if game.Money.sum(game.p, info[0]).length() < 7 else str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 30, 15, tint if poor else ui.PALE)
+  if hover: tag(rect.get_center() - Vector2(0, 30), "Needs %d more gold" % (info[0] - int(game.p.stock.Gold)) if poor else "Buy this tile", tint, 13)
+  elif info[1]: tag(rect.get_center() - Vector2(0, 30), "Free in %d turn%s" % [info[1], "" if info[1] == 1 else "s"], ui.GOLD, 13)
 
 ## The name of a wonder, in the colours of the people who hold it.
 func named(pos, caption, owner, sign):
@@ -932,7 +941,8 @@ func price_boxes():
  for id in land_marks:
   var pt = globe.screen(id, 0.06)
   if pt.x < 390 or pt.y < 142 or pt.x > 1062 or pt.y > 778: continue
-  var box = Rect2(pt - Vector2(28, 14), Vector2(56, 28))
+  var wide = 38 + 9 * str(land_marks[id][0]).length()
+  var box = Rect2(pt - Vector2(wide / 2.0, 15), Vector2(wide, 29))
   if boxes.values().any(func(a): return a.intersects(box)): continue
   boxes[id] = box
  return boxes.keys()

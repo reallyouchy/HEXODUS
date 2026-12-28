@@ -1522,7 +1522,13 @@ func lay_works(i, t, res, out):
     if dry(v, i, 0.085): put(out, "Spoil", spot(v, i, a + e[3], e[2], 0.004, 1.0))
    for j in 2: put(out, "Hut_%s_%d" % [climate(t), j], spot(ashore(offset(i, sin(a + 1.5 + j * 0.45) * 0.24, cos(a + 1.5 + j * 0.45) * 0.24), i, 0.045), i, a + j, 1.2))
    var ore = "Gems" if res in Works.GEMS and not meshes.has(res) else res
-   if meshes.has(ore): put(out, ore, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.2 * even(ore), 0.0, 0.6))
+   # What the shaft brings up breaks the surface all round it and lies heaped by the mouth, so that anyone can tell gold from coal.
+   if meshes.has(ore):
+    put(out, ore, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.5 * even(ore), 0.0, 0.6))
+    for j in 7:
+     var b = a + 1.9 + j * 0.62
+     var v = offset(i, sin(b) * (0.24 + 0.05 * (j % 3)), cos(b) * (0.24 + 0.05 * (j % 3)))
+     if ground_ok(v, i, 0.03, 1.2): put(out, ore, spot(v, i, rand(i, j) * TAU, even(ore) * (0.95 + 0.4 * rand(i, j + 2)), 0.0, 0.8))
   "Quarry":
    bare[i] = 0.68
    # Cranes and cut stone on the floor, a second crane on the benches, offices on the lip.

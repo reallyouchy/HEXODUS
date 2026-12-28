@@ -2807,7 +2807,7 @@ func pending():
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  for q in [["relic_deeds", "relic", "Seek a relic", "Religion"]]:
   if sim.Greats.wanted(sim, p, q[0]) and not seen_todo.has(key + q[1]) and sim.towns(p.id) and sim.Greats.choices(sim, p, q[0]): out.append([q[2], key + q[1], func(): faith_tab = 1; open(q[3])])
- if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Reform your faith" if p.faith else "Found a religion", key + "faith", open.bind("Religion")])
+ if Faiths.prophet(sim, p) and not Faiths.closed(sim, p) and not seen_todo.has(key + "faith"): out.append(["Your prophet waits", key + "faith", use_person.bind(Faiths.prophet(sim, p))])
  if sim.Ledger.ready(sim, p) and not seen_todo.has(key + "crypto"): out.append(["Launch the world coin", key + "crypto", open.bind("World coin")])
  if sim.Economy.Bank.full(sim, p) and not seen_todo.has("bank%d:%d" % [p.id, p.bank]): out.append(["Bank full", "bank%d:%d" % [p.id, p.bank], open.bind("Economy")])
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
@@ -3244,7 +3244,7 @@ func heads_up():
  top_bar()
  leader_row()
  atlas.swap_marks.clear()
- if settle and actor == null and settle.owner == sim.active and placing == "" and not shaping and not aiming and seating == null and city_tab != "Population":
+ if settle and actor == null and settle.owner == sim.active and placing == "" and not shaping and not aiming and seating == null and city_tab == "Population":
   var near = sim.swap_choices(settle)
   for i in near: atlas.swap_marks[i] = near[i].name
  atlas.land_marks.clear()
@@ -3724,7 +3724,7 @@ func city_production(d, c, v):
  var base = "%d residents × %d means = %d industry   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate]
  # One switch: work for it, or pay for it.
  if minted: ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
- if minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once. Prices on the map buy land" if minted else "Needs Currency", 14)
+ if minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once, no materials needed. Prices on the map buy land" if minted else "Needs Currency", 14)
  if cash:
   var choices = sim.border_choices(c)
   var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
@@ -3788,7 +3788,8 @@ func city_production(d, c, v):
    var unit = k in sim.UNITS
    var land = rural(k)
    var short = sim.shortage(c, k)
-   var missing = not short.is_empty()
+   # Bought with money, a thing comes ready made.
+   var missing = not short.is_empty() and not cash
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
    var fallen = spots.filter(func(i): return sim.world.tiles[i].get("broken", "") == k) if land else []
@@ -3811,7 +3812,7 @@ func city_production(d, c, v):
    emblem(b, k, 6, 6, 28)
    var named_ = ("Repair " if mends else "") + sim.title(k)
    ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
-   ui.txt(b, sim.bill_text(kc, ", ", c), 42, 20, 190, 18, 11, Color("ff9783") if missing else ui.MUTED)
+   ui.txt(b, "No materials needed" if cash and k not in sim.WONDERS and sim.bill_text(kc, ", ", c) else ("" if cash else sim.bill_text(kc, ", ", c)), 42, 20, 150, 18, 11, Color("ff9783") if missing else ui.MUTED)
    var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, kc) - sim.progress(c, kc), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
    var climb = roundi((sim.Market.surge(sim, sim.p, k) - 1.0) * 100.0) if cash and k not in sim.WONDERS else 0
@@ -4655,7 +4656,13 @@ func pass_person(k):
 
 func use_person(k):
  if sim.PEOPLE[k][0] == "Prophet":
-  if not Faiths.closed(sim, sim.p): return open("Religion")
+  if not Faiths.closed(sim, sim.p):
+   # Only the prophet's own ability opens the rites, on ground where it can be used.
+   for u in sim.troops(sim.active): if u.get("person", "") == k and actor != u: return focus_unit(u)
+   if actor and actor.get("person", "") == k and sim.person_ready(actor): return toast(sim.person_ready(actor))
+   ordaining = k
+   faith_tab = 0
+   return open("Religion")
   if actor and actor.get("person", "") == k: return preach()
   for u in sim.troops(sim.active): if u.get("person", "") == k: return focus_unit(u)
   return
@@ -4670,6 +4677,13 @@ func use_person(k):
 const Faiths = preload("res://src/religion.gd")
 ## The rites being chosen for a new religion, and how far each list is scrolled.
 var rite = {}
+## The prophet whose ability was used, until the choice is made or the window closes.
+var ordaining = ""
+## The prophet who may found or reform now, or "".
+func ordained():
+ if ordaining == "" or ordaining not in sim.p.people or Faiths.closed(sim, sim.p): return ""
+ for u in sim.troops(sim.active): if u.get("person", "") == ordaining and sim.person_ready(u): return ""
+ return ordaining
 var rite_scroll = {}
 
 func religion():
@@ -4705,10 +4719,11 @@ func rite_list(d, key, x, y, w, h, rows, act):
 
 func faith_founding():
  var d = frame("Found a Religion", 1260, 740)
- var who = Faiths.prophet(sim, sim.p)
+ var who = ordained()
+ var waits = Faiths.prophet(sim, sim.p)
  if not rite: rite = {"mark": "", "name": "", "belief": "", "site": "", "unit": ""}
  if rite.mark and Faiths.holder(sim, rite.mark) >= 0: rite.mark = ""
- ui.txt(d, "%s will carry your word. Choose a symbol, a belief, a house of worship and a holy unit." % who if who else "Plan your faith now. A great prophet must join your people to found it.", 30, 82, 1200, 30, 17, ui.SEA if who else ui.GOLD, false, 1)
+ ui.txt(d, "%s will carry your word. Choose a symbol, a belief, a house of worship and a holy unit." % who if who else ("Plan your faith now, then use the ability of %s to found it." % waits if waits else "Plan your faith now. A great prophet must join your people to found it."), 30, 82, 1200, 30, 17, ui.SEA if who else ui.GOLD, false, 1)
  ui.txt(d, "SYMBOL AND NAME", 28, 118, 340, 26, 14, ui.GOLD)
  var j = 0
  for real in [true, false]:
@@ -4725,7 +4740,8 @@ func faith_founding():
  ui.txt(d, "NAME OF YOUR RELIGION" if own else "RELIGION", 28, 530, 336, 24, 13, ui.GOLD)
  if own:
   var line = ui.put(d, LineEdit.new(), 28, 556, 334, 42, true)
-  line.placeholder_text = "Such as " + rite.mark
+  line.placeholder_text = rite.mark
+  line.tooltip_text = "Leave it empty to call your faith %s" % rite.mark
   line.max_length = 28
   line.text = rite.name
   line.add_theme_font_override("font", ui.BODY)
@@ -4739,15 +4755,16 @@ func faith_founding():
  rite_list(d, "site", 674, 146, 280, 514, Faiths.SITES.keys().map(func(k): return [k, Faiths.SITES[k][0], k, state.call("site", k)]), func(k): pick_rite("site", k))
  ui.txt(d, "HOLY UNIT", 966, 118, 270, 26, 14, ui.GOLD)
  rite_list(d, "unit", 966, 146, 280, 514, Faiths.UNITS.keys().map(func(k): return [k, Faiths.UNITS[k][0], k, state.call("unit", k)]), func(k): pick_rite("unit", k))
- ui.btn(d, "Found this religion" if who else "Awaiting a prophet", 430, 676, 400, 48, found_faith if who else Callable(), 1 if who else 0, "", 20, true)
+ ui.btn(d, "Found this religion" if who else ("Go to " + waits if waits else "Awaiting a prophet"), 430, 676, 400, 48, found_faith if who else (use_person.bind(waits) if waits else Callable()), 1 if who or waits else 0, "", 20, true)
 
 func found_faith():
  var why = Faiths.check(sim, sim.p, rite)
- if not why: why = sim.use_person(Faiths.prophet(sim, sim.p), "", rite)
+ if not why: why = sim.use_person(ordained(), "", rite) if ordained() else "Use the ability of a great prophet to found a religion"
  if why:
   toast(why)
   return
  rite = {}
+ ordaining = ""
  sfx("dawn")
  toast(sim.p.faith + " is founded")
  update_map(true)
@@ -4756,7 +4773,8 @@ func found_faith():
 func faith_view():
  var p = sim.p
  var d = frame(p.faith, 1180, 720)
- var who = Faiths.prophet(sim, p)
+ var who = ordained()
+ var waits = Faiths.prophet(sim, p)
  var all = sim.cities.filter(func(c): return c.owner < sim.players.size() and c.faith.get(p.id, 0) * 2 >= c.pop)
  var souls = 0
  for c in sim.cities: souls += c.faith.get(p.id, 0)
@@ -4788,7 +4806,7 @@ func faith_view():
   return
  var full = Faiths.closed(sim, p)
  var next = Faiths.next_tier(p)
- var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else "A great prophet brings the next belief   ·   one each era")
+ var note = full if full else ("%s can add a belief of tier %s" % [who, Faiths.TIERS[next - 1]] if who else ("Use the ability of %s to add a belief" % waits if waits else "A great prophet brings the next belief   ·   one each era"))
  ui.txt(d, note, 660, 84, 496, 32, 15 if note.length() < 70 else 13, ui.SEA if who and not full else ui.MUTED, false, 2)
  var shown = faith_tier if faith_tier >= 0 else next - 1
  for i in Faiths.LIMIT: ui.btn(d, "Tier " + Faiths.TIERS[i], 356 + i * 268, 124, 262, 34, func(): faith_tier = i; rebuild(), 3 if i == shown else 0, "", 15)
@@ -4843,7 +4861,8 @@ func relics(d):
 
 ## A later prophet reforms the faith with this belief.
 func believe(key):
- var why = sim.use_person(Faiths.prophet(sim, sim.p), key)
+ var why = sim.use_person(ordained(), key) if ordained() else "Use the ability of a great prophet to add a belief"
+ if not why: ordaining = ""
  toast(why if why else "Reformation   ·   your faith now holds " + key)
  if not why: sfx("discover")
  update_map(true)
@@ -7008,7 +7027,7 @@ const GUIDE = [
  ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. A camp can be your first capital. A red ! on the capital button says when you may choose."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it. Settlements you found more than 7 tiles from the capital, and one more for each age, lose loyalty fast, and colonies lose only a quarter as much. The settling lens shows the loss on each tile; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
- ["Colonies", "An ordinary settlement too far from your capital drifts away. After Celestial Navigation, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing."],
+ ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],

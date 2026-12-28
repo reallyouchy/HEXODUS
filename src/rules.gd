@@ -88,7 +88,7 @@ const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Colonist", "Missionary
 const UNITS = {
 "Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
-"Colonist": ["Celestial Navigation", 22, 0, 0, 3, "Wood", "Worker", "Land"],
+"Colonist": ["Compass", 22, 0, 0, 3, "Wood", "Worker", "Land"],
 "Archeologist": ["Archeology", 40, 0, 0, 3, "Wood", "Worker", "Land"],
 "Paleontologist": ["Archeology", 42, 0, 0, 3, "Wood", "Worker", "Land"],
 "Merchant": ["Trade", 9, 0, 0, 3, "Wood", "Worker", "Land"],

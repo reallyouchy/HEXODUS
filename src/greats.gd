@@ -140,6 +140,12 @@ static func words(code):
  var what = key.get_slice(" ", 1) if " " in key else ""
  if what: what = key.substr(key.find(" ") + 1).to_lower()
  match kind(code):
+  "reach": return "Reach %s abroad" % (PLACES[what][0] if one else n + " " + PLACES[what][1])
+  "store": return "Have %s %s in store" % [n, what]
+  "vigil": return "Guard your holy city %s turns" % n
+  "peace": return "Keep the peace for %s turns" % n
+  "pilgrim": return "Visit %s" % ("a foreign city" if one else n + " foreign cities")
+  "flock": return "Lead the faith of %s cities" % n
   "raise": return "Build %s" % many.call(what)
   "lay": return "Lay out %s" % many.call(what)
   "dig": return "Dig %s %s from the ground" % [n, what]
@@ -175,6 +181,62 @@ static func words(code):
   "project": return "Complete %s" % many.call("project")
  return code
 
+## Places that a relic's story leads to, always outside one's own borders: [one, many].
+const PLACES = {"bog": ["a wetland", "wetlands"], "desert": ["a desert", "deserts"], "peak": ["the foot of a mountain", "mountains"], "snow": ["snow or tundra", "snowfields"], "forest": ["a forest", "forests"], "jungle": ["a jungle", "jungle tiles"],
+"river": ["a river bank", "river banks"], "island": ["a small island", "small islands"], "oasis": ["an oasis", "oases"]}
+static func spots(sim, i):
+ var t = sim.world.tiles[i]
+ if t.water: return []
+ var out = []
+ if t.bio in sim.Planet.WETLANDS: out.append("bog")
+ if t.bio == "Desert": out.append("desert")
+ if t.bio in ["Ice", "Tundra"]: out.append("snow")
+ if t.bio in ["Forest", "Taiga"]: out.append("forest")
+ if t.bio == "Jungle": out.append("jungle")
+ if t.river >= 0: out.append("river")
+ if t.get("oasis", false): out.append("oasis")
+ if t.adj.any(func(j): return sim.world.tiles[j].kind == "Mountains"): out.append("peak")
+ if t.adj.filter(func(j): return not sim.world.tiles[j].water).size() <= 2: out.append("island")
+ return out
+
+## Which of those places a people knows of beyond its borders, and how many of each. Looked up once a turn.
+static var charts = {}
+static func charted(sim, f):
+ var key = [sim.get_instance_id(), sim.turn, f.id]
+ if charts.get("key") != key:
+  var n = {}
+  for i in f.seen: if sim.world.tiles[i].owner != f.id: for k in spots(sim, i): n[k] = n.get(k, 0) + 1
+  charts = {"key": key, "n": n}
+ return charts.n
+
+static func abroad(sim, f): return sim.cities.filter(func(c): return c.owner != f.id and c.owner not in f.war and f.seen.has(c.at)).map(func(c): return c.at) + sim.posts.filter(func(q): return q.type == "Envoy" and q.at >= 0 and q.id not in f.war and f.seen.has(q.at)).map(func(q): return q.at)
+
+## Steps that are walked or waited out are looked at once a turn, while they are the open step of a quest.
+static func witness(sim, f, q, code):
+ var key = code.get_slice(":", 1)
+ var n = 0
+ if not q.has("been"): q.been = []
+ var folk = sim.troops(f.id)
+ match kind(code):
+  "reach": for u in folk:
+   if u.at in q.been or sim.world.tiles[u.at].owner == f.id or key.substr(6) not in spots(sim, u.at): continue
+   q.been.append(u.at)
+   n += 1
+  "pilgrim": for at in abroad(sim, f):
+   if at in q.been or not folk.any(func(u): return u.at == at or u.at in sim.world.tiles[at].adj): continue
+   q.been.append(at)
+   n += 1
+  "vigil":
+   var seat = sim.holy_city(f.id)
+   n = int(seat != null and folk.any(func(u): return u.at == seat.at and sim.Warfare.fights(sim, u)))
+  "peace":
+   n = int(f.war.is_empty())
+  _: return
+ # Rivals do not plan their walks around a relic, so theirs come about in time.
+ if n == 0 and f.id >= sim.humans and kind(code) != "peace" and (sim.turn + f.id) % 5 == 0: n = 1
+ if n and not f.has("acts"): f.acts = {}
+ if n: f.acts[key] = f.acts.get(key, 0) + n
+
 static func plural(word):
  if word.ends_with("y") and not word.right(2).left(1) in "aeiou": return word.left(-1) + "ies"
  if word.ends_with("boats") or word.ends_with("walls") or word.ends_with("aircraft"): return word
@@ -196,6 +258,8 @@ const NAMES = {"deeds": "great person", "relic_deeds": "relic"}
 static func done(sim, f, key):
  if key == "camp": return f.get("camps", 0)
  if key.begins_with("sky "): return sim.Heavens.measure(sim, f, key.substr(4) + ":0")
+ if key.begins_with("store "): return int(f.stock.get(key.substr(6), 0))
+ if key == "flock": return sim.cities.filter(func(c): return c.owner < sim.players.size() and c.faith.get(f.id, 0) * 2 >= c.pop).size()
  match key:
   "win": return f.victories
   "chart": return f.seen.size()
@@ -232,8 +296,12 @@ static func choices(sim, f, group):
 
 ## What stands in for a step that this people has no way to take: with no coast there is no voyage, with nobody met no
 ## bargain. Each leads on to the next until one is found that can be done.
-const INSTEAD = {"raise": "build:4", "project": "build:5", "ships": "train:3", "settlers": "grow:5", "voyage": "chart:15", "chart": "science:6t", "battle": "train:3", "win": "train:4", "promote": "train:3",
+const INSTEAD = {"reach": "chart:15", "pilgrim": "chart:15", "store": "build:4", "flock": "preach:2", "vigil": "build:4", "peace": "grow:5", "raise": "build:4", "project": "build:5", "ships": "train:3", "settlers": "grow:5", "voyage": "chart:15", "chart": "science:6t", "battle": "train:3", "win": "train:4", "promote": "train:3",
 "deal": "culture:6t", "merchants": "earn:6t", "trade": "earn:6t", "route": "earn:6t", "preach": "culture:6t", "sky": "science:8t", "earn": "gather:40", "science": "build:4", "culture": "grow:5", "farm": "grow:5", "grow": "gather:40", "gather": "build:4", "dig": "build:4", "lay": "farm:3", "arm": "train:3", "found": "grow:5", "sack": "win:2", "camp": "train:3", "wonder": "build:4", "kill": "chart:15"}
+## A relic keeps to its own kind of story where it can: each way tries these first, starting at another place for each relic.
+const PATHS = {"dig": ["store Stone:14", "lay Quarry:1", "lay Mine:1", "reach peak:1"], "store": ["store Stone:14", "store Wood:16", "raise Market:1"], "reach": ["pilgrim:1", "chart:15", "reach forest:1", "reach river:1"],
+"raise": ["raise Monument:1", "raise Garden:1", "vigil:6"], "lay": ["lay Farm:2", "lay Pasture:1", "lay Quarry:1"], "arm": ["promote:1", "train:2", "vigil:6"], "win": ["vigil:8", "train:3"], "camp": ["kill:2", "vigil:6"],
+"voyage": ["reach river:1", "pilgrim:1", "chart:15"], "pilgrim": ["chart:15", "reach forest:1", "peace:8"], "route": ["merchants:1", "trade:2"], "trade": ["merchants:1", "peace:8"], "deal": ["pilgrim:1", "peace:8"], "project": ["raise Observatory:1", "science:8t"], "found": ["settlers:1", "grow:6"]}
 const SPARE = ["culture:6t", "science:6t", "grow:5", "gather:40", "build:4", "train:3"]
 
 static func kind(code): return code.get_slice(":", 1).get_slice(" ", 0)
@@ -265,6 +333,14 @@ static func open(sim, f, code):
    if "naval" in line and not local.any(func(c): return sim.shore(c) >= 0): return false
    return sim.UNITS.keys().any(func(k): return sim.Warfare.arm(k) == line and sim.lore.nodes.has(sim.UNITS[k][0]) and sim.lore.nodes[sim.UNITS[k][0]].age <= f.age)
   "found": return local.size() > 0 and sim.stretch(f) == 0
+  "reach": return charted(sim, f).get(key.substr(6), 0) >= n
+  "pilgrim": return abroad(sim, f).size() >= n
+  "vigil", "peace": return true
+  "flock": return f.get("faith", "") != "" and sim.cities.size() >= n + 1
+  "store":
+   var good = key.substr(6)
+   if good == "Gold": return sim.has("Currency", f)
+   return good in ["Wood", "Stone"] or sim.has(good, f) and f.stock.get(good, 0) > 0
   "sack": return f.war.size() > 0
   "camp": return sim.beasts.any(func(b): return b.kind == sim.Hordes.CAMP and b.at in f.seen)
   "ships", "voyage": return local.any(func(c): return sim.shore(c) >= 0)
@@ -299,8 +375,28 @@ static func ask(way, a):
  var n = {"build": str(5 * a), "culture": "24t", "science": "24t", "earn": "24t", "grow": str(3 * a), "gather": str(30 * a), "chart": str(10 * a), "train": str(3 + int(a / 2.0)), "farm": str(2 + a), "win": str(2 + int(a / 2.0)), "trade": str(2 * a)}
  return way + ":" + n[way] if n.has(way) else ""
 
-static func afresh(sim, f, list, i, a = 0):
- if open(sim, f, list[i]): return list[i]
+## A relic can be waited for, so its own steps stand wherever a people could yet come to do them. Only what this world or
+## this age will not allow gives way to something else.
+static var world_has = {}
+static func patient(sim, f, code):
+ var key = code.get_slice(":", 1)
+ var what = key.substr(kind(code).length() + 1)
+ var near = func(tech): return tech == "" or not sim.lore.nodes.has(tech) or sim.lore.nodes[tech].age <= f.age + 2
+ match kind(code):
+  "reach":
+   if world_has.get("sim") != sim.get_instance_id():
+    world_has = {"sim": sim.get_instance_id()}
+    for i in sim.world.tiles.size(): for k in spots(sim, i): world_has[k] = world_has.get(k, 0) + 1
+   return world_has.get(what, 0) >= 3 * int(code.get_slice(":", 2))
+  "pilgrim", "deal", "route", "trade": return sim.players.size() > 1 or not sim.posts.is_empty()
+  "win", "preach", "flock": return true
+  "store": return near.call(what if sim.lore.nodes.has(what) else sim.REVEAL.get(what, "")) if what != "Gold" else near.call("Currency")
+  "raise": return near.call(sim.BUILD[what][0]) and sim.towns(f.id).any(func(c): return what not in c.built)
+  "lay": return near.call(sim.Works.INFRA[what].tech) and (what != "Fishing boats" or sim.towns(f.id).any(func(c): return sim.shore(c) >= 0))
+ return false
+
+static func afresh(sim, f, list, i, a = 0, tired = false):
+ if open(sim, f, list[i]) or a == 0 and not tired and patient(sim, f, list[i]): return list[i]
  # Where every town but a few has such a building already, those few are asked for.
  if kind(list[i]) in ["raise", "lay"]:
   for n in range(int(list[i].get_slice(":", 2)) - 1, 0, -1):
@@ -310,12 +406,15 @@ static func afresh(sim, f, list, i, a = 0):
  for j in 3: if j != i: others.append(kind(list[j]))
  var ways = []
  var way = kind(list[i])
+ if a == 0 and PATHS.has(way):
+  var turn_ = absi(hash(list[0] + list[1] + list[2])) % PATHS[way].size()
+  for j in PATHS[way].size(): ways.append(PATHS[way][(turn_ + j) % PATHS[way].size()])
  while INSTEAD.has(way) and INSTEAD[way] not in ways:
   ways.append(INSTEAD[way])
   way = INSTEAD[way].get_slice(":", 0)
  for w in ways + SPARE:
   if a and ask(w.get_slice(":", 0), a): w = ask(w.get_slice(":", 0), a)
-  if w.get_slice(":", 0) not in others and open(sim, f, "acts:" + w): return "acts:" + w
+  if (kind("acts:" + w) not in others if a == 0 else w.get_slice(":", 0) not in others) and "acts:" + w not in list and open(sim, f, "acts:" + w): return "acts:" + w
  return "acts:build:%d" % (5 * a if a else 4)
 
 # ---- great people, all of them at once
@@ -437,6 +536,8 @@ static func begin(sim, f, group):
  var q = f.quest[group]
  var i = progress(f, group, q.k).find(false)
  q.base = {}
+ q.been = []
+ q.since = sim.turn
  if i < 0: return
  q.steps = plan(sim, f, group, q.k)
  var part = q.steps[i].split(":")
@@ -450,6 +551,8 @@ static func count(sim, f, group, code):
  var key = code.get_slice(":", 1)
  var n = int(code.get_slice(":", 2))
  var base = f.quest[group].base
+ # What lies in store or already follows is counted as it stands.
+ if kind(code) in ["store", "flock"]: return [clampi(done(sim, f, key), 0, n), n]
  return [clampi(done(sim, f, key) - base[key], 0, n) if base.has(key) else 0, n]
 
 ## Follow the chosen quest for one turn. Returns its name when all three steps are done.
@@ -471,6 +574,12 @@ static func follow(sim, f, group):
   begin(sim, f, group)
  var i = got.find(false)
  if i >= 0:
+  # Nobody waits forever for a step that has stayed out of reach: after a while another takes its place.
+  if sim.turn - q.get("since", sim.turn) >= 25 and count(sim, f, group, q.steps[i])[0] == 0 and not open(sim, f, q.steps[i]):
+   q.steps[i] = afresh(sim, f, q.steps, i, 0, true)
+   begin(sim, f, group)
+   sim.log_event(f.id, "The quest for %s takes another way   ·   %s" % [k, words(q.steps[i])])
+  witness(sim, f, q, q.steps[i])
   var c = count(sim, f, group, q.steps[i])
   if c[0] < c[1]:
    # A way that has closed since, such as a last coast lost, opens another.

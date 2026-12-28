@@ -3436,7 +3436,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   # Every river through a desert keeps a green strip of silt on either side, which thins into the sand: a broad one along a
   # great river, a narrow one along any other.
   if visual and not canyon and t.bio == "Desert":
-   var broad: float = 1.0 if t.get("navigable", false) else 0.6
+   var broad: float = 0.84 if t.get("navigable", false) else 0.6
    var silt: float = 1.0 - smoothstep(drawn + 0.2 * broad, drawn + 0.42 * broad, d + 0.16 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
    verdure = maxf(verdure, silt * (1.0 - 0.6 * upland))
  if visual:
@@ -3454,8 +3454,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var half = 0.05 + 0.035 * wall + 0.012 * detail.get_noise_3dv(v * 24.0)
    h += wall * (1.0 - smoothstep(half * 0.55, half * 1.25, dl)) * (0.105 + 0.012 * detail.get_noise_3dv(v * 41.0))
  if verdure > 0.0:
-  wet = maxf(wet, 0.032 * verdure)
-  col = col.lerp(Color(0.2, 0.4, 0.1) * wsum, verdure * (1.0 - smoothstep(0.3, 0.9, run)) * 0.95)
+  # The very green of an oasis.
+  wet = maxf(wet, 0.03 * verdure)
+  col = col.lerp(Color(0.3, 0.44, 0.18) * wsum, verdure * 0.75)
+  facies.x *= 1.0 - 0.85 * verdure
  for spring: Array in about.springs:
   var d: float = v.distance_to(spring[0]) / spacing
   if d > 0.8: continue
@@ -3513,7 +3515,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   pool = maxf(pool * smoothstep(level - 0.016, level - 0.002, h), mouth)
   if pool < 0.04: pool = 0.0
   # The bank slopes into the water and the bed goes on falling to the middle.
-  h = lerpf(h, minf(h, level - 0.006 - 0.034 * pool), smoothstep(0.0, 0.5, pool))
+  h = lerpf(h, minf(h, level - 0.005 - 0.02 * pool), smoothstep(0.0, 0.5, pool))
   # The sheet lies level under the turf round a pool, and sinks away where the marsh ends.
   if damp < 0.5 and pool <= 0.0: level = minf(level, h - 0.004)
   wet = maxf(wet, 0.9 * pool)
@@ -4040,15 +4042,17 @@ func local_island(v, d):
 ## Land beside a navigable river, close enough to draw on it.
 func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): return tiles[j].get("navigable", false) and not tiles[j].water)
 
+## Food of a bare tile: 2, or 1 on hills, in jungle and taiga, and on desert, tundra, ice and the deep sea. Plants, animals
+## and fish add 1, a river or the bank of a great one 1, an oasis 2, rich soil 1 on level green ground. A farm adds 3, or 4 on a river.
+const POOR = ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"]
 func tile_food(t):
- var food = 1 if t.bio in ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"] else 2
+ var food = 1 if t.bio in POOR else 2
  if t.kind in ["Mountains", "Volcano"]: return 0
  if t.kind == "Hills" or t.bio in ["Jungle", "Taiga"]: food = 1
  if t.res in ANIMALS + PLANTS + ["Fish"]: food += 1
- if t.river >= 0: food += 2
- elif riverside(t): food += 1
+ if t.river >= 0 or riverside(t): food += 1
  if t.get("oasis", false): food += 2
- if t.get("soil", 0.0) > 0.7: food += 1
+ if t.get("soil", 0.0) > 0.7 and t.kind != "Hills" and t.bio not in POOR: food += 1
  if t.improvement == "Farm": food += 3 + int(t.river >= 0)
  return food
 

@@ -1716,6 +1716,8 @@ func tile_wedge(job, k):
    deep = lerpf(deep, 4.0 * maxf(0.0, y - q[1]), bog.y)
    sea[0] = sea[0].lerp(Color(0.0, 0.0, 0.0, 1.0) if w.tiles[id].get("natural_id", 0) != 51 else Color(0.6, 0.0, 0.0, 0.5), smoothstep(0.0, 0.3, bog.y))
   elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
+  # The pool of an oasis lies in its middle. Out to the edges of the tile, where the desert may dip lower than the pool, the sheet goes underground.
+  if t.get("oasis", false) and q[0].distance_to(t.p) > 0.25 * w.spacing and q[1] < y + 0.002: y = q[1] - 0.015
   job.wv.append(q[0] * (R + y))
   job.wn.append(q[0])
   job.wc.append(sea[0])

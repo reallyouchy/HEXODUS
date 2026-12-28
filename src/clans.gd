@@ -536,7 +536,11 @@ static func assault(sim, u, post):
  if post.hp <= 0:
   f.victories += 1
   if post.type == "Warden": disperse(sim, f, post)
-  else: conquer(sim, f, post)
+  else:
+   var gate = post.at
+   conquer(sim, f, post)
+   # Whoever took it walks in.
+   if u.hp > 0 and close: sim.enter(u, gate)
  if sim.UNITS[u.kind][7] == "Missile": sim.units.erase(u)
  sim.bury()
  return ""

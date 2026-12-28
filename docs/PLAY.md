@@ -38,6 +38,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.51.0
+
+- **Barter**: a trade route to another people brings back only what that city can spare, one piece for each piece you bring. With nothing to offer, no goods come home. Routes between your own cities still even out the stores.
+- **Exploration**: colonists and the deep ocean both open with the Compass.
+- **Roads** reach as far as your trade routes do.
+- **Gold** buys units and buildings without their materials. Land prices have a new plate on the map.
+- **Taking over tiles** from a sister city is done in the Population tab.
+- **War**: melee troops move into the city they take, city states included. Ranged troops cannot shoot from boats, on rivers either.
+- **Religion** is founded with a great prophet's own ability. A symbol left without a name gives the faith its name.
+- **Relics**: all 48 have new missions drawn from their own stories. Reach far places, visit foreign cities, guard your holy city, keep the peace or fill your stores.
+- **Bargaining**: type the amount of each good.
+- **Land** feeds a little less: rivers add 1 food instead of 2, and hills, desert, tundra and ice gain nothing from rich soil.
+
 ## New in 0.50.0
 
 - **Five map sizes**: Tiny (2 peoples, a duel), Small (3), Standard (6), Large (12) and Huge (24), with two city states for every people. Resources can be scarce, standard or abundant.

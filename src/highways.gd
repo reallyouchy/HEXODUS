@@ -4,7 +4,6 @@ extends RefCounted
 ## another, starting at the city that pays. Roads are raised like walls: a path worn by merchants or laid by a crew becomes a
 ## stone road, a paved road and at last a highway, each for less than it would cost over new ground.
 const Works = preload("res://src/works.gd")
-const REACH = 60.0
 static var plans = {}
 
 static func link(k): return Works.INFRA.get(k, {}).get("link", false)
@@ -66,46 +65,58 @@ static func open(sim, f, id, k):
  if t.get("navigable", false) and not sim.has("Engineering", f): return false
  return t.owner < 0 or t.owner == f.id or t.owner >= sim.players.size() or t.owner not in f.war
 
-## Every tile a crew from this city can reach, each with the tile before it.
+## How many tiles long a road, a railway or a line may be: as far as a merchant can travel.
+static func reach(sim, f): return load("res://src/trade.gd").reach(sim, f)
+
+## Every tile a crew from this city can reach, each with the tile before it. Old roads are followed where that helps, and
+## a second, straighter search finds the towns that the easy way round would put out of reach.
 static func flood(sim, c, k):
  var key = [sim.get_instance_id(), sim.turn, c.at, k, sim.active]
  if plans.get("key") == key: return plans.from
+ plans = {"key": key, "from": [spread(sim, c, k, true), spread(sim, c, k, false)]}
+ return plans.from
+
+static func spread(sim, c, k, easy):
  var f = sim.players[c.owner]
+ var far = reach(sim, f)
  var from = {c.at: -1}
  var cost = {c.at: 0.0}
+ var long_ = {c.at: 0}
  var rows = {0: [c.at]}
  var level = 0
- while level <= int(REACH) * 4:
+ while level <= far * 8:
   var row = rows.get(level, [])
   var i = 0
   while i < row.size():
    var at = row[i]
    i += 1
-   if cost[at] * 4.0 < level - 0.01: continue
+   if cost[at] * 4.0 < level - 0.01 or long_[at] >= far: continue
    for j in sim.world.tiles[at].adj:
     if not open(sim, f, j, k): continue
     var t = sim.world.tiles[j]
-    var step = 0.25 if ranked(t, k) >= grade(k) else (1.0 + 0.5 * int(t.kind == "Hills") + 0.5 * int(t.get("navigable", false)))
+    var step = 1.0 if not easy else (0.25 if ranked(t, k) >= grade(k) else (1.0 + 0.5 * int(t.kind == "Hills") + 0.5 * int(t.get("navigable", false))))
     var sum = cost[at] + step
-    if sum > REACH or cost.get(j, INF) <= sum: continue
+    if cost.get(j, INF) <= sum: continue
     cost[j] = sum
+    long_[j] = long_[at] + 1
     from[j] = at
     var slot = roundi(sum * 4.0)
     if not rows.has(slot): rows[slot] = []
     rows[slot].append(j)
   rows.erase(level)
   level += 1
- plans = {"key": key, "from": from}
  return from
 
 static func path(sim, c, k, id):
- var from = flood(sim, c, k)
- if not from.has(id): return []
- var out = []
- while id >= 0:
-  out.push_front(id)
-  id = from[id]
- return out
+ for from in flood(sim, c, k):
+  if not from.has(id): continue
+  var out = []
+  var at = id
+  while at >= 0:
+   out.push_front(at)
+   at = from[at]
+  if out.size() - 1 <= reach(sim, sim.players[c.owner]): return out
+ return []
 
 static func missing(sim, c, k, id):
  return path(sim, c, k, id).filter(func(i): return ranked(sim.world.tiles[i], k) < grade(k) and sim.city_at(i) == null)
@@ -125,7 +136,7 @@ static func check(sim, c, k, id):
  if slot(k) != "road" and other.owner != c.owner: return "Only your own cities can be joined"
  if k == "Water main" and not preload("res://src/livelihood.gd").fresh(sim, c) and not preload("res://src/livelihood.gd").fresh(sim, other): return "One end needs fresh water"
  var way = path(sim, c, k, id)
- if way.is_empty(): return "No open ground leads there"
+ if way.is_empty(): return "No open ground leads there within %d tiles, the reach of your merchants" % reach(sim, f)
  return "" if missing(sim, c, k, id) else "%s already joins them" % {"Railroad": "A railway", "Power lines": "A power line", "Water main": "A water main", "Highway": "A highway", "Path": "A path", "Stone road": "A stone road"}.get(k, "A road")
 
 ## Cities a road could reach, the nearest first.

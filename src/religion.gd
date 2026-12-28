@@ -196,7 +196,6 @@ static func check(sim, f, rite):
  if f.faith: return "Your people already keep a faith"
  if not MARKS.has(rite.get("mark", "")): return "Choose a symbol"
  if holder(sim, rite.mark) >= 0: return "Another people carries that symbol"
- if not str(rite.get("name", "")).strip_edges(): return "Name your religion"
  if not BELIEFS.has(rite.get("belief", "")): return "Choose a belief"
  if tier(rite.belief) != 1: return "A new faith begins with a belief of the first tier"
  if not SITES.has(rite.get("site", "")): return "Choose a house of worship"
@@ -206,7 +205,9 @@ static func check(sim, f, rite):
 static func found(sim, f, rite):
  var why = check(sim, f, rite)
  if why: return why
- f.faith = str(rite.name).strip_edges().left(28)
+ # A symbol whose name was left open lends the faith its own.
+ var called = str(rite.get("name", "")).strip_edges()
+ f.faith = (called if called else rite.mark).left(28)
  f.mark = rite.mark
  f.site = rite.site
  f.holy = rite.unit

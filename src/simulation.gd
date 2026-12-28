@@ -1482,14 +1482,16 @@ func buy_check(c, k):
  if not allowed(k, c): return "Not available here"
  if p.stock.Gold < gold_cost(k, c): return "Needs %d gold" % gold_cost(k, c)
  if k in Projects.ROWS and Projects.ROWS[k][5]: return "Space projects cannot be bought"
- var short = {} if paid(c, k) else lacking(c, k)
- if short: return "Needs " + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()]))
  return ""
 
+## Gold buys the thing ready made, so its materials are not asked for. What was already paid in for an order stays with it.
 func buy(c, k):
  if buy_check(c, k): return false
  p.stock.Gold -= gold_cost(k, c)
  Market.bought(self, p, k)
+ if not paid(c, k):
+  if not c.has("paid"): c.paid = {}
+  c.paid[k] = 1
  complete_item(c, k)
  if k not in UNITS:
   if c.has("queue"): c.queue.erase(k)
@@ -4036,7 +4038,7 @@ func attack(u, target, is_city):
    log_event(p.id, "Captured " + target.name)
    Gifts.event(self, p, "sack", target, u)
    for v in units.duplicate(): if v.at == target.at and v.owner != p.id and v.owner in p.war and civilian(v): seize(u, v)
-   if u.hp > 0 and dist < 1.5 and passable(u, target.at) and Siege.mate(self, u, target.at) == null: u.at = target.at
+   if u.hp > 0 and dist < 1.5: enter(u, target.at)
   else:
    if target.has("trade"): Trade.pillage(self, u, target)
    units.erase(target)
@@ -4047,6 +4049,16 @@ func attack(u, target, is_city):
  if u.hp <= 0 or mode == "Missile": units.erase(u)
  Intrigue.incident(self, victim, "attack")
  return ""
+
+## A unit that has just taken a city moves into it. Ships lie in its harbor only where water reaches it.
+func enter(u, id):
+ if city_at(id) == null or city_at(id).owner != u.owner or Siege.mate(self, u, id) != null: return
+ if UNITS[u.kind][7] == "Sea" and not passable(u, id): return
+ var pal = Siege.partner(self, u)
+ u.at = id
+ for x in ["path", "fortified", "guard"]: u.erase(x)
+ if pal and Siege.mate(self, pal, id) == null: pal.at = id
+ if u.owner == p.id: refresh_vision(p)
 
 func merge(u):
  var v = Siege.twin(self, u)

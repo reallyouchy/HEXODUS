@@ -13,7 +13,8 @@ varying float far;
 varying float grand;
 void vertex(){
 	seed=INSTANCE_CUSTOM.r;back=INSTANCE_CUSTOM.g;grand=INSTANCE_CUSTOM.b;
-	age=fract(TIME*(.13+.05*seed)*mix(1.,.5,grand)+seed*7.);
+	// Every other beat the rock is left alone.
+	age=min(1.,2.*fract(.5*(TIME*(.13+.05*seed)*mix(1.,.5,grand)+seed*7.)));
 	// A great swell takes longer to climb the wall and hangs there before it falls.
 	float rise=smoothstep(0.,mix(.13,.24,grand),age)*(1.-smoothstep(mix(.2,.34,grand),mix(.62,.8,grand),age));
 	float lift=(.18+.82*rise)*(.55+.6*fract(seed*37.)+.5*storm);

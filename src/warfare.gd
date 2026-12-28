@@ -99,7 +99,7 @@ static func armor(u):
  var a = ARMS.get(u.kind, ["", 0])[1]
  return a
 ## Land troops out in boats. Those who shoot cannot fight from there, and the rest fight at half strength.
-static func embarked(sim, u): return sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.world.tiles[u.at].water
+static func embarked(sim, u): return sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.world.waterway(u.at) and sim.city_at(u.at) == null
 static func boatbound(sim, u): return sim.UNITS[u.kind][3] > 1 and embarked(sim, u)
 const BOATBOUND = "Ranged troops cannot attack from boats. Land them first"
 static func footing(sim, u): return 0.5 if embarked(sim, u) else 1.0

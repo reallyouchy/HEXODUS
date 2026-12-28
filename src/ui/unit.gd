@@ -18,8 +18,8 @@ static func show(app):
  if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.supplied(u) else sim.Life.loss(sim, u)))
  if u.kind == "Great person":
   var why = sim.person_ready(u)
-  hint = sim.PEOPLE.get(u.person, ["", "", "", ""])[2] + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
-  actions.append(["Ability", "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
+  hint = str(sim.PEOPLE.get(u.person, ["", "", 0])[1]) + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
+  actions.append(["Ability", ("Found a religion" if not sim.p.faith else "Add a belief") if sim.Faiths.prophetic(sim, u) and not sim.Faiths.closed(sim, sim.p) else "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
  elif u.kind == "Hunter-gatherer":
   var mend = mini(100 - u.hp, sim.forage_heal(t))
   hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
@@ -52,7 +52,7 @@ static func show(app):
   hint = no if no else "Good for a colony. Distance costs it only a quarter of the usual loyalty. It has %d turns to open a trade route home and reach %d loyalty." % [sim.Colonies.LIFE, sim.Colonies.TRUST]
   actions.append(["Camp", "Found colony", app.found if u.mp and not no else Callable(), 1, no if no else "A colony that is no town after %d turns is abandoned" % sim.Colonies.LIFE])
  elif u.kind == "Settler":
-  if sim.Colonies.beyond(sim, sim.p, u.at) > 0.0: hint = "Too far from the capital. A village here would lose loyalty fast%s." % (" and may break away. Colonists can hold such ground" if sim.has("Celestial Navigation") else " and may break away")
+  if sim.Colonies.beyond(sim, sim.p, u.at) > 0.0: hint = "Too far from the capital. A village here would lose loyalty fast%s." % (" and may break away. Colonists can hold such ground" if sim.has("Compass") else " and may break away")
   actions.append(["Camp", "Found village", app.found if u.mp else Callable(), 1, "A village stays for good. Leave two empty tiles between settlements"])
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]

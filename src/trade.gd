@@ -1,8 +1,9 @@
 extends RefCounted
 ## Merchants on the road. A route is a journey between two settlements that a caravan or ship walks turn by turn.
 ## It trades when it arrives and pays its home city when it comes back, then sets out again until something stops it.
-## In every age it carries goods both ways: what the far end is short of first, and then whatever evens out the stores of
-## the two. Coinage adds gold on top. Ideas, customs and faith travel with it.
+## Between towns of one people it evens out the stores: what the far end is short of first, then whatever one has more of.
+## With anyone else it barters: the far end gives of what it can spare, one piece for each piece brought, so an empty cart
+## comes home empty. Coinage adds gold on top. Ideas, customs and faith travel with it.
 
 static func running(sim, f): return sim.troops(f.id).filter(func(u): return u.has("trade"))
 
@@ -53,7 +54,9 @@ static func preview(sim, u, d):
   effort += sim.Highways.EASE.get(t.get("road", ""), swell(sim, f) if t.water else 1.0)
  var one = maxi(1, ceili(effort / maxf(1.0, sim.pace(u))))
  var gold = d.value if sim.has("Currency", f) else 0
- var out = {"from": from.name, "to": d.name, "tiles": d.path.size() - 1, "turns": one * 2, "gold": gold, "theirs": 0, "send": goods_guess(sim, f, from, d.city), "fetch": goods_guess(sim, f, d.city, from), "ideas": "", "notes": []}
+ var out = {"from": from.name, "to": d.name, "tiles": d.path.size() - 1, "turns": one * 2, "gold": gold, "theirs": 0, "send": goods_guess(sim, f, from, d.city), "fetch": {}, "ideas": "", "notes": []}
+ out.fetch = goods_guess(sim, f, d.city, from) if d.owner == f.id else offer(sim, f, d, from, out.send)
+ if d.owner != f.id and not out.fetch: out.notes.append("You have nothing to barter, so no goods come back" if not out.send else "They have nothing to spare for you")
  if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, %s. Families move along it more easily" % ("three times the gold from a colony" if CLOSED_SEA in f.policies and (sim.Colonies.overseas(from) or d.city and sim.Colonies.overseas(d.city)) else "half the gold"))
  elif d.owner < sim.players.size():
   var other = sim.players[d.owner]
@@ -72,6 +75,21 @@ static func preview(sim, u, d):
    if new: out.notes.append("Shares " + ", ".join(new).to_lower())
   if f.faith and sim.faithful(from): out.notes.append("Spreads " + f.faith)
  else: out.notes.append("+2 relations with every visit")
+ return out
+
+static func pieces(load): return load.values().reduce(func(a, b): return a + b, 0)
+
+## What another people's town, or a free people's camp, gives for the goods brought to it: one piece for each piece, of what
+## it can spare. Nothing brought, nothing given.
+static func offer(sim, f, d, from, brought):
+ var room = mini(hold(sim, f), pieces(brought))
+ var out = {}
+ if room < 1: return out
+ var all = sim.Market.load(sim, d.city, from, hold(sim, f), brought) if d.city else sim.Market.wild_load(sim, f, from, ceili(hold(sim, f) / 2.0), d.at, brought)
+ for k in all:
+  if room < 1: break
+  out[k] = mini(room, all[k])
+  room -= out[k]
  return out
 
 static func goods_guess(sim, f, here, there):
@@ -204,9 +222,7 @@ static func hold(sim, f): return 4 + sim.Boons.rule(sim, f, "carry") + f.age + 2
 static func load_cargo(sim, f, u, here, there):
  u.trade.cargo = {}
  var room = hold(sim, f)
- if here == null:
-  u.trade.cargo = sim.Market.wild_load(sim, f, there, ceili(room / 2.0))
-  return
+ if here == null: return
  if here.owner >= sim.players.size(): return
  if there and here.owner == there.owner and here.food > 1 and here.food > there.food: u.trade.cargo["Food"] = mini(room, ceili(here.food))
  var load = sim.Market.load(sim, here, there, room)
@@ -226,6 +242,26 @@ static func unload_cargo(sim, u, city):
   said.append("+%d %s" % [u.trade.cargo[k], k.to_lower()])
  u.trade.cargo = {}
  return said
+
+## Goods for goods with another people. Before coins, whatever finds no return stays on the cart and comes home.
+static func barter(sim, f, u, from, d):
+ var brought = u.trade.cargo.duplicate()
+ var got = offer(sim, f, d, from, brought)
+ var back = {}
+ if not sim.has("Currency", f):
+  var left = pieces(brought) - pieces(got)
+  for k in brought:
+   var n = mini(left, brought[k])
+   if n < 1: continue
+   back[k] = n
+   left -= n
+   u.trade.cargo[k] -= n
+   if u.trade.cargo[k] < 1: u.trade.cargo.erase(k)
+ unload_cargo(sim, u, d.city)
+ for k in got:
+  if d.city: sim.spend(sim.players[d.owner], k, got[k], d.city)
+  back[k] = back.get(k, 0) + got[k]
+ u.trade.cargo = back
 
 ## Customs, faith and know-how pass between two peoples each time a merchant arrives.
 static func mingle(sim, f, from, d):
@@ -307,8 +343,10 @@ static func arrive(sim, f, u, from, d):
  tr.step = 0
  if tr.out:
   # The far market: hand over the goods, take theirs, and pocket the price.
-  unload_cargo(sim, u, d.city)
-  load_cargo(sim, f, u, d.city, from)
+  if d.owner == f.id:
+   unload_cargo(sim, u, d.city)
+   load_cargo(sim, f, u, d.city, from)
+  else: barter(sim, f, u, from, d)
   tr.got = tr.cargo.duplicate()
   if sim.has("Currency", f):
    var lane = sim.lane_path(from, d, reach(sim, f))

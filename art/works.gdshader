@@ -64,7 +64,7 @@ void vertex(){
 	float t=TIME*breeze;
 	float arc=0.,step_=gait;
 	if(roam>0.){
-		float k=t*pace*(.8+.4*seed)+seed*61.+fract(dot(MODEL_MATRIX[3].xyz,vec3(7.1,3.7,5.3)))*17.;
+		float k=t*pace*(.8+.4*seed)+seed*61.+fract(float(id)*.6180339)*17.;
 		float go=fract(k);
 		arc=restless>.5?go*6.28318:1.7*mod(floor(k),1024.)+1.7*smoothstep(.4,1.,go);
 		step_=restless>.5?1.:smoothstep(.42,.52,go)*(1.-smoothstep(.88,.98,go))*.8;

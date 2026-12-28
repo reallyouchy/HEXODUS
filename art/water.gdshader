@@ -116,7 +116,7 @@ void fragment(){
 	float swash=(1.-smoothstep(.0,.007+.006*runs,edge));
 	float foam=surf*(.75+.5*lace)+wake*height_*lace*.75+swash*(.25+.75*lace);
 	// Against rock the swell bursts, churns white and drains away in streaks.
-	float surge=pow(.5+.5*sin(t*.95+set*14.),3.);
+	float surge=pow(.5+.5*sin(t*.475+set*14.),3.);
 	float churn=1.-smoothstep(.004,.022+.03*surge,edge);
 	foam+=sheer*churn*(.12+.95*lace*(.4+.7*surge)+.3*surge);
 	foam*=1.-.88*max(mixv.a,mixv.b);

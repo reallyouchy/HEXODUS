@@ -1049,15 +1049,16 @@ static func pacify(sim, a, b):
   pair[0].opinion[pair[1].id] = maxi(pair[0].opinion[pair[1].id], -10)
  sim.truce(a, b)
 
-## Charts at the start: "all", or as many degrees round the capital. Unset, sea-going ages know the world.
+## Charts at the start: "all", or as many degrees round the capital. Unset, they grow with the age: a people knows its own
+## country and its neighbours, and from the age of steam a good part of the world.
 static func see(sim, f, row):
  # What was painted tile by tile is all they know. Their towns and troops look out from there as in any game.
  if row.has("sight"):
   f.seen = {}
   for i in sim.Planet.Paint.unruns(row.sight, sim.world.tiles.size()): f.seen[i] = true
   return
- var how = row.get("known", "all" if f.age >= 9 else 38)
- if f.id > 0 and how is String: how = 25
+ var how = row.get("known", 12 if f.age < 6 else (16 if f.age < 9 else (28 if f.age < 11 else 50)))
+ if f.id > 0 and how is String: how = 20
  if how is String:
   for i in sim.world.tiles.size(): f.seen[i] = true
   return
