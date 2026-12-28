@@ -727,7 +727,7 @@
   "po": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "Augustus the Saxon",
+   "ruler": "Augustus III",
    "age": 9,
    "gold": 460,
    "cities": [
@@ -810,7 +810,7 @@
   "ot": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "Mahmud I",
+   "ruler": "Osman III",
    "age": 9,
    "gold": 1200,
    "cities": [
@@ -1119,7 +1119,7 @@
   "sp": {
    "look": "Isabella",
    "name": "Spain",
-   "ruler": "Philip V",
+   "ruler": "Ferdinand VI",
    "age": 9,
    "gold": 1100,
    "cities": [
@@ -1217,7 +1217,7 @@
   "mub": {
    "look": "Akbar",
    "name": "Mughals",
-   "ruler": "The padishah at Delhi",
+   "ruler": "Alamgir II",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -1382,7 +1382,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The Braganza king",
+   "ruler": "Joseph I",
    "age": 9,
    "gold": 1000,
    "cities": [
@@ -1435,7 +1435,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark-Norway",
-   "ruler": "The Oldenburg king",
+   "ruler": "Frederick V",
    "age": 9,
    "gold": 600,
    "cities": [
@@ -1508,7 +1508,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Karim Khan",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1674,7 +1674,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 9,
    "gold": 260,
    "cities": [
@@ -1891,7 +1891,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Abdallah",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -2007,7 +2007,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus at Gondar",
+   "ruler": "Iyoas",
    "age": 9,
    "gold": 360,
    "cities": [
@@ -2473,7 +2473,7 @@
   "qin": {
    "look": "QinShiHuang",
    "name": "Qing",
-   "ruler": "The Qianlong emperor",
+   "ruler": "Qianlong",
    "age": 9,
    "gold": 2800,
    "cities": [
@@ -2711,7 +2711,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Yeongjo",
    "age": 9,
    "gold": 560,
    "cities": [

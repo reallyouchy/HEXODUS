@@ -347,7 +347,7 @@
   "gb": {
    "look": "Elizabeth",
    "name": "Great Britain",
-   "ruler": "George Vancouver",
+   "ruler": "George III",
    "age": 9,
    "gold": 2200,
    "cities": [
@@ -990,7 +990,7 @@
   "mub": {
    "look": "Akbar",
    "name": "Mughals",
-   "ruler": "The padishah at Delhi",
+   "ruler": "Shah Alam II",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -1034,7 +1034,7 @@
   "aus": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "The archduchess",
+   "ruler": "Joseph II",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1085,7 +1085,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The Bourbon king",
+   "ruler": "Louis XVI",
    "age": 9,
    "gold": 1200,
    "cities": [
@@ -1176,7 +1176,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The Braganza king",
+   "ruler": "Maria I",
    "age": 9,
    "gold": 1000,
    "cities": [
@@ -1277,7 +1277,7 @@
   "pru": {
    "look": "Frederick",
    "name": "Prussia",
-   "ruler": "The Hohenzollern king",
+   "ruler": "Frederick William II",
    "age": 9,
    "gold": 800,
    "cities": [
@@ -1328,7 +1328,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "The elected king",
+   "ruler": "Stanislaw August",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -1381,7 +1381,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark-Norway",
-   "ruler": "The Oldenburg king",
+   "ruler": "Christian VII",
    "age": 9,
    "gold": 600,
    "cities": [
@@ -1454,7 +1454,7 @@
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "The king at Stockholm",
+   "ruler": "Gustav III",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -1568,7 +1568,7 @@
   "ott": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "The sultan",
+   "ruler": "Selim III",
    "age": 9,
    "gold": 1500,
    "cities": [
@@ -1745,7 +1745,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Agha Mohammad Khan",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1911,7 +1911,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "Heraclius II",
    "age": 9,
    "gold": 260,
    "cities": [
@@ -2128,7 +2128,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Mohammed III",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -2306,7 +2306,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus at Gondar",
+   "ruler": "Iyoas",
    "age": 9,
    "gold": 360,
    "cities": [
@@ -2772,7 +2772,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Jeongjo",
    "age": 9,
    "gold": 560,
    "cities": [

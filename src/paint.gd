@@ -446,7 +446,7 @@ static func lay(w, map):
   t.flow += 1.0 + t.wet
   var j = t.river
   if T[j].water: t.form = "Delta"
-  elif t.kind == "Plains": t.form = "Floodplain"
+  elif t.kind == "Plains": t.form = "Valley"
   if T[j].river < 0: continue
   T[j].flow += t.flow
   feeds[j] -= 1

@@ -882,7 +882,7 @@
   "co": {
    "look": "Mansur",
    "name": "Cordoba",
-   "ruler": "Almanzor",
+   "ruler": "The last caliphs",
    "age": 7,
    "gold": 800,
    "cities": [
@@ -1071,7 +1071,7 @@
   "leo": {
    "look": "Isabella",
    "name": "Leon and Castile",
-   "ruler": "The king at Leon",
+   "ruler": "Alfonso V",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -1338,7 +1338,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The Bagratids",
+   "ruler": "George I",
    "age": 6,
    "gold": 300,
    "cities": [
@@ -1382,7 +1382,7 @@
   "buy": {
    "look": "Cyrus",
    "name": "Buyids",
-   "ruler": "The shahanshah",
+   "ruler": "Baha al-Dawla",
    "age": 7,
    "gold": 800,
    "cities": [
@@ -1948,7 +1948,7 @@
   "son": {
    "look": "QinShiHuang",
    "name": "Song",
-   "ruler": "The emperor of Song",
+   "ruler": "Zhenzong",
    "age": 7,
    "gold": 1300,
    "cities": [
@@ -2528,7 +2528,7 @@
   "cho": {
    "look": "Rajaraja",
    "name": "Chola",
-   "ruler": "The Chola emperor",
+   "ruler": "Rajendra I",
    "age": 7,
    "gold": 520,
    "cities": [

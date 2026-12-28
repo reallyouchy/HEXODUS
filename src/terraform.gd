@@ -461,7 +461,7 @@ static func make_lake(w, i):
  t.merge({"water": true, "kind": "Lake", "bio": "Lake", "res": "", "base": level - 0.07, "rug": 0.012}, true)
  for j in pool: w.tiles[j].level = level
 static func make_sea(w, i):
- w.tiles[i].merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": -0.05, "form": "", "water": true, "rug": 0.012, "floodplain": false, "outlet": ""}, true)
+ w.tiles[i].merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": -0.05, "form": "", "water": true, "rug": 0.012, "outlet": ""}, true)
 
 # ---- the home world, tile by tile
 

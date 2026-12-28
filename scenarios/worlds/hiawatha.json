@@ -415,7 +415,7 @@
   "byc": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The Palaiologos",
+   "ruler": "Constantine XI",
    "age": 8,
    "gold": 300,
    "cities": [
@@ -511,7 +511,7 @@
   "inc": {
    "look": "Pachacuti",
    "name": "Inca",
-   "ruler": "The Sapa Inca",
+   "ruler": "Pachacuti",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -607,7 +607,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The Lancastrian king",
+   "ruler": "Henry VI",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -694,7 +694,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The Valois king",
+   "ruler": "Charles VII",
    "age": 8,
    "gold": 800,
    "cities": [
@@ -763,7 +763,7 @@
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The emperor",
+   "ruler": "Frederick III",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -821,7 +821,7 @@
   "hab": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "The Habsburg duke",
+   "ruler": "Albert V",
    "age": 8,
    "gold": 400,
    "cities": [
@@ -865,7 +865,7 @@
   "cas": {
    "look": "Isabella",
    "name": "Castile",
-   "ruler": "The Trastamara king",
+   "ruler": "John II",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -931,7 +931,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The house of Aviz",
+   "ruler": "Afonso V",
    "age": 8,
    "gold": 400,
    "cities": [
@@ -1163,7 +1163,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "The Jagiellon king",
+   "ruler": "Casimir IV",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -1477,7 +1477,7 @@
   "mos": {
    "look": "Lincoln",
    "name": "Moscow",
-   "ruler": "The grand prince",
+   "ruler": "Vasily I",
    "age": 8,
    "gold": 420,
    "cities": [
@@ -1722,7 +1722,7 @@
   "mam": {
    "look": "Saladin",
    "name": "Mamluks",
-   "ruler": "The sultan at Cairo",
+   "ruler": "Jaqmaq",
    "age": 8,
    "gold": 1200,
    "cities": [
@@ -1817,7 +1817,7 @@
   "ott": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "The sultan at Edirne",
+   "ruler": "Murad II",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -1998,7 +1998,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sultan",
+   "ruler": "The sultan at Fez",
    "age": 7,
    "gold": 760,
    "cities": [
@@ -2172,7 +2172,7 @@
   "mal": {
    "look": "Mansa",
    "name": "Mali",
-   "ruler": "The mansa at Niani",
+   "ruler": "Musa II",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -2249,7 +2249,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Zara Yaqob",
    "age": 7,
    "gold": 340,
    "cities": [
@@ -2545,7 +2545,7 @@
   "min": {
    "look": "QinShiHuang",
    "name": "Ming",
-   "ruler": "The emperor of Ming",
+   "ruler": "Jingtai",
    "age": 8,
    "gold": 2000,
    "cities": [
@@ -2831,7 +2831,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Munjong",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -3123,7 +3123,7 @@
   "lod": {
    "look": "Mansur",
    "name": "Delhi Sultanate",
-   "ruler": "The sultan of Delhi",
+   "ruler": "Mahmud Tughluq",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -3791,7 +3791,7 @@
   "mex": {
    "look": "Moctezuma",
    "name": "Mexica",
-   "ruler": "The speaker of Tenochtitlan",
+   "ruler": "Moctezuma I",
    "age": 6,
    "gold": 260,
    "cities": [

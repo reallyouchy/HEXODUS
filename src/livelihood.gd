@@ -100,7 +100,7 @@ static func fertility(t, turn):
  return minf(1.0, t.soil + minf(t.get("depleted", 0.0), rested * DATA.fallow))
 
 static func watered(t):
- return t.river >= 0 or t.get("floodplain", false) or t.get("oasis", false)
+ return t.river >= 0 or t.get("oasis", false)
 
 static func crop(t, turn, riverside = false):
  var irrigated = riverside or watered(t)
@@ -111,7 +111,7 @@ static func crop(t, turn, riverside = false):
   rain = maxf(rain, 0.75)
   season = 1.0
  var potential = (DATA.soil_base + fertility(t, turn)) * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
- var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated) + int(t.get("floodplain", false))
+ var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated)
  if t.bio == "Desert" and not irrigated: food *= DATA.arid
  return food
 

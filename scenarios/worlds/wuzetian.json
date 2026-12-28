@@ -624,7 +624,7 @@
   "bya": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The basileus",
+   "ruler": "Justinian II",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -785,7 +785,7 @@
   "fra": {
    "look": "Charlemagne",
    "name": "Franks",
-   "ruler": "The Merovingians",
+   "ruler": "Pepin of Herstal",
    "age": 6,
    "gold": 360,
    "cities": [

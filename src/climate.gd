@@ -28,7 +28,7 @@ static func need(sim, i):
  if t.water or t.kind != "Plains" or t.has("natural_id") or t.get("navigable", false): return INF
  if not t.adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake" and w.tiles[a].bio != "Sea ice"): return INF
  var v = START + 4.5 * smoothstep(0.02, 0.1, t.height) + 0.4 * float(absi(hash([w.world_seed, i, "sea"])) % 100) / 100.0
- if t.form in ["Delta", "Floodplain"] or t.bio in ["Marsh", "Swamp", "Wetland", "Bog"]: v -= 0.6
+ if t.form in ["Delta", "Valley"] or t.bio in ["Marsh", "Swamp", "Wetland", "Bog"]: v -= 0.6
  # Land behind a drowned shore stands a little higher.
  if t.adj.any(func(a): return w.tiles[a].has("dry")): v += 0.8
  return maxf(START, v)
@@ -133,9 +133,9 @@ static func drown(sim, i, how = "drowned by the rising sea", word = "is under th
  var floor_ = -0.05
  for a in t.adj: if w.tiles[a].kind == "Shallow ocean": floor_ = maxf(floor_, w.tiles[a].get("base", floor_))
  var keep = {"need": need(sim, i)}
- for k in ["kind", "bio", "res", "river", "height", "base", "form", "rug", "floodplain", "outlet", "wet"]: if t.has(k): keep[k] = t[k]
+ for k in ["kind", "bio", "res", "river", "height", "base", "form", "rug", "outlet", "wet"]: if t.has(k): keep[k] = t[k]
  strip(sim, i, how, word)
- t.merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": floor_, "form": "", "water": true, "improvement": "", "rug": 0.012, "floodplain": false, "outlet": ""}, true)
+ t.merge({"kind": "Shallow ocean", "bio": "Shallow ocean", "res": "", "river": -1, "height": 0.0, "base": floor_, "form": "", "water": true, "improvement": "", "rug": 0.012, "outlet": ""}, true)
  t.dry = keep
  sim.society.changed.append(i)
  if c == null and owner >= 0 and owner < sim.players.size(): sim.log_event(owner, "The sea has taken %s" % ("your " + had.to_lower() if had else "a tile of your coast"), i)

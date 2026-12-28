@@ -590,7 +590,7 @@
   "en": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "Richard",
+   "ruler": "Henry II",
    "age": 7,
    "gold": 600,
    "cities": [
@@ -1734,7 +1734,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sultan",
+   "ruler": "Yaqub al-Mansur",
    "age": 7,
    "gold": 760,
    "cities": [
@@ -2126,7 +2126,7 @@
   "son": {
    "look": "WuZetian",
    "name": "Song",
-   "ruler": "The emperor at Lin'an",
+   "ruler": "Xiaozong",
    "age": 8,
    "gold": 1500,
    "cities": [

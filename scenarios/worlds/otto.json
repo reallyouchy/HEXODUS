@@ -263,7 +263,7 @@
   "ru": {
    "look": "Catherine",
    "name": "Kievan Rus",
-   "ruler": "Vladimir",
+   "ruler": "Olga",
    "age": 6,
    "gold": 380,
    "cities": [
@@ -338,7 +338,7 @@
   "bu": {
    "look": "Timur",
    "name": "Bulgaria",
-   "ruler": "Samuel",
+   "ruler": "Peter I",
    "age": 6,
    "gold": 180,
    "cities": [
@@ -492,7 +492,7 @@
   "fr": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "Robert II",
+   "ruler": "Louis IV",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -714,7 +714,7 @@
   "nw": {
    "look": "Harald",
    "name": "Norway",
-   "ruler": "Olaf Tryggvason",
+   "ruler": "Haakon the Good",
    "age": 6,
    "gold": 160,
    "cities": [
@@ -899,7 +899,7 @@
   "fa": {
    "look": "Saladin",
    "name": "Fatimids",
-   "ruler": "Al-Hakim",
+   "ruler": "Al-Mansur",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -1224,7 +1224,7 @@
   "cho": {
    "look": "Rajaraja",
    "name": "Chola",
-   "ruler": "The Chola king",
+   "ruler": "Parantaka I",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -1277,7 +1277,7 @@
   "leo": {
    "look": "Isabella",
    "name": "Leon and Castile",
-   "ruler": "The king at Leon",
+   "ruler": "Ordono III",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -1588,7 +1588,7 @@
   "buy": {
    "look": "Cyrus",
    "name": "Buyids",
-   "ruler": "The shahanshah",
+   "ruler": "Adud al-Dawla",
    "age": 7,
    "gold": 800,
    "cities": [

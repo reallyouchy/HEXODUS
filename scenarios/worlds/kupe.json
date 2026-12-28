@@ -196,7 +196,7 @@
   "bya": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The basileus",
+   "ruler": "Constantine VII",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -357,7 +357,7 @@
   "cor": {
    "look": "Mansur",
    "name": "Cordoba",
-   "ruler": "The caliph",
+   "ruler": "Abd al-Rahman III",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -411,7 +411,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The king at Laon",
+   "ruler": "Louis IV",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -476,7 +476,7 @@
   "hre": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The king of the Germans",
+   "ruler": "Otto I",
    "age": 6,
    "gold": 700,
    "cities": [
@@ -538,7 +538,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The king of the English",
+   "ruler": "Eadred",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -589,7 +589,7 @@
   "kie": {
    "look": "Catherine",
    "name": "Kievan Rus",
-   "ruler": "The grand prince",
+   "ruler": "Olga",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -710,7 +710,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "The king at Jelling",
+   "ruler": "Gorm the Old",
    "age": 6,
    "gold": 260,
    "cities": [
@@ -802,7 +802,7 @@
   "nor": {
    "look": "Harald",
    "name": "Norway",
-   "ruler": "The king of the fjords",
+   "ruler": "Haakon the Good",
    "age": 6,
    "gold": 180,
    "cities": [
@@ -852,7 +852,7 @@
   "cho": {
    "look": "Rajaraja",
    "name": "Chola",
-   "ruler": "The Chola king",
+   "ruler": "Parantaka I",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -1219,7 +1219,7 @@
   "fat": {
    "look": "Saladin",
    "name": "Fatimids",
-   "ruler": "The caliph at Cairo",
+   "ruler": "Al-Mansur",
    "age": 7,
    "gold": 1200,
    "cities": [
@@ -1310,7 +1310,7 @@
   "buy": {
    "look": "Cyrus",
    "name": "Buyids",
-   "ruler": "The shahanshah",
+   "ruler": "Adud al-Dawla",
    "age": 7,
    "gold": 800,
    "cities": [

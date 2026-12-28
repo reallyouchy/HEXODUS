@@ -279,7 +279,7 @@
   "so": {
    "look": "WuZetian",
    "name": "Song",
-   "ruler": "Emperor Ningzong",
+   "ruler": "Ningzong",
    "age": 8,
    "gold": 1500,
    "cities": [
@@ -899,7 +899,7 @@
   "hre": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The king of the Germans",
+   "ruler": "Philip of Swabia",
    "age": 6,
    "gold": 700,
    "cities": [
@@ -981,7 +981,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The Plantagenet king",
+   "ruler": "John",
    "age": 7,
    "gold": 600,
    "cities": [
@@ -1063,7 +1063,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The Capetian king",
+   "ruler": "Philip Augustus",
    "age": 7,
    "gold": 600,
    "cities": [
@@ -1217,7 +1217,7 @@
   "cas": {
    "look": "Isabella",
    "name": "Castile",
-   "ruler": "The king at Toledo",
+   "ruler": "Alfonso VIII",
    "age": 7,
    "gold": 360,
    "cities": [
@@ -1265,7 +1265,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The king at Coimbra",
+   "ruler": "Sancho I",
    "age": 7,
    "gold": 240,
    "cities": [
@@ -1363,7 +1363,7 @@
   "hun": {
    "look": "Stephen",
    "name": "Hungary",
-   "ruler": "The Arpad king",
+   "ruler": "Andrew II",
    "age": 7,
    "gold": 460,
    "cities": [
@@ -1423,7 +1423,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "The high duke",
+   "ruler": "Leszek the White",
    "age": 7,
    "gold": 300,
    "cities": [
@@ -1479,7 +1479,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "The Valdemars",
+   "ruler": "Valdemar II",
    "age": 7,
    "gold": 300,
    "cities": [
@@ -1528,7 +1528,7 @@
   "nor": {
    "look": "Harald",
    "name": "Norway",
-   "ruler": "The king at Nidaros",
+   "ruler": "Sverre",
    "age": 7,
    "gold": 200,
    "cities": [
@@ -1593,7 +1593,7 @@
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "The king at Uppsala",
+   "ruler": "Sverker II",
    "age": 7,
    "gold": 200,
    "cities": [
@@ -1685,7 +1685,7 @@
   "bul": {
    "look": "Tomyris",
    "name": "Bulgaria",
-   "ruler": "The tsar at Tarnovo",
+   "ruler": "Kaloyan",
    "age": 7,
    "gold": 300,
    "cities": [
@@ -1864,7 +1864,7 @@
   "byz": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The basileus",
+   "ruler": "Alexios III",
    "age": 7,
    "gold": 700,
    "cities": [
@@ -1985,7 +1985,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sultan",
+   "ruler": "Muhammad al-Nasir",
    "age": 7,
    "gold": 760,
    "cities": [

@@ -23,14 +23,13 @@ func _init():
 				assert(0 in states and 1 in states)
 				t.erupted=21
 				assert(w.vent_state(i,21)==2 and w.vent_state(i,22)==1)
-			for feature in ["floodplain","canyon","falls","navigable"]:
+			for feature in ["canyon","falls","navigable"]:
 				if t.get(feature,false):
 					assert(t.river>=0)
 					totals[feature]=totals.get(feature,0)+1
 			if t.river<0:continue
 			var q=w.tiles[t.river]
 			assert(t.kind not in ["Mountains","Volcano"] and q.kind not in ["Mountains","Volcano"])
-			if t.floodplain:assert(t.kind=="Plains")
 			if t.falls or t.canyon:assert(t.kind=="Hills")
 			if not t.navigable:continue
 			assert(t.kind=="Plains" and w.sailing_link(i,t.river) and w.sailing_link(t.river,i))
@@ -50,6 +49,6 @@ func _init():
 				tested=true
 		assert(tested)
 	print(totals)
-	assert(totals.size()==9)
+	assert(totals.size()==8)
 	print("PASS • wetland placement, navigable channels, ships, embarkation, eruptions and terrain")
 	quit()

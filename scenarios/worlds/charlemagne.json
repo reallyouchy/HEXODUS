@@ -28,7 +28,7 @@
   "fr": {
    "look": "Charlemagne",
    "name": "Franks",
-   "ruler": "Charles",
+   "ruler": "Charlemagne",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -341,7 +341,7 @@
   "um": {
    "look": "Mansur",
    "name": "Cordoba",
-   "ruler": "Abd al-Rahman",
+   "ruler": "Abd al-Rahman I",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -1427,7 +1427,7 @@
   "tan": {
    "look": "QinShiHuang",
    "name": "Tang",
-   "ruler": "The emperor of Tang",
+   "ruler": "Daizong",
    "age": 6,
    "gold": 1100,
    "cities": [

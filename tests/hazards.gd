@@ -32,7 +32,7 @@ func _init():
 				"Avalanche": check(t.kind == "Mountains" and t.heat < 0.42, "an avalanche on %s" % t.kind)
 				"Eruption": check(t.kind == "Volcano", "an eruption on %s" % t.kind)
 				"Blizzard": check(t.heat < 0.24 or t.bio in ["Tundra", "Ice", "Taiga"], "a blizzard on %s" % t.bio)
-				"Flood": check(t.river >= 0 or t.form == "Floodplain", "a flood without a river")
+				"Flood": check(t.river >= 0, "a flood without a river")
 				"Tsunami": check(t.get("fault", 9) <= 2, "a wave without a fault")
 	print("struck ", all, " in 500 turns, ", towns, " on a town: ", seen)
 	check(all > 60 and seen.size() >= 7, "too few disasters")

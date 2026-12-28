@@ -551,7 +551,7 @@
   "ru": {
    "look": "Catherine",
    "name": "Russia",
-   "ruler": "Empress Anna",
+   "ruler": "Anna",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -697,7 +697,7 @@
   "po": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "Augustus the Saxon",
+   "ruler": "Augustus III",
    "age": 9,
    "gold": 460,
    "cities": [
@@ -1190,7 +1190,7 @@
   "mub": {
    "look": "Akbar",
    "name": "Mughals",
-   "ruler": "The padishah at Delhi",
+   "ruler": "Muhammad Shah",
    "age": 9,
    "gold": 500,
    "cities": [
@@ -1355,7 +1355,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The Braganza king",
+   "ruler": "John V",
    "age": 9,
    "gold": 1000,
    "cities": [
@@ -1408,7 +1408,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark-Norway",
-   "ruler": "The Oldenburg king",
+   "ruler": "Christian VI",
    "age": 9,
    "gold": 600,
    "cities": [
@@ -1481,7 +1481,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Nader Shah",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1647,7 +1647,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 9,
    "gold": 260,
    "cities": [
@@ -1864,7 +1864,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Abdallah",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1980,7 +1980,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus at Gondar",
+   "ruler": "Iyasu II",
    "age": 9,
    "gold": 360,
    "cities": [
@@ -2446,7 +2446,7 @@
   "qin": {
    "look": "QinShiHuang",
    "name": "Qing",
-   "ruler": "The Qianlong emperor",
+   "ruler": "Qianlong",
    "age": 9,
    "gold": 2800,
    "cities": [
@@ -2684,7 +2684,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Yeongjo",
    "age": 9,
    "gold": 560,
    "cities": [

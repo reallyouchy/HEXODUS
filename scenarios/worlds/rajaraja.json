@@ -385,7 +385,7 @@
   "so": {
    "look": "WuZetian",
    "name": "Song",
-   "ruler": "Emperor Zhenzong",
+   "ruler": "Taizong",
    "age": 7,
    "gold": 1200,
    "cities": [
@@ -642,7 +642,7 @@
   "bya": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The basileus",
+   "ruler": "Basil II",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -742,7 +742,7 @@
   "cor": {
    "look": "Mansur",
    "name": "Cordoba",
-   "ruler": "The caliph",
+   "ruler": "Almanzor",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -796,7 +796,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The king at Laon",
+   "ruler": "Hugh Capet",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -861,7 +861,7 @@
   "hre": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The king of the Germans",
+   "ruler": "Otto III",
    "age": 6,
    "gold": 700,
    "cities": [
@@ -923,7 +923,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The king of the English",
+   "ruler": "Ethelred",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -974,7 +974,7 @@
   "kie": {
    "look": "Catherine",
    "name": "Kievan Rus",
-   "ruler": "The grand prince",
+   "ruler": "Vladimir",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -1049,7 +1049,7 @@
   "hun": {
    "look": "Stephen",
    "name": "Hungary",
-   "ruler": "The Arpad prince",
+   "ruler": "Geza",
    "age": 6,
    "gold": 320,
    "cities": [
@@ -1095,7 +1095,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "The Piast duke",
+   "ruler": "Boleslaw the Brave",
    "age": 6,
    "gold": 280,
    "cities": [
@@ -1136,7 +1136,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "The king at Jelling",
+   "ruler": "Sweyn Forkbeard",
    "age": 6,
    "gold": 260,
    "cities": [
@@ -1182,7 +1182,7 @@
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "The king of the Svear",
+   "ruler": "Eric the Victorious",
    "age": 6,
    "gold": 200,
    "cities": [
@@ -1228,7 +1228,7 @@
   "nor": {
    "look": "Harald",
    "name": "Norway",
-   "ruler": "The king of the fjords",
+   "ruler": "Haakon Jarl",
    "age": 6,
    "gold": 180,
    "cities": [
@@ -1278,7 +1278,7 @@
   "leo": {
    "look": "Isabella",
    "name": "Leon and Castile",
-   "ruler": "The king at Leon",
+   "ruler": "Ordono III",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -1548,7 +1548,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The Bagratids",
+   "ruler": "Bagrat III",
    "age": 6,
    "gold": 300,
    "cities": [
@@ -1592,7 +1592,7 @@
   "fat": {
    "look": "Saladin",
    "name": "Fatimids",
-   "ruler": "The caliph at Cairo",
+   "ruler": "Al-Aziz",
    "age": 7,
    "gold": 1200,
    "cities": [
@@ -1683,7 +1683,7 @@
   "buy": {
    "look": "Cyrus",
    "name": "Buyids",
-   "ruler": "The shahanshah",
+   "ruler": "Baha al-Dawla",
    "age": 7,
    "gold": 800,
    "cities": [

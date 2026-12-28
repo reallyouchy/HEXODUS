@@ -28,7 +28,7 @@
   "fr": {
    "look": "Charlemagne",
    "name": "Franks",
-   "ruler": "Charles",
+   "ruler": "Charlemagne",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -62,8 +62,8 @@
     {
      "name": "Mainz",
      "at": [
-      49.9,
-      10.85
+      47.84,
+      8.1
      ],
      "pop": 6,
      "fixed": true
@@ -71,8 +71,8 @@
     {
      "name": "Regensburg",
      "at": [
-      49.29,
-      15.44
+      48.63,
+      11.74
      ],
      "pop": 5,
      "loyalty": 50,
@@ -81,8 +81,8 @@
     {
      "name": "Burdigala",
      "at": [
-      44.76,
-      0.0
+      44.74,
+      2.19
      ],
      "pop": 5,
      "fixed": true
@@ -90,8 +90,8 @@
     {
      "name": "Lyon",
      "at": [
-      44.67,
-      4.37
+      45.73,
+      5.57
      ],
      "pop": 6,
      "fixed": true
@@ -153,7 +153,6 @@
    ],
    "opinion": {
     "sa": -40,
-    "lo": -20,
     "pa": 25
    }
   },
@@ -215,65 +214,6 @@
     "fr": -60
    }
   },
-  "lo": {
-   "look": "Dido",
-   "name": "Lombards",
-   "ruler": "Desiderius",
-   "age": 6,
-   "gold": 260,
-   "cities": [
-    {
-     "name": "Pavia",
-     "at": [
-      45.39,
-      9.94
-     ],
-     "pop": 8,
-     "fixed": true
-    },
-    {
-     "name": "Aquileia",
-     "at": [
-      46.12,
-      13.4
-     ],
-     "pop": 5,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Sacred Band",
-     "at": "Pavia"
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Pavia",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Aquileia"
-    },
-    {
-     "unit": "Sacred Band",
-     "at": "Aquileia",
-     "count": 2
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Pavia"
-    }
-   ],
-   "capital": "Pavia",
-   "faith": {
-    "name": "Christianity"
-   },
-   "opinion": {
-    "fr": -30,
-    "pa": -40
-   }
-  },
   "pa": {
    "look": "Augustus",
    "name": "Papal States",
@@ -310,8 +250,7 @@
     "name": "Christianity"
    },
    "opinion": {
-    "fr": 30,
-    "lo": -40
+    "fr": 30
    }
   },
   "av": {
@@ -359,7 +298,7 @@
   "um": {
    "look": "Mansur",
    "name": "Cordoba",
-   "ruler": "Abd al-Rahman",
+   "ruler": "Abd al-Rahman I",
    "age": 6,
    "gold": 420,
    "cities": [
@@ -875,7 +814,7 @@
   "bul": {
    "look": "Tomyris",
    "name": "Bulgaria",
-   "ruler": "The tsar",
+   "ruler": "Kardam",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -1457,7 +1396,7 @@
   "tan": {
    "look": "QinShiHuang",
    "name": "Tang",
-   "ruler": "The emperor of Tang",
+   "ruler": "Dezong",
    "age": 6,
    "gold": 1100,
    "cities": [
@@ -2815,6 +2754,28 @@
    "fixed": true,
    "land": 1,
    "pop": 9
+  },
+  {
+   "name": "Pavia",
+   "look": "Venice",
+   "at": [
+    44.18,
+    10.8
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Aquileia",
+   "look": "Ragusa",
+   "at": [
+    45.8,
+    15.52
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Damascus",

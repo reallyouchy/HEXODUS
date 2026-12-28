@@ -251,11 +251,11 @@ const START_BIASES = [
  ["Dry high valleys", {"Hills": 1.8, "Steppe": 1.8, "Desert": 0.8, "river": 1.0}],
  ["Oases on the open steppe", {"Steppe": 2.4, "Desert": 0.8, "river": 1.8, "Grassland": 0.8}],
  ["Green river valleys under mountains", {"river": 2.4, "Forest": 1.4, "Hills": 1.4, "cool": 0.6}],
- ["Warm river plains", {"river": 2.6, "Floodplain": 1.6, "warm": 1.4, "Grassland": 0.8}],
- ["Warm coasts and river deltas", {"coast": 2.6, "river": 2.0, "warm": 1.6, "Floodplain": 0.8}],
+ ["Warm river plains", {"river": 2.6, "Valley": 1.6, "warm": 1.4, "Grassland": 0.8}],
+ ["Warm coasts and river deltas", {"coast": 2.6, "river": 2.0, "warm": 1.6, "Valley": 0.8}],
  ["High green valleys", {"Hills": 2.6, "Mountains": 0.8, "Forest": 1.2, "river": 1.0}],
  ["Level fields and forest rivers", {"Grassland": 2.4, "Forest": 1.4, "river": 1.4, "cool": 0.8}],
- ["The river at the desert's edge", {"river": 2.8, "Savannah": 1.6, "Desert": 1.0, "Floodplain": 1.0}],
+ ["The river at the desert's edge", {"river": 2.8, "Savannah": 1.6, "Desert": 1.0, "Valley": 1.0}],
  ["Cold lakes and iron hills", {"cool": 1.6, "Taiga": 1.8, "Hills": 1.2, "coast": 1.4}],
  ["Islands and cold straits", {"coast": 3.4, "sea": 0.6, "cool": 1.0, "Grassland": 0.8}],
  ["Rice rivers in warm forest", {"river": 2.4, "Jungle": 1.6, "Wetland": 1.2, "warm": 1.4}],
@@ -771,7 +771,7 @@ func generate(s, settings = {}):
    around /= t.adj.size()
    if tiles[t.river].water and tiles[t.river].kind != "Lake": t.form = "Delta"
    elif around - e[i] > 0.05: t.form = "Valley"
-   elif t.kind == "Plains" and e[i] < hill * 0.6: t.form = "Floodplain"
+   elif t.kind == "Plains" and e[i] < hill * 0.6: t.form = "Valley"
   if plates[t.plate].continental == false and boundary[i] > 1: t.form = t.form if t.form else "Island"
   var w = t.wet
 
@@ -803,7 +803,7 @@ func generate(s, settings = {}):
    if damp and h < 0.46 and w > 0.36 and r < 0.26: t.bio = "Bog"
    elif damp and h > 0.47 and w > 0.62 and r < 0.12: t.bio = "Swamp"
    elif t.river < 0 and (lake or bank or coast) and w > 0.4 and r > 0.91: t.bio = "Marsh"
-  t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Floodplain", "Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
+  t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
   if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.54
@@ -1318,8 +1318,8 @@ func lose_streams():
    t.river = a
    break
 
-## Navigation follows an unbroken reach to a lake or sea. A floodplain
-## is a bank modifier, independent of vegetation, salinity and river size.
+## Navigation follows an unbroken reach to a lake or sea, independent
+## of vegetation, salinity and river size.
 func shape_rivers():
  # The rivers of the Earth and of a map drawn by hand run where they were put.
  var as_drawn = Earth.on(self) or opts.has("paint")
@@ -1378,21 +1378,18 @@ func shape_rivers():
  for i in tiles.size():
   var t = tiles[i]
   t.navigable = false
-  t.floodplain = false
   t.canyon = false
   t.falls = false
   if t.kind in ["Mountains", "Volcano"] or (t.river >= 0 and tiles[t.river].kind in ["Mountains", "Volcano"]): t.river = -1
   if t.river < 0:
-   if t.form in ["Floodplain", "Delta", "Valley"]: t.form = ""
+   if t.form in ["Delta", "Valley"]: t.form = ""
    continue
   if not t.has("natural_id"): firm(t)
   var q = tiles[t.river]
   if not incoming.has(t.river): incoming[t.river] = []
   incoming[t.river].append(i)
-  t.floodplain = t.kind == "Plains" and (t.form in ["Delta", "Floodplain"] or (t.flow >= 4.0 and t.e < 0.14))
-  if t.floodplain: t.soil = maxf(t.soil, 0.84)
   if t.kind == "Hills":
-   if t.form in ["Delta", "Floodplain"]: t.form = "Valley"
+   if t.form == "Delta": t.form = "Valley"
 
    t.canyon = (t.kind == "Hills" and (t.bio in ["Desert"] or t.flow >= 6.0)) or t.get("natural_id", -1) == 7
    var smoke = t.get("natural_id", -1) in FALLS and t.wonder_center == i
@@ -1479,7 +1476,8 @@ func shape_rivers():
    j = tiles[j].river
   if j < 0 or not tiles[j].water: continue
   for k in run:
-   if tiles[k].kind in ["Mountains", "Volcano"]: tiles[k].kind = "Hills"
+   # Ships need level water all the way.
+   if tiles[k].kind in ["Hills", "Mountains", "Volcano"]: tiles[k].kind = "Plains"
    tiles[k].navigable = true
    tiles[k].canyon = false
    tiles[k].falls = false
@@ -1530,6 +1528,8 @@ func shape_rivers():
   while j >= 0 and not tiles[j].water and (not hallowed(j) or tiles[j].get("natural_id", -1) == 42) and j not in stem:
    stem.append(j)
    j = tiles[j].river
+  # Another wonder on its way to the sea, such as a great falls, keeps ships out of it.
+  if j < 0 or not tiles[j].water: continue
   for n in stem.size():
    var t = tiles[stem[n]]
    if t.river < 0: continue
@@ -2849,7 +2849,7 @@ func ground_color(t):
   38: return Color("b9a582")
   39: return Color("6d6257")
   40: return Color("8d8a7c")
- if t.get("floodplain", false): return Color(PALETTE.get(t.bio, "808080")).lerp(Color("82a94e"), 0.36)
+ if t.bio == "Desert" and t.river >= 0: return Color(PALETTE.get(t.bio, "808080")).lerp(Color("82a94e"), 0.36)
  return Color(PALETTE.get(t.bio, "808080"))
 
 ## Continuous surface height (world units above the sea sphere), blended color and river presence
@@ -3433,9 +3433,11 @@ func sample(v: Vector3, c: int, visual: bool = false):
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
   wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 2.2 + 0.04, d)))
-  # A great river through a desert keeps a green strip of silt on either side, which thins into the sand.
-  if visual and not canyon and t.bio == "Desert" and (t.get("navigable", false) or t.get("floodplain", false)):
-   var silt: float = 1.0 - smoothstep(drawn + 0.2, drawn + 0.42, d + 0.16 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
+  # Every river through a desert keeps a green strip of silt on either side, which thins into the sand: a broad one along a
+  # great river, a narrow one along any other.
+  if visual and not canyon and t.bio == "Desert":
+   var broad: float = 1.0 if t.get("navigable", false) else 0.6
+   var silt: float = 1.0 - smoothstep(drawn + 0.2 * broad, drawn + 0.42 * broad, d + 0.16 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
    verdure = maxf(verdure, silt * (1.0 - 0.6 * upland))
  if visual:
 
@@ -4045,7 +4047,6 @@ func tile_food(t):
  if t.res in ANIMALS + PLANTS + ["Fish"]: food += 1
  if t.river >= 0: food += 2
  elif riverside(t): food += 1
- if t.get("floodplain", false): food += 1
  if t.get("oasis", false): food += 2
  if t.get("soil", 0.0) > 0.7: food += 1
  if t.improvement == "Farm": food += 3 + int(t.river >= 0)

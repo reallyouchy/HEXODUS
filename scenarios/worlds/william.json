@@ -55,7 +55,7 @@
   "ot": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "Suleyman",
+   "ruler": "Selim II",
    "age": 8,
    "gold": 1600,
    "cities": [
@@ -246,7 +246,7 @@
   "au": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "Ferdinand",
+   "ruler": "Maximilian II",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -489,7 +489,7 @@
   "sa": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "Shah Tahmasp",
+   "ruler": "Tahmasp I",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -700,7 +700,7 @@
   "po": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "Sigismund",
+   "ruler": "Sigismund Augustus",
    "age": 8,
    "gold": 560,
    "cities": [
@@ -801,7 +801,7 @@
   "ru": {
    "look": "Catherine",
    "name": "Muscovy",
-   "ruler": "Vasily III",
+   "ruler": "Ivan the Terrible",
    "age": 8,
    "gold": 560,
    "cities": [
@@ -892,7 +892,7 @@
   "mo": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "Ahmad al-Araj",
+   "ruler": "Abdallah al-Ghalib",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -1037,7 +1037,7 @@
   "pt": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "John III",
+   "ruler": "Sebastian",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1098,7 +1098,7 @@
   "da": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "Frederick I",
+   "ruler": "Frederick II",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -1163,7 +1163,7 @@
   "sw": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "Gustav Vasa",
+   "ruler": "John III",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -1341,7 +1341,7 @@
   "mug": {
    "look": "Akbar",
    "name": "Mughals",
-   "ruler": "The padishah",
+   "ruler": "Akbar",
    "age": 9,
    "gold": 1500,
    "cities": [
@@ -1642,7 +1642,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 8,
    "gold": 240,
    "cities": [
@@ -1844,7 +1844,7 @@
   "sog": {
    "look": "Askia",
    "name": "Songhai",
-   "ruler": "The askia at Gao",
+   "ruler": "Askia Daoud",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1926,7 +1926,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Sarsa Dengel",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -2243,7 +2243,7 @@
   "min": {
    "look": "QinShiHuang",
    "name": "Ming",
-   "ruler": "The emperor of Ming",
+   "ruler": "Wanli",
    "age": 8,
    "gold": 2200,
    "cities": [
@@ -2544,7 +2544,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Seonjo",
    "age": 8,
    "gold": 500,
    "cities": [

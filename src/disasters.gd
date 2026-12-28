@@ -13,7 +13,7 @@ const Perils = preload("res://src/perils.gd")
 const KINDS = {
 "Earthquake": {"icon": "quake", "guard": "Engineering", "note": "Fault lines", "harm": "walls and buildings fall, and a coast may be hit by a tsunami", "gift": "may lay bare a seam of ore"},
 "Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "after some turns of shaking, lava and ash bury fields and kill for a turn, and ash goes on falling", "gift": "ash makes rich soil"},
-"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers, deltas and floodplains", "harm": "for a turn the land is under water, harvests drown, works wash away and nothing can be repaired", "gift": "silt makes rich soil"},
+"Flood": {"icon": "flood", "guard": "Engineering", "note": "Plains along any river", "harm": "for a turn the land is under water, harvests drown, works wash away and nothing can be repaired", "gift": "silt makes rich soil"},
 "Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts", "harm": "it is born at sea, moves every turn, wrecks what it crosses and dies over land", "gift": "rain ends any drought and driftwood can be gathered"},
 "Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "low coasts are swept clean and stand under water for a turn", "gift": "silt feeds the fields and shoals come inshore"},
 "Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert", "harm": "the ground is parched for several turns and harvests fail", "gift": "dry riverbeds give up clay and stone"},
@@ -75,8 +75,7 @@ func risk(w, i):
  if fault <= 1: out["Earthquake"] = 0.01
  elif fault == 2: out["Earthquake"] = 0.004
  if t.kind == "Volcano": out["Eruption"] = 0.014
- if t.river >= 0: out["Flood"] = 0.012 if t.get("floodplain", false) or t.form in ["Delta", "Valley", "Floodplain"] else 0.004
- elif t.form == "Floodplain": out["Flood"] = 0.006
+ if t.river >= 0 and t.kind == "Plains": out["Flood"] = 0.008
  if coast and t.heat > 0.62 and t.wet > 0.38 and up > 0.07 and up < 0.62: out["Hurricane"] = 0.011
  if coast and fault <= 2: out["Tsunami"] = 0.003
  if t.bio == "Savannah" or t.bio == "Grassland" and t.wet < 0.4: out["Drought"] = 0.009
@@ -361,7 +360,8 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
    for i in area: enrich(w.tiles[i], 0.15)
    gift = "the soil will be richer"
   "Flood":
-   ground = area.filter(func(i): return w.tiles[i].river >= 0 or w.tiles[i].form in ["Floodplain", "Delta", "Valley"] or w.tiles[i].get("floodplain", false))
+   # The water spreads over level ground alone: along a small river on its own tiles, along a great one on its banks.
+   ground = area.filter(func(i): return w.tiles[i].kind == "Plains" and not w.tiles[i].get("navigable", false) and (w.tiles[i].river >= 0 or w.riverside(w.tiles[i])))
    for i in ground:
     enrich(w.tiles[i], 0.08)
    Perils.flood(sim, ground)

@@ -232,7 +232,7 @@
   "po": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "Boleslaw the Brave",
+   "ruler": "Boleslaw the Bold",
    "age": 6,
    "gold": 180,
    "cities": [
@@ -290,7 +290,7 @@
   "ru": {
    "look": "Catherine",
    "name": "Kievan Rus",
-   "ruler": "Vladimir",
+   "ruler": "Iziaslav",
    "age": 6,
    "gold": 380,
    "cities": [
@@ -362,59 +362,10 @@
     "by": 30
    }
   },
-  "bu": {
-   "look": "Timur",
-   "name": "Bulgaria",
-   "ruler": "Samuel",
-   "age": 6,
-   "gold": 180,
-   "cities": [
-    {
-     "name": "Preslav",
-     "at": [
-      42.06,
-      25.93
-     ],
-     "pop": 6,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Qauchin",
-     "at": "Preslav",
-     "count": 3
-    },
-    {
-     "unit": "Swordsmen",
-     "at": "Preslav",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Preslav"
-    },
-    {
-     "unit": "Spearmen",
-     "at": "Preslav"
-    },
-    {
-     "unit": "Archers",
-     "at": "Preslav"
-    }
-   ],
-   "capital": "Preslav",
-   "faith": {
-    "name": "Christianity"
-   },
-   "opinion": {
-    "by": -50
-   }
-  },
   "by": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "Basil II",
+   "ruler": "Constantine X",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -430,8 +381,8 @@
     {
      "name": "Thessalonica",
      "at": [
-      38.81,
-      23.19
+      40.35,
+      22.99
      ],
      "pop": 8,
      "fixed": true
@@ -497,14 +448,13 @@
     "name": "Christianity"
    },
    "opinion": {
-    "bu": -50,
     "ru": 30
    }
   },
   "fr": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "Robert II",
+   "ruler": "Philip I",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -843,7 +793,7 @@
   "sw": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "Olof Skotkonung",
+   "ruler": "Stenkil",
    "age": 6,
    "gold": 140,
    "cities": [
@@ -886,90 +836,10 @@
     "nw": -20
    }
   },
-  "co": {
-   "look": "Mansur",
-   "name": "Cordoba",
-   "ruler": "Almanzor",
-   "age": 7,
-   "gold": 800,
-   "cities": [
-    {
-     "name": "Cordoba",
-     "at": [
-      38.09,
-      -3.95
-     ],
-     "pop": 15,
-     "fixed": true
-    },
-    {
-     "name": "Toledo",
-     "at": [
-      40.32,
-      -2.04
-     ],
-     "pop": 7,
-     "fixed": true
-    },
-    {
-     "name": "Zaragoza",
-     "at": [
-      41.43,
-      1.04
-     ],
-     "pop": 7,
-     "fixed": true
-    }
-   ],
-   "units": [
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Cordoba",
-     "count": 2
-    },
-    {
-     "unit": "Knights",
-     "at": "Cordoba"
-    },
-    {
-     "unit": "Crossbowmen",
-     "at": "Toledo"
-    },
-    {
-     "unit": "Saadi arquebusier",
-     "at": "Toledo"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Zaragoza"
-    },
-    {
-     "unit": "Knights",
-     "at": "Zaragoza"
-    },
-    {
-     "unit": "Halberdiers",
-     "at": "Cordoba"
-    },
-    {
-     "unit": "Trebuchet",
-     "at": "Toledo"
-    },
-    {
-     "unit": "Carrack",
-     "at": "Cordoba",
-     "count": 2
-    }
-   ],
-   "capital": "Cordoba",
-   "faith": {
-    "name": "Islam"
-   }
-  },
   "fa": {
    "look": "Saladin",
    "name": "Fatimids",
-   "ruler": "Al-Hakim",
+   "ruler": "Al-Mustansir",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -1144,7 +1014,7 @@
   "leo": {
    "look": "Isabella",
    "name": "Leon and Castile",
-   "ruler": "The king at Leon",
+   "ruler": "Alfonso VI",
    "age": 6,
    "gold": 240,
    "cities": [
@@ -1411,7 +1281,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The Bagratids",
+   "ruler": "Bagrat IV",
    "age": 6,
    "gold": 300,
    "cities": [
@@ -1454,8 +1324,8 @@
   },
   "buy": {
    "look": "Cyrus",
-   "name": "Buyids",
-   "ruler": "The shahanshah",
+   "name": "Seljuks",
+   "ruler": "Alp Arslan",
    "age": 7,
    "gold": 800,
    "cities": [
@@ -2021,7 +1891,7 @@
   "son": {
    "look": "QinShiHuang",
    "name": "Song",
-   "ruler": "The emperor of Song",
+   "ruler": "Yingzong",
    "age": 7,
    "gold": 1300,
    "cities": [
@@ -2601,7 +2471,7 @@
   "cho": {
    "look": "Rajaraja",
    "name": "Chola",
-   "ruler": "The Chola emperor",
+   "ruler": "Virarajendra",
    "age": 7,
    "gold": 520,
    "cities": [
@@ -3643,6 +3513,39 @@
    "fixed": true,
    "land": 1,
    "pop": 6
+  },
+  {
+   "name": "Preslav",
+   "look": "Riga",
+   "at": [
+    42.88,
+    27.47
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
+  },
+  {
+   "name": "Cordoba",
+   "look": "Riga",
+   "at": [
+    38.09,
+    -3.95
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 9
+  },
+  {
+   "name": "Zaragoza",
+   "look": "Ragusa",
+   "at": [
+    40.34,
+    0.0
+   ],
+   "fixed": true,
+   "land": 1,
+   "pop": 4
   },
   {
    "name": "Rome",

@@ -55,7 +55,7 @@
   "ot": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "Suleyman",
+   "ruler": "Suleiman",
    "age": 8,
    "gold": 1600,
    "cities": [
@@ -302,7 +302,7 @@
   "au": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "Ferdinand",
+   "ruler": "Albert V",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -376,7 +376,7 @@
   "sp": {
    "look": "Isabella",
    "name": "Spain",
-   "ruler": "Charles V",
+   "ruler": "Charles I",
    "age": 8,
    "gold": 1500,
    "cities": [
@@ -504,7 +504,7 @@
   "sa": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "Shah Tahmasp",
+   "ruler": "Tahmasp I",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -723,7 +723,7 @@
   "po": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "Sigismund",
+   "ruler": "Sigismund I",
    "age": 8,
    "gold": 560,
    "cities": [
@@ -947,7 +947,7 @@
   "mo": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "Ahmad al-Araj",
+   "ruler": "The sultan at Fez",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -1322,7 +1322,7 @@
   "inc": {
    "look": "Pachacuti",
    "name": "Inca",
-   "ruler": "The Sapa Inca",
+   "ruler": "Huayna Capac",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -1433,7 +1433,7 @@
   "sco": {
    "look": "Hiawatha",
    "name": "Scotland",
-   "ruler": "The Stewart king",
+   "ruler": "James V",
    "age": 8,
    "gold": 240,
    "cities": [
@@ -1531,7 +1531,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 8,
    "gold": 240,
    "cities": [
@@ -1671,7 +1671,7 @@
   "sog": {
    "look": "Askia",
    "name": "Songhai",
-   "ruler": "The askia at Gao",
+   "ruler": "Askia Muhammad",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1753,7 +1753,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Lebna Dengel",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -2070,7 +2070,7 @@
   "min": {
    "look": "QinShiHuang",
    "name": "Ming",
-   "ruler": "The emperor of Ming",
+   "ruler": "Jiajing",
    "age": 8,
    "gold": 2200,
    "cities": [
@@ -2371,7 +2371,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Jungjong",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -2686,7 +2686,7 @@
   "lod": {
    "look": "Mansur",
    "name": "Delhi Sultanate",
-   "ruler": "The sultan of Delhi",
+   "ruler": "Ibrahim Lodi",
    "age": 8,
    "gold": 600,
    "cities": [

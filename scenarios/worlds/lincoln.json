@@ -1202,7 +1202,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The king at Lisbon",
+   "ruler": "Luis I",
    "age": 10,
    "gold": 600,
    "cities": [
@@ -1333,7 +1333,7 @@
   "pru": {
    "look": "Frederick",
    "name": "Prussia",
-   "ruler": "Wilhelm",
+   "ruler": "William I",
    "age": 10,
    "gold": 1500,
    "cities": [
@@ -1405,7 +1405,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "The king at Copenhagen",
+   "ruler": "Christian IV",
    "age": 10,
    "gold": 500,
    "cities": [
@@ -1613,7 +1613,7 @@
   "ott": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "Abdulaziz",
+   "ruler": "Abdulmejid I",
    "age": 10,
    "gold": 1200,
    "cities": [
@@ -1851,7 +1851,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "Naser al-Din",
+   "ruler": "Naser al-Din Shah",
    "age": 9,
    "gold": 700,
    "cities": [
@@ -2165,7 +2165,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Mohammed IV",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -2343,7 +2343,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "Tewodros",
+   "ruler": "Tewodros II",
    "age": 9,
    "gold": 400,
    "cities": [
@@ -2959,7 +2959,7 @@
   "qin": {
    "look": "QinShiHuang",
    "name": "Qing",
-   "ruler": "The empress dowager Cixi",
+   "ruler": "Xianfeng",
    "age": 10,
    "gold": 2200,
    "cities": [
@@ -3196,7 +3196,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "Gojong",
+   "ruler": "Cheoljong",
    "age": 9,
    "gold": 560,
    "cities": [

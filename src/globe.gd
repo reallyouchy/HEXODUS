@@ -2811,9 +2811,9 @@ func write_flags(i, turn):
   fire = 1.0
   ash = 1.0
  var flood = 128 if t.get("flooded", -9) == turn else 0
- # Parched ground is written below six tenths of the first channel, where a floodplain is all of it.
+ # Parched ground is written below six tenths of the first channel, where the level ground along a river is all of it.
  var parched = 0.5 * sim.Perils.dryness(t, turn) if sim and t.has("parched") else 0.0
- flags_img.set_pixel(i % 64, i / 64, Color(parched if parched > 0.0 else (1.0 if t.form == "Floodplain" else 0.0), (flood + field_code(t, turn)) / 255.0, fire, ash))
+ flags_img.set_pixel(i % 64, i / 64, Color(parched if parched > 0.0 else (1.0 if t.river >= 0 and t.kind == "Plains" and t.form == "Valley" else 0.0), (flood + field_code(t, turn)) / 255.0, fire, ash))
 
 func refresh_flags(id = -1):
  if not flags_img or not w: return

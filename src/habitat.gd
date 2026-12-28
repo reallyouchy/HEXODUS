@@ -142,10 +142,11 @@ static func sow(g, id):
   herbs = 22
   outcrops = 5
  # Date palms and fields of rush keep to the green strip of a desert river.
- var strip = t.bio == "Desert" and t.kind != "Mountains" and (t.get("navigable", false) or t.get("floodplain", false))
+ var strip = t.bio == "Desert" and t.kind != "Mountains" and not t.get("canyon", false) and (t.river >= 0 or t.get("navigable", false))
  if strip:
-  trees = maxi(trees, 48)
-  herbs = 150
+  var broad = t.get("navigable", false)
+  trees = maxi(trees, 48 if broad else 26)
+  herbs = 150 if broad else 90
   outcrops = 4
  if t.get("natural_id", -1) == 52: outcrops = 0
  # Fuji is bare from its rim to its foot.

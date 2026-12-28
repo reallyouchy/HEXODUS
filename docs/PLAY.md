@@ -256,7 +256,7 @@ Zoom in to see ribbon grass, kelp, coral colonies and shoreline mangroves. The c
 
 A broad, dark channel on plains is navigable. Research **Seafaring** to embark a land unit on shallow sea, lakes and navigable rivers. Ships follow connected channel tiles to a lake or the sea. A city on the channel gives its own units shore access. Narrow streams use the regular crossing cost. Hover over a tile to see its channel type.
 
-A floodplain adds food and flood risk to a lowland river. Swamps favor warm, wet ground. Look for marshes near shorelines and bogs in cooler lowlands. Mangroves grow in sheltered coastal water. Volcanoes have dormant, active and erupting phases. Smoke and lava signal activity. Both polar circles share the Polar Auroras discovery.
+Any river can flood the plains along it, and through a desert every river keeps green banks. Swamps favor warm, wet ground. Look for marshes near shorelines and bogs in cooler lowlands. Mangroves grow in sheltered coastal water. Volcanoes have dormant, active and erupting phases. Smoke and lava signal activity. Both polar circles share the Polar Auroras discovery.
 
 Select a unit to see health, supply, movement, sight and commands at bottom center. The **Currency** discovery opens the treasury and enables purchases. Before then, use barter and local materials. The **Buy** switch on the Production tab spends money in place of industry. Units also require the listed material. Buying a queued building removes its order and keeps stored industry. Click the price on an adjacent map tile to purchase it. Rotate or zoom if labels overlap. The **Next** marker shows the next automatic expansion and its estimated turn count.
 

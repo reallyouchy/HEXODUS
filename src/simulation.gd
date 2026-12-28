@@ -535,7 +535,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  if options.map.get("type", "") == "terra":
   if options.has("scenario"): pass
   elif options.map.get("tsl", true):
-   var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count, options.true_time)
+   var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count, options.true_time, options.get("pool", []))
    # Whoever found no ground of their own is not in this world.
    var cast = options.get("characters", [])
    options.characters = range(options.civs.size()).filter(func(i): return i < cast.size() and options.civs[i] not in berths.absent).map(func(i): return cast[i])
@@ -551,8 +551,9 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  options.map = options.map.duplicate(true)
  options.map.start_civs = options.civs.map(root)
  options.map.seats = seats
- options.map.lands = Clans.lands(Clans.roll(s, int(options.minors), 10 * options.map.freq * options.map.freq + 2 if options.map.has("freq") else 10 * int(pow(4, options.map.get("depth", 4))) + 2))
+ options.map.lands = Clans.lands(Clans.roll(s, int(options.minors), 10 * options.map.freq * options.map.freq + 2 if options.map.has("freq") else 10 * int(pow(4, options.map.get("depth", 4))) + 2, options.get("pool", [])))
  options.map.minors = options.map.lands.size()
+ if options.get("pool", []): options.minors = mini(int(options.minors), options.pool.size())
  options.map.states = mini(int(options.minors), Clans.STATES.size())
  if Planet.Pace.on: await world.generate(s, options.map)
  else: world.generate(s, options.map)

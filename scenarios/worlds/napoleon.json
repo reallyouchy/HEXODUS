@@ -791,7 +791,7 @@
   "po": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "John the regent",
+   "ruler": "Maria I",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -913,7 +913,7 @@
   "de": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "Christian VII",
+   "ruler": "Christian IV",
    "age": 9,
    "gold": 560,
    "cities": [
@@ -982,7 +982,7 @@
   "sw": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "Gustav IV",
+   "ruler": "Gustav IV Adolf",
    "age": 9,
    "gold": 460,
    "cities": [
@@ -1364,7 +1364,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Fath-Ali Shah",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1530,7 +1530,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "Heraclius II",
    "age": 9,
    "gold": 260,
    "cities": [
@@ -1747,7 +1747,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Slimane",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1863,7 +1863,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus at Gondar",
+   "ruler": "Iyoas",
    "age": 9,
    "gold": 360,
    "cities": [
@@ -2329,7 +2329,7 @@
   "qin": {
    "look": "QinShiHuang",
    "name": "Qing",
-   "ruler": "The Qianlong emperor",
+   "ruler": "Jiaqing",
    "age": 9,
    "gold": 2800,
    "cities": [
@@ -2567,7 +2567,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Sunjo",
    "age": 9,
    "gold": 560,
    "cities": [

@@ -28,7 +28,7 @@
   "by": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "Justinian and Theodora",
+   "ruler": "Justinian I",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -326,7 +326,7 @@
   "fr": {
    "look": "Charlemagne",
    "name": "Franks",
-   "ruler": "Theudebert",
+   "ruler": "The sons of Clovis",
    "age": 6,
    "gold": 220,
    "cities": [

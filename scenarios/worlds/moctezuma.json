@@ -28,7 +28,7 @@
   "po": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "John II",
+   "ruler": "Manuel I",
    "age": 8,
    "gold": 420,
    "cities": [
@@ -107,7 +107,7 @@
   "fr": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "Louis XI",
+   "ruler": "Francis I",
    "age": 8,
    "gold": 800,
    "cities": [
@@ -202,7 +202,7 @@
   "en": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "Edward IV",
+   "ruler": "Henry VIII",
    "age": 8,
    "gold": 460,
    "cities": [
@@ -626,7 +626,7 @@
   "inc": {
    "look": "Pachacuti",
    "name": "Inca",
-   "ruler": "The Sapa Inca",
+   "ruler": "Huayna Capac",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -722,7 +722,7 @@
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The Habsburg emperor",
+   "ruler": "Charles V",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -851,7 +851,7 @@
   "hun": {
    "look": "Stephen",
    "name": "Hungary",
-   "ruler": "Matthias",
+   "ruler": "Louis II",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -916,7 +916,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland-Lithuania",
-   "ruler": "The Jagiellon king",
+   "ruler": "Sigismund I",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -982,7 +982,7 @@
   "den": {
    "look": "Cnut",
    "name": "Denmark",
-   "ruler": "The Oldenburg king",
+   "ruler": "Christian II",
    "age": 8,
    "gold": 420,
    "cities": [
@@ -1056,7 +1056,7 @@
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "The regent",
+   "ruler": "Sten Sture",
    "age": 8,
    "gold": 300,
    "cities": [
@@ -1116,7 +1116,7 @@
   "mos": {
    "look": "Catherine",
    "name": "Muscovy",
-   "ruler": "Ivan",
+   "ruler": "Vasily III",
    "age": 8,
    "gold": 700,
    "cities": [
@@ -1251,7 +1251,7 @@
   "sco": {
    "look": "Hiawatha",
    "name": "Scotland",
-   "ruler": "The Stewart king",
+   "ruler": "James V",
    "age": 8,
    "gold": 240,
    "cities": [
@@ -1343,7 +1343,7 @@
   "ott": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "The sultan",
+   "ruler": "Selim I",
    "age": 8,
    "gold": 1500,
    "cities": [
@@ -1469,7 +1469,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Ismail I",
    "age": 8,
    "gold": 800,
    "cities": [
@@ -1634,7 +1634,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 8,
    "gold": 240,
    "cities": [
@@ -1831,7 +1831,7 @@
   "sog": {
    "look": "Askia",
    "name": "Songhai",
-   "ruler": "The askia at Gao",
+   "ruler": "Askia Muhammad",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -1913,7 +1913,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Lebna Dengel",
    "age": 8,
    "gold": 360,
    "cities": [
@@ -2176,7 +2176,7 @@
   "min": {
    "look": "QinShiHuang",
    "name": "Ming",
-   "ruler": "The emperor of Ming",
+   "ruler": "Zhengde",
    "age": 8,
    "gold": 2200,
    "cities": [
@@ -2477,7 +2477,7 @@
   "jos": {
    "look": "Sejong",
    "name": "Joseon",
-   "ruler": "The king of Joseon",
+   "ruler": "Jungjong",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -2792,7 +2792,7 @@
   "lod": {
    "look": "Mansur",
    "name": "Delhi Sultanate",
-   "ruler": "The sultan of Delhi",
+   "ruler": "Ibrahim Lodi",
    "age": 8,
    "gold": 600,
    "cities": [

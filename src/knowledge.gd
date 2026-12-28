@@ -138,7 +138,7 @@ func context(sim, f):
   for k in sim.Planet.sources(t):ctx.res[k]=true
   for k in [t.kind, t.bio, t.get("form", "")]:
    if k: ctx.terrain[k] = true
-  if t.bio in sim.Planet.WETLANDS or t.get("floodplain", false): ctx.terrain["Wetland"] = true
+  if t.bio in sim.Planet.WETLANDS or t.river >= 0: ctx.terrain["Wetland"] = true
   if t.river >= 0: ctx.river_seen = true
   if t.water and t.kind != "Lake": ctx.terrain["Coast"] = true
  return ctx

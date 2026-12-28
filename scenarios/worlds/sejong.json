@@ -153,7 +153,7 @@
   "ru": {
    "look": "Catherine",
    "name": "Moscow",
-   "ruler": "Dmitri Donskoy",
+   "ruler": "Vasily I",
    "age": 7,
    "gold": 360,
    "cities": [
@@ -303,7 +303,7 @@
   "mk": {
    "look": "Saladin",
    "name": "Mamluks",
-   "ruler": "Barquq",
+   "ruler": "Al-Muayyad",
    "age": 7,
    "gold": 1000,
    "cities": [
@@ -471,7 +471,7 @@
   "by": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "John V",
+   "ruler": "Manuel II",
    "age": 7,
    "gold": 260,
    "cities": [
@@ -939,7 +939,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The Lancastrian king",
+   "ruler": "Henry V",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -1026,7 +1026,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The Valois king",
+   "ruler": "Charles VI",
    "age": 8,
    "gold": 800,
    "cities": [
@@ -1095,7 +1095,7 @@
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The emperor",
+   "ruler": "Sigismund",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -1153,7 +1153,7 @@
   "hab": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "The Habsburg duke",
+   "ruler": "Albert V",
    "age": 8,
    "gold": 400,
    "cities": [
@@ -1197,7 +1197,7 @@
   "cas": {
    "look": "Isabella",
    "name": "Castile",
-   "ruler": "The Trastamara king",
+   "ruler": "John II",
    "age": 8,
    "gold": 600,
    "cities": [
@@ -1263,7 +1263,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The house of Aviz",
+   "ruler": "John I",
    "age": 8,
    "gold": 400,
    "cities": [
@@ -1495,7 +1495,7 @@
   "pol": {
    "look": "Casimir",
    "name": "Poland",
-   "ruler": "The Jagiellon king",
+   "ruler": "Wladyslaw Jagiello",
    "age": 8,
    "gold": 500,
    "cities": [
@@ -1890,7 +1890,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sultan",
+   "ruler": "The sultan at Fez",
    "age": 7,
    "gold": 760,
    "cities": [
@@ -2064,7 +2064,7 @@
   "mal": {
    "look": "Mansa",
    "name": "Mali",
-   "ruler": "The mansa at Niani",
+   "ruler": "Musa II",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -2141,7 +2141,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Yeshaq I",
    "age": 7,
    "gold": 340,
    "cities": [
@@ -3312,7 +3312,7 @@
   "mex": {
    "look": "Moctezuma",
    "name": "Mexica",
-   "ruler": "The speaker of Tenochtitlan",
+   "ruler": "Chimalpopoca",
    "age": 6,
    "gold": 260,
    "cities": [

@@ -20,7 +20,7 @@ const WORDS = {"food": "food", "prod": "industry", "sci": "science", "gold": "go
  "xp": "XP for new troops", "armor": "city armor", "guard": "city strength", "mend": "city repair", "loyal": "loyalty", "crime": "crime", "clean": "pollution", "build": "buildings", "army": "troops", "draw": "pull on migrants"}
 const COUNTS = {"farm": "farm", "pasture": "pasture", "lodge": "camp", "plant": "plantation", "mine": "mine", "quarry": "quarry", "mill": "lumber mill", "boats": "fishing boats", "windmill": "windmill", "road": "road tile",
  "forest": "forest tile", "jungle": "jungle tile", "taiga": "taiga tile", "woods": "wooded tile", "wild": "untouched wood", "desert": "desert tile", "grass": "grassland tile", "savannah": "savannah tile", "tundra": "tundra tile", "ice": "ice tile",
- "wet": "wetland tile", "lake": "lake tile", "shallow": "shallow sea tile", "deep": "deep sea tile", "sea": "sea tile", "river": "river tile", "flood": "floodplain tile", "hills": "hill", "peaks": "mountain", "natural": "natural wonder", "oasis": "oasis",
+ "wet": "wetland tile", "lake": "lake tile", "shallow": "shallow sea tile", "deep": "deep sea tile", "sea": "sea tile", "river": "river tile", "flood": "desert river tile", "hills": "hill", "peaks": "mountain", "natural": "natural wonder", "oasis": "oasis",
  "herd": "herd", "game": "wild game", "fish": "shoal of fish", "lux": "luxury", "metal": "metal deposit", "stone": "stone or marble", "stones": "standing stone or mound", "shore": "coastal tile", "power": "power plant", "fort": "fort",
  "pop": "3 residents", "built": "3 buildings", "wonders": "wonder here", "works": "great work here", "relic": "relic here", "paint": "painting here", "book": "writing here", "song": "piece of music here", "dig": "artifact here",
  "school": "place of learning", "stage": "place of art", "temple": "temple or house of worship", "wall": "wall, court or barracks", "shop": "market, bank or harbor", "works_": "workshop, mill or factory", "faiths": "faith followed here", "cultures": "culture living here", "guards": "soldier near the city",
@@ -269,7 +269,7 @@ static func census(sim, c):
     up.call("deep" if t.kind == "Deep ocean" else "shallow")
    continue
   if t.river >= 0: up.call("river")
-  if t.get("floodplain", false): up.call("flood")
+  if t.bio == "Desert" and (t.river >= 0 or t.get("navigable", false)): up.call("flood")
   if t.get("oasis", false): up.call("oasis")
   if t.form == "Coast": up.call("shore")
   if t.kind == "Hills": up.call("hills")
@@ -475,7 +475,7 @@ static func ground(sim, u, foe, is_city, spot, key):
   "open": return t.kind == "Plains" and t.bio not in ["Forest", "Jungle", "Taiga"] and t.bio not in sim.Planet.WETLANDS
   "hills": return t.kind in ["Hills", "Mountains"]
   "woods": return t.bio in ["Forest", "Jungle", "Taiga"]
-  "wet": return t.bio in sim.Planet.WETLANDS or t.kind == "Lake" or t.get("floodplain", false)
+  "wet": return t.bio in sim.Planet.WETLANDS or t.kind == "Lake"
   "desert": return t.bio == "Desert"
   "savannah": return t.bio == "Savannah"
   "snow": return t.bio in ["Tundra", "Taiga", "Ice"]

@@ -491,7 +491,7 @@
   "bya": {
    "look": "Justinian",
    "name": "Byzantium",
-   "ruler": "The basileus",
+   "ruler": "Heraclius",
    "age": 6,
    "gold": 900,
    "cities": [
@@ -591,7 +591,7 @@
   "fra": {
    "look": "Charlemagne",
    "name": "Franks",
-   "ruler": "The Merovingians",
+   "ruler": "Chlothar II",
    "age": 6,
    "gold": 360,
    "cities": [
@@ -1420,8 +1420,8 @@
   },
   "tan": {
    "look": "QinShiHuang",
-   "name": "Tang",
-   "ruler": "The emperor of Tang",
+   "name": "Sui",
+   "ruler": "Emperor Yang",
    "age": 6,
    "gold": 1100,
    "cities": [

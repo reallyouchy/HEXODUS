@@ -623,7 +623,7 @@
   "otm": {
    "look": "Suleyman",
    "name": "Ottomans",
-   "ruler": "The bey at Bursa",
+   "ruler": "Orhan",
    "age": 7,
    "gold": 260,
    "cities": [
@@ -667,7 +667,7 @@
   "eng": {
    "look": "Elizabeth",
    "name": "England",
-   "ruler": "The Plantagenet king",
+   "ruler": "Edward III",
    "age": 7,
    "gold": 600,
    "cities": [
@@ -753,7 +753,7 @@
   "fra": {
    "look": "Napoleon",
    "name": "France",
-   "ruler": "The Capetian king",
+   "ruler": "Philip VI",
    "age": 7,
    "gold": 800,
    "cities": [
@@ -821,7 +821,7 @@
   "hol": {
    "look": "Otto",
    "name": "Holy Roman Empire",
-   "ruler": "The emperor",
+   "ruler": "Louis IV",
    "age": 7,
    "gold": 500,
    "cities": [
@@ -870,7 +870,7 @@
   "hab": {
    "look": "MariaTheresa",
    "name": "Austria",
-   "ruler": "The Habsburg duke",
+   "ruler": "Albert II",
    "age": 7,
    "gold": 360,
    "cities": [
@@ -914,7 +914,7 @@
   "cas": {
    "look": "Isabella",
    "name": "Castile",
-   "ruler": "The king at Burgos",
+   "ruler": "Alfonso XI",
    "age": 7,
    "gold": 420,
    "cities": [
@@ -974,7 +974,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The king at Lisbon",
+   "ruler": "Afonso IV",
    "age": 7,
    "gold": 300,
    "cities": [
@@ -1176,7 +1176,7 @@
   "nor": {
    "look": "Harald",
    "name": "Norway",
-   "ruler": "The king at Bergen",
+   "ruler": "Magnus Eriksson",
    "age": 7,
    "gold": 200,
    "cities": [
@@ -1237,7 +1237,7 @@
   "swe": {
    "look": "Gustavus",
    "name": "Sweden",
-   "ruler": "The king at Stockholm",
+   "ruler": "Magnus Eriksson",
    "age": 7,
    "gold": 240,
    "cities": [
@@ -1473,7 +1473,7 @@
   "mam": {
    "look": "Saladin",
    "name": "Mamluks",
-   "ruler": "The sultan at Cairo",
+   "ruler": "Al-Nasir Muhammad",
    "age": 7,
    "gold": 1200,
    "cities": [
@@ -1760,7 +1760,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sultan",
+   "ruler": "The sultan at Fez",
    "age": 7,
    "gold": 760,
    "cities": [
@@ -1934,7 +1934,7 @@
   "mal": {
    "look": "Mansa",
    "name": "Mali",
-   "ruler": "The mansa at Niani",
+   "ruler": "Maghan",
    "age": 7,
    "gold": 900,
    "cities": [
@@ -2011,7 +2011,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "The negus",
+   "ruler": "Amda Seyon",
    "age": 7,
    "gold": 340,
    "cities": [
@@ -2307,7 +2307,7 @@
   "yua": {
    "look": "Genghis",
    "name": "Yuan",
-   "ruler": "The Great Khan",
+   "ruler": "Toghon Temur",
    "age": 8,
    "gold": 1500,
    "cities": [
@@ -2700,7 +2700,7 @@
   "del": {
    "look": "Mansur",
    "name": "Delhi Sultanate",
-   "ruler": "The sultan of Delhi",
+   "ruler": "Muhammad bin Tughluq",
    "age": 7,
    "gold": 1300,
    "cities": [

@@ -1240,7 +1240,7 @@
   "mug": {
    "look": "Akbar",
    "name": "Mughals",
-   "ruler": "The padishah",
+   "ruler": "Shah Jahan",
    "age": 9,
    "gold": 1500,
    "cities": [
@@ -1477,7 +1477,7 @@
   "por": {
    "look": "JohnII",
    "name": "Portugal",
-   "ruler": "The house of Aviz",
+   "ruler": "Henry the Cardinal",
    "age": 9,
    "gold": 700,
    "cities": [
@@ -1574,7 +1574,7 @@
   "per": {
    "look": "Cyrus",
    "name": "Persia",
-   "ruler": "The shah",
+   "ruler": "Safi",
    "age": 9,
    "gold": 900,
    "cities": [
@@ -1740,7 +1740,7 @@
   "geo": {
    "look": "Tamar",
    "name": "Georgia",
-   "ruler": "The king of Kartli",
+   "ruler": "The king at Tbilisi",
    "age": 9,
    "gold": 260,
    "cities": [
@@ -1957,7 +1957,7 @@
   "mar": {
    "look": "Mansur",
    "name": "Morocco",
-   "ruler": "The sharif",
+   "ruler": "Ahmad al-Mansur",
    "age": 8,
    "gold": 900,
    "cities": [
@@ -2135,7 +2135,7 @@
   "eth": {
    "look": "Ezana",
    "name": "Ethiopia",
-   "ruler": "Fasilides",
+   "ruler": "Susenyos",
    "age": 9,
    "gold": 400,
    "cities": [
@@ -2532,7 +2532,7 @@
   "min": {
    "look": "QinShiHuang",
    "name": "Ming",
-   "ruler": "The Chongzhen emperor",
+   "ruler": "Chongzhen",
    "age": 9,
    "gold": 1500,
    "cities": [

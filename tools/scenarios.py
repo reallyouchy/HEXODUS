@@ -196,7 +196,14 @@ BECAME = [("Burdigala", 900, "Bordeaux"), ("Ecbatana", 640, "Hamadan"), ("Taxila
 # The years of peoples that a block of their region would otherwise carry too far.
 SPAN = {"Gujarat": (1407, 1572), "Bengal": (1340, 1576), "Peru": (1533, 1824), "New Spain": (1521, 1821), "Taosi": (-9999, -1900), "Liangzhu": (-9999, -2250), "Longshan": (-9999, -1850), "Hephthalites": (440, 570), "Avars": (558, 822), "Western Turks": (552, 760), "Northumbria": (500, 900), "Balhae": (680, 926), "Himyar": (-110, 575), "Srivijaya": (600, 1290),
     "Idrisids": (786, 985), "Teotihuacan": (-100, 700), "Lombards": (568, 780), "Kipchaks": (990, 1245), "Tiwanaku": (100, 1150), "Tlemcen": (1230, 1555), "Toltecs": (900, 1200), "Chauhans": (950, 1205), "Ghurids": (1150, 1215), "Senas": (1070, 1250), "Mamluks": (1250, 1517), "Teutonic Order": (1226, 1525),
-    "Bahmanis": (1347, 1527), "Delhi Sultanate": (1206, 1556), "Suris": (1538, 1557), "Khazars": (640, 966), "Sosso": (1100, 1234)}
+    "Bahmanis": (1347, 1527), "Delhi Sultanate": (1206, 1556), "Suris": (1538, 1557), "Khazars": (640, 966), "Bulgaria": (681, 1018, 1185, 1396), "Cordoba": (756, 1031), "Buyids": (934, 1100), "Sosso": (1100, 1234)}
+def present(name, year):
+    span = SPAN.get(name, (-9999, 9999))
+    return any(a <= year <= b for a, b in zip(span[::2], span[1::2]))
+TURNED = [("Buyids", 1055, "Seljuks"), ("Tang", -9999, "Sui", 617)]  # peoples whose land another house held by then
+REIGN = {}
+for line in (ROOT / "tools/history/reigns.lst").read_text().splitlines():
+    if ":" in line and not line.startswith("#"): REIGN[line.split(":")[0]] = [(int(r.strip().split(" ", 1)[0]), r.strip().split(" ", 1)[1]) for r in line.split(":")[1].split(",")]
 RANK = {}
 for line in (ROOT / "tools/history/states.lst").read_text().splitlines():
     if ":" in line and not line.startswith("#"):
@@ -211,6 +218,12 @@ def full(k, s, w):
     """The whole world of one story: its own peoples first, then those of the blocks wherever there is still room."""
     peoples = {p: json.loads(json.dumps(f)) for p, f in {**w["peoples"], **s.get("peoples", {})}.items() if f}
     towns = json.loads(json.dumps(s.get("states", w["states"]) + s.get("with", [])))
+    told = json.dumps([s["goals"], s["events"], s.get("peoples", {})])
+    for p in list(peoples):  # a world shared by several stories can hold a people that was gone, or not there yet, in this one
+        f = peoples[p]
+        if p in s.get("peoples", {}) or p == s["you"] or f'"{p}"' in told or present(f["name"], s["start"]["year"]): continue
+        towns += [{"name": c["name"], "look": alike(c), "at": c["at"]} for c in f["cities"]]
+        del peoples[p]
     never = s.get("without", []) + w.get("without", []) + [p for p, f in {**w["peoples"], **s.get("peoples", {})}.items() if not f]
     towns = [q for q in towns if q["name"] not in never]
     for q in towns: q.setdefault("at", STATES.get(q.get("look", q["name"])) or TOWNS.get(q["name"]))
@@ -230,8 +243,8 @@ def full(k, s, w):
             if x in never or f["name"] in never: continue
             f = copy(f)
             known = "years" not in f
-            a, b = SPAN.get(f["name"], (-9999, 9999)) if known else (int(y) for y in f.pop("years").split("/"))
-            if not a <= now <= b:  # not a people of this day: its towns stand alone
+            here = present(f["name"], now) if known else (lambda a, b: int(a) <= now <= int(b))(*f.pop("years").split("/"))
+            if not here:  # not a people of this day: its towns stand alone
                 if known: late += [("", c) for c in f["cities"]]
                 continue
             seat = f["cities"][0]
@@ -312,6 +325,14 @@ def full(k, s, w):
         near = [(a["row"]["name"], b["row"]["name"]) for i, a in enumerate(seats) for b in seats[:i] if a["tile"] is not None and b["tile"] is not None and a["who"] != b["who"] and apart(a["put"], b["put"]) < 2.55 * 1.43]
         print("   close:", len(near), ", ".join("~".join(x) for x in near if any(t["weight"] >= 25 for t in seats if t["row"]["name"] in x)))
     if REPORT and k in REPORT: print("   moved:", ", ".join(far))
+    for p, f in peoples.items():
+        if p in s.get("peoples", {}): continue
+        for old, a, new, *b in TURNED:
+            if f["name"] == old and a <= now <= (b or [9999])[0]:
+                f["name"] = new
+                if new == "Sui": f["ruler"] = "Emperor Yang"
+        at = [r for y, r in REIGN.get(f["name"], []) if y <= now]
+        if at: f["ruler"] = at[-1]
     every = {c["name"] for f in peoples.values() for c in f["cities"]} | {q["name"] for q in towns}
     for old, since, new in BECAME:  # a place goes by the name of its time, unless the story itself uses the other
         if old not in every or s["start"]["year"] < since or old in sharp or new in every: continue

@@ -624,7 +624,6 @@ func _draw():
   var state = game.posts.filter(func(q): return q.at == hovered)
   var title = here.name if here else (state[0].label if state else (t.natural if t.has("natural_id") else (t.bio if t.bio == t.kind or t.water else "%s %s" % [t.bio, t.kind.to_lower()])))
   var lie = [t.kind + ("  ·  " + t.bio if t.bio != t.kind else "")] if title in [t.get("natural", ""), here.name if here else "", state[0].label if state else ""] else []
-  if t.get("floodplain", false): lie.append("Floodplain")
   if t.get("canyon", false): lie.append("Canyon")
   if t.get("falls", false): lie.append("Falls")
   if t.kind == "Volcano": lie.append(["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)])

@@ -159,11 +159,11 @@ const LANDS = {
  "Dune riders": ["Desert", {"Desert": 2.8, "warm": 0.6}]}
 static func lands(names): return names.map(func(k): return LANDS[k][1] if LANDS.has(k) else {})
 ## Who stands at each start after the peoples', in the order of `setup`.
-static func roll(seed_, minors, n):
- return draw(seed_).slice(0, mini(minors, STATES.size())).map(func(j): return STATES[j][0]) + gang(seed_).slice(0, clan_count(n)).map(func(j): return CLANS[j][0])
+static func roll(seed_, minors, n, pool = []):
+ return draw(seed_, pool).slice(0, mini(minors, STATES.size())).map(func(j): return STATES[j][0]) + gang(seed_).slice(0, clan_count(n)).map(func(j): return CLANS[j][0])
 
-## The order in which the city states are drawn for a world. Rapa Nui is always among them.
-static func draw(seed_):
+## The order in which the city states are drawn for a world. Rapa Nui is always among them. A pool names the only ones allowed.
+static func draw(seed_, pool = []):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([seed_, "states"])
  var bag = range(STATES.size())
@@ -174,7 +174,7 @@ static func draw(seed_):
   bag[other] = keep
  bag.erase(RAPA)
  bag.push_front(RAPA)
- return bag
+ return bag.filter(func(j): return j in pool) if pool else bag
 
 ## The order in which the clans are drawn, so that every world meets others.
 static func gang(seed_):
@@ -193,7 +193,7 @@ static func clan_count(n): return clampi(int(n / 900.0) + 1, 1, CLANS.size())
 ## Where every people and every free city begins on the real Earth: on its right spot, or on another it truly held when that
 ## one is taken. Whoever finds none of them free is not in this world. The first seats, the human ones among them, choose
 ## first, then the other peoples, then the cities in the order of the seed.
-static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
+static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false, pool = []):
  var n = 10 * map.freq * map.freq + 2 if map.has("freq") else 10 * int(pow(4, map.get("depth", 4))) + 2
  var cell = sqrt(TAU * 2.0 / n) * 1.07
  var at = func(h): return Vector3(cos(deg_to_rad(h[0])) * sin(deg_to_rad(h[1])), sin(deg_to_rad(h[0])), cos(deg_to_rad(h[0])) * cos(deg_to_rad(h[1])))
@@ -206,7 +206,7 @@ static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
     taken.append(v)
     return h
   return null
- var out = {"civs": [], "homes": [], "absent": [], "order": [], "names": [], "lost": [], "moved": []}
+ var out = {"civs": [], "homes": [], "absent": [], "order": [], "names": [], "lost": [], "moved": [], "clash": {}}
  for k in civs:
   # Rulers of one people follow each other on the same ground, so together they need it only once.
   var kin = out.civs.filter(func(o): return sim.RULERS[o][0] == sim.RULERS[k][0]) if timed else []
@@ -224,7 +224,7 @@ static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
    out.civs.append(k)
    out.homes.append(spot)
    if spot != sim.HOMELANDS[k]: out.moved.append(k)
- for j in draw(seed_):
+ for j in draw(seed_, pool):
   var name = STATES[j][0]
   if out.names.size() < minors:
    var spot = berth.call([Earth.STATE_HOMES[name]] + Earth.STATE_SECOND.get(name, []), 2.4 if n < 2000 else 3.0)
@@ -232,8 +232,15 @@ static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false):
     out.order.append(j)
     out.names.append(name)
     out.homes.append(spot)
+    if spot != Earth.STATE_HOMES[name]: out.clash[j] = "moved"
     continue
+   out.clash[j] = "gone"
   out.lost.append(j)
+ # How those would fare that the draw left out.
+ for j in STATES.size():
+  if j in out.order or out.clash.has(j): continue
+  var fits = ([Earth.STATE_HOMES[STATES[j][0]]] + Earth.STATE_SECOND.get(STATES[j][0], [])).map(func(h): return taken.all(func(x): return x.angle_to(at.call(h)) >= cell * (2.4 if n < 2000 else 3.0)))
+  if not fits[0]: out.clash[j] = "moved" if true in fits else "gone"
  out.minors = out.names.size()
  out.order += out.lost
  var clans = gang(seed_)
@@ -275,8 +282,8 @@ static func wake(sim, post):
 
 static func setup(sim, minors):
  var n = sim.players.size()
- var states = mini(minors, STATES.size())
- var bag = sim.options.map.bag.order if sim.options.map.has("bag") else draw(sim.world.world_seed)
+ var states = mini(minors, sim.options.pool.size() if sim.options.get("pool", []) else STATES.size())
+ var bag = sim.options.map.bag.order if sim.options.map.has("bag") else draw(sim.world.world_seed, sim.options.get("pool", []))
  var clans = gang(sim.world.world_seed)
  for j in states + clan_count(sim.world.tiles.size()):
   if n + j >= sim.world.starts.size(): break

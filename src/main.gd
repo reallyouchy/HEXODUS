@@ -767,15 +767,56 @@ func set_count(n):
  seats.resize(n)
  controllers.resize(n)
  # Two city states for every people, unless someone asks for another number.
- minors = mini(Sim.Clans.share(n), Sim.Clans.STATES.size())
+ minors = mini(Sim.Clans.share(n), pool.size() if pool else Sim.Clans.STATES.size())
  editing_seat = mini(editing_seat, n - 1)
  rebuild()
 
 func set_minors(n):
- minors = n
+ minors = mini(n, pool.size()) if pool else n
  rebuild()
 
+## The city states that may appear in the next world. With none named, all of them may.
+var pool = []
+var gathering = false
+func toggle_state(j):
+ if pool.is_empty(): pool = range(Sim.Clans.STATES.size())
+ if j not in pool: pool.append(j)
+ elif pool.size() > 1: pool.erase(j)
+ if pool.size() == Sim.Clans.STATES.size(): pool = []
+ elif minors > pool.size(): minors = pool.size()
+ rebuild()
+
+## What the true start holds for a city state: "" when its own ground is free.
+func state_note(j):
+ if not true_places(): return ""
+ return {"gone": "Will not appear: every place it truly stood is taken in this world", "moved": "Its own ground is taken, so it begins at another seat it truly had"}.get(berths().clash.get(j, ""), "")
+
+func setup_states(d):
+ var list = Sim.Clans.STATES
+ var chosen = pool if pool else range(list.size())
+ ui.txt(d, "City states", 44, 122, 300, 34, 22, ui.GOLD, true)
+ ui.txt(d, "%d of %d may appear   ·   this world holds %d of them" % [chosen.size(), list.size(), mini(minors, chosen.size())], 300, 128, 660, 28, 16, ui.MUTED)
+ var a = ui.scroll(d, 44, 162, 926, 380, ceili(list.size() / 5.0) * 50)
+ var order = range(list.size())
+ order.sort_custom(func(x, y): return list[x][0] < list[y][0])
+ for n in order.size():
+  var j = order[n]
+  var b = ui.btn(a, list[j][0], (n % 5) * 180, int(n / 5.0) * 50, 172, 43, toggle_state.bind(j), 3 if j in chosen else 0, "%s   ·   %s" % [list[j][1], list[j][2]])
+  if j not in chosen: b.modulate.a = 0.62
+  var note = state_note(j)
+  if note:
+   ui.alert(b, 162, 10)
+   b.tooltip_text = note + "\n" + b.tooltip_text
+ ui.btn(d, "All", 44, 552, 130, 44, func(): pool = []; rebuild(), 0, "Any of them may appear")
+ ui.btn(d, "Clear", 182, 552, 130, 44, func(): pool = [Sim.Clans.RAPA]; minors = 1; rebuild(), 0, "Start from one and add those you want")
+ ui.btn(d, "Without conflicts", 320, 552, 230, 44, func(): pool = chosen.filter(func(j): return state_note(j) == ""); minors = mini(minors, pool.size()); rebuild(), 0, "Leaves out every one whose own ground is taken")
+ ui.btn(d, "Place all chosen", 558, 552, 168, 44, func(): minors = chosen.size(); rebuild(), 0, "Everyone chosen here appears, as far as there is room")
+ ui.btn(d, "Done", 734, 552, 222, 44, func(): gathering = false; rebuild(), 3)
+
 func setup_players(d):
+ if gathering:
+  setup_states(d)
+  return
  ui.txt(d, "Peoples", 44, 124, 120, 34, 18, ui.GOLD, true)
  var most = sim.RULERS.size()
  ui.btn(d, "−", 170, 122, 46, 38, set_count.bind(maxi(2, seats.size() - 1)), 0, "One people fewer", 20)
@@ -791,6 +832,12 @@ func setup_players(d):
  for j in 9:
   var n = towns[j]
   ui.btn(d, str(n), 170 + j * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+ var all_of = range(Sim.Clans.STATES.size()) if pool.is_empty() else pool
+ var choose = ui.btn(d, "Choose   ›" if pool.is_empty() else "%d chosen   ›" % pool.size(), 826, 168, 148, 38, func(): gathering = true; rebuild(), 0, "Choose which city states may appear", 15)
+ var clashing = all_of.filter(func(j): return state_note(j) != "")
+ if clashing:
+  ui.alert(choose, 138, 8)
+  choose.tooltip_text = "%d of them find their own ground taken in this world" % clashing.size()
  ui.txt(d, "Characters", 44, 216, 124, 34, 18, ui.GOLD, true)
  var kinds = Sim.Temperament.choices()
  for j in 2:
@@ -864,8 +911,8 @@ func lost_text(why):
 ## Where everybody will begin, worked out as the world itself will do it.
 var berthed = [null, null]
 func berths():
- var now = [seats.duplicate(), map_size, world_seed, minors, controllers.count("Human") + controllers.count("Online"), true_time]
- if berthed[0] != now: berthed = [now, Sim.Clans.berths(sim, world_seed, seats, SIZE_OPTS[map_size][1], minors, now[4], now[5])]
+ var now = [seats.duplicate(), map_size, world_seed, minors, controllers.count("Human") + controllers.count("Online"), true_time, pool.duplicate()]
+ if berthed[0] != now: berthed = [now, Sim.Clans.berths(sim, world_seed, seats, SIZE_OPTS[map_size][1], minors, now[4], now[5], pool)]
  return berthed[1]
 func true_places(): return map_world == 1 and tsl
 
@@ -1163,7 +1210,7 @@ func start_campaign():
  map.wonders = wanted.duplicate()
  map.plenty = RICH_OPTS[riches][1]
  if map_world == 2: map = Sim.Planet.Paint.settings(drawn_map)
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "pool": pool.duplicate(), "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
