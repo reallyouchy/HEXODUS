@@ -34,6 +34,11 @@ func run():
 				if kit.has(who): continue
 				if not a.REACH.has(who) or not ResourceLoader.exists("res://audio/band/%s.res" % who): push_error("%s: no such instrument as %s" % [key, who])
 				elif low[who] < a.REACH[who][0] - 5 or high[who] > a.REACH[who][1] + 5: push_error("%s: %s plays from %d to %d in age %d" % [key, who, low[who], high[who], age])
+	# Every ruler, city state and clan has a theme.
+	for r in load("res://src/rules.gd").RULERS: if not a.BOOK.has(r[6]): push_error("no theme for " + r[6])
+	var clans = load("res://src/clans.gd")
+	var shared = load("res://src/anthem_book_3.gd")
+	for c in clans.STATES + clans.CLANS: if not a.BOOK.has(shared.of({"type": "Envoy"}, c[0])): push_error("no theme for " + c[0])
 	a.cue("Cleopatra", 4)
 	await create_timer(3.0).timeout
 	assert(a.playing == ["Cleopatra", 4] and a.level > 0.3 and a.ringing.size() > 0)

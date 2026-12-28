@@ -1,5 +1,6 @@
 extends Node
 const Anthem = preload("res://src/anthem.gd")
+const Shared = preload("res://src/anthem_book_3.gd")
 const Menu = preload("res://src/ui/menu.gd")
 const Almanac = preload("res://src/almanac.gd")
 const Controls = preload("res://src/controls.gd")
@@ -282,10 +283,17 @@ func sfx(k):
 ## Whose theme is heard, and in which age: the ruler on screen, otherwise your own, and the main theme outside a game. Empty where the people has none yet.
 func anthem_now():
  if mode not in ["play", "solar", "galaxy", "cosmos", "surface", "zoom"]: return ["HEXODUS", 0]
- if modal == "Warlord" or sim == null: return ["", 0]
+ if sim == null: return ["", 0]
+ var now = clampi(sim.p.age, 0, 14)
+ if modal == "Warlord":
+  var kin = sim.Hordes.KIN.get(warlord.get("tribe", ""), warlord.uid % sim.Clans.CLANS.size()) if warlord else 0
+  return [Shared.of({"type": "Warden"}, sim.Clans.CLANS[kin][0]), now]
  var f = sim.p
  if modal in ["Audience", "Self"] and partner >= 0:
-  if partner >= sim.players.size(): return ["", 0]
+  if partner >= sim.statecraft.FAR: return ["", 0]
+  if partner >= sim.players.size():
+   var post = sim.posts[partner - sim.players.size()]
+   return [Shared.of(post, sim.Clans.row(post)[0]), now]
   f = sim.players[partner]
  var key = sim.CIVS[f.civ][6]
  return [key, clampi(f.age, 0, 14)] if Anthem.has(key) else ["", 0]

@@ -60,7 +60,8 @@ Steps 1 and 2 are built: `tools/band.py` and `tools/band.gd` make `audio/band/` 
 and plays the themes, `src/anthem_book.gd` and `src/anthem_book_2.gd` hold one row for each leader (the second half, Ashurbanipal to Mansur, is written), and `score()` in `src/main.gd` uses a theme where
 the book has one and the older music where it has not. To hear a theme: `godot --headless --script tools/impulse.gd` once, then
 `tools/listen.gd -- <leader>`, `tools/listen.py <leader>` and `tools/reel.py <leader> <folder>`. `tools/clashes.py` finds notes that grate.
-The owner of the game has heard Cleopatra's and said to write the rest.
+All 71 leaders have a row, and `src/anthem_book_3.gd` holds the shared themes of the city states (by shore and land) and the barbarian clans (by way of life).
+`tools/compare.py` holds all of them against each other.
 
 ### Matching notes: what every row keeps to
 

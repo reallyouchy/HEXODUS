@@ -5,7 +5,7 @@ extends Node
 static var BOOK = books()
 static func books():
  var all = {}
- for f in ["res://src/anthem_book.gd", "res://src/anthem_book_2.gd"]: if ResourceLoader.exists(f): all.merge(load(f).BOOK)
+ for f in ["res://src/anthem_book.gd", "res://src/anthem_book_2.gd", "res://src/anthem_book_3.gd"]: if ResourceLoader.exists(f): all.merge(load(f).BOOK)
  return all
 const MODES = {
  "major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10], "harmonic": [0, 2, 3, 5, 7, 8, 11], "dorian": [0, 2, 3, 5, 7, 9, 10], "phrygian": [0, 1, 3, 5, 7, 8, 10],

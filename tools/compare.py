@@ -39,7 +39,7 @@ if __name__ == '__main__':
         print(f'age {a}: median loudness {mid[j * 5]:.1f}, span {mid[j * 5 + 1]:.1f}, most at once {mid[j * 5 + 2]:.0f}, usual {mid[j * 5 + 3]:.0f}, grating {mid[j * 5 + 4]:.2f} | standing out:', '  '.join(f"{r[0]} {'/'.join(str(v) for v in r[1 + j * 5:6 + j * 5])}" for r, m in zip(rows, M) if abs(m[j * 5] - mid[j * 5]) > 2.5 or m[j * 5 + 1] > mid[j * 5 + 1] + 5 or m[j * 5 + 4] > max(.35, mid[j * 5 + 4] * 2)))
     print('lengths', int(M[:, -1].min()), 'to', int(M[:, -1].max()))
     book = {}
-    for f in ('src/anthem_book.gd', 'src/anthem_book_2.gd'):
+    for f in ('src/anthem_book.gd', 'src/anthem_book_2.gd', 'src/anthem_book_3.gd'):
         if os.path.exists(f):
             for k, a, b in re.findall(r'"(\w+)": \{\s*"root".*?"a": "(.*?)",\s*"b": "(.*?)"\}', open(f).read(), re.S): book[k] = [(int(w[0]) + 7 * (w.count("'") - w.count(','))) for w in a.replace('|', '').split() if w[0] != '-'][:14]
     from difflib import SequenceMatcher
