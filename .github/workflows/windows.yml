@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.50.0, with 48 city states, 14 clans, clear lightbulbs, five map sizes, looks for every age and homelands for small powers.
+# Last asked for: 0.50.0, with 48 city states, 14 clans, clear lightbulbs, glowing pick, five map sizes, looks for every age and homelands for small powers.
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:

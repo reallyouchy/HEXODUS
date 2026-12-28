@@ -3865,7 +3865,7 @@ func knowledge():
   var at = tree_map.pos[name]
   var known = name in p.tech
   var st = lore.status(sim, p, name, ctx)
-  # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Only what is being researched glows.
+  # Gold is learned, bright teal can be learned now, and dark teal waits on its requirements. Only the picked card and what is being researched glow.
   var look = "gold" if known else ("ready" if st[0] else ("open" if st[1] else "future"))
   # What is being researched now has a brighter square, a thick gold edge and its name on gold, with its progress and the turns left.
   var going = name == p.target and not known and lore.begun(p, name)
@@ -3874,26 +3874,23 @@ func knowledge():
   var fill = {"gold": Color("dfba79"), "ready": Color("369ba1"), "open": Color("1a4b4d"), "future": Color("1a4b4d")}[look]
   if going: fill = Color("369ba1")
   var edge = {"gold": Color("fce5b1"), "ready": Color("8cdbdf"), "open": Color("5c7460"), "future": Color("446053")}[look]
-  # The one being researched glows behind its square, and nothing else does.
-  if going:
+  # The card that is picked glows gold behind its square, and the one being researched glows teal.
+  if going or name == tree_sel:
    var glow = ui.put(canvas, Panel.new(), at.x, at.y, side, side)
+   canvas.move_child(glow, card.get_index())
    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
    var halo = StyleBoxFlat.new()
    halo.bg_color = Color(0, 0, 0, 0)
    halo.set_corner_radius_all(8)
-   halo.shadow_color = Color(ui.SEA, 0.6)
-   halo.shadow_size = 12
+   halo.shadow_color = Color(ui.GOLD, 0.75) if name == tree_sel else Color(ui.SEA, 0.6)
+   halo.shadow_size = 16 if name == tree_sel else 12
    glow.add_theme_stylebox_override("panel", halo)
-   if not calm:
+   if going and not calm:
     var pulse = glow.create_tween().set_loops()
     pulse.tween_property(glow, "modulate:a", 0.6, 1.6).set_trans(Tween.TRANS_SINE)
     pulse.tween_property(glow, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
-  # Once its discovery is made, by its own deeds or by word from others, a lamp stands in the corner of the square and the
-  # picture makes room for it, so the two never lie over each other or over the brackets.
-  var lamp = not known and sim.Sparks.made(p, name)
-  if lamp: ui.icon(card, "Idea", 3, 3, 16, ui.GOLD).mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var inset = 18 if lamp else 7
-  ui.icon(card, "../knowledge/" + n.icon, inset, inset, side - (21 if lamp else 14), ui.DARK if known else (Color("84afaa") if not lamp and look in ["open", "future"] and not going else ui.PALE))
+  var found = not known and sim.Sparks.made(p, name)
+  ui.icon(card, "../knowledge/" + n.icon, 7, 7, side - 14, ui.DARK if known else (Color("84afaa") if look in ["open", "future"] and not going else ui.PALE))
   if going:
    # One line, since the next row stands close below.
    var left = lore.turns(sim, p, name)
@@ -3904,11 +3901,11 @@ func knowledge():
    ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   else: ui.txt(card, name, side * 0.5 - 90, side + 7, 180, 48, 17, {"gold": ui.GOLD, "ready": ui.PALE, "open": Color("a3c4bf"), "future": Color("84afaa")}[look], false, 1, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
   # Gold belongs to what is known: a square whose discovery is made is half filled with it. What is being researched has the
-  # glow, and the card you have picked has the gold brackets round it (draw_links).
+  # teal glow, and the card you have picked has a gold one.
   var rim = Color("8cdbdf") if going or name == p.target and not known else edge
-  if lamp:
+  if found:
    var half = ui.put(card, ColorRect.new(), 3, side * 0.5, side - 6, side * 0.5 - 3)
-   half.color = Color("dfba7950")
+   half.color = Color("dfba79c0")
    half.mouse_filter = Control.MOUSE_FILTER_IGNORE
    half.show_behind_parent = false
    card.move_child(half, 0)
@@ -3918,6 +3915,11 @@ func knowledge():
    var tag = ui.panel(card, side - 14, -11, 28, 24, ui.GOLD if aim else Color("1d585b"), ui.PALE if aim else ui.SEA, 12)
    tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
    ui.txt(tag, str(road.find(name) + 1), 0, 0, 28, 24, 13, ui.DARK if aim else ui.PALE, false, 1)
+  # A lamp on the corner once its discovery is made, by its own deeds or by word from others.
+  if found:
+   var lamp = ui.panel(card, -11, -11, 26, 26, ui.GOLD, ui.PALE, 13)
+   lamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+   ui.icon(lamp, "Idea", 4, 4, 18, ui.DARK).mouse_filter = Control.MOUSE_FILTER_IGNORE
   if not known and sim.Sparks.ROWS.has(name) and lore.open(p, name):
    if not going and lore.done(p, name) > 0.0: ui.meter(card, 5, side - 9, side - 10, lore.done(p, name), ui.PALE)
   tree_cards[name] = [card, known, st[1], fill, rim, 4 if going else (3 if name == p.target else (2 if known or look == "ready" else 1)), going]
@@ -4132,13 +4134,6 @@ func draw_links(canvas, p):
  while step != "":
   way[step] = true
   step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
- # Four gold brackets stand round the card that is picked, close enough to stay clear of its name.
- if tree_cards.has(tree_sel):
-  var o = Rect2(tree_cards[tree_sel][0].position, Vector2.ONE * sim.lore.CARD).grow(5)
-  for sx in [0, 1]: for sy in [0, 1]:
-   var at = o.position + o.size * Vector2(sx, sy)
-   var way_in = Vector2(1 - 2 * sx, 1 - 2 * sy) * 20.0
-   canvas.draw_polyline([at + Vector2(way_in.x, 0), at, at + Vector2(0, way_in.y)], ui.GOLD, 3.0, true)
  for lit in [false, true]:
   for name in tree_cards:
    for src in sim.lore.nodes[name].needs:
