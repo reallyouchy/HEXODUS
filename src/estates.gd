@@ -606,7 +606,7 @@ static func dress(scape, i, g, out):
    var p = Vector2(r[2] + sin(a) * q, r[3] + cos(a) * q) * g.mid / g.k
    var v = place.call(p.x, p.y)
    if d.has("c") and (afloat(g, p) or rect(p.x, p.y, d.c[0], d.c[1], d.c[2]) < 0.012) or scape.depth(v, i) < 0.04 or g.lots.any(func(b): return b.distance_to(p) < 0.03): continue
-   if scape.ground_ok(v, i, 0.02, 0.8): scape.put(out, "~" + r[0], scape.spot(v, i, scape.rand(i, j + 60) * TAU, scape.scale_of(r[0]) * 0.52 * (0.86 + 0.22 * scape.rand(i, j + 7)), 0.0, 0.7), 1)
+   if scape.ground_ok(v, i, 0.02, 0.8): scape.put(out, "~" + r[0], scape.spot(v, i, scape.rand(i, j + 60) * TAU, scape.scale_of(r[0]) * 0.75 * (0.86 + 0.22 * scape.rand(i, j + 7)), 0.0, 0.7), 1)
 
 ## The still water of the tile as one mesh.
 static func water(scape, i, g):

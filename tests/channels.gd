@@ -10,6 +10,9 @@ func _init():
 		var tested=false
 		for i in w.tiles.size():
 			var t=w.tiles[i]
+			# A river may end in a marsh but never runs on through one.
+			assert(t.river<0 or t.water or t.has("natural_id") or t.bio not in ["Bog","Swamp","Marsh"])
+			if t.get("outlet","")=="Wetland": totals.ends=totals.get("ends",0)+1
 			if t.bio in ["Bog","Swamp","Marsh","Mangroves"]:
 				totals[t.bio]=totals.get(t.bio,0)+1
 				assert((t.bio=="Mangroves")==t.water)
@@ -47,6 +50,6 @@ func _init():
 				tested=true
 		assert(tested)
 	print(totals)
-	assert(totals.size()==8)
+	assert(totals.size()==9)
 	print("PASS • wetland placement, navigable channels, ships, embarkation, eruptions and terrain")
 	quit()

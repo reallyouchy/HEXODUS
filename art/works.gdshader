@@ -6,6 +6,11 @@ uniform float night;
 uniform float breeze=1.;
 uniform float season;
 uniform float gait=1.;
+// Creatures that go about by themselves walk a ring this wide, in tile widths, so many times a second; restless ones never stop.
+uniform float roam=0.;
+uniform float pace=0.;
+uniform float restless=0.;
+uniform float cell_width=1.;
 uniform float lone=0.;
 // The hide of a figure met face to face.
 uniform float hide=0.;
@@ -57,6 +62,13 @@ void vertex(){
 	local_pos=VERTEX*drawn/max(1e-6,drawn.y);
 	local_n=NORMAL;
 	float t=TIME*breeze;
+	float arc=0.,step_=gait;
+	if(roam>0.){
+		float k=t*pace*(.8+.4*seed)+seed*61.+fract(dot(MODEL_MATRIX[3].xyz,vec3(7.1,3.7,5.3)))*17.;
+		float go=fract(k);
+		arc=restless>.5?go*6.28318:1.7*mod(floor(k),1024.)+1.7*smoothstep(.4,1.,go);
+		step_=restless>.5?1.:smoothstep(.42,.52,go)*(1.-smoothstep(.88,.98,go))*.8;
+	}
 	if(motion==1.){
 		// Sails and turbine blades turn about z at the pivot height.
 		float a=t*(1.+UV2.y)+seed*6.283;
@@ -65,14 +77,14 @@ void vertex(){
 		VERTEX.xy=m*p+vec2(0.,UV2.x);
 		NORMAL.xy=m*NORMAL.xy;
 	}else if(motion==2.){
-		float a=sin(t*7.5+UV2.y+seed*40.)*.5*gait;
+		float a=sin(t*7.5+UV2.y+seed*40.)*.5*step_;
 		float k=clamp((UV2.x-VERTEX.y)/max(.001,UV2.x),0.,1.);
 		VERTEX.z+=a*k*UV2.x;
-		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.05*gait*k*UV2.x;
+		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.05*step_*k*UV2.x;
 	}else if(motion==3.){
 		// Grazing: the head dips and lifts in slow turns. Runners keep it up.
-		float dip=smoothstep(.1,.7,sin(t*.42+seed*37.))*(1.-gait);
-		float a=(dip*.95+.05*sin(t*1.9+seed*9.)+gait*.07*sin(t*15.+seed*40.));
+		float dip=smoothstep(.1,.7,sin(t*.42+seed*37.))*(1.-step_);
+		float a=(dip*.95+.05*sin(t*1.9+seed*9.)+step_*.07*sin(t*15.+seed*40.));
 		vec2 p=vec2(VERTEX.z-UV2.y,VERTEX.y-UV2.x);
 		VERTEX.y=UV2.x+p.y*cos(a)-p.x*sin(a);
 		VERTEX.z=UV2.y+p.x*cos(a)+p.y*sin(a);
@@ -81,11 +93,26 @@ void vertex(){
 	}else if(motion==5.){
 		VERTEX.y+=UV2.x*sin(t*UV2.y+seed*6.283);
 	}
+	if(motion==7.)VERTEX.x+=UV2.x*sin(t*5.+UV2.y+seed*30.-VERTEX.z/max(.0001,UV2.x)*.45)*clamp(.35-VERTEX.z*12.,.1,1.);
+	else if(motion==8.)VERTEX.y+=.5*(abs(VERTEX.x)-UV2.x)*step(UV2.x,abs(VERTEX.x))*sin(t*2.1+UV2.y+seed*20.);
+	else if(motion==9.){
+		// A whale's breath: up at once, then falling away, and nothing between.
+		float breath=fract(t*.09+seed);
+		VERTEX=mix(vec3(0.,UV2.x-.004,VERTEX.z),VERTEX,smoothstep(0.,.02,breath)*(1.-smoothstep(.05,.13,breath)));
+	}
 	if(other>.5&&motion==0.){
 		// Rooted things lean and breathe in the wind, tops more than feet, each in its own time.
 		float up=VERTEX.y*VERTEX.y*9.;
 		VERTEX.x+=up*(.10*sin(t*1.1+seed*20.)+.04*sin(t*2.7+seed*50.+VERTEX.z*30.));
 		VERTEX.z+=up*.07*sin(t*.9+seed*31.);
+	}
+	if(roam>0.){
+		float ring=roam*cell_width/max(1e-6,drawn.y);
+		float ca=cos(arc),sa=sin(arc);
+		VERTEX.x-=ring;
+		VERTEX.xz=vec2(ca*VERTEX.x+sa*VERTEX.z,ca*VERTEX.z-sa*VERTEX.x);
+		VERTEX.x+=ring;
+		NORMAL.xz=vec2(ca*NORMAL.x+sa*NORMAL.z,ca*NORMAL.z-sa*NORMAL.x);
 	}
 	rise=VERTEX.y;
 	flood=motion==6.?UV2.x:0.;

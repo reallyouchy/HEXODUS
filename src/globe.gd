@@ -2095,7 +2095,7 @@ func river_lines(id, incoming):
   var strength = 1.0 - smoothstep(0.55, 0.95, f) if ends else 1.0
   if q.kind == "Lake": strength = 1.0 - smoothstep(0.66, 0.95, f)
   # A stream that ends in a marsh is lost among the reeds.
-  if outlet == "Wetland": strength = 1.0 - smoothstep(0.4, 0.68, f)
+  if outlet == "Wetland": strength = 1.0 - smoothstep(0.66, 0.82, f)
   # The Okavango runs whole and full into the head of its fan.
   if outlet == "Wetland" and q.get("natural_id", -1) == 51: strength = 1.0 - smoothstep(0.93, 1.0, f)
   var deep = 1.0 if t.get("navigable", false) else 0.3

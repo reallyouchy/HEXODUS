@@ -2856,25 +2856,62 @@ func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000
 ## Every ruler you have met, as the emblem of their people in a row at the top right. A red mark means they want something.
 ## Where the row of systems on the left ends.
 var row_end = 640.0
+var ruler_at = 0
 func leader_row():
  var ids = sim.players.filter(func(f): return f.id != sim.active and not f.has("dormant") and sim.towns(f.id) and sim.met(sim.p, f)).map(func(f): return f.id)
  # Peoples of other stars stand in the same row once you have met them.
  for name in sim.Starfolk.ours(sim, "stellar"): if sim.Starfolk.row(sim, name).kind == "empire" and sim.Starfolk.known(sim, sim.p, name): ids.append(sim.Starfolk.id_of(sim, name))
  if ids.is_empty(): return
- # As large as the squares of the systems across from them, unless there are more than the row holds.
- var px = clampf((1422.0 - row_end - 16.0) / ids.size() - 4.0, 24.0, 48.0)
+ # As large as the squares of the systems across from them. A few too many and they draw in a little; more than
+ # that and the row slides, by the wheel, by a drag or by the arrows at its ends.
+ var room = 1422.0 - row_end - 16.0
+ var px = clampf(room / ids.size() - 4.0, 38.0, 48.0)
  var high = px - 2.0
+ var onto = hud
  var x = 1422 - ids.size() * (px + 4) + 4
+ var top = 61
+ if ids.size() * (px + 4) - 4 > room + 1.0:
+  # Whoever wants something, is at war with you or stands by you comes first.
+  var weight = func(id): return 0 if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id) else (1 if id < sim.players.size() and treaty_with(id, false) in ["At war", "Allied"] else 2)
+  var ranks = {}
+  for id in ids: ranks[id] = weight.call(id) * 1000 + ids.find(id)
+  ids.sort_custom(func(a, b): return ranks[a] < ranks[b])
+  var holds = int((room - 52.0) / (px + 4))
+  var wide = holds * (px + 4) - 4
+  var left = 1422 - 26 - wide
+  onto = ui.strip(hud, left, 53, wide, high + 26, ids.size() * (px + 4) - 4)
+  var slide = onto.get_parent()
+  slide.name = "Rulers"
+  slide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+  var bar = slide.get_h_scroll_bar()
+  var last = int(ids.size() * (px + 4) - 4 - wide)
+  ruler_at = clampi(ruler_at, 0, last)
+  slide.set_deferred("scroll_horizontal", ruler_at)
+  var ends = []
+  for way in [-1, 1]: ends.append(ui.glyph(hud, "Next", left - 26 if way < 0 else 1422 - 22, 61, 22, high, func(): slide.scroll_horizontal = clampi(ruler_at + way * int(3 * (px + 4)), 0, last), "Earlier rulers" if way < 0 else "More rulers   ·   %d met" % ids.size(), 0, 15))
+  for n in ends[0].get_children(): if n is Control and n.size.x > 0.0:
+   n.pivot_offset = n.size / 2.0
+   n.scale.x = -1.0
+  var fade = func():
+   ends[0].modulate.a = 1.0 if ruler_at > 0 else 0.35
+   ends[1].modulate.a = 1.0 if ruler_at < last else 0.35
+  fade.call()
+  bar.value_changed.connect(func(v):
+   if not slide.is_inside_tree() or slide.is_queued_for_deletion(): return
+   ruler_at = int(v)
+   fade.call())
+  x = 0
+  top = 8
  for id in ids:
   var far = sim.Starfolk.called(sim, id)
   var e = sim.Starfolk.row(sim, far) if far else null
   var row = [far, e.leader, "", "", "", "", "", e.color] if e else sim.CIVS[sim.players[id].civ]
   var state = ("At war" if sim.Starfolk.at_war(sim, sim.p, far) else "Met") if e else treaty_with(id, sim.players[id].get("overlord", -1) == sim.p.id)
   var main = Color(row[7]) if e else Arms.main(sim, id)
-  var b = ui.arms(hud, "Star" if e else "../civilizations/" + row[6], main, Color(row[7]).darkened(0.65) if e else Arms.second(sim, id), x, 61, px, high, audience_for.bind(id), "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
+  var b = ui.arms(onto, "Star" if e else "../civilizations/" + row[6], main, Color(row[7]).darkened(0.65) if e else Arms.second(sim, id), x, top, px, high, audience_for.bind(id), "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
   b.name = "Ruler%d" % id
   if state in ["At war", "Allied"]: ui.block(b, 5, high - 5, px - 10, 3, Color("e2574c") if state == "At war" else Color("67d87a"))
-  if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(hud, x + px - 3, 65)
+  if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(onto, x + px - (3 if onto == hud else 9), top + 4)
   x += px + 4
 
 func turn_dock(todo, label):

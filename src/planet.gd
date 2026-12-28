@@ -765,10 +765,12 @@ func generate(s, settings = {}):
     t.form = "Plateau"
   if t.kind == "Plains" and e[i] < 0.165 and h > 0.1:
    var lake = t.adj.any(func(a): return tiles[a].kind == "Lake")
-   var damp = (lake or t.river >= 0 or coast or w > 0.62)
+   # Never where a river runs through, but gladly beside one, so that streams can end in it.
+   var bank = t.adj.any(func(a): return tiles[a].river >= 0)
+   var damp = t.river < 0 and (lake or bank or coast or w > 0.62)
    if damp and h < 0.46 and w > 0.36 and r < 0.26: t.bio = "Bog"
    elif damp and h > 0.47 and w > 0.62 and r < 0.12: t.bio = "Swamp"
-   elif (lake or t.river >= 0 or coast) and w > 0.4 and r > 0.91: t.bio = "Marsh"
+   elif t.river < 0 and (lake or bank or coast) and w > 0.4 and r > 0.91: t.bio = "Marsh"
   t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Floodplain", "Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
@@ -1246,6 +1248,26 @@ func turn_aside(j):
   if k < 0: best = a
  return best
 
+## A marsh gathers water that goes no further: a tile with a river running on through it is firm ground.
+func firm(t):
+ if t.river >= 0 and not t.water and t.bio in ["Marsh", "Bog", "Swamp"]: t.bio = "Jungle" if t.heat > 0.72 and t.wet > 0.6 else ("Taiga" if t.heat < 0.3 else ("Forest" if t.wet > 0.66 else "Grassland"))
+
+## Many a lesser stream never reaches the sea: it spreads out over low ground beside its course and makes a marsh there.
+func lose_streams():
+ var fed = river_feeds()
+ for i in tiles.size():
+  var t = tiles[i]
+  if t.river < 0 or t.water or t.flow >= 5.0 or t.has("natural_id") or t.kind != "Plains" or not fed.has(i): continue
+  var q = tiles[t.river]
+  if q.bio in WETLANDS or q.has("natural_id") or absi(hash([i, world_seed, 57])) % 5 > 1: continue
+  for a in t.adj:
+   var o = tiles[a]
+   if o.water or o.river >= 0 or o.kind != "Plains" or o.res != "" or a in starts or o.has("natural_id") or o.bio in ["Desert", "Ice"] or fed.has(a) or o.base > t.base + 0.03: continue
+   if o.adj.any(func(b): return tiles[b].water): continue
+   o.bio = "Bog" if o.heat < 0.46 else ("Swamp" if o.heat > 0.66 else "Marsh")
+   t.river = a
+   break
+
 ## Navigation follows an unbroken reach to a lake or sea. A floodplain
 ## is a bank modifier, independent of vegetation, salinity and river size.
 func shape_rivers():
@@ -1254,19 +1276,22 @@ func shape_rivers():
  var incoming = {}
  var mouths = []
  var marshes = []
+ if not Earth.on(self): lose_streams()
  for i in tiles.size():
   var t = tiles[i]
   t.outlet = ""
+  t.erase("mouths")
   if t.bio in ["Marsh", "Bog", "Swamp"] and t.kind == "Plains" and not t.has("natural_id"):
 			# Closed, saturated basins absorb small tributaries.
    if not Earth.on(self) and t.river >= 0 and t.flow < 7.0 and not tiles[t.river].water and t.adj.any(func(j): return tiles[j].river == i): t.river = -1
+   if not t.has("natural_id"): firm(t)
    if t.river < 0:
     marshes.append(i)
 				# Divert a small upland brook into a nearby low-lying reed bed.
     if not Earth.on(self) and not t.adj.any(func(j): return tiles[j].river == i):
      for j in t.adj:
       var stream = tiles[j]
-      if stream.river < 0 or stream.flow >= 4.8 or stream.base < 0.036 or stream.has("natural_id"): continue
+      if stream.river < 0 or stream.flow >= 5.6 or stream.base < 0.036 or stream.has("natural_id"): continue
       if tiles[stream.river].water or stream.kind not in ["Hills", "Plains"]: continue
       if tiles[stream.river].bio in WETLANDS: continue
       stream.river = i
@@ -1308,6 +1333,7 @@ func shape_rivers():
   if t.river < 0:
    if t.form in ["Floodplain", "Delta", "Valley"]: t.form = ""
    continue
+  if not t.has("natural_id"): firm(t)
   var q = tiles[t.river]
   if not incoming.has(t.river): incoming[t.river] = []
   incoming[t.river].append(i)
@@ -1332,7 +1358,10 @@ func shape_rivers():
    if t.kind == "Plains":
     t.form = t.outlet
     if t.flow >= 6.0 and t.heat > 0.11: mouths.append(i)
-  elif q.river < 0 and q.bio in ["Bog", "Swamp", "Marsh"]: t.outlet = "Wetland"
+  elif q.river < 0 and q.bio in ["Bog", "Swamp", "Marsh"]:
+   t.outlet = "Wetland"
+   # Where the stream opens into the pools of the marsh.
+   q.get_or_add("mouths", []).append(i)
  # Lesser falls hold up the country behind them too, or the stream would have cut the edge away. One to a river.
  for i in tiles.size():
   if not tiles[i].falls or tiles[i].get("natural_id", -1) in FALLS or tiles[i].river < 0: continue
@@ -3245,7 +3274,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
     var shape = mask * lobe * low
     h = lerpf(h, bar, shape * shape * (3.0 - 2.0 * shape))
     wet = maxf(wet, mask * channel * lobe * low)
-    run = maxf(run, shape)
+    if terminal != "Wetland": run = maxf(run, shape)
   if terminal == "Estuary" and visual:
 
    var fe = (v - a).dot(ab) / ab.length_squared()
@@ -3282,7 +3311,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
 
   if t.get("navigable", false) and not canyon: k2 = smoothstep(flat_w, flat_w * lerpf(1.28, 1.6, upland) + lerpf(0.012, 0.05, upland), d + 0.006 * detail.get_noise_3dv(v * 21.0))
 
-  if terminal in ["Delta", "Wetland"] and not t.get("navigable", false): k2 = maxf(k2, smoothstep(0.45, 0.75, f))
+  if terminal == "Delta" and not t.get("navigable", false): k2 = maxf(k2, smoothstep(0.45, 0.75, f))
+  elif terminal == "Wetland": k2 = maxf(k2, smoothstep(0.66, 0.8, f))
   # The walls of a great gorge are cut in landmarks.gd, and the stream at their foot leaves them alone.
   if dye[4] > 0.0: k2 = lerpf(k2, 1.0, dye[4])
   if visual and not canyon:
@@ -3362,10 +3392,14 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var broad: float = detail.get_noise_3dv(v * 2.7 + Vector3(1.7, 9.2, 3.3)) + 0.05 * detail.get_noise_3dv(v * 11.0)
   var pool: float = maxf(1.0 - smoothstep(0.02, 0.085, winding), smoothstep(0.09, 0.25, broad))
   # Every tile of marsh holds a few ponds of its own, whatever the lie of the leads.
-  if damp > 0.0:
+  var mouth: float = 0.0
+  if wetw / wsum > 0.35:
    for id: int in near_ids:
     var q: Dictionary = tiles[id]
     if q.bio not in WETLANDS or q.water: continue
+    for stream: int in q.get("mouths", []):
+     var at: Vector3 = river_at(stream, 0.72)[0]
+     mouth = maxf(mouth, (1.0 - smoothstep(0.09, 0.2, v.distance_to(at) / spacing + 0.06 * broad)) * smoothstep(0.35, 0.5, wetw / wsum) * hold)
     var side: Vector3 = q.p.cross(Vector3.UP if absf(q.p.y) < 0.95 else Vector3.RIGHT).normalized()
     var fore: Vector3 = side.cross(q.p)
     for n in 3:
@@ -3383,7 +3417,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    var fan: Vector2 = Landmarks.delta(self, delta, v)
    pool = maxf(pool * (1.0 - fan.y), fan.x * hold)
   # Where the ground already falls away to a river or the shore there is nothing to hold a pool.
-  pool *= smoothstep(level - 0.016, level - 0.002, h)
+  pool = maxf(pool * smoothstep(level - 0.016, level - 0.002, h), mouth)
   if pool < 0.04: pool = 0.0
   # The bank slopes into the water and the bed goes on falling to the middle.
   h = lerpf(h, minf(h, level - 0.006 - 0.034 * pool), smoothstep(0.0, 0.5, pool))

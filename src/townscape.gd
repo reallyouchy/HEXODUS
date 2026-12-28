@@ -47,16 +47,23 @@ func setup(globe):
  mat.set_shader_parameter("gait", 0.0)
  walk_mat = mat.duplicate()
  walk_mat.set_shader_parameter("gait", 1.0)
+ # Beasts at pasture and in the wild: a few steps, a mouthful of grass, a few steps more. Fish go round without rest.
+ for k in ROAMING:
+  var m = mat.duplicate()
+  m.set_shader_parameter("roam", ROAMING[k][0])
+  m.set_shader_parameter("pace", ROAMING[k][1])
+  m.set_shader_parameter("restless", ROAMING[k][2])
+  roam_mats[k] = m
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/eras.glb"), preload("res://art/bulwarks.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/shoal.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/eras.glb"), preload("res://art/bulwarks.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
     var k = str(m.name)
     # An animal and a deposit can share a name with a building, so animals keep their own drawer.
-    if pack.resource_path.ends_with("beasts.glb"): k = "~" + k
+    if pack.resource_path.ends_with("beasts.glb") or pack.resource_path.ends_with("shoal.glb"): k = "~" + k
     meshes[k] = m.mesh
     heights[k] = m.mesh.get_aabb().end.y
   scene.free()
@@ -71,6 +78,9 @@ func setup(globe):
  StoneAge.stage(meshes, people)
  StoneAge.remains(meshes)
  for k in Strata.LOOKS: heights[k] = meshes[k].get_aabb().end.y
+ # The land's own creatures stand for their resource wherever one is shown alone.
+ for k in CREATURE: meshes[k] = meshes["~" + CREATURE[k][0]]
+ for k in CREATURE: heights[k] = meshes[k].get_aabb().end.y
  var made = meshes.keys()
  preload("res://src/menagerie.gd").fill(meshes)
  for k in meshes: if k not in made: heights[k] = meshes[k].get_aabb().end.y
@@ -84,7 +94,29 @@ func setup(globe):
  add_child(group)
  add_child(herds)
 
-func materials(): return [mat, walk_mat, lone_mat, road_mat]
+func materials(): return [mat, walk_mat, lone_mat, road_mat] + roam_mats.values()
+## How creatures move about by themselves: how wide a ring they walk, in tile widths, how often they set off, and whether they ever stop.
+const ROAMING = {"graze": [0.034, 0.1, 0.0], "crawl": [0.008, 0.21, 0.0], "swim": [0.055, 0.035, 1.0], "cruise": [0.16, 0.012, 1.0]}
+const GAITS = {"~Crab": "crawl", "~Lobster": "crawl", "~Oysters": "", "~Murex": "", "~Skerry_0": "", "~Skerry_1": "", "~Fish": "swim", "~Turtle": "swim", "~Whale": "cruise", "~Dog": "", "~Tribal": "", "~Spearman": "", "~Archer": "", "~Horseman": "", "~Horse archer": "", "~Swordsman": ""}
+var roam_mats = {}
+## The creature that stands for a resource, how many go in a company, and what they keep to: open water, rocks awash or the land.
+const CREATURE = {"Fish": ["Fish", 4, "water"], "Whales": ["Whale", 2, "water"], "Sea turtles": ["Turtle", 5, "water"], "Crabs": ["Crab", 4, "rock"], "Lobsters": ["Lobster", 3, "rock"], "Pearls": ["Oysters", 3, "rock"], "Dyes": ["Murex", 3, "rock"], "Camels": ["Camel", 5, "land"], "Llamas": ["Llama", 6, "land"], "Ivory": ["Elephant", 3, "land"]}
+## Sea creatures in their own water, seen from `spots`: shoals circle there, and shellfish sit on low rocks awash.
+func sea_life(res, spots, out):
+ var row = CREATURE.get(res, [])
+ if row.is_empty(): return
+ for n in spots.size():
+  var on: Transform3D = spots[n]
+  var h = hash(on.origin)
+  if row[2] == "water":
+   put(out, "~" + row[0], on.scaled_local(Vector3.ONE * (1.05 + 0.02 * (h % 11))), 1)
+   continue
+  put(out, "~Skerry_%d" % (h % 2), on.scaled_local(Vector3.ONE * (1.45 - 0.1 * (h % 3))), 1)
+  for j in row[1]:
+   var a = j * GOLDEN + h % 7
+   var q = 0.0 if j == 0 else 0.017
+   put(out, "~" + row[0], (on * Transform3D(Basis(Vector3.UP, a * 1.7), Vector3(sin(a) * q, 0.0004 if j == 0 else -0.0008, cos(a) * q))).scaled_local(Vector3.ONE * (1.1 + 0.07 * (j % 3))), 1)
+
 
 func reset():
  cache.clear()
@@ -235,6 +267,8 @@ func climate(t):
 
 ## Working buildings are drawn a little over scale so they hold their own beside mature trees.
 const LARGE = ["Farmhouse", "Barn", "Silo", "Haystack", "Villa", "Ranch", "Kiosk", "Adit", "Headframe", "Spoil", "Blocks", "Sawmill shed", "Logs", "Stump", "Lodge cabin", "Pumpjack", "Derrick", "Tank", "Coal plant", "Nuclear plant", "Geothermal plant", "Windmill", "Turbine", "Trawler", "Skiff", "Net buoys", "Fish", "Whales", "Pearls", "Pylon"]
+## Engines and masts of the open country may tower over a roof. Farmhouses, barns, sheds and spoil keep to about twice a house at most.
+const TALL_WORKS = ["Headframe", "Pumpjack", "Derrick", "Coal plant", "Nuclear plant", "Geothermal plant", "Windmill", "Turbine", "Trawler", "Skiff", "Net buoys", "Pylon"]
 ## The nearest place to `v` that stands clear of running water, with room `r` (in tile widths) about it.
 func ashore(v: Vector3, id: int, r: float) -> Vector3:
  var S: float = g.w.spacing
@@ -268,7 +302,7 @@ static func plain(k): return k.left(-2) if k.length() > 2 and k[-2] == "_" and k
 func put(out, k, tr, near = 0):
  if dressing and meshes.has(k + dressing): k += dressing
  var kind = plain(k)
- if kind in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * 1.6)
+ if kind in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * (1.5 if kind in TALL_WORKS else 1.3))
  if (TALLEST.has(k) or TALLEST.has(kind)) and meshes.has(k):
   if not highs.has(k): highs[k] = maxf(0.0001, meshes[k].get_aabb().end.y)
   tr.basis = tr.basis.scaled_local(Vector3.ONE * minf(1.0, TALLEST.get(k, TALLEST.get(kind)) * 0.001 * width() / (highs[k] * tr.basis.y.length())))
@@ -1076,7 +1110,15 @@ func face_yaw(i, k):
 ## Buildings with a look of their own. The rest borrow a close relation.
 const LOOKS = {"Riad": "Stone madrasa", "Sun lodge": "Ger camp", "Land-grant college": "Library", "Apadana": "Museum", "Registan": "Stone madrasa", "Coffee house": "Museum", "Mahavihara": "Library", "Gopuram": "Pyramid shrine", "Svan tower": "Kurgan", "Sukiennice": "Market", "Sankore hall": "Library", "Bruk": "Forge", "Trelleborg": "Ikanda", "Wat": "Stupa", "Kaiserpfalz": "Forum", "Ispán castle": "Barracks", "Motte and bailey": "Barracks", "Meeting house": "Courthouse", "Palatine school": "Library", "Madrasa": "Stone madrasa", "Külliye": "Temple", "Ibadat Khana": "Museum", "Hermitage": "Museum", "Nemeton": "Kurgan", "Candi bentar": "Pyramid shrine", "Kilombo": "Ikanda", "Exerzierhaus": "Barracks", "House of Wisdom": "Library", "Tablet house": "Library", "Royal library": "Library", "Arogyasala": "Pagoda", "Edubba": "Library", "Syssitia": "Barracks", "Straight road": "Workshop", "Rostra": "Forum", "Imperial observatory": "Observatory", "Wagon ring": "Ger camp", "Feitoria": "Harbor", "Polder mill": "Windmill", "City of David": "Forum", "Chinampa": "Garden", "Iron forge": "Forge", "Salon": "Museum", "City walls": "", "Sawmill": "Sawmill shed", "Manor": "Villa", "Guild hall": "Workshop", "Electronics plant": "Laboratory", "Research lab": "Laboratory", "Quantum lab": "Fusion plant", "Antimatter reactor": "Fusion plant", "Arcology": "Arc_0"}
 ## How large a civic building is drawn.
-func stature(model, _k): return 1.65 if model not in ["Arc_0"] else 1.9
+func stature(model, _k):
+ if model == "Arc_0": return 1.9
+ if not statures.has(model):
+  # Public buildings come out near one another: about twice a house, the great ones a little more and the small ones a little less.
+  var box = meshes[model].get_aabb()
+  var span = 1.65 * maxf(maxf(box.size.x, box.size.z), box.end.y) / width()
+  statures[model] = 1.65 * clampf(pow(0.108 / maxf(0.001, span), 0.6), 0.8, 1.2)
+ return statures[model]
+var statures = {}
 
 ## The country home of whoever holds this land.
 func farmhouse(t, n):
@@ -1365,12 +1407,24 @@ func herd(i, k, n, r, out, size = 1.0, centre = Vector2.ZERO):
   var a = j * GOLDEN + rand(i, j) * 2.0
   var q = r * sqrt((j + 0.6) / n)
   var v = offset(i, centre.x + sin(a) * q, centre.y + cos(a) * q)
-  if ground_ok(v, i, 0.02, 0.8): put(out, "~" + k, spot(v, i, rand(i, j + 60) * TAU, scale_of(k) * size * (0.86 + 0.22 * rand(i, j + 7)), 0.0, 0.7), 1)
+  if ground_ok(v, i, 0.05, 0.6): put(out, "~" + k, spot(v, i, rand(i, j + 60) * TAU, herd_scale(k) * size * (0.9 + 0.16 * rand(i, j + 7)), 0.0, 0.85), 1)
 
-## Animals are drawn larger than life, small ones most of all, so a herd reads from the air.
+## Beasts that are a resource share one scale with the houses beside them: true to each other, but the small ones helped a little.
+func herd_scale(k): return 2.75 * pow(0.015 / maxf(0.004, heights.get("~" + k, 0.015)), 0.42)
+
+## Every other kind of deposit fills a patch of about the same size, however large its model was cut.
+var fits_ = {}
+func even(k):
+ if not fits_.has(k):
+  var box = meshes[k].get_aabb()
+  var grown = COVER.has(k)
+  fits_[k] = clampf(minf((0.082 if grown else 0.064) / maxf(0.001, maxf(box.size.x, box.size.z)), (0.061 if grown else 0.037) / maxf(0.001, box.end.y)), 0.35, 1.6)
+ return fits_[k]
+
+## Wild herds keep the measure of the herds that are a resource, so a deer is a deer wherever it stands.
 func scale_of(k):
- var h = heights.get("~" + k, 0.012)
- return 5.2 * pow(0.014 / maxf(0.004, h), 0.5)
+ if k == "Tribal": return 5.2 * pow(0.014 / maxf(0.004, heights.get("~Tribal", 0.012)), 0.5)
+ return herd_scale(k) * 1.06
 
 func scatter(i, k, n, r0, r1, size, out, near = 0, tilt = 0.4):
  for j in n:
@@ -1443,15 +1497,10 @@ func lay_works(i, t, res, out):
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Pasture":
    bare[i] = 0.74
-   var animal = {"Sheep": "Sheep", "Horses": "Horse", "Camels": "", "Llamas": ""}.get(res, "Cow")
+   var animal = {"Sheep": "Sheep", "Horses": "Horse", "Camels": "Camel", "Llamas": "Llama"}.get(res, "Cow")
    var c = Vector2(0.03, 0.02)
    ring_fence(i, 0.255, out, c)
-   if animal: herd(i, animal, 5, 0.21, out, 1.0, c)
-   else:
-    for j in 5:
-     var q = 0.21 * sqrt((j + 0.6) / 5.0)
-     var u = offset(i, c.x + sin(j * GOLDEN) * q, c.y + cos(j * GOLDEN) * q)
-     if ground_ok(u, i, 0.02, 0.8): put(out, res, spot(u, i, rand(i, j + 60) * TAU, 1.0, 0.0, 0.7), 1)
+   herd(i, animal, 7, 0.2, out, 0.86, c)
    var v = offset(i, 0.1, -0.31, 0.0)
    if ground_ok(v, i, 0.03, 0.9): put(out, "Ranch", spot(v, i, 0.2, 1.4))
    scatter(i, "Haystack", 3, 0.28, 0.33, 1.1, out)
@@ -1474,7 +1523,7 @@ func lay_works(i, t, res, out):
     if dry(v, i, 0.085): put(out, "Spoil", spot(v, i, a + e[3], e[2], 0.004, 1.0))
    for j in 2: put(out, "Hut_%s_%d" % [climate(t), j], spot(ashore(offset(i, sin(a + 1.5 + j * 0.45) * 0.24, cos(a + 1.5 + j * 0.45) * 0.24), i, 0.045), i, a + j, 1.2))
    var ore = "Gems" if res in Works.GEMS and not meshes.has(res) else res
-   if meshes.has(ore): put(out, ore, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.0, 0.0, 0.6))
+   if meshes.has(ore): put(out, ore, spot(offset(i, sin(a - 1.1) * 0.12, cos(a - 1.1) * 0.12), i, yaw, 1.2 * even(ore), 0.0, 0.6))
   "Quarry":
    bare[i] = 0.68
    # Cranes and cut stone on the floor, a second crane on the benches, offices on the lip.
@@ -1511,13 +1560,13 @@ func lay_works(i, t, res, out):
     var a = rand(i, j) * TAU
     put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", adrift(i, 0.28 + 0.2 * j, [0.35, -0.4, 0.3][j], a, 1.7))
     put(out, "Net buoys", adrift(i, 0.36 + 0.2 * j, [-0.4, 0.35, -0.35][j], a, 1.3))
-   if res: put(out, res, adrift(i, 0.5, 0.0, yaw, 1.5))
+   sea_life(res, [adrift(i, 0.5, 0.0, yaw, 1.0)], out)
   "Fishing boats":
    for j in 3:
     var a = yaw + j * 2.2
     put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", afloat(offset(i, sin(a) * 0.17, cos(a) * 0.17), a + 1.2, 1.7))
     put(out, "Net buoys", afloat(offset(i, sin(a + 0.6) * 0.23, cos(a + 0.6) * 0.23), a, 1.4))
-   if res: put(out, res, afloat(t.p, yaw, 1.5))
+   sea_life(res, [afloat(t.p, yaw, 1.0), afloat(offset(i, sin(yaw + 1.1) * 0.3, cos(yaw + 1.1) * 0.3), yaw + 2.0, 1.0)], out)
   "Windmill":
    bare[i] = 0.4
    var a = uphill(i)
@@ -1649,16 +1698,16 @@ func deposit(i, t, res, out):
  if res in Works.GEMS and not meshes.has(res): res = "Gems"
  var much = func(n): return maxi(1, roundi(n * g.density))
  if t.water:
-  if not meshes.has(res): return
-  var schools = {"Fish": 3, "Whales": 1, "Pearls": 5, "Crabs": 4, "Lobsters": 4, "Dyes": 5, "Sea turtles": 3}.get(res, 1)
-  schools = much.call(schools)
+  var schools = maxi(1, much.call({"Fish": 4, "Whales": 2, "Sea turtles": 5}.get(res, 3)))
+  var spots = []
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
-   var q = 0.12 + 0.26 * sqrt(float(j) / schools)
-   put(out, res, afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, (1.7 if j == 0 else 1.25) * (1.0 + 0.2 * rand(i, j + 4))))
+   var q = 0.06 + 0.3 * sqrt(float(j) / schools)
+   spots.append(afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, 1.0))
+  sea_life(res, spots, out)
   return
  if res == "Fish":
-  for j in 3: put(out, res, adrift(i, 0.25 + 0.24 * j, 0.5 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 1.5))
+  sea_life(res, range(3).map(func(j): return adrift(i, 0.25 + 0.24 * j, 0.3 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 0.75)), out)
   return
  match res:
   "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(5), 0.38, out)
@@ -1668,13 +1717,7 @@ func deposit(i, t, res, out):
   "Deer":
    herd(i, "Hind", much.call(5), 0.38, out)
    herd(i, "Deer", 1, 0.2, out)
-  "Camels", "Llamas", "Ivory":
-   var n = much.call({"Camels": 5, "Llamas": 6, "Ivory": 3}[res])
-   for j in n:
-    var a = j * GOLDEN + rand(i, j) * 2.0
-    var q = 0.38 * sqrt((j + 0.6) / n)
-    var v = offset(i, sin(a) * q, cos(a) * q)
-    if ground_ok(v, i, 0.02, 0.8): put(out, res, spot(v, i, rand(i, j + 60) * TAU, (1.0 if j else 1.15) * (0.75 if res == "Ivory" and j == n - 1 else 1.0), 0.0, 0.7), 1)
+  "Camels", "Llamas", "Ivory": herd(i, CREATURE[res][0], much.call(CREATURE[res][1]), 0.36, out)
   "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(5), 0.38, out)
   "Wood":
    scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
@@ -1692,14 +1735,14 @@ func deposit(i, t, res, out):
      var id = g.w.locate(v, i)
      if id != i: continue
      var ok = ground_ok(v, i, 0.05, 0.9) or (res == "Rice" and depth(v, i) > -0.02 and depth(v, i) < 0.08)
-     if ok: put(out, res, spot(v, i, rand(i, j) * TAU, 0.95 + 0.35 * rand(i, j + 5), 0.0, 1.0), 1)
+     if ok: put(out, res, spot(v, i, rand(i, j) * TAU, even(res) * (0.95 + 0.3 * rand(i, j + 5)), 0.0, 1.0), 1)
    elif meshes.has(res):
     var veins = much.call(8)
     for j in veins:
      var a = j * GOLDEN + rand(i, 6) * TAU
      var q = 0.1 + 0.33 * sqrt(j / float(veins))
      var v = offset(i, sin(a) * q, cos(a) * q)
-     if ground_ok(v, i, 0.02, 1.0): put(out, res, spot(v, i, rand(i, j) * TAU, (1.55 if j == 0 else 0.75 + 0.5 * rand(i, j + 2)), 0.0, 0.7))
+     if ground_ok(v, i, 0.02, 1.0): put(out, res, spot(v, i, rand(i, j) * TAU, even(res) * (1.3 if j == 0 else 0.75 + 0.35 * rand(i, j + 2)), 0.0, 0.7))
 
 # Cities ---------------------------------------------------------------------------------------
 
@@ -1813,18 +1856,37 @@ func town(c, out):
   var model = model_for(k, c.owner)
   if not c.get("sites", {}).has(k) and model and meshes.has(model): civic.append([k, model, true])
  for k in marks(stage, age, c): civic.append([k, k])
+ # What stands keeps its ground however the town grows: every public building remembers where it was raised, and
+ # the landmarks on the edge hand their ground on from one age to the next.
+ var kept: Dictionary = c.get_or_add("stands", {})
+ var edges = 0
+ for e in civic:
+  if e.size() < 3: e.append(false)
+  e.append(e[0])
+  if e[0].begins_with("Mark_") and e[0].ends_with("_1"):
+   e[3] = "edge %d" % edges
+   edges += 1
+ for k in kept.keys(): if civic.all(func(e): return e[3] != k): kept.erase(k)
  if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
  var doors = []
- civic.sort_custom(func(a, b): return int(a[0] == "Palace") * 2 + int(a[0] == "Sacred site" and c.has("holy")) > int(b[0] == "Palace") * 2 + int(b[0] == "Sacred site" and c.has("holy")))
+ var rank = {}
+ for j in civic.size(): rank[civic[j][3]] = j + (0 if kept.has(civic[j][3]) else 3000) - 1000 * (int(civic[j][0] == "Palace") * 2 + int(civic[j][0] == "Sacred site" and c.has("holy")))
+ civic.sort_custom(func(a, b): return rank[a[3]] < rank[b[3]])
  for e in civic:
   var k = e[0]
   var placed = null
   var size = stature(e[1], k)
   # The seat of a people, and the shrine of a holy city, stand above the rest.
-  if k == "Palace": size = 2.3
-  elif k == "Sacred site" and c.has("holy"): size = 2.2
+  if k == "Palace": size = 1.95
+  elif k == "Sacred site" and c.has("holy"): size = 2.0
   if k.begins_with("Mark_"): size = 1.5 if k.ends_with("_0") else 1.3
+  var old = kept.get(e[3])
+  if old and k not in ["Harbor", "Watermill"]:
+   var q = w.tiles[old[1]]
+   var free = not (q.improvement or q.get("wonder", "") or q.water) and w.locate(old[0], old[1]) == old[1] and not ways.near(old[0], old[1], 0.03)
+   for n in taken: if n[0].distance_to(old[0]) < n[1] * 0.8 * w.spacing: free = false
+   if free: placed = old
   if k == "Harbor":
    placed = shore(cores)
    if placed == null: placed = bank(cores)
@@ -1857,12 +1919,13 @@ func town(c, out):
      if seen_ > 7: break
   ring += 1
   if placed == null: continue
+  kept[e[3]] = placed
   room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1])
   var from = out.size()
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
-  if e.size() > 2: shatter(out, from, c.at)
+  if e[2]: shatter(out, from, c.at)
   taken.append([placed[0], 0.05 * size])
-  if e.size() < 3 and k != "Harbor" and k != "Watermill": doors.append([placed, 0.05 * size])
+  if not e[2] and k != "Harbor" and k != "Watermill": doors.append([placed, 0.05 * size])
  # What stands about a public building belongs to its age, from the hearth to the hovering car.
  for e in doors:
   for j in 8:
@@ -1884,15 +1947,18 @@ func town(c, out):
   shatter(out, from, c.at)
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
- var planned = age >= 5
- var step = 0.056 if stage < 5 else 0.053
+ # An old town keeps the lanes it was born with: only quarters laid out since the Middle Ages have straight streets.
+ var step = 0.055
  var wanted = int(4 + c.pop * 6.5 * (1.0 if stage < 5 else 0.85) * (1.0 + 0.1 * stage))
  var cap = [150, 220, 330, 460][g.quality]
  if c.get("planetary", false): cap = 60
  wanted = mini(wanted, cap)
  var lots = []
  var seen = {}
+ var lanes: Dictionary = c.get_or_add("lanes", {})
  for core in cores:
+  if not lanes.has(core): lanes[core] = age >= 5 and (core != c.at or c.get("first_age", age) >= 5)
+  var planned = lanes[core]
   var span = int(ceil((reach + 0.12) / step)) + 1
   var heart: Vector3 = w.tiles[core].p
   var turned: Basis = g.pose(heart) * Basis(Vector3.UP, base)
@@ -1931,25 +1997,28 @@ func town(c, out):
   if not fits.call(v, id, 0.022) or not ground_ok(v, id, 0.035, 0.6): continue
   if lot[2] != c.at and id not in cores and depth(v, id) > 0.8: continue
   var mid = clampf(1.0 - lot[3] / maxf(0.2, reach), 0.0, 1.0)
-  var r = rand(done * 7 + c.at, 5)
+  # A house belongs to its lot, so it stays the same house while others are built round it.
+  var lot_no = absi(lot[4] * 57 + lot[5] * 131 + lot[2]) % 9973
+  var planned = lanes[lot[2]]
+  var r = rand(lot_no * 7 + c.at, 5)
   var pick = int(r * 97.0)
   var k = home(stage, age, mid, r, style, pick, civ, c)
   var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
   yaw = facing(v, id, yaw, slope(v, id))
-  var size = 1.34 * (0.9 + 0.22 * rand(done, 8))
+  var size = 1.34 * (0.9 + 0.22 * rand(lot_no, 8))
   var tall = k.begins_with("Home_1") and k.count("_") == 2 and int(k.get_slice("_", 1)) >= 10
   if tall: size = 1.16
   var tr = spot(v, id, yaw, size)
   if tall and k.right(1) in ["0", "3"]: tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
   if not room.call(k, tr, id): continue
-  put(out, k, tr, 0 if mid > 0.45 or done % 3 == 0 else 2)
+  put(out, k, tr, 0 if mid > 0.45 or lot_no % 3 == 0 else 2)
   done += 1
   # What people keep about their doors: trees for shade, beds of greens at the edge of town, carts, light in the street.
   var side = 1.0 if r > 0.5 else -1.0
   var by = (v + (tr.basis.x.normalized() * side * 0.031 + tr.basis.z.normalized() * 0.006) * w.spacing).normalized()
   var extra = ""
   var big = 1.0
-  match (done * 7 + c.at) % 9:
+  match (lot_no * 7 + c.at) % 9:
    0, 5: extra = {"dry": "Olive", "wood": "Shade tree", "wet": "Dates", "cold": "Shade tree"}[style]
    1: extra = "Lamp" if age >= 8 else ("Torch" if age >= 3 else "")
    3: extra = "Kitchen garden" if mid < 0.4 and age >= 2 and age < 10 else ("Shade tree" if age >= 10 else "")
@@ -2562,7 +2631,7 @@ func stream_in(force = false):
  for k in crowd:
   if not meshes.has(k): continue
   if not stands.has(k):
-   stands[k] = swarm(k, [], mat)
+   stands[k] = swarm(k, [], roam_mats.get(GAITS.get(k, "graze"), mat) if k[0] == "~" else mat)
    group.add_child(stands[k])
   g.pour(stands[k].multimesh, crowd[k])
   stands[k].visible = true
