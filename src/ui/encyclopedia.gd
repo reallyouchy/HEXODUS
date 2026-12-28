@@ -74,7 +74,7 @@ static func book(app):
 Each people can do this once." if k in sim.Projects.ONCE else "
 A city can do this again and again."), "", ["mesh", k])
  # Land
- for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near and leave rich soil.", "River": "Fresh water for farms and mills. Navigable rivers carry ships, and give fresh water and more food to every tile beside them."}[k], Lore.LAND[k], ["pic", land(k)])
+ for k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: add.call(3, "Terrain", k, [], {"Plains": "Easy to cross and to build on.", "Hills": "Slower to climb. Troops here defend better.", "Mountains": "Impassable to armies on foot. Mines and steep wonders can use the slopes.", "Volcano": "Impassable. It may erupt, burn what stands near.", "River": "Fresh water for farms and mills. Navigable rivers carry ships, and give fresh water and more food to every tile beside them."}[k], Lore.LAND[k], ["pic", land(k)])
  for k in Lore.LAND:
   if k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: continue
   var wild = sim.Wildlife.KINDS.keys().filter(func(a): return k in sim.Wildlife.KINDS[a][7])

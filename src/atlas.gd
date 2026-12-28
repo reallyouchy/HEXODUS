@@ -483,7 +483,7 @@ func _draw():
    var t = game.world.tiles[i]
    var pos = globe.screen(i, 0.1)
    if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810 or not globe.laid(i): continue
-   var food = game.food_yield(t)
+   var food = game.food_yield(t) + food_bonus(i)
    # Rows of up to four small stalks, side by side and never touching. They shrink as the view pulls back.
    var px = clampf(17.0 - globe.range_now * 0.6, 9.0, 14.0)
    for k in food:
@@ -670,7 +670,11 @@ func _draw():
   if not fight: told = {"title": title, "rows": rows}
  if path: draw_route(path)
  if aim: draw_aim()
- if people_marks: draw_people(people_marks)
+ if people_marks:
+  draw_people(people_marks)
+  var place = person_at(last_mouse)
+  if place < 0: place = hovered
+  if place >= 0 and place in game.territory(people_marks): told = tell_place(people_marks, place)
  for id in strike_marks[0]:
   var hit = globe.screen(id, 0.1)
   draw_arc(hit, 25, 0, TAU, 36, Color("ff5b4a"), 3.0, true)
@@ -825,6 +829,98 @@ func lanes():
    lane_list.append({"path": lane.path, "raided": lane.raided, "gold": lane.gold, "mine": f.id == game.active, "a": lane.a, "b": lane.b})
  return lane_list
 
+## Food that improvements and bonuses add to a tile: all of them on the player's own land, those of the people on land that
+## nobody holds. Kept until something about the player's cities changes.
+var bonus_key = []
+var bonus_food = {}
+var bonus_city = {}
+func food_bonus(i):
+ var f = game.p
+ var key = [game.get_instance_id(), game.turn, game.active, f.tech.size(), f.stock.get("Gold", 0), f.policies.size()]
+ for c in game.towns(f.id): key.append([c.at, c.pop, c.focus, c.built.size(), hash(c.locked), hash(c.get("desks", {})), c.get("land", []).size()])
+ if key != bonus_key:
+  bonus_key = key
+  bonus_food.clear()
+  bonus_city.clear()
+  for c in game.towns(f.id): for j in game.territory(c): bonus_city[j] = c
+ if bonus_food.has(i): return bonus_food[i]
+ var t = game.world.tiles[i]
+ var n = 0
+ if bonus_city.has(i):
+  n = game.Works.yields(game, t, f)[0]
+  for e in game.Gifts.parts(game, bonus_city[i], i): if e[0] == 0: n += e[1]
+ elif t.owner < 0: n = game.Gifts.per_tile(game, f, i, game.Gifts.laws(game, f))[0]
+ bonus_food[i] = n
+ return n
+
+const YIELD_TONE = [["Food", "b8dd7c"], ["Industry", "f0a868"], ["Gold", "ffd76a"], ["Science", "86c8ff"], ["Influence", "d9a0f0"]]
+## The food of the ground itself, told apart: the land, its water, and the animals or plants on it.
+func ground_parts(t, f):
+ var all = game.food_yield(t)
+ var P = game.Planet
+ if t.get("natural_id", 0) > 0 or all == 0: return ["%d land" % all] if all else []
+ var res = game.shown_res(t, f)
+ var living = int(res in P.ANIMALS or res in P.PLANTS or res == "Fish")
+ var wet = 0
+ if t.river >= 0 or t.get("oasis", false) or game.world.riverside(t):
+  var dry = t.duplicate()
+  dry.river = -1
+  dry.oasis = false
+  # Without its water a tile would give this much.
+  if t.res in P.ANIMALS or t.water: wet = (2 if t.river >= 0 else int(game.world.riverside(t))) + 2 * int(t.get("oasis", false))
+  else: wet = maxi(0, roundi(game.Life.crop(t, game.turn, game.world.riverside(t))) - roundi(game.Life.crop(dry, game.turn, false)))
+ living = mini(living, all)
+ wet = mini(wet, all - living)
+ var out = []
+ if all - living - wet > 0: out.append("%d land" % (all - living - wet))
+ if wet: out.append("+%d %s" % [wet, "river" if t.river >= 0 else ("oasis" if t.get("oasis", false) else "fresh water")])
+ if living: out.append("+%d %s" % [living, res.to_lower()])
+ return out
+
+## The hover box while people are given their places: every yield of the tile, and where each part of it comes from.
+func tell_place(c, i):
+ var t = game.world.tiles[i]
+ var f = game.players[c.owner]
+ var land = [game.food_yield(t), 0, 0, 0, 0]
+ var made = game.Works.yields(game, t, f)
+ var more = game.Gifts.parts(game, c, i)
+ var rows = []
+ var on = i in game.work(c)
+ var peak = t.kind in ["Mountains", "Volcano"] and not t.has("natural_id")
+ rows.append(["Work", "Nobody can work here" if peak else ("Pinned here" if i in c.locked else ("Worked" if on else "Free   ·   what it would give")), ui.SEA if on else ui.MUTED])
+ var money = game.has("Currency", f)
+ for k in 5:
+  if k == 2 and not money: continue
+  var bits = []
+  var sum = land[k] + made[k]
+  if k == 0: bits.append_array(ground_parts(t, f))
+  elif land[k]: bits.append("%d land" % land[k])
+  if made[k]: bits.append("%+d %s" % [made[k], (t.improvement if t.improvement else (game.shown_res(t, f) if game.shown_res(t, f) else "land")).to_lower()])
+  # One source can have several bonuses for the same ground.
+  var by_name = {}
+  for e in more:
+   if e[0] != k: continue
+   sum += e[1]
+   by_name[e[2]] = by_name.get(e[2], 0) + e[1]
+  for name_ in by_name: bits.append("%+d %s" % [by_name[name_], name_])
+  if sum == 0: continue
+  rows.append([YIELD_TONE[k][0], str(sum) + ("   ·   " + ",  ".join(bits) if bits.size() > 1 or more.any(func(e): return e[0] == k) or k == 0 else ""), Color(YIELD_TONE[k][1])])
+ var res = game.shown_res(t, f)
+ if res: rows.append(["Resource", res, ui.GOLD])
+ var room = game.Works.seats(t, f)
+ if room > 1:
+  var by = game.Works.helping([made[0] + land[0], made[1], made[2], made[3], made[4]])
+  var each = []
+  for k in 5: if by[k] and (k != 2 or money): each.append("+%d %s" % [by[k], YIELD_TONE[k][0].to_lower()])
+  rows.append(["Room", "%d of %d people%s" % [int(on) + game.assign(c).crew.get(i, 0), room, "   ·   each further one " + ", ".join(each) if each else ""], null])
+ var rate = game.Gifts.city(game, c).rate
+ var whole = []
+ for k in 5:
+  var name_ = ["food", "prod", "gold", "sci", "cult"][k]
+  if rate.get(name_, 0): whole.append("%+d%% %s" % [rate[name_], YIELD_TONE[k][0].to_lower()])
+ if whole: rows.append(["Whole city", ", ".join(whole), null])
+ return {"title": c.name if i == c.at else (t.natural if t.has("natural_id") else (t.bio if t.bio == t.kind or t.water else "%s %s" % [t.bio, t.kind.to_lower()])), "rows": rows}
+
 ## A figure over every tile the city can work: teal where someone works, gold where they are pinned.
 func draw_people(c):
  seats.clear()
@@ -859,14 +955,16 @@ func draw_people(c):
    draw_line(pt - Vector2(0, 5), pt + Vector2(0, 5), faint, 1.8, true)
   # What the tile gives each turn.
   var v = game.Works.yields(game, t, game.players[c.owner])
+  for e in game.Gifts.parts(game, c, id): v[e[0]] += e[1]
   var row = [[v[0] + game.food_yield(t), Color("b8dd7c")], [v[1], Color("f0a868")], [v[2] if game.has("Currency") else 0, Color("ffd76a")], [v[3], Color("86c8ff")], [v[4], Color("d9a0f0")]].filter(func(e): return e[0] > 0)
   var res = game.shown_res(t)
   if res in game.p.stock and res != "Gold": row.append(["+", Color("e8ecee")])
   if row.is_empty(): continue
-  var w = row.size() * 14.0
+  var step = 20.0 if row.any(func(e): return str(e[0]).length() > 1) else 14.0
+  var w = row.size() * step
   var low = 23.0 if on else 16.0
   draw_rect(Rect2(pt + Vector2(-w / 2.0 - 3, low), Vector2(w + 6, 17)), Color("0d3f46e8") if on else Color(0.03, 0.08, 0.1, 0.45))
-  for j in row.size(): draw_string(ui.BODY, pt + Vector2(-w / 2.0 + j * 14.0, low + 13), str(row[j][0]), HORIZONTAL_ALIGNMENT_CENTER, 14, 13, row[j][1] if on else Color(row[j][1], 0.6))
+  for j in row.size(): draw_string(ui.BODY, pt + Vector2(-w / 2.0 + j * step, low + 13), str(row[j][0]), HORIZONTAL_ALIGNMENT_CENTER, step, 13, row[j][1] if on else Color(row[j][1], 0.6))
 
 func person_at(pos):
  for id in seats: if seats[id].distance_to(pos) < 19: return id

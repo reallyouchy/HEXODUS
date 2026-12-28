@@ -182,7 +182,6 @@ static func drift(sim, e):
   var off = (t.p - p) / w.spacing
   if off.length() <= e.ring * (0.55 + 0.75 * maxf(0.0, off.normalized().dot(wind))) + 0.3: fell.append(i)
  ashen(sim, fell)
- for i in fell: sim.hazards.enrich(w.tiles[i], 0.06)
 
 ## One turn of a traveller. False when it has blown itself out.
 static func rove(sim, e, rng):

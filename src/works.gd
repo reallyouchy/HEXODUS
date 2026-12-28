@@ -178,7 +178,7 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
-"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows soil, water and climate. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
+"Farm": {"tech": "Agriculture", "note": "Clears the ground for crops. Yield follows water and climate. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Camp": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
@@ -285,7 +285,7 @@ const SITES = {
 "Statue of Zeus": {"kinds": ["Plains"], "bios": ["Forest", "Grassland"], "near": ["hill"], "warm": 0.38, "cool": 0.76, "text": "a green valley floor beside hills"},
 "Mausoleum at Halicarnassus": {"water": true, "isle": true, "warm": 0.42, "city": 2.6, "with": ["Harbor"], "text": "warm shallow water off the shore near the city"},
 "Abu Simbel": {"kinds": ["Hills", "Plains"], "bios": ["Desert"], "near": ["bank"], "warm": 0.5, "text": "a desert riverbank, facing the water"},
-"Terracotta Army": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "near": ["hill", "mountain"], "cool": 0.72, "with": ["Barracks"], "text": "green plains of deep soil below hills or mountains"},
+"Terracotta Army": {"kinds": ["Plains"], "bios": ["Grassland", "Forest"], "near": ["hill", "mountain"], "cool": 0.72, "with": ["Barracks"], "text": "green plains below hills or mountains"},
 "Pantheon": {"kinds": ["Plains"], "bios": ["Grassland", "Savannah"], "warm": 0.4, "city": 1.6, "with": ["Temple"], "text": "warm, open plains"},
 "Tikal": {"kinds": ["Hills"], "bios": ["Jungle"], "warm": 0.6, "text": "jungle hills"},
 "Prambanan": {"kinds": ["Plains"], "bios": ["Jungle", "Savannah"], "near": ["volcano", "hill"], "warm": 0.58, "with": ["Temple"], "text": "hot plains beneath hills or volcanoes, in jungle or savannah"},

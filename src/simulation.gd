@@ -1932,6 +1932,7 @@ func assign(c):
  var spots = []
  var ground: Array = world.tiles
  var fishing: bool = has("Fishing", f)
+ var laws: Array = Gifts.laws(self, f, c) if c.owner < players.size() else []
  for i: int in territory(c):
   var t: Dictionary = ground[i]
   var land: String = t.kind
@@ -1940,10 +1941,16 @@ func assign(c):
   var v = Works.yields(self, t, f)
   v[0] += food_yield(t)
   v.append(int(material_tile(t, f)))
+  var bare = v
+  if laws:
+   # What the people's bonuses add here counts in the choice too.
+   var more = Gifts.per_tile(self, f, i, laws)
+   v = v.duplicate()
+   for j in 5: v[j] += more[j]
   spots.append([i, v])
   var room: int = Works.seats(t, f)
   if room > 1:
-   var by = Works.helping(v) + [0]
+   var by = Works.helping(bare) + [0]
    for n in range(1, room): spots.append([Vector2i(i, n), by])
  for k in c.built:
   var d = desk(k)
@@ -2144,10 +2151,15 @@ func income(c, worked = null):
  var out = earn(c)
  yields_read[c.at] = [now, out]
  return out.duplicate()
+## Food a settlement finds for itself, whatever its people work.
+func home_food(c):
+ var f = players[c.owner]
+ return 1 + int(world.tiles[c.at].river >= 0) + int(has("Domestication", f)) + 8 * int(has("Planetary Engineering", f)) + hearth(c)
+
 func earn(c, worked = null):
  var f = players[c.owner]
  var b = c.built
- var food = 1 + int(world.tiles[c.at].river >= 0) + int(has("Domestication", f)) + 8 * int(has("Planetary Engineering", f))
+ var food = home_food(c)
  var prod = c.pop * city_means(c) + 38 * int(has("Stellar Megastructures", f)) + 8 * int(has("Automation", f)) + 30 * int("Star ark" in f.projects)
  var sc = c.pop + 3 * int(has("Scholasticism", f))
  var gold = 1 + Taxes.yields(self, c)
@@ -2165,7 +2177,6 @@ func earn(c, worked = null):
    3: sc += made
    4: cult += made
  prod += roles.idle + 1
- food += hearth(c)
  # A besieged city cannot reach its fields.
  var cut = Siege.besieged(self, c)
  for i in worked:
@@ -2216,7 +2227,7 @@ func earn(c, worked = null):
   local_wonders[k] = true
   var wonder_bonus = Planet.NATURALS[k]
   # Its culture reaches everyone who lives near. Its food and materials have to be fetched.
-  if n in worked:
+  if worked.any(func(j): return world.tiles[j].get("natural_id", -1) == k):
    food += wonder_bonus[4]
    prod += wonder_bonus[5]
   cult += wonder_bonus[6]

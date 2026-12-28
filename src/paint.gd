@@ -458,7 +458,6 @@ static func lay(w, map):
   var t = T[i]
   if t.water: continue
   if t.adj.any(func(a): return T[a].water and T[a].kind != "Lake") and t.form == "": t.form = "Coast"
-  t.soil = clampf(0.25 + (0.5 if t.river >= 0 else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   if t.kind == "Plains" and t.heat > 0.4 and t.bio not in MIRES and t.adj.filter(func(a): return not T[a].water).size() >= 4: out.append(i)
  return out
 

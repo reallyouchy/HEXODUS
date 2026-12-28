@@ -2794,7 +2794,7 @@ var flags_tex
 func field_code(t, turn):
  if not sim or t.owner < 0 or t.owner >= sim.players.size() or t.improvement not in ["Farm", "Plantation"] or not sim.Life.field(t): return 0
  if not sim.has("Agriculture", sim.players[t.owner]): return 0
- return 32 + 8 * t.p.abs().max_axis_index() + roundi(7.0 * sim.Life.fertility(t, turn))
+ return 32 + 8 * t.p.abs().max_axis_index() + 4
 
 func write_flags(i, turn):
  var t = w.tiles[i]

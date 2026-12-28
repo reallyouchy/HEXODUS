@@ -257,53 +257,126 @@ static func hands(sim, c):
   climbers -= 1
  return out
 
+## Everything a bonus can ask of one tile.
+static func tags(sim, f, i):
+ var out = []
+ var t = sim.world.tiles[i]
+ const MADE = {"Farm": "farm", "Pasture": "pasture", "Camp": "lodge", "Plantation": "plant", "Mine": "mine", "Quarry": "quarry", "Lumber mill": "mill", "Fishing boats": "boats", "Windmill": "windmill", "Fort": "fort"}
+ if MADE.has(t.improvement): out.append(MADE[t.improvement])
+ elif t.improvement in ["Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb"]: out.append("stones")
+ elif "plant" in t.improvement or "farm" in t.improvement or "dam" in t.improvement: out.append("power")
+ if t.get("road", ""): out.append("road")
+ if t.get("natural_id", 0) > 0: out.append("natural")
+ if t.res:
+  var shown = sim.shown_res(t, f)
+  if shown == "Fish": out.append("fish")
+  elif shown in ["Cattle", "Sheep", "Horses"]: out.append("herd")
+  elif shown in sim.Planet.ANIMALS or shown == "Furs": out.append("game")
+  elif shown in ["Copper", "Tin", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: out.append("metal")
+  elif shown in ["Stone", "Marble"]: out.append("stone")
+  if sim.Works.RES.has(shown) and sim.Works.RES[shown][7]: out.append("lux")
+ if t.water:
+  if t.kind == "Lake" or t.get("lakebed", false): out.append("lake")
+  else:
+   out.append("sea")
+   out.append("deep" if t.kind == "Deep ocean" else "shallow")
+  return out
+ if t.river >= 0: out.append("river")
+ if t.bio == "Desert" and (t.river >= 0 or t.get("navigable", false)): out.append("flood")
+ if t.get("oasis", false): out.append("oasis")
+ if t.form == "Coast": out.append("shore")
+ if t.kind == "Hills": out.append("hills")
+ if t.kind in ["Mountains", "Volcano"]: out.append("peaks")
+ match t.bio:
+  "Forest": out.append("forest")
+  "Jungle": out.append("jungle")
+  "Taiga": out.append("taiga")
+  "Desert": out.append("desert")
+  "Grassland": out.append("grass")
+  "Savannah": out.append("savannah")
+  "Tundra": out.append("tundra")
+  "Ice": out.append("ice")
+ if t.bio in sim.Planet.WETLANDS: out.append("wet")
+ if t.bio in ["Forest", "Jungle", "Taiga"]:
+  out.append("woods")
+  if t.improvement == "": out.append("wild")
+ return out
+
+## The flat bonuses that one tile can earn for a city, or for a people that has no city there yet: [yield, what it asks for,
+## how much, whether it takes three such tiles, where it comes from]. Yields run food, industry, gold, science, culture.
+const ORDER = {"food": 0, "prod": 1, "gold": 2, "sci": 3, "cult": 4}
+static func laws(sim, f, c = null):
+ var all = whole(sim, f)
+ if not all.has("laws"): all.laws = {}
+ var at = c.at if c else -1
+ var now = [sim.turn, c.pop, c.built.size(), f.war.size(), f.stock.get("Gold", 0) >= 200] if c else [sim.turn]
+ if all.laws.has(at) and all.laws[at][0] == now: return all.laws[at][1]
+ var out = []
+ var follow = c != null and f.get("faith", "") != "" and sim.faithful(c)
+ for row in all.rows:
+  if row[4] and not follow or row[3] == "INFRA" and row[1] != c or c == null and row[1] != null: continue
+  for r in row[0].sum:
+   if r[2] or not ORDER.has(r[0]) or r[5] == "" or r[5].trim_suffix("3") not in LAND + ["peaks"]: continue
+   if row[1] != null and row[1] != c and r[3] != "all": continue
+   if r[3] == "cap" and (c == null or not sim.is_capital(c)) or r[4] and (c == null or not holds(sim, c, r[4])): continue
+   out.append([ORDER[r[0]], r[5].trim_suffix("3"), r[1], r[5].ends_with("3"), row[2]])
+ all.laws[at] = [now, out]
+ return out
+
+## What the bonuses that count single tiles add to this one: five yields. Quick, for choosing where people work.
+static func per_tile(sim, f, i, list):
+ if list.is_empty(): return [0, 0, 0, 0, 0]
+ # The same few tiles are asked about again and again while a turn is worked through.
+ var t = sim.world.tiles[i]
+ if not is_same(near_list, list) or near_turn != sim.turn:
+  near_list = list
+  near_turn = sim.turn
+  near_tiles = {}
+ var state = [t.improvement, t.res, t.bio, t.get("road", "")]
+ var hit = near_tiles.get(i)
+ if hit and hit[0] == state: return hit[1]
+ var v = [0, 0, 0, 0, 0]
+ near_tiles[i] = [state, v]
+ var mine = tags(sim, f, i)
+ for r in list: if not r[3] and r[1] in mine: v[r[0]] += r[2]
+ return v
+
+static var near_list = []
+static var near_turn = -1
+static var near_tiles = {}
+
+## Every bonus on one tile of a city, as it is worked now or as it would be: [yield, how much, where it comes from]. A bonus
+## for three tiles stands on the third of them.
+static func parts(sim, c, i):
+ var f = sim.players[c.owner]
+ var out = []
+ var list = laws(sim, f, c)
+ if list:
+  var mine = tags(sim, f, i)
+  var busy = hands(sim, c) if list.any(func(r): return r[3] or r[1] == "peaks") else []
+  for r in list:
+   if r[1] not in mine: continue
+   if r[1] == "peaks" and i not in busy: continue
+   if r[3]:
+    var same = busy.filter(func(j): return j == i or r[1] in tags(sim, f, j))
+    var place = same.find(i) if i in same else same.size()
+    if place % 3 != 2: continue
+   out.append([r[0], r[2], r[4]])
+ var nat = sim.world.tiles[i].get("natural_id", -1)
+ if nat >= 0:
+  # One wonder is counted once, on the first of its tiles that is worked.
+  var on = sim.work(c).filter(func(j): return sim.world.tiles[j].get("natural_id", -1) == nat)
+  if on.is_empty() or on[0] == i: for j in 2: if sim.Planet.NATURALS[nat][4 + j]: out.append([j, sim.Planet.NATURALS[nat][4 + j], sim.world.tiles[i].get("natural", "Natural wonder")])
+ if i == c.at: out.append([0, sim.home_food(c), "Settlement"])
+ return out
+
 ## With `worked`, only land that has hands on it is counted: what the residents work, and as many mountains as there are
 ## residents, since nobody can be sent to work a peak.
 static func census(sim, c, worked = false):
  var n = {}
  var up = func(k): n[k] = n.get(k, 0) + 1
  var f = sim.players[c.owner]
- const MADE = {"Farm": "farm", "Pasture": "pasture", "Camp": "lodge", "Plantation": "plant", "Mine": "mine", "Quarry": "quarry", "Lumber mill": "mill", "Fishing boats": "boats", "Windmill": "windmill", "Fort": "fort"}
- for i in (hands(sim, c) if worked else sim.territory(c)):
-  var t = sim.world.tiles[i]
-  if MADE.has(t.improvement): up.call(MADE[t.improvement])
-  elif t.improvement in ["Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb"]: up.call("stones")
-  elif "plant" in t.improvement or "farm" in t.improvement or "dam" in t.improvement: up.call("power")
-  if t.get("road", ""): up.call("road")
-  if t.get("natural_id", 0) > 0: up.call("natural")
-  if t.res:
-   var shown = sim.shown_res(t, f)
-   if shown == "Fish": up.call("fish")
-   elif shown in ["Cattle", "Sheep", "Horses"]: up.call("herd")
-   elif shown in sim.Planet.ANIMALS or shown == "Furs": up.call("game")
-   elif shown in ["Copper", "Tin", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: up.call("metal")
-   elif shown in ["Stone", "Marble"]: up.call("stone")
-   if sim.Works.RES.has(shown) and sim.Works.RES[shown][7]: up.call("lux")
-  if t.water:
-   if t.kind == "Lake" or t.get("lakebed", false): up.call("lake")
-   else:
-    up.call("sea")
-    up.call("deep" if t.kind == "Deep ocean" else "shallow")
-   continue
-  if t.river >= 0: up.call("river")
-  if t.bio == "Desert" and (t.river >= 0 or t.get("navigable", false)): up.call("flood")
-  if t.get("oasis", false): up.call("oasis")
-  if t.form == "Coast": up.call("shore")
-  if t.kind == "Hills": up.call("hills")
-  if t.kind in ["Mountains", "Volcano"]: up.call("peaks")
-  match t.bio:
-   "Forest": up.call("forest")
-   "Jungle": up.call("jungle")
-   "Taiga": up.call("taiga")
-   "Desert": up.call("desert")
-   "Grassland": up.call("grass")
-   "Savannah": up.call("savannah")
-   "Tundra": up.call("tundra")
-   "Ice": up.call("ice")
-  if t.bio in sim.Planet.WETLANDS: up.call("wet")
-  if t.bio in ["Forest", "Jungle", "Taiga"]:
-   up.call("woods")
-   if t.improvement == "": up.call("wild")
+ for i in (hands(sim, c) if worked else sim.territory(c)): for k in tags(sim, f, i): up.call(k)
  for b in c.built:
   if b in sim.WONDERS: up.call("wonders")
   if b in sim.Civics.SCHOLARLY: up.call("school")

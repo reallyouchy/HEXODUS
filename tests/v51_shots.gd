@@ -207,4 +207,30 @@ func run():
 			await wait(120)
 			await shot("camp")
 		else: print("no camp")
+	if want("places"):
+		app.modal = ""
+		app.actor = null
+		app.paying = false
+		c.camp = false
+		c.pop = 4
+		c.people = 4.0
+		c.erase("land")
+		sim.claim_land()
+		app.city_tab = "Population"
+		app.focus_city(c)
+		await wait(90)
+		app.city_tab = "Population"
+		app.rebuild()
+		await wait(20)
+		var best = c.at
+		for i in sim.work(c): if i != c.at and sim.Gifts.parts(sim, c, i).size() >= (sim.Gifts.parts(sim, c, best).size() if best != c.at else 0): best = i
+		for i in [c.at, best]:
+			app.atlas.last_mouse = app.g.screen(i, 0.1)
+			var e = InputEventMouseMotion.new()
+			e.position = app.g.screen(i, 0.1)
+			root.push_input(e)
+			Input.warp_mouse(e.position)
+			await wait(20)
+			await shot("place_centre" if i == c.at else "place_tile")
+			print("told ", app.atlas.told)
 	quit()

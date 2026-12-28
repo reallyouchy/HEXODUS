@@ -35,7 +35,7 @@ func run():
 			if sev == 2:
 				assert(ev.grade == 2 and hz.grade_name(kind, 2) in ev.msg)
 				print(kind, " ", before, " -> ", c.pop * 10 + c.hp + c.prod, "  ", ev.msg)
-				if kind not in ["Earthquake", "Tsunami"]: assert("   ·   " in ev.msg)
+				if kind not in ["Earthquake", "Tsunami"] and hz.KINDS[kind].gift != "none": assert("   ·   " in ev.msg)
 		assert(hz.KINDS[kind].harm and hz.KINDS[kind].gift)
 	# A crater is a real hollow with a raised rim.
 	var pits = range(w.tiles.size()).filter(func(i): return w.tiles[i].has("crater"))

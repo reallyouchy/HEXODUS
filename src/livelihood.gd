@@ -6,8 +6,8 @@ const Calendar = preload("res://src/almanac.gd")
 const DATA = {
  "birth_diet": 5.0, "birth_care": 3.0, "birth_water": 2.0, "birth_crowd": 9.0, "urban_scale": 16.0,
  "min_birth": 6.0, "min_death": 4.0, "health": 11.0, "hunger": 32.0, "famine": 20.0, "min_people": 0.1,
- "irrigation": 0.55, "soil_base": 0.45, "rain_base": 0.14, "winter_crop": 0.2,
- "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04, "min_soil": 0.05,
+ "irrigation": 0.55, "ground": 0.85, "rain_base": 0.14, "winter_crop": 0.2,
+ "farm": 6.0, "wild_crop": 3.4, "arid": 0.16, "seed_stock": 0.04,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 4, "rest": 26.0, "garrison": 8,
  "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
@@ -95,10 +95,6 @@ static func catch_stock(t, turn):
  t.wildlife = maxf(DATA.seed_stock, stock(t, turn) * (1.0 - DATA.catch))
  t.last_catch = turn
 
-static func fertility(t, turn):
- var rested = maxi(0, turn - t.get("cropped", turn) - 1)
- return minf(1.0, t.soil + minf(t.get("depleted", 0.0), rested * DATA.fallow))
-
 static func watered(t):
  return t.river >= 0 or t.get("oasis", false)
 
@@ -110,7 +106,7 @@ static func crop(t, turn, riverside = false):
  if t.get("domed", false):
   rain = maxf(rain, 0.75)
   season = 1.0
- var potential = (DATA.soil_base + fertility(t, turn)) * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
+ var potential = DATA.ground * (DATA.rain_base + rain) * (DATA.winter_crop + (1.0 - DATA.winter_crop) * season)
  var food = potential * (DATA.farm if t.improvement == "Farm" else DATA.wild_crop) + int(irrigated)
  if t.bio == "Desert" and not irrigated: food *= DATA.arid
  return food
@@ -131,7 +127,6 @@ static func clear_forest(sim, i, c = null):
   if q.water: continue
   q.wet = maxf(0.0, q.wet - DATA.canopy)
   q.erosion = q.get("erosion", 0.0) + DATA.erosion
-  q.soil = maxf(DATA.min_soil, q.soil - DATA.erosion * 0.25)
 
 static func freight(sim, path):
  var total = 0

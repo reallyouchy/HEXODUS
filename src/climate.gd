@@ -194,8 +194,6 @@ static func surface(sim, i):
  t.water = false
  t.improvement = ""
  t.erase("dry")
- # What the sea gives back is rich in silt.
- t.soil = minf(1.0, t.get("soil", 0.0) + 0.2)
  for u in sim.units.duplicate(): if u.at == i and sim.UNITS[u.kind][7] == "Sea": sim.units.erase(u)
  sim.society.changed.append(i)
  if t.owner >= 0 and t.owner < sim.players.size(): sim.log_event(t.owner, "The sea has fallen back and a drowned tile is dry again", i)

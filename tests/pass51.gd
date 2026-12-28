@@ -134,6 +134,20 @@ func _initialize():
 	var tilled = sim.Gifts.census(sim, small, true)
 	var all_ = sim.Gifts.census(sim, small)
 	for k in ["river", "forest", "woods", "desert", "grass", "hills", "sea", "herd", "game", "fish", "peaks"]: assert(tilled.get(k, 0) <= 1 and tilled.get(k, 0) <= all_.get(k, 0), k)
+	# The bonuses told tile by tile add up to what the city gets from its land
+	for size in [1, 3, 6]:
+		for town in sim.cities.filter(func(x): return x.owner < sim.players.size()):
+			town.pop = size
+			sim.work_cache.clear()
+			sim.shifts.clear()
+			sim.Gifts.kept.clear()
+			var told = 0
+			for i in sim.Gifts.hands(sim, town):
+				for e in sim.Gifts.parts(sim, town, i): if e[2] != "Settlement" and e[2] != sim.world.tiles[i].get("natural", "Natural wonder"): told += e[1]
+			var held = 0
+			var n = sim.Gifts.census(sim, town, true)
+			for r in sim.Gifts.laws(sim, sim.players[town.owner], town): held += r[2] * (int(n.get(r[1], 0) / 3.0) if r[3] else n.get(r[1], 0))
+			assert(told == held, "%s %d: %d told, %d held" % [town.name, size, told, held])
 	# Faith
 	var F = sim.Faiths
 	var mark = F.MARKS.keys().filter(func(k): return not F.MARKS[k][1] and F.holder(sim, k) < 0)[0]
@@ -143,7 +157,7 @@ func _initialize():
 	assert(F.found(sim, p, rite) == "" and p.faith == mark)
 	# Food
 	var w = sim.world
-	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "soil": 0.9, "improvement": "", "water": false, "adj": []}) == 3)
+	assert(w.tile_food({"bio": "Tundra", "kind": "Hills", "river": 5, "res": "", "improvement": "", "water": false, "adj": []}) == 3)
 	var sum = {}
 	for t in w.tiles:
 		if t.water or t.kind in ["Mountains", "Volcano"]: continue

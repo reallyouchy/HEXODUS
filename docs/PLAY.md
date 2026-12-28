@@ -38,6 +38,11 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.52.0
+
+- **What a tile gives**: in the Population tab, point at a tile to see each of its yields and where every part comes from. The food marks on the map count improvements and bonuses too, and residents take them into account when they choose where to work.
+- **Soil quality is gone.** The ground is equally good everywhere, so what land feeds depends on water, rain, warmth and what grows or is built there. Disasters no longer enrich the soil, and clearing woods no longer wears it out.
+
 ## New in 0.51.1
 
 - **Hands on the land**: food, industry, gold, science and culture that a people, leader or building gives for each river, forest, herd and so on now count only the tiles that residents work. They used to count every tile inside the borders. Mountains count up to one for each resident. A natural wonder feeds a city only while someone works it.
@@ -54,7 +59,6 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Religion** is founded with a great prophet's own ability. A symbol left without a name gives the faith its name.
 - **Relics**: all 48 have new missions drawn from their own stories. Reach far places, visit foreign cities, guard your holy city, keep the peace or fill your stores.
 - **Bargaining**: type the amount of each good.
-- **Land** feeds a little less: hills, desert, tundra and ice gain nothing from rich soil.
 
 ## New in 0.50.0
 

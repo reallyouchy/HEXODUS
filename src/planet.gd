@@ -42,7 +42,7 @@ func vertex(v):
  return tiles.size() - 1
 
 func dict_for(v):
- return {"p": v, "adj": [], "corners": [], "kind": "", "bio": "", "res": "", "river": -1, "improvement": "", "height": 0.0, "water": false, "wet": 0.0, "heat": 0.0, "owner": -1, "cooldown": 0, "plate": -1, "base": 0.0, "rug": 0.0, "flow": 0.0, "soil": 0.0, "form": "", "volcanic": false, "level": 0.0, "e": 0.0, "season": 0.0}
+ return {"p": v, "adj": [], "corners": [], "kind": "", "bio": "", "res": "", "river": -1, "improvement": "", "height": 0.0, "water": false, "wet": 0.0, "heat": 0.0, "owner": -1, "cooldown": 0, "plate": -1, "base": 0.0, "rug": 0.0, "flow": 0.0, "form": "", "volcanic": false, "level": 0.0, "e": 0.0, "season": 0.0}
 
 func mid(a, b):
  var key = Vector2i(min(a, b), max(a, b))
@@ -197,50 +197,50 @@ const START_BIASES = [
  ["Gold deposits and desert trade routes", {"gold": 3.5, "Desert": 1.0, "Savannah": 0.6}],
  ["Grassland and grazing herds", {"Grassland": 1.8, "game": 1.3}],
  ["Mountain valleys and hills", {"Mountains": 2.1, "Hills": 1.0}],
- ["Fertile rivers and farmland", {"river": 3.0, "soil": 2.0, "grain": 0.8}],
+ ["Fertile rivers and farmland", {"river": 3.0, "grain": 0.8}],
  ["Warm coasts and islands", {"coast": 4.5, "warm": 2.0, "sea": 0.8}],
  ["Cold coasts and forest", {"coast": 4.0, "cool": 2.5, "Taiga": 1.1, "Forest": 0.55}],
- ["Fertile plains and upland pastures", {"soil": 2.1, "Grassland": 0.75, "Hills": 0.7, "game": 0.65}],
+ ["Fertile plains and upland pastures", {"Grassland": 0.75, "Hills": 0.7, "game": 0.65}],
  ["Coastal hills and mountains", {"coast": 4.0, "Hills": 1.1, "Mountains": 1.3}],
  ["Lakes and wetlands", {"Lake": 3.0, "Wetland": 2.1, "warm": 0.7}],
  ["Metal and stone deposits", {"ore": 2.0, "river": 1.0}],
  ["Rainforest and river lowlands", {"Jungle": 2.6, "river": 1.2, "warm": 1.0}],
- ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.6, "coast": 1.6, "soil": 1.0}],
- ["Great warm river plains", {"river": 3.4, "warm": 1.6, "soil": 1.6}],
+ ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.6, "coast": 1.6}],
+ ["Great warm river plains", {"river": 3.4, "warm": 1.6}],
  ["Open grassland", {"Grassland": 2.4, "game": 1.0}],
  ["Temperate coasts and green country", {"coast": 4.2, "cool": 0.9, "Forest": 0.8, "Grassland": 0.8}],
  ["Savannah and cattle country", {"Savannah": 2.4, "game": 1.2, "river": 0.9}],
- ["Rich river farmland and woods", {"river": 2.4, "soil": 1.8, "Forest": 0.8}],
- ["Temperate rivers and woodland", {"river": 2.4, "coast": 1.4, "Forest": 1.1, "soil": 1.4}],
- ["Rich river farmland and woods", {"river": 2.2, "soil": 1.8, "Forest": 1.1}],
+ ["Rich river farmland and woods", {"river": 2.4, "Forest": 0.8}],
+ ["Temperate rivers and woodland", {"river": 2.4, "coast": 1.4, "Forest": 1.1}],
+ ["Rich river farmland and woods", {"river": 2.2, "Forest": 1.1}],
  ["Dry hills with river valleys", {"river": 2.4, "Desert": 1.2, "Hills": 1.0}],
- ["Straits and mild coasts", {"coast": 3.6, "Hills": 0.9, "soil": 1.2, "river": 1.0}],
- ["Great warm river plains", {"river": 3.2, "warm": 1.5, "soil": 1.6}],
+ ["Straits and mild coasts", {"coast": 3.6, "Hills": 0.9, "river": 1.0}],
+ ["Great warm river plains", {"river": 3.2, "warm": 1.5}],
  ["High valleys beside jungle", {"Hills": 1.6, "Jungle": 1.5, "Mountains": 1.4, "warm": 0.8}],
  ["Cold forests and long rivers", {"cool": 2.6, "Taiga": 1.6, "Forest": 1.0, "river": 1.4}],
  ["Green country and old woods", {"Forest": 1.7, "Grassland": 1.3, "river": 1.0, "cool": 0.7}],
- ["River valleys between hills", {"river": 2.6, "Hills": 1.2, "coast": 1.6, "soil": 1.0}],
+ ["River valleys between hills", {"river": 2.6, "Hills": 1.2, "coast": 1.6}],
  ["Warm islands and wet lowlands", {"coast": 4.0, "warm": 2.0, "Jungle": 1.1, "sea": 0.5}],
  ["Lakes and deep woods", {"Forest": 2.4, "Lake": 2.2, "river": 1.0}],
  ["Savannah and high stone", {"Savannah": 2.2, "Hills": 1.2, "river": 1.0, "warm": 0.8}],
- ["Mild coasts and narrow seas", {"coast": 3.8, "river": 1.2, "soil": 1.3, "Hills": 0.8}],
- ["Cool plains and rivers", {"Grassland": 1.6, "river": 1.8, "cool": 1.0, "soil": 1.2}],
- ["Dry uplands near the sea", {"coast": 3.0, "Hills": 1.4, "Grassland": 0.6, "soil": 0.8}],
- ["Great rivers in dry country", {"river": 3.6, "Desert": 1.2, "soil": 1.0}],
+ ["Mild coasts and narrow seas", {"coast": 3.8, "river": 1.2, "Hills": 0.8}],
+ ["Cool plains and rivers", {"Grassland": 1.6, "river": 1.8, "cool": 1.0}],
+ ["Dry uplands near the sea", {"coast": 3.0, "Hills": 1.4, "Grassland": 0.6}],
+ ["Great rivers in dry country", {"river": 3.6, "Desert": 1.2}],
  ["Rivers across open plains", {"river": 3.6, "Grassland": 0.8, "grain": 0.8}],
  ["Rivers under rocky hills", {"river": 2.8, "Hills": 1.6, "ore": 0.8}],
- ["Marshes and river mouths", {"river": 3.2, "Wetland": 1.8, "soil": 1.0, "warm": 0.6}],
- ["Broad river plains", {"river": 3.8, "soil": 1.6, "warm": 0.8}],
+ ["Marshes and river mouths", {"river": 3.2, "Wetland": 1.8, "warm": 0.6}],
+ ["Broad river plains", {"river": 3.8, "warm": 0.8}],
  ["Jungle lakes and rivers", {"Jungle": 2.0, "Lake": 2.2, "river": 2.0, "Wetland": 1.0}],
  ["Green coasts and islands", {"coast": 4.4, "Forest": 1.2, "sea": 1.0, "Hills": 0.6}],
- ["Farmland between rivers", {"river": 3.4, "soil": 2.2, "grain": 0.8}],
+ ["Farmland between rivers", {"river": 3.4, "grain": 0.8}],
  ["River valleys near desert", {"river": 3.8, "Desert": 1.5}],
  ["Bright coasts and stony hills", {"coast": 4.0, "Hills": 1.4, "warm": 0.6}],
  ["Mountain valleys near the sea", {"Mountains": 1.8, "Hills": 1.6, "coast": 1.4}],
- ["Walled river valleys", {"river": 2.4, "Mountains": 1.4, "Hills": 1.0, "soil": 1.0}],
- ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.8, "coast": 1.4, "soil": 1.0}],
+ ["Walled river valleys", {"river": 2.4, "Mountains": 1.4, "Hills": 1.0}],
+ ["Hills and rivers near a mild coast", {"Hills": 1.1, "river": 1.8, "coast": 1.4}],
  ["Highlands above a warm sea", {"Hills": 2.0, "Mountains": 1.2, "coast": 1.4, "warm": 0.6}],
- ["Harbors on a warm coast", {"coast": 4.6, "warm": 1.0, "soil": 1.0}],
+ ["Harbors on a warm coast", {"coast": 4.6, "warm": 1.0}],
  ["Rainforest by the sea", {"Jungle": 2.0, "coast": 3.0, "warm": 1.2}],
  ["Wide grassland and grazing herds", {"Grassland": 2.8, "game": 1.2}],
  ["Ocean coasts", {"coast": 4.6, "sea": 0.8, "Hills": 0.6}],
@@ -267,7 +267,7 @@ const START_BIASES = [
 
 func start_features(i):
  var t = tiles[i]
- var f = {"Wetland": float(t.bio in WETLANDS), "river": float(t.river >= 0), "soil": t.soil, "warm": t.heat, "cool": 1.0 - t.heat, "sea": 0, "coast": 0, "mild": 1.0 - 2.0 * absf(t.heat - 0.5), "bank": 0.0}
+ var f = {"Wetland": float(t.bio in WETLANDS), "river": float(t.river >= 0), "warm": t.heat, "cool": 1.0 - t.heat, "sea": 0, "coast": 0, "mild": 1.0 - 2.0 * absf(t.heat - 0.5), "bank": 0.0}
  f[t.bio] = 1.0
  for a in t.adj:
   var n = tiles[a]
@@ -803,7 +803,6 @@ func generate(s, settings = {}):
    if damp and h < 0.46 and w > 0.36 and r < 0.26: t.bio = "Bog"
    elif damp and h > 0.47 and w > 0.62 and r < 0.12: t.bio = "Swamp"
    elif t.river < 0 and (lake or bank or coast) and w > 0.4 and r > 0.91: t.bio = "Marsh"
-  t.soil = clamp(0.25 + (0.3 if t.river >= 0 else 0.0) + (0.2 if t.form in ["Delta", "Valley"] else 0.0) + (0.15 if volcanic[i] or patch(i, 1).any(func(a): return volcanic[a]) else 0.0) + (0.15 if t.bio in ["Grassland", "Forest"] else 0.0) - (0.25 if t.bio in ["Desert", "Ice", "Tundra"] else 0.0), 0.0, 1.0)
   var land_h = minf(0.03 + e[i] * 0.4 + maxf(0.0, e[i] - 0.18) * 0.6, 0.5)
   # Open country lies low and level, so hills and ranges stand clear of it.
   if t.kind == "Plains" and t.form != "Plateau": land_h = 0.03 + (land_h - 0.03) * 0.54
@@ -902,7 +901,7 @@ func generate(s, settings = {}):
      id = i
   for i in spots if clan < 0 else []:
    var t = tiles[i]
-   var score = rand.randf() + (1.28 if t.river >= 0 else 0) + (0.74 if t.bio in ["Grassland", "Savannah", "Forest"] else 0) + (0.97 if t.adj.any(func(a): return tiles[a].water) else 0) + t.soil * 0.5
+   var score = rand.randf() + (1.28 if t.river >= 0 else 0) + (0.74 if t.bio in ["Grassland", "Savannah", "Forest"] else 0) + (0.97 if t.adj.any(func(a): return tiles[a].water) else 0)
    if k < seats and k < civs.size() and sites.has(i):
     score += start_score(sites[i], civs[k])
    # City states and clans have a taste in land too, but only among what the peoples have left.
@@ -2642,7 +2641,6 @@ func alien(kind):
   t.res = ""
   t.improvement = ""
   t.form = ""
-  t.soil = 0.0
   if kind == "rust" and abs(t.p.y) > 0.88: t.bio = "Ice sheet"
   t.heat = (0.05 if kind == "ice" else (t.heat if kind == "rust" else 0.6))
   if kind == "ember": t.heat = 1.0
@@ -2736,7 +2734,6 @@ func cloud_deck():
   t.res = ""
   t.improvement = ""
   t.form = ""
-  t.soil = 0.0
   t.river = -1
   t.heat = 0.5
   t.wet = 0.5
@@ -4043,7 +4040,8 @@ func local_island(v, d):
 func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): return tiles[j].get("navigable", false) and not tiles[j].water)
 
 ## Food of a bare tile: 2, or 1 on hills, in jungle and taiga, and on desert, tundra, ice and the deep sea. Plants, animals
-## and fish add 1, a river 2, the bank of a great one 1, an oasis 2, rich soil 1 on level green ground. A farm adds 3, or 4 on a river.
+## and fish add 1, a river 2, the bank of a great one 1, an oasis 2. A farm adds 3, or 4 on a river.
+## Land without animals follows Life.crop instead: water, rain and warmth. The ground itself is equally good everywhere.
 const POOR = ["Desert", "Ice", "Tundra", "Deep ocean", "Abyss", "Sea ice"]
 func tile_food(t):
  var food = 1 if t.bio in POOR else 2
@@ -4053,7 +4051,6 @@ func tile_food(t):
  if t.river >= 0: food += 2
  elif riverside(t): food += 1
  if t.get("oasis", false): food += 2
- if t.get("soil", 0.0) > 0.7 and t.kind != "Hills" and t.bio not in POOR: food += 1
  if t.improvement == "Farm": food += 3 + int(t.river >= 0)
  return food
 

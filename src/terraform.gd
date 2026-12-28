@@ -432,7 +432,7 @@ static func make_land(w, i, bio = ""):
  if bio == "":
   for a in t.adj: if not w.tiles[a].water: bio = w.tiles[a].bio
  for k in ["dry", "level", "cliff", "haven"]: t.erase(k)
- t.merge({"water": false, "kind": "Plains", "bio": bio if bio else "Grassland", "res": "", "river": -1, "form": "", "base": 0.035, "height": 0.03, "rug": 0.011, "level": 0.0, "soil": maxf(0.35, t.get("soil", 0.0))}, true)
+ t.merge({"water": false, "kind": "Plains", "bio": bio if bio else "Grassland", "res": "", "river": -1, "form": "", "base": 0.035, "height": 0.03, "rug": 0.011, "level": 0.0}, true)
 static func make_flat(w, i):
  var t = w.tiles[i]
  if t.water or t.kind == "Plains": return
