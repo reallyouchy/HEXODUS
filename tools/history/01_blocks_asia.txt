@@ -1,0 +1,330 @@
+# China, Korea, Japan, the steppe and Siberia, India, and the lands and islands of the southeast
+
+block ea_old          # 2700 to 1600 BCE
+tao QinShiHuang|Taosi|The lord of Taosi|4|90|5|0|gov=Autocracy;tech=-Horseriding;land=3 : Taosi 7@36.0/111.5, Erlitou 5@34.6/113.6
+lsh WuZetian|Longshan|The chiefs of Shandong|4|80|5|0|tech=-Horseriding;land=3 : Chengziya 6@36.6/117.6
+lia Ram|Liangzhu|The masters of jade|3|80|4|1|land=3 : Liangzhu 6@30.4/119.6, Shijiahe 5@30.6/112.6
+jom Nobunaga|Jomon|The elders of the great pits|2|50|3|2|land=2 : Sannai 4@40.6/140.7, Kasori 4@35.8/139.8
+with Shimao=Hattusa 38.6 110.0 land 2, Baodun=Tiwanaku 30.6 103.8 land 2, Majiayao=Kish 35.6 103.4 land 2, Hongshan=Dodona 42.0 119.6 land 2, Jeulmun=Doha 37.4 127.2, Gungsan=Kathmandu 39.4 125.6, Dapenkeng=Nan Madol 23.4 120.8, Zengpiyan=Caral 25.0 110.4, Amur fishers=Novgorod 49.5 129.0
+
+block ea_shang        # 1600 to 1046 BCE
+sha QinShiHuang|Shang|Wu Ding|4|220|9|0|gov=Autocracy;land=3 : Yin 11@36.1/114.4, Shangqiu 6@34.0/116.4
+zho Akbar|Zhou|The lord of Bin|4|100|6|0|op=sha:-10;land=3 : Zhouyuan 6@34.4/107.8
+shu Kupe|Sanxingdui|The masked kings|4|140|5|0|land=3 : Sanxingdui 7@31.0/104.2
+jom Nobunaga|Jomon|The elders of the great pits|2|50|3|2|land=2 : Sannai 4@40.6/140.7, Kasori 4@35.8/139.8
+with Panlongcheng=Hattusa 30.7 114.3 land 2, Wucheng=Tiwanaku 28.0 115.6 land 2, Guifang=Kish 38.6 110.4 land 2, Xiajiadian=Dodona 42.0 119.6 land 2, Mumun=Doha 36.4 127.6, Liaodong=Kathmandu 40.4 123.6, Yuanshan=Nan Madol 23.4 120.8, Huizhou=Caral 23.2 113.6, Amur fishers=Novgorod 49.5 129.0
+
+block ea_zhou         # 1046 to 480 BCE
+zho QinShiHuang|Zhou|The son of heaven|5|260|7|0|gov=Autocracy;tech=-Iron;land=2 : Luoyi 9@34.7/112.6
+qii Akbar|Qi|The duke of Qi|5|240|7|0|land=2 : Linzi 8@36.8/118.3
+jin WuZetian|Jin|The duke of Jin|5|220|8|0|land=2 : Quwo 7@37.0/111.5
+chu Ram|Chu|The king of Chu|5|240|8|1|gov=Autocracy;land=3 : Ying 8@30.4/112.2
+qin Timur|Qin|The duke of Qin|5|160|7|0|land=2 : Yong 6@34.6/107.4
+jom Nobunaga|Yayoi|The chiefs of the rice fields|4|60|4|2|land=2 : Yoshinogari 5@33.0/130.6, Kasori 4@35.8/139.8
+with Yan=Dodona 39.8 116.4 land 2, Shu=Tiwanaku 30.8 104.2 land 2, Wu=Singapore 31.2 120.4 land 2, Yue=Malacca 28.4 119.8, Song=Kish 34.2 116.4, Mumun=Doha 36.4 127.6 land 2, Gojoseon=Kathmandu 40.0 124.0 land 2, Donghu=Argos 43.6 119.0 land 2, Yuanshan=Nan Madol 23.4 120.8, Baiyue=Caral 23.2 112.6 land 2, Dian=Hattusa 25.0 102.6, Emishi=Riga 40.6 140.8, Sushen=Novgorod 46.0 130.0 land 2
+
+block ea_warring      # 480 to 260 BCE
+qin QinShiHuang|Qin|The king of Qin|5|300|10|0|gov=Autocracy;land=3 : Xianyang 9@34.4/108.7
+zha WuZetian|Zhao|The king of Zhao|5|220|8|0|gov=Autocracy;land=2 : Handan 8@36.8/114.0
+qii Akbar|Qi|The king of Qi|5|320|7|1|gov=Autocracy;land=2 : Linzi 10@36.8/118.3
+chu Ram|Chu|The king of Chu|5|300|9|1|gov=Autocracy;land=3 : Ying 10@30.4/112.2, Shouchun 6@32.4/117.4
+yan Tamar|Yan|The king of Yan|5|160|6|0|gov=Autocracy;land=2 : Ji 7@40.4/116.6
+jom Nobunaga|Yayoi|The chiefs of the rice fields|4|60|4|2|land=2 : Yoshinogari 5@33.0/130.6, Karako 4@34.6/136.0
+with Shu=Tiwanaku 30.8 104.0 land 2, Yue=Malacca 28.4 119.8 land 2, Zhongshan=Kish 38.6 112.0, Jin of the south=Doha 36.4 127.8 land 2, Gojoseon=Kathmandu 40.0 124.6 land 2, Donghu=Argos 43.6 119.6 land 2, Yuanshan=Nan Madol 23.4 120.8, Baiyue=Caral 23.2 112.6 land 2, Dian=Hattusa 25.0 102.6 land 2, Emishi=Riga 40.6 140.8, Sushen=Novgorod 46.0 130.0 land 2
+
+block ea_han          # 200 BCE to 220 CE
+han QinShiHuang|Han|The emperor of Han|6|900|13|1|gov=Autocracy;faith=Confucianism;land=3 : Chang'an 15@34.3/108.9, Luoyang 13@34.7/112.6, Chengdu 9@30.7/104.1, Linzi 10@36.8/118.3, Jiangling 7@30.4/112.2, Panyu 6@23.2/113.2, Ji 6@39.9/116.4, Wu 6@31.2/120.4
+xio Genghis|Xiongnu|The chanyu|5|90|10|0|gov=Autocracy;op=han:-30;land=3 : Longcheng 4@47.2/104.0
+gog Sejong|Goguryeo|The king of the mountain forts|5|120|6|0|gov=Autocracy;land=3 : Gungnae 5@41.0/126.4
+wan Nobunaga|Wa|The hundred chiefs|4|80|5|2|land=2 : Yoshinogari 5@33.0/130.6, Karako 5@34.6/136.0
+with Samhan=Doha 36.2 128.2 land 2, Emishi=Riga 40.6 140.8, Buyeo=Novgorod 44.6 126.0 land 2, Xianbei=Argos 45.4 118.6 land 2, Dian=Hattusa 25.0 102.6 land 2, Yuanshan=Nan Madol 23.4 120.8, Loulan=Palmyra 40.4 90.0, Khotan=Lhasa 37.4 80.0, Kucha=Bukhara 41.8 83.0, Zhangzhung=Kathmandu 31.4 81.6 land 2, Qiang=Tiwanaku 33.0 100.0 land 2
+
+block ea_jin          # 300 to 420 CE
+jii QinShiHuang|Jin|The emperor at Jiankang|6|560|9|2|gov=Autocracy;faith=Confucianism;land=3 : Jiankang 13@32.1/118.8, Chengdu 8@30.7/104.1, Jiangling 7@30.4/112.2, Panyu 6@23.2/113.2
+zhl Timur|Later Zhao|Shi Le|6|420|12|0|gov=Autocracy;faith=Buddhism;op=jii:-40;land=3 : Ye 11@36.4/114.4, Chang'an 9@34.3/108.9, Luoyang 9@34.7/112.0
+gog Sejong|Goguryeo|Micheon|6|200|7|0|gov=Autocracy;land=3 : Pyongyang 7@39.4/125.8, Gungnae 5@41.4/127.0
+yam Nobunaga|Yamato|The great kings|5|160|6|2|gov=Autocracy;faith=Shinto;land=3 : Naniwa 7@34.7/135.6
+rou Genghis|Rouran|The khan of the felt tents|5|80|8|0|land=3 : Orkhon 4@47.2/104.0
+with Baekje=Doha 36.6 127.4 land 2, Silla=Dodona 35.8 129.6, Former Liang=Palmyra 38.0 102.6 land 2, Murong=Argos 41.6 120.6 land 2, Emishi=Riga 40.6 140.8, Buyeo=Novgorod 45.4 126.6 land 2, Cuan=Hattusa 25.0 102.6 land 2, Kucha=Bukhara 41.8 83.0, Khotan=Lhasa 37.4 80.0, Zhangzhung=Kathmandu 31.4 81.6 land 2, Tuyuhun=Tiwanaku 36.6 98.6 land 2, Yizhou=Nan Madol 23.4 120.8
+
+block ea_wei          # 420 to 580 CE
+wei QinShiHuang|Northern Wei|The Tuoba emperor|6|640|12|0|gov=Autocracy;faith=Buddhism;land=3 : Luoyang 14@34.7/112.6, Chang'an 9@34.3/108.4, Pingcheng 7@40.2/113.4, Ye 9@36.6/115.4
+lng WuZetian|Liang|Emperor Wu|6|700|9|2|gov=Autocracy;faith=Buddhism;op=wei:-30;land=3 : Jiankang 15@32.1/118.8, Chengdu 8@30.7/104.1, Jiangling 8@30.4/112.2, Panyu 7@23.2/113.2
+gog Sejong|Goguryeo|The great king|6|280|8|0|gov=Autocracy;land=3 : Pyongyang 8@39.4/125.8, Gungnae 5@41.6/127.0
+yam Nobunaga|Yamato|The great kings|6|220|6|2|gov=Autocracy;faith=Shinto;land=3 : Naniwa 8@34.7/135.6, Izumo 4@35.2/132.8
+rou Genghis|Rouran|The khagan|6|100|9|0|gov=Autocracy;land=3 : Orkhon 5@47.2/104.0
+with Baekje=Doha 36.6 127.4 land 2, Silla=Dodona 35.8 129.6, Gaochang=Bukhara 42.9 89.5 land 2, Kitan=Argos 43.0 120.6 land 2, Emishi=Riga 40.6 140.8, Mohe=Novgorod 45.8 130.0 land 2, Cuan=Hattusa 25.0 102.6 land 2, Khotan=Lhasa 37.4 80.0, Zhangzhung=Kathmandu 31.4 81.6 land 2, Tuyuhun=Tiwanaku 36.6 98.6 land 2, Liuqiu=Nan Madol 23.4 120.8
+
+block ea_tang         # 600 to 900 CE
+tan QinShiHuang|Tang|The emperor of Tang|6|1100|13|2|gov=Autocracy;faith=Confucianism;land=3 : Chang'an 17@34.3/108.9, Luoyang 13@34.7/112.6, Yangzhou 11@32.4/119.4, Chengdu 10@30.7/104.1, Guangzhou 8@23.2/113.2, Jiangling 7@30.4/112.2, Ji 7@39.9/116.4
+tib Gajah|Tibet|The tsenpo|6|240|10|0|gov=Autocracy;faith=Buddhism;op=tan:-30;land=3 : Lhasa 8@29.7/91.1, Ngari 4@31.4/81.6
+uyg Genghis|Uyghurs|The khagan at Ordu-Baliq|6|200|9|0|gov=Autocracy;land=3 : Ordu-Baliq 6@47.4/102.8, Kocho 5@42.9/89.5
+sil Sejong|Silla|The king of Silla|6|300|6|1|gov=Autocracy;faith=Buddhism;land=2 : Gyeongju 9@35.8/129.2, Ungju 5@36.9/127.0
+bal Timur|Balhae|The king of Balhae|6|200|7|0|gov=Autocracy;land=3 : Sanggyeong 6@44.2/129.2
+jap Nobunaga|Japan|The emperor of Japan|6|360|6|1|gov=Autocracy;faith=Shinto;land=3 : Nara 9@34.7/135.8, Dazaifu 5@33.2/130.6
+nan Akbar|Nanzhao|The king of Dali|6|220|7|0|gov=Autocracy;faith=Buddhism;land=3 : Taihe 7@25.6/100.4
+with Emishi=Riga 40.0 140.8 land 2, Kitan=Argos 43.6 119.6 land 2, Khotan=Lhasa 37.4 80.0, Kucha=Bukhara 41.8 83.0, Tangut=Tiwanaku 36.6 100.6, Liuqiu=Nan Madol 23.4 120.8, Black Water Mohe=Novgorod 49.0 133.0 land 2
+
+block ea_song         # 960 to 1125 CE
+son QinShiHuang|Song|The emperor of Song|7|1300|12|2|gov=Autocracy;faith=Confucianism;land=3 : Kaifeng 18@34.8/114.3, Chang'an 9@34.3/108.4, Hangzhou 14@30.3/120.2, Chengdu 11@30.7/104.1, Guangzhou 9@23.2/113.2, Jiangling 8@30.4/112.2, Quanzhou 8@25.8/117.4
+lio Timur|Liao|The Khitan emperor|7|460|12|0|gov=Autocracy;faith=Buddhism;op=son:-25;land=3 : Nanjing 9@39.9/116.4, Shangjing 7@43.8/119.4, Dongjing 6@41.4/123.4
+xia Tamar|Tanguts|The lord of Xiazhou|6|260|8|0|gov=Autocracy;faith=Buddhism;op=son:-25;land=3 : Yinchuan 7@38.5/106.3
+dal Ram|Dali|The Duan king|6|260|6|0|gov=Autocracy;faith=Buddhism;land=3 : Dali 7@25.6/100.4
+gor Sejong|Goryeo|The king of Goryeo|7|420|8|1|gov=Autocracy;faith=Buddhism;land=2 : Gaegyeong 9@38.0/126.6, Gyeongju 6@35.6/128.8
+jap Nobunaga|Japan|The Fujiwara regent|7|460|6|1|gov=Autocracy;faith=Shinto;land=3 : Kyoto 12@35.0/135.8, Dazaifu 5@33.2/130.6
+with Emishi=Riga 40.0 140.8 land 2, Jurchens=Novgorod 45.6 127.4 land 2, Tatars=Argos 47.4 113.6 land 2, Khotan=Lhasa 37.4 80.0, Qocho=Bukhara 42.9 89.5 land 2, Tsongkha=Tiwanaku 36.6 100.0, Guge=Kathmandu 31.4 80.4 land 2, Tibetan clans=Lhasa 29.7 91.1 land 2, Liuqiu=Nan Madol 23.4 120.8, Kerait=Ragusa 47.4 104.0 land 2
+
+block ea_jurchen      # 1127 to 1234 CE
+son WuZetian|Song|The emperor at Lin'an|8|1500|12|4|gov=Autocracy;faith=Confucianism;op=jnn:-40;land=3 : Lin'an 18@30.3/120.2, Chengdu 11@30.7/104.1, Guangzhou 11@23.2/113.2, Ezhou 9@30.4/113.4, Quanzhou 10@25.8/117.4
+jnn Timur|Jin|The Jurchen emperor|7|900|13|0|gov=Autocracy;op=son:-40;land=3 : Zhongdu 15@39.9/116.4, Kaifeng 13@34.8/114.3, Datong 7@40.1/112.6, Dongjing 6@41.4/123.4, Huining 5@45.4/126.6, Jingzhao 8@34.3/108.4
+xia Tamar|Western Xia|The Tangut emperor|7|460|8|0|gov=Autocracy;faith=Buddhism;land=3 : Yinchuan 9@38.5/106.3, Ganzhou 5@39.0/100.4
+dal Ram|Dali|The Duan king|7|300|6|0|gov=Autocracy;faith=Buddhism;land=3 : Dali 7@25.6/100.4
+gor Sejong|Goryeo|The Choe regent|7|420|7|1|gov=Autocracy;faith=Buddhism;land=2 : Gaegyeong 9@38.0/126.6, Gyeongju 6@35.6/128.8
+jap Nobunaga|Japan|The shogun at Kamakura|7|460|7|1|gov=Autocracy;faith=Shinto;land=3 : Kyoto 11@35.0/135.6, Kamakura 7@36.4/139.4, Dazaifu 5@33.2/130.6
+with Emishi=Riga 40.4 140.8, Tibetan clans=Lhasa 29.7 91.1 land 2, Guge=Kathmandu 31.4 80.4 land 2, Tsongkha=Tiwanaku 35.6 97.0, Liuqiu=Nan Madol 23.4 120.8, Water Tatars=Novgorod 49.0 133.0 land 2
+
+block ea_yuan         # 1279 to 1360 CE
+yua Genghis|Yuan|The Great Khan|8|1500|16|3|gov=Autocracy;land=3 : Dadu 17@39.9/116.4, Kaifeng 11@34.8/114.3, Hangzhou 17@30.3/120.2, Guangzhou 11@23.2/113.2, Chengdu 9@30.7/104.1, Jingzhao 8@34.3/108.4, Ezhou 9@30.4/113.4, Karakorum 5@47.2/102.8, Shangdu 6@43.2/116.6, Kunming 7@25.2/102.4, Quanzhou 10@25.8/117.4, Liaoyang 6@41.4/123.4
+gor Sejong|Goryeo|The king of Goryeo|7|360|5|1|gov=Autocracy;faith=Buddhism;ally=yua;land=2 : Gaegyeong 9@38.0/126.6, Gyeongju 6@35.6/128.8
+jap Nobunaga|Japan|The shogun|7|560|9|2|gov=Autocracy;faith=Shinto;op=yua:-40;land=3 : Kyoto 12@35.0/135.6, Kamakura 8@36.4/139.4, Hakata 6@33.2/130.6
+tib Lincoln|Sakya|The lama of Sakya|7|300|4|0|gov=Autocracy;faith=Buddhism;face=Gajah;ally=yua;land=3 : Sakya 6@29.4/88.2, Lhasa 5@29.7/92.0
+with Ainu=Riga 43.2 142.6 land 2, Guge=Kathmandu 31.4 80.4 land 2, Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Water Tatars=Novgorod 49.0 133.0 land 2, Qocho=Bukhara 42.9 89.5 land 2
+
+block ea_ming         # 1380 to 1460 CE
+min QinShiHuang|Ming|The emperor of Ming|8|2000|15|5|gov=Autocracy;faith=Confucianism;land=3 : Nanjing 18@32.1/118.8, Beijing 14@39.9/116.4, Kaifeng 11@34.8/114.3, Guangzhou 12@23.2/113.2, Chengdu 10@30.7/104.1, Xi'an 9@34.3/108.4, Wuchang 9@30.4/113.4, Kunming 7@25.2/102.4, Quanzhou 9@25.8/117.4, Liaoyang 6@41.4/123.4
+mgl Genghis|Mongols|The khan of the Northern Yuan|7|220|11|0|gov=Autocracy;op=min:-40;land=3 : Karakorum 5@47.2/102.8, Barga 3@47.6/114.0
+oir Timur|Oirats|The taishi|7|160|10|0|gov=Autocracy;op=min:-20,mgl:-20;land=3 : Khovd 4@48.0/92.4, Ili 4@43.8/82.4
+jos Sejong|Joseon|The king of Joseon|8|500|8|2|gov=Autocracy;faith=Confucianism;op=min:30;land=2 : Hanyang 10@37.6/127.0, Gyeongju 6@35.6/128.8
+jap Nobunaga|Japan|The Ashikaga shogun|7|560|8|3|gov=Autocracy;faith=Shinto;land=3 : Kyoto 13@35.0/135.6, Kamakura 7@36.4/139.4, Hakata 6@33.2/130.6
+tib Gajah|Phagmodru|The desi of Tibet|7|300|5|0|gov=Autocracy;faith=Buddhism;land=3 : Lhasa 7@29.7/91.1, Gyantse 5@28.8/88.8
+with Ainu=Riga 43.2 142.6 land 2, Jurchens=Novgorod 45.4 128.0 land 2, Guge=Kathmandu 31.4 80.4 land 2, Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Turpan=Bukhara 42.9 89.5 land 2, Yarkand=Lhasa 38.4 77.4 land 2
+
+block ea_ming2        # 1480 to 1600 CE
+min QinShiHuang|Ming|The emperor of Ming|8|2200|16|4|gov=Autocracy;faith=Confucianism;land=3 : Beijing 18@39.9/116.4, Nanjing 16@32.1/118.8, Kaifeng 11@34.8/114.3, Guangzhou 12@23.2/113.2, Chengdu 10@30.7/104.1, Xi'an 9@34.3/108.4, Wuchang 9@30.4/113.4, Kunming 7@25.2/102.4, Quanzhou 9@25.8/117.4, Liaoyang 6@41.4/123.4
+mgl Genghis|Mongols|The great khan|7|220|11|0|gov=Autocracy;op=min:-35;land=3 : Karakorum 4@47.2/102.8, Hohhot 5@42.4/111.0
+oir Timur|Oirats|The taishi|7|160|9|0|gov=Autocracy;op=mgl:-20;land=3 : Khovd 4@48.0/92.4, Ili 4@43.8/82.4
+jos Sejong|Joseon|The king of Joseon|8|500|7|2|gov=Autocracy;faith=Confucianism;op=min:30;land=2 : Hanyang 11@37.6/127.0, Gyeongju 7@35.6/128.8
+jap Nobunaga|Japan|The Ashikaga shogun|8|560|9|3|gov=Autocracy;faith=Shinto;land=3 : Kyoto 14@35.0/135.6, Odawara 7@36.4/139.4, Yamaguchi 7@34.2/131.8
+tib Gajah|Tibet|The prince of Rinpung|7|300|5|0|gov=Autocracy;faith=Buddhism;land=3 : Lhasa 7@29.7/91.1, Gyantse 5@28.8/88.8
+with Ainu=Riga 43.2 142.6 land 2, Jurchens=Novgorod 45.4 128.0 land 2, Ladakh=Kathmandu 34.0 78.4, Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Turpan=Bukhara 42.9 89.5 land 2, Yarkand=Lhasa 38.4 76.6 land 2
+
+block ea_manchu       # 1615 to 1644 CE
+min QinShiHuang|Ming|The Chongzhen emperor|9|1500|16|3|gov=Autocracy;faith=Confucianism;tech=-Newspapers;land=3 : Beijing 18@39.9/116.4, Nanjing 17@32.1/118.8, Kaifeng 11@34.8/114.3, Guangzhou 13@23.2/113.2, Chengdu 10@30.7/104.1, Xi'an 9@34.3/108.4, Wuchang 9@30.4/113.4, Kunming 7@25.2/102.4, Quanzhou 10@25.8/117.4
+mnc Timur|Later Jin|Hong Taiji|8|560|14|0|gov=Autocracy;war=min;op=min:-50;land=3 : Mukden 8@41.8/123.4, Ningguta 4@44.6/129.0
+mgl Genghis|Mongols|Ligdan Khan|8|260|9|0|gov=Autocracy;faith=Buddhism;op=mnc:-30;land=3 : Chahar 5@43.4/115.6, Urga 4@47.6/106.4
+oir Quanah|Dzungars|Batur Khong Taiji|8|220|10|0|gov=Autocracy;faith=Buddhism;face=Genghis;land=3 : Ghulja 5@43.8/82.4, Khovd 4@48.0/92.4
+jos Sejong|Joseon|Injo|9|500|7|2|gov=Autocracy;faith=Confucianism;op=min:35,mnc:-30;land=2 : Hanyang 12@37.6/127.0, Gyeongju 7@35.6/128.8
+jap Nobunaga|Japan|Tokugawa Iemitsu|9|900|12|2|gov=Autocracy;faith=Shinto;face=Nobunaga;land=3 : Edo 15@36.2/139.6, Kyoto 13@35.0/135.6, Nagasaki 6@32.8/130.4
+tib Gajah|Tibet|The king of Tsang|8|300|6|0|gov=Autocracy;faith=Buddhism;land=3 : Shigatse 6@29.0/88.4, Lhasa 7@29.7/91.8
+with Ainu=Riga 43.2 142.6 land 2, Ladakh=Kathmandu 34.0 78.4, Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Turpan=Bukhara 42.9 89.5 land 2, Yarkand=Lhasa 38.4 76.6 land 2
+
+block ea_qing         # 1740 to 1820 CE
+qin QinShiHuang|Qing|The Qianlong emperor|9|2800|20|3|gov=Autocracy;faith=Confucianism;land=3 : Beijing 24@39.9/116.4, Nanjing 18@32.1/118.8, Kaifeng 13@34.8/114.3, Guangzhou 16@23.2/113.2, Chengdu 13@30.7/104.1, Xi'an 11@34.3/108.4, Wuchang 12@30.4/113.4, Kunming 9@25.2/102.4, Fuzhou 11@25.8/118.0, Mukden 8@41.8/123.4, Jilin 5@44.4/127.4, Urga 4@47.6/106.4, Lhasa 6@29.7/91.1!60, Lanzhou 7@36.2/103.4, Hami 4@42.8/93.4
+jos Sejong|Joseon|The king of Joseon|9|560|7|2|gov=Autocracy;faith=Confucianism;op=qin:20;land=2 : Hanyang 13@37.6/127.0, Gyeongju 8@35.6/128.8
+jap Nobunaga|Japan|The Tokugawa shogun|9|900|11|2|gov=Autocracy;faith=Shinto;land=3 : Edo 20@36.2/139.6, Kyoto 14@35.0/135.6, Nagasaki 7@32.8/130.4, Sendai 7@38.6/140.6
+with Ainu=Riga 43.2 142.6 land 2, Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Yarkand=Lhasa 38.4 76.8 land 2, Ili=Bukhara 43.8 82.4 land 2, Khovd=Argos 48.0 92.4 land 2, Gyantse=Kathmandu 28.8 88.4, Nivkh=Novgorod 52.6 140.0
+
+block ea_1861         # 1850 to 1880 CE
+qin QinShiHuang|Qing|The empress dowager Cixi|10|2200|18|3|gov=Autocracy;faith=Confucianism;face=WuZetian;tech=Steel;land=3 : Beijing 26@39.9/116.4, Nanjing 15@32.1/118.8!40, Kaifeng 14@34.8/114.3, Guangzhou 18@23.2/113.2, Chengdu 15@30.7/104.1, Xi'an 12@34.3/108.4, Wuchang 14@30.4/113.4, Kunming 10@25.2/102.4!45, Fuzhou 13@25.8/118.0, Mukden 9@41.8/123.4, Jilin 6@44.4/127.4, Urga 5@47.6/106.4, Lhasa 7@29.7/91.1!55, Lanzhou 8@36.2/103.4, Urumqi 5@43.6/87.4!45
+jos Sejong|Joseon|Gojong|9|560|7|1|gov=Autocracy;faith=Confucianism;op=qin:20;land=2 : Hanyang 14@37.6/127.0, Gyeongju 8@35.6/128.8
+jap Nobunaga|Japan|The shogun Iemochi|9|1000|13|3|gov=Autocracy;faith=Shinto;land=3 : Edo 22@36.2/139.6, Kyoto 14@35.0/135.6, Kagoshima 8@32.4/130.6!50, Sendai 8@38.6/140.6, Hakodate 4@42.4/141.4*
+with Ryukyu=Nan Madol 26.4 128.0, Formosa=Apia 23.4 120.8, Kashgar=Lhasa 38.8 76.8 land 2, Khovd=Argos 48.0 92.4 land 2, Gyantse=Kathmandu 28.8 88.4
+
+# ---- the steppe and Siberia
+
+block st_old          # 2700 to 900 BCE
+afa Genghis|Afanasievo|The wagon chiefs|3|40|4|0|land=3 : Karakol 3@50.6/87.0
+and Tomyris|Andronovo|The herders of the steppe|4|60|6|0|land=3 : Sintashta 4@52.6/60.4, Botai 3@52.4/67.6
+gon Cyrus|Oxus towns|The lords of Gonur|4|120|4|0|gov=Autocracy;land=3 : Gonur 6@38.2/62.4, Sarazm 4@39.6/68.4
+with Okunev=Hattusa 53.6 91.0 land 2, Glazkovo=Doha 53.0 105.5 land 2, Slab people=Argos 47.4 104.0 land 2, Tarim people=Palmyra 40.4 89.0, Volga herders=Kish 52.0 48.0 land 2, Kama fishers=Armagh 58.4 55.6 land 2, Lyalovo=Novgorod 56.6 38.6 land 2, Ob fishers=Riga 60.0 69.0 land 2
+with Ymyyakhtakh=Reykjavik 62.6 129.0 land 2, Taimyr hunters=Nan Madol 66.0 95.0, Kolyma hunters=Rapa Nui 65.5 153.0, Kamchatka fishers=Apia 55.5 160.0, Vilyuy hunters=Caral 62.0 112.0, Yenisei hunters=Dodona 61.0 90.0
+
+block st_scyth        # 900 to 150 BCE
+sak Tomyris|Saka|The queen of the tigrakhauda|5|70|8|0|gov=Autocracy;land=3 : Issyk 4@43.4/77.4, Besshatyr 3@46.4/74.0
+paz Genghis|Pazyryk|The tattooed chiefs|5|60|6|0|land=3 : Pazyryk 4@50.4/87.4
+sau Attila|Sauromatians|The women riders|5|50|6|0|land=3 : Filippovka 4@51.4/54.6
+with Tagar=Hattusa 54.0 91.4 land 2, Slab people=Argos 47.4 104.0 land 2, Baikal fishers=Doha 53.4 107.0, Tarim people=Palmyra 40.4 86.0, Ananyino=Armagh 56.6 52.0 land 2, Dyakovo=Novgorod 56.0 38.6 land 2, Itkul smiths=Kish 56.6 62.4 land 2, Ob fishers=Riga 61.0 69.0 land 2, Saka of the Aral=Bukhara 46.0 63.5
+with Ust-Mil=Reykjavik 62.0 129.0 land 2, Taimyr hunters=Nan Madol 66.0 95.0, Kolyma hunters=Rapa Nui 65.5 153.0, Kamchatka fishers=Apia 55.5 160.0, Vilyuy hunters=Caral 62.0 112.0, Yenisei hunters=Dodona 61.0 90.0
+
+block st_sarmat       # 150 BCE to 370 CE
+sar Tomyris|Sarmatians|The queen of the Aorsi|5|90|8|0|gov=Autocracy;land=3 : Filippovka 4@50.6/52.0, Tanais 4@47.4/41.4
+kan Attila|Kangju|The king of the five princes|5|140|7|0|gov=Autocracy;land=3 : Otrar 5@43.4/68.6
+wus Genghis|Wusun|The kunmo|5|90|7|0|gov=Autocracy;land=3 : Chigu 4@43.0/78.4
+with Tashtyk=Hattusa 54.0 91.4 land 2, Dingling=Argos 52.6 105.0 land 2, Altai herders=Kathmandu 50.0 87.0 land 2, Pyany Bor=Armagh 56.6 52.0 land 2, Dyakovo=Novgorod 56.6 38.6 land 2, Sargat=Kish 56.0 71.0 land 2, Ob fishers=Riga 61.0 69.0 land 2, Kulay=Dodona 58.6 82.0 land 2
+with Lena fishers=Reykjavik 62.0 129.0 land 2, Taimyr hunters=Nan Madol 66.0 95.0, Kolyma hunters=Rapa Nui 65.5 153.0, Old Koryaks=Apia 60.5 160.0, Vilyuy hunters=Caral 62.0 112.0
+
+block st_turk         # 500 to 960 CE
+khz Tomyris|Khazars|The khagan and the bek|6|300|8|0|gov=Autocracy;land=3 : Atil 7@46.6/47.6, Sarkel 4@48.0/41.0
+wtu Attila|Western Turks|The khagan of the Ten Arrows|6|200|9|0|gov=Autocracy;land=3 : Suyab 5@43.0/75.6, Otrar 5@43.4/68.0
+kyr Genghis|Kyrgyz|The ajo|6|120|7|0|land=3 : Abakan 4@53.6/91.4
+with Volga Bulgars=Armagh 55.0 49.4 land 2, Mordvins=Kish 54.4 43.6, Merya=Novgorod 57.4 39.4 land 2, Bashkirs=Argos 53.6 58.4 land 2, Kimek=Bukhara 52.0 74.0 land 2, Ob Ugrians=Riga 61.0 69.0 land 2, Kurykans=Doha 53.4 106.0 land 2, Selkup=Dodona 58.6 82.0 land 2
+with Evenks=Reykjavik 61.0 122.0 land 2, Nganasan=Nan Madol 66.5 95.0, Yukaghirs=Rapa Nui 65.5 150.0, Old Koryaks=Apia 60.5 161.0
+
+block st_kipchak      # 960 to 1236 CE
+kip Tomyris|Kipchaks|The khan of the wild field|6|220|10|0|gov=Autocracy;land=3 : Sharukan 4@48.4/37.6, Saqsin 4@46.8/48.0
+bul Suleyman|Volga Bulgars|The emir of Bolghar|7|360|7|0|gov=Autocracy;faith=Islam;land=3 : Bolghar 7@55.0/49.4
+qar Attila|Qarakhanids|The khan of Balasagun|7|360|9|0|gov=Autocracy;faith=Islam;land=3 : Balasagun 7@42.8/75.4, Kashgar 6@39.0/77.0, Otrar 5@43.4/68.0
+with Kyrgyz=Hattusa 53.6 91.4 land 2, Mordvins=Kish 54.6 43.4, Bashkirs=Argos 53.6 58.4 land 2, Kimek=Bukhara 52.0 74.0 land 2, Naiman=Ragusa 48.4 88.0 land 2, Ob Ugrians=Riga 61.0 69.0 land 2, Merkits=Doha 52.4 107.0 land 2, Selkup=Dodona 58.6 82.0 land 2, Oghuz=Palmyra 46.0 62.4 land 2, Permians=Vilnius 60.0 55.6 land 2
+with Evenks=Reykjavik 61.0 122.0 land 2, Nganasan=Nan Madol 66.5 95.0, Yukaghirs=Rapa Nui 65.5 150.0, Old Koryaks=Apia 60.5 161.0
+
+block st_horde        # 1240 to 1500 CE
+hor Genghis|Golden Horde|The khan at Sarai|7|700|13|0|gov=Autocracy;faith=Islam;land=3 : Sarai 10@48.0/46.4, Bolghar 7@55.0/49.4, Solkhat 6@45.6/36.0
+cha Timur|Chagatai Khanate|The khan at Almaliq|7|360|10|0|gov=Autocracy;land=3 : Almaliq 6@43.8/79.0, Kashgar 6@39.0/76.6, Otrar 5@43.4/68.0
+with Tyumen=Kish 57.0 66.4 land 2, Kyrgyz=Hattusa 53.6 91.4 land 2, Bashkirs=Argos 53.6 58.4 land 2, White Horde=Bukhara 50.6 68.0 land 2, Ob Ugrians=Riga 61.0 69.0 land 2, Buryats=Doha 53.4 106.0 land 2, Selkup=Dodona 58.6 82.0 land 2, Permians=Vilnius 60.0 55.6 land 2
+with Yakuts=Reykjavik 62.0 128.0 land 2, Evenks=Caral 60.0 110.0 land 2, Nganasan=Nan Madol 66.5 95.0, Yukaghirs=Rapa Nui 65.5 150.0, Koryaks=Apia 60.5 161.0, Nogai=Petra 47.0 57.0 land 2
+
+block st_kazakh       # 1480 to 1600 CE
+kaz Tomyris|Kazakhs|The khan of the White Horde|8|220|10|0|gov=Autocracy;faith=Islam;face=Genghis;land=3 : Sighnaq 5@44.4/66.6, Turgai 3@50.4/66.0
+kaa Attila|Kazan|The khan of Kazan|8|360|8|0|gov=Autocracy;faith=Islam;face=Suleyman;land=3 : Kazan 8@55.4/49.6
+cri Harun|Crimea|The khan of Crimea|8|360|9|1|gov=Autocracy;faith=Islam;face=Timur;land=3 : Bakhchisaray 7@45.2/34.8, Azov 4@47.4/40.4
+with Astrakhan=Palmyra 47.0 48.6 land 2, Sibir=Kish 58.0 68.0 land 2, Kyrgyz=Hattusa 53.6 91.4 land 2, Bashkirs=Argos 53.6 58.4 land 2, Nogai=Petra 47.6 55.0 land 2, Ob Ugrians=Riga 62.6 67.0, Buryats=Doha 53.4 106.0 land 2, Selkup=Dodona 58.6 82.0 land 2, Moghuls=Bukhara 43.4 77.6 land 2
+with Yakuts=Reykjavik 62.0 128.0 land 2, Evenks=Caral 60.0 110.0 land 2, Nganasan=Nan Madol 66.5 95.0, Yukaghirs=Rapa Nui 65.5 150.0, Koryaks=Apia 60.5 161.0
+
+# ---- India
+
+block in_harappa      # 2600 to 1800 BCE
+har Ashoka|Harappans|The priest-king|4|140|3|1|gov=Oligarchy;tech=-Horseriding;land=3 : Mohenjo-daro 9@27.3/68.1, Harappa 8@30.6/72.9, Dholavira 6@23.6/70.4, Rakhigarhi 6@29.0/76.2
+with Ganeshwar=Hattusa 26.4 75.6, Ahar=Kish 23.6 75.6 land 2, Koldihwa=Dodona 25.0 82.0 land 2, Chirand=Kathmandu 25.6 86.6 land 2, Brahmagiri=Tiwanaku 15.0 76.4 land 2, Utnur=Argos 18.4 78.8, Kuchai=Benin City 21.4 85.6, Balangoda=Nan Madol 7.4 80.8, Mehrgarh=Petra 29.6 66.0
+
+block in_vedic        # 1700 to 600 BCE
+kur Ashoka|Kuru|The raja of the Bharatas|4|120|7|0|gov=Autocracy;land=3 : Hastinapura 7@29.0/77.6, Indraprastha 4@26.8/76.0
+kos Samudragupta|Kosala|The raja of Ayodhya|4|110|5|0|gov=Autocracy;land=3 : Ayodhya 6@26.8/82.2
+with Gandhara=Petra 34.0 72.0 land 2, Videha=Kathmandu 26.4 86.6 land 2, Sindhu=Kish 25.6 68.4 land 2, Dvaraka=Singapore 22.4 70.4, Avanti=Dodona 23.2 75.8 land 2, Vidarbha=Argos 20.6 78.6 land 2, Kalinga=Benin City 20.6 85.4 land 2, Brahmagiri=Tiwanaku 15.0 76.4 land 2, Adichanallur=Mogadishu 9.0 78.2, Payyampalli=Hattusa 12.6 79.4, Balangoda=Nan Madol 7.4 80.8
+
+block in_mahaj        # 600 to 330 BCE
+mag Ashoka|Magadha|The king of Magadha|5|260|8|0|gov=Autocracy;land=3 : Pataliputra 9@25.6/85.1, Champa 5@25.4/88.0
+kos Samudragupta|Kosala|The king of Kosala|5|200|6|0|gov=Autocracy;op=mag:-25;land=3 : Shravasti 7@27.4/82.0, Kashi 5@25.0/82.4
+ava Akbar|Avanti|The king of Ujjain|5|200|7|0|gov=Autocracy;land=3 : Ujjain 7@23.2/75.8
+with Taxila=Palmyra 33.7 72.8 land 2, Kuru=Argos 28.8 77.2 land 2, Vatsa=Kish 25.4 79.0, Sindhu=Petra 25.6 68.4 land 2, Bharuch=Singapore 21.4 73.0, Asmaka=Hattusa 18.6 78.0 land 2, Kalinga=Benin City 20.6 85.4 land 2, Pandya=Mogadishu 9.9 78.1 land 2, Chola=Malacca 11.0 79.6, Kuntala=Tiwanaku 15.0 75.4 land 2, Anuradhapura=Nan Madol 8.0 80.6
+
+block in_satavahana   # 100 BCE to 250 CE
+sat Rajaraja|Satavahanas|The lords of the Deccan|5|360|8|1|gov=Autocracy;faith=Hinduism;land=3 : Pratishthana 8@19.4/75.4, Amaravati 6@16.6/80.4
+yav Alexander|Indo-Greeks|The king of Sagala|5|300|7|0|gov=Autocracy;faith=Buddhism;land=3 : Sagala 6@32.0/74.0, Taxila 6@34.0/72.0
+shu Ashoka|Magadha|The Shunga and Kanva kings|5|300|7|0|gov=Autocracy;faith=Hinduism;land=3 : Pataliputra 10@25.6/85.1, Vidisha 6@23.6/78.0
+chl Gajah|Cholas|Karikala|5|200|5|2|gov=Autocracy;faith=Hinduism;land=2 : Uraiyur 6@11.0/79.0
+with Mathura=Dodona 27.6 77.6 land 2, Kalinga=Benin City 20.6 85.4 land 2, Pandya=Mogadishu 9.4 78.0, Muziris=Singapore 11.4 76.0, Bharuch=Malacca 21.6 73.0, Saka of Sindh=Petra 25.6 68.4 land 2, Tamralipti=Kuala Lumpur 22.4 88.0 land 2, Pundra=Kathmandu 26.4 89.6 land 2, Anuradhapura=Nan Madol 8.0 80.6
+
+block in_gupta        # 300 to 500 CE
+vak Akbar|Vakatakas|The Vakataka king|6|260|7|0|gov=Autocracy;faith=Hinduism;land=3 : Nandivardhana 7@21.2/79.1, Pratishthana 6@19.4/75.4
+pal Rajaraja|Pallavas|The king of Kanchi|6|240|6|2|gov=Autocracy;faith=Hinduism;land=3 : Kanchipuram 7@12.8/79.6
+with Western Satraps=Petra 23.0 72.6 land 2, Kidarites=Palmyra 33.7 72.8 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kadamba=Hattusa 14.8 75.0 land 2, Pandya=Mogadishu 9.6 78.0, Kamarupa=Kathmandu 26.2 91.4 land 2, Samatata=Kuala Lumpur 23.0 89.4 land 2, Sindh=Kish 26.0 68.4 land 2, Anuradhapura=Nan Madol 8.0 80.6
+
+block in_post         # 520 to 700 CE
+chk Rajaraja|Chalukyas|The king of Vatapi|6|360|8|1|gov=Autocracy;faith=Hinduism;land=3 : Vatapi 8@16.0/75.8, Nashik 5@19.8/74.0
+plv Gajah|Pallavas|The king of Kanchi|6|360|7|3|gov=Autocracy;faith=Hinduism;op=chk:-30;land=3 : Kanchipuram 9@12.8/79.6
+gup Ashoka|Magadha|The later Guptas|6|320|7|0|gov=Autocracy;faith=Hinduism;land=3 : Pataliputra 9@25.6/85.1, Gauda 6@24.4/88.0
+kan Samudragupta|Kannauj|The Maukhari king|6|360|8|0|gov=Autocracy;faith=Hinduism;land=3 : Kannauj 9@27.0/80.0, Mathura 6@28.0/77.0
+with Kashmir=Kathmandu 34.0 74.8, Hunas=Argos 32.0 73.0 land 2, Sindh=Kish 26.6 68.4 land 2, Valabhi=Petra 22.0 72.0 land 2, Malwa=Dodona 23.6 76.4 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kamarupa=Lhasa 26.2 91.4 land 2, Pandya=Mogadishu 9.6 78.0, Anuradhapura=Nan Madol 8.0 80.6, Dakshina Kosala=Hattusa 21.4 81.6
+
+block in_pala         # 720 to 960 CE
+ras Rajaraja|Rashtrakutas|The king of Manyakheta|6|500|10|0|gov=Autocracy;faith=Hinduism;land=3 : Manyakheta 9@17.4/77.0, Ellora 6@20.0/75.2
+pra Samudragupta|Pratiharas|The king of Kannauj|6|460|10|0|gov=Autocracy;faith=Hinduism;op=ras:-30,paa:-30;land=3 : Kannauj 10@27.0/80.0, Ujjain 7@23.2/75.8, Bhinmal 5@25.4/72.0
+paa Ashoka|Palas|Dharmapala|6|460|9|0|gov=Autocracy;faith=Buddhism;op=ras:-20;land=3 : Pataliputra 9@25.6/85.1, Gauda 7@24.4/88.0
+plv Gajah|Pallavas|The king of Kanchi|6|360|6|2|gov=Autocracy;faith=Hinduism;land=3 : Kanchipuram 8@12.8/79.6
+with Kashmir=Kathmandu 34.0 74.8, Hindu Shahi=Argos 34.0 71.4 land 2, Multan=Palmyra 30.2 71.6 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kamarupa=Lhasa 26.2 91.4 land 2, Pandya=Mogadishu 9.6 78.0, Vengi=Hattusa 16.8 81.4, Anuradhapura=Nan Madol 8.0 80.6, Mansura=Kish 25.6 68.4 land 2
+
+block in_chola        # 960 to 1170 CE
+cho Rajaraja|Chola|The Chola emperor|7|520|9|4|gov=Autocracy;faith=Hinduism;tech=Architecture;land=3 : Thanjavur 11@10.8/79.1, Kanchi 7@13.2/79.0
+ckk Akbar|Western Chalukyas|The king of Kalyani|7|360|9|0|gov=Autocracy;faith=Hinduism;op=cho:-40;land=3 : Kalyani 8@17.9/77.0
+paa Ashoka|Palas|Mahipala|6|360|7|0|gov=Autocracy;faith=Buddhism;land=3 : Gauda 8@24.6/87.4
+prm Samudragupta|Paramaras|Bhoja|6|320|7|0|gov=Autocracy;faith=Hinduism;land=3 : Dhara 7@22.8/75.6
+gzn Mansur|Ghaznavids|Mahmud of Ghazni|7|700|12|0|gov=Autocracy;faith=Islam;char=Conqueror;land=3 : Ghazni 8@33.6/68.4, Lahore 7@31.6/74.0, Herat 6@34.3/62.2
+with Kashmir=Kathmandu 34.6 75.6, Chandela=Dodona 24.8 79.8 land 2, Kannauj=Argos 27.4 79.6 land 2, Ajmer=Petra 26.6 74.6 land 2, Gujarat=Singapore 23.4 72.4 land 2, Sindh=Kish 25.6 68.4 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kamarupa=Lhasa 26.2 91.4 land 2, Madurai=Mogadishu 9.6 77.8, Vengi=Hattusa 17.0 81.6, Anuradhapura=Nan Madol 8.0 80.6
+
+block in_ghurid       # 1170 to 1290 CE
+gho Mansur|Ghurids|Muhammad of Ghor|7|600|12|0|gov=Autocracy;faith=Islam;char=Conqueror;land=3 : Ghazni 8@33.6/68.4, Lahore 8@31.6/74.0
+cau Samudragupta|Chauhans|Prithviraj|7|360|9|0|gov=Autocracy;faith=Hinduism;op=gho:-40;land=3 : Ajmer 7@26.4/74.6, Delhi 8@28.6/77.2
+sen Ashoka|Senas|Lakshmana Sena|7|360|6|0|gov=Autocracy;faith=Hinduism;land=3 : Nadia 8@23.6/88.0
+yad Akbar|Yadavas|The king of Devagiri|7|400|8|0|gov=Autocracy;faith=Hinduism;land=3 : Devagiri 8@19.9/75.3
+hoy Gajah|Hoysalas|Ballala|7|360|7|0|gov=Autocracy;faith=Hinduism;land=2 : Dvarasamudra 7@14.0/76.0
+cho Rajaraja|Chola|Kulottunga III|7|460|7|3|gov=Autocracy;faith=Hinduism;land=2 : Thanjavur 10@10.8/79.1
+with Kashmir=Kathmandu 34.6 75.6, Kannauj=Argos 27.0 80.4 land 2, Dhara=Dodona 23.2 76.8, Gujarat=Singapore 23.4 72.4 land 2, Sindh=Kish 25.6 68.4 land 2, Kakatiya=Hattusa 18.0 79.6 land 2, Kalinga=Benin City 20.4 85.6 land 2, Kamarupa=Lhasa 26.2 91.4 land 2, Pandya=Mogadishu 9.0 77.8, Magadha=Tiwanaku 25.2 84.8 land 2, Polonnaruwa=Nan Madol 8.0 80.8
+
+block in_delhi        # 1290 to 1390 CE
+del Mansur|Delhi Sultanate|The sultan of Delhi|7|1300|14|0|gov=Autocracy;faith=Islam;char=Conqueror;land=3 : Delhi 15@28.6/77.2, Lahore 8@31.6/74.0, Kannauj 7@26.8/80.4, Daulatabad 8@19.9/75.3!50, Ujjain 6@23.2/75.8
+vij Rajaraja|Vijayanagara|Harihara and Bukka|7|460|9|0|gov=Autocracy;faith=Hinduism;op=del:-40;land=3 : Vijayanagara 9@15.3/76.5, Thanjavur 6@11.0/79.0
+bng Ashoka|Bengal|The sultan of Lakhnauti|7|460|7|1|gov=Autocracy;faith=Islam;op=del:-20;land=3 : Lakhnauti 9@24.8/88.0, Sonargaon 6@22.8/90.4
+with Kashmir=Kathmandu 34.6 75.6, Mewar=Argos 25.0 73.6, Gujarat=Singapore 22.8 72.0, Sindh=Kish 25.6 68.4 land 2, Warangal=Hattusa 18.0 79.6 land 2, Kalinga=Benin City 20.4 85.6 land 2, Ahom=Lhasa 26.8 94.0 land 2, Madurai=Mogadishu 9.0 77.8, Jaunpur=Tiwanaku 25.6 83.4, Gampola=Nan Madol 7.6 80.8
+
+block in_bahmani      # 1390 to 1520 CE
+lod Mansur|Delhi Sultanate|The sultan of Delhi|8|600|9|0|gov=Autocracy;faith=Islam;land=3 : Delhi 11@28.6/77.2, Lahore 7@31.6/74.0
+bah Akbar|Bahmanis|The sultan of Bidar|8|700|11|0|gov=Autocracy;faith=Islam;op=vij:-40;land=3 : Bidar 10@17.9/77.4, Daulatabad 7@20.2/75.3
+vij Rajaraja|Vijayanagara|The raya|8|1000|11|1|gov=Autocracy;faith=Hinduism;op=bah:-40;land=3 : Vijayanagara 14@14.8/76.5, Thanjavur 7@10.8/79.0
+bng Ashoka|Bengal|The sultan of Gaur|8|700|8|1|gov=Autocracy;faith=Islam;land=3 : Gaur 11@24.8/88.0, Sonargaon 6@22.8/90.4
+guj Harun|Gujarat|The sultan of Ahmedabad|8|800|8|3|gov=Autocracy;faith=Islam;face=Saladin;land=3 : Ahmedabad 10@23.0/72.4
+with Kashmir=Kathmandu 34.6 75.6, Mewar=Argos 25.4 74.4 land 2, Malwa=Dodona 22.6 76.4, Sindh=Kish 25.6 68.4 land 2, Gajapati=Benin City 20.4 85.6 land 2, Ahom=Lhasa 26.8 94.0 land 2, Calicut=Singapore 11.4 76.0, Jaunpur=Tiwanaku 25.8 82.8 land 2, Kotte=Nan Madol 7.6 80.4, Gondwana=Hattusa 21.6 80.4 land 2
+
+block in_mughal       # 1600 to 1660 CE
+mug Akbar|Mughals|Shah Jahan|9|2600|18|0|gov=Autocracy;faith=Islam;land=3 : Agra 18@27.2/78.0, Delhi 12@29.0/77.0, Lahore 13@31.6/74.0, Kabul 6@34.4/69.0, Ahmedabad 12@23.0/72.4, Patna 9@25.6/85.1, Dhaka 10@23.6/89.6, Burhanpur 8@21.4/76.4
+bij Mansur|Bijapur|The Adil Shah|9|800|10|0|gov=Autocracy;faith=Islam;op=mug:-30;land=3 : Bijapur 11@16.8/75.7
+gol Harun|Golconda|The Qutb Shah|9|1000|8|1|gov=Autocracy;faith=Islam;face=Saladin;op=mug:-20;land=3 : Hyderabad 11@17.6/78.8
+with Mewar=Argos 25.4 74.0, Bikaner=Petra 28.0 72.4, Kandy=Nan Madol 7.6 80.8, Ahom=Lhasa 26.8 94.0 land 2, Madurai=Mogadishu 9.8 78.0 land 2, Gondwana=Hattusa 21.6 80.8 land 2, Mysore=Tiwanaku 13.0 76.6, Calicut=Singapore 11.0 75.9, Srinagar of the hills=Kathmandu 30.6 79.4, Nepal=Kathmandu 28.0 84.8, Thatta=Kish 25.0 68.0 land 2
+
+block in_maratha      # 1740 to 1790 CE
+mar Rajaraja|Marathas|The peshwa|9|1300|16|1|gov=Oligarchy;faith=Hinduism;land=3 : Pune 12@18.8/74.4, Gwalior 8@25.6/77.4, Nagpur 7@21.2/79.4, Baroda 7@22.4/73.0
+nez Mansur|Hyderabad|The nizam|9|1100|10|0|gov=Autocracy;faith=Islam;op=mar:-20;land=3 : Hyderabad 13@17.6/78.6
+mys Saladin|Mysore|The sultan of Mysore|9|760|11|0|gov=Autocracy;faith=Islam;land=2 : Mysore 9@12.8/76.4
+awa Akbar|Awadh|The nawab of Awadh|9|1000|8|0|gov=Autocracy;faith=Islam;land=3 : Lucknow 12@26.8/81.0, Delhi 10@28.8/77.2
+dur Timur|Durranis|Ahmad Shah|9|800|14|0|gov=Autocracy;faith=Islam;char=Conqueror;land=3 : Kandahar 8@31.6/65.7, Kabul 7@34.4/69.0, Herat 6@34.3/62.2
+with Rajputs=Argos 26.6 73.6 land 2, Punjab=Kathmandu 31.6 74.4 land 2, Sindh=Kish 25.6 68.4 land 2, Kandy=Nan Madol 7.6 80.8, Ahom=Lhasa 26.8 94.0 land 2, Travancore=Mogadishu 9.0 77.4, Gorkha=Kathmandu 28.0 84.4, Goa=Singapore 15.4 74.2, Cuttack=Benin City 20.4 85.4 land 2
+
+# ---- the southeast
+
+block se_old          # 2700 to 200 BCE
+don Ram|Van Lang|The Hung kings|4|80|4|1|gov=Autocracy;land=3 : Phong Chau 5@21.2/105.4
+with Ban Chiang=Hattusa 17.4 103.2 land 2, Samrong Sen=Kish 12.6 104.8 land 2, Halin=Kathmandu 22.4 95.6 land 2, Ban Kao=Dodona 14.2 99.4 land 2, Sa Huynh=Singapore 14.6 108.6, Niah=Benin City 4.0 114.0 land 2, Gua Cha=Kuala Lumpur 5.0 102.0, Pasemah=Tiwanaku -4.0 103.4 land 2, Pacitan=Malacca -7.6 111.0
+with Cagayan=Nan Madol 17.4 121.4, Tabon=Apia 10.8 123.6, Kalumpang=Rapa Nui -2.4 120.4 land 2, Banda=Nassau -3.2 129.0, Lake Sentani=Caral -3.4 139.0 land 2, Kutai=Doha 0.0 116.0, Barus=Mogadishu 2.0 98.8
+
+block se_funan        # 200 BCE to 600 CE
+fun Jayavarman|Funan|The king of the mountain|5|260|5|3|gov=Autocracy;faith=Hinduism;land=3 : Vyadhapura 7@11.4/105.0, Oc Eo 5@9.8/105.4
+cmp Rajaraja|Champa|The king of Lam Ap|5|180|5|3|gov=Autocracy;faith=Hinduism;face=Gajah;land=2 : Simhapura 5@15.8/108.0
+pyu Ram|Pyu|The kings of Sri Ksetra|5|160|5|0|gov=Autocracy;faith=Buddhism;land=3 : Sri Ksetra 6@19.0/95.4, Halin 4@22.4/95.6
+tar Gajah|Tarumanagara|The king of Taruma|5|180|4|3|gov=Autocracy;faith=Hinduism;land=2 : Taruma 5@-6.4/107.0
+with Jiaozhi=Singapore 21.0 105.8 land 2, Dvaravati=Dodona 14.4 100.0 land 2, Ban Chiang=Hattusa 17.4 103.2 land 2, Kedah=Kuala Lumpur 5.8 101.4, Kutai=Doha 0.0 116.0 land 2, Niah=Benin City 4.0 114.0, Kantoli=Malacca -2.4 104.0 land 2, Barus=Mogadishu 2.0 98.8
+with Cagayan=Nan Madol 17.4 121.4, Butuan=Apia 9.0 125.4, Toraja=Rapa Nui -2.8 120.0 land 2, Banda=Nassau -3.2 129.0, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+
+block se_srivijaya    # 600 to 960 CE
+srv Gajah|Srivijaya|The maharaja|6|560|5|6|gov=Autocracy;faith=Buddhism;land=3 : Palembang 9@-3.0/104.6, Kedah 5@5.8/100.8
+khm Jayavarman|Khmer|The king of kings|6|360|8|1|gov=Autocracy;faith=Hinduism;land=3 : Isanapura 9@13.0/104.6, Lavo 5@14.8/100.6
+mtr Rajaraja|Mataram|The Sailendra king|6|360|6|2|gov=Autocracy;faith=Buddhism;face=Ashoka;land=2 : Mataram 8@-7.6/110.6
+cmp Ram|Champa|The king of Champa|6|300|6|4|gov=Autocracy;faith=Hinduism;face=Gajah;land=2 : Simhapura 7@15.8/108.0
+pyu Lincoln|Pyu|The king of Halin|6|260|6|0|gov=Autocracy;faith=Buddhism;face=Ram;land=3 : Halin 7@22.0/95.8, Thaton 5@17.2/97.0
+with Annam=Singapore 21.0 105.8 land 2, Haripunjaya=Dodona 18.6 99.4 land 2, Kutai=Doha 0.0 116.0 land 2, Po-ni=Benin City 4.6 114.6 land 2, Sunda=Kuala Lumpur -6.6 107.0, Barus=Mogadishu 2.0 98.8, Tondo=Nan Madol 15.0 120.8, Butuan=Apia 9.0 125.4, Toraja=Rapa Nui -2.8 120.0 land 2, Banda=Nassau -3.2 129.0, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+
+block se_angkor       # 960 to 1280 CE
+khm Jayavarman|Khmer|The king of Angkor|7|460|9|2|gov=Autocracy;faith=Hinduism;land=3 : Angkor 14@13.4/103.9, Lavo 6@14.8/100.6, Phimai 5@15.6/102.6
+cmp Kupe|Champa|The king of Vijaya|7|360|7|5|gov=Autocracy;faith=Hinduism;face=Gajah;op=khm:-30;land=2 : Vijaya 8@13.9/109.0, Indrapura 5@16.2/107.8
+dvt Sejong|Dai Viet|The Ly emperor|7|360|8|1|gov=Autocracy;faith=Buddhism;face=WuZetian;op=cmp:-25;land=3 : Thang Long 10@21.0/105.8
+bag Ram|Pagan|The king of Pagan|7|360|8|0|gov=Autocracy;faith=Buddhism;land=3 : Pagan 10@21.2/94.9, Pegu 6@17.6/96.4
+srv Gajah|Srivijaya|The maharaja|7|700|5|6|gov=Autocracy;faith=Buddhism;land=3 : Palembang 9@-3.0/104.6, Kadaram 6@5.8/100.8
+jav Rajaraja|Kediri|The king of Java|7|420|7|3|gov=Autocracy;faith=Hinduism;face=Gajah;op=srv:-30;land=2 : Kediri 8@-7.8/111.6
+with Haripunjaya=Dodona 18.6 99.4 land 2, Kutai=Doha 0.0 116.0 land 2, Po-ni=Benin City 4.6 114.6 land 2, Sunda=Kuala Lumpur -6.6 107.0, Barus=Mogadishu 2.0 98.8, Tondo=Nan Madol 15.0 120.8, Butuan=Apia 9.0 125.4, Luwu=Rapa Nui -2.8 120.0 land 2, Banda=Nassau -3.2 129.0, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+
+block se_majapahit    # 1290 to 1480 CE
+maj Gajah|Majapahit|The king of Java|7|600|8|7|gov=Autocracy;faith=Hinduism;tech=Cartography;land=2 : Trowulan 11@-7.6/112.4, Malayu 5@-1.6/103.4
+ayu Ram|Ayutthaya|The king of Siam|7|460|8|1|gov=Autocracy;faith=Buddhism;land=3 : Ayutthaya 9@14.4/100.6, Sukhothai 6@17.0/99.8
+khm Jayavarman|Khmer|The king of Angkor|7|320|7|1|gov=Autocracy;faith=Buddhism;op=ayu:-30;land=3 : Angkor 10@13.4/103.9
+dvt Sejong|Dai Viet|The Tran emperor|7|420|9|2|gov=Autocracy;faith=Buddhism;face=WuZetian;land=3 : Thang Long 11@21.0/105.8
+cmp Kupe|Champa|The king of Vijaya|7|320|7|4|gov=Autocracy;faith=Hinduism;face=Gajah;op=dvt:-30;land=2 : Vijaya 8@13.9/109.0
+ava Rajaraja|Ava|The king of Ava|7|320|7|0|gov=Autocracy;faith=Buddhism;face=Ram;land=3 : Ava 8@21.8/95.6
+with Pegu=Singapore 17.6 96.4 land 2, Lan Na=Dodona 19.6 99.4 land 2, Lan Xang=Hattusa 19.8 102.2 land 2, Pasai=Mogadishu 5.0 97.0, Pagaruyung=Tiwanaku -0.4 100.6, Temasek=Singapore 1.8 103.6, Sunda=Kuala Lumpur -6.6 107.0, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2
+with Tondo=Nan Madol 15.0 120.8, Butuan=Apia 9.0 125.4, Luwu=Rapa Nui -2.8 120.0 land 2, Ternate=Nassau 0.4 127.6, Banda=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+
+block se_1500         # 1480 to 1600 CE
+ayu Ram|Ayutthaya|The king of Siam|8|660|10|2|gov=Autocracy;faith=Buddhism;land=3 : Ayutthaya 12@14.4/100.6, Phitsanulok 7@17.0/100.0
+tou Rajaraja|Toungoo|The king of Pegu|8|560|12|1|gov=Autocracy;faith=Buddhism;face=Ram;op=ayu:-35;land=3 : Pegu 9@17.6/96.4, Ava 8@21.8/95.6
+dvt Sejong|Dai Viet|The Le emperor|8|560|10|2|gov=Autocracy;faith=Confucianism;face=WuZetian;land=3 : Dong Kinh 12@21.0/105.8, Hue 5@16.6/107.4
+mlk Gajah|Malacca and Johor|The sultan|8|900|6|5|gov=Autocracy;faith=Islam;face=Saladin;land=2 : Malacca 8@2.4/102.4, Riau 4@0.6/102.0
+dem Harun|Demak|The sultan of Demak|8|560|7|4|gov=Autocracy;faith=Islam;face=Gajah;land=2 : Demak 8@-7.0/110.6
+khm Jayavarman|Cambodia|The king at Lovek|8|320|6|1|gov=Autocracy;faith=Buddhism;op=ayu:-30;land=3 : Lovek 7@12.0/104.8
+with Lan Na=Dodona 19.6 99.0 land 2, Lan Xang=Hattusa 19.8 102.4 land 2, Aceh=Mogadishu 5.2 96.4, Pagaruyung=Tiwanaku -0.8 101.0 land 2, Sunda=Kuala Lumpur -6.6 107.0, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2, Champa=Singapore 12.0 108.8
+with Maynila=Nan Madol 15.0 120.8, Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ternate=Nassau 0.4 127.6, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4
+
+block se_1700         # 1620 to 1820 CE
+ayu Ram|Siam|The king of Siam|9|760|11|2|gov=Autocracy;faith=Buddhism;land=3 : Ayutthaya 13@14.4/100.6, Phitsanulok 7@17.0/100.0
+brm Rajaraja|Burma|The king of Ava|9|660|12|1|gov=Autocracy;faith=Buddhism;face=Ram;op=ayu:-35;land=3 : Ava 11@21.8/95.6, Pegu 8@17.6/96.4
+tri Sejong|Dai Viet|The Trinh lord|9|660|10|2|gov=Autocracy;faith=Confucianism;face=WuZetian;land=3 : Thang Long 13@21.0/105.8
+ngu Kupe|Cochinchina|The Nguyen lord|9|560|8|2|gov=Autocracy;faith=Confucianism;face=Sejong;op=tri:-40;land=2 : Phu Xuan 7@16.4/107.6, Gia Dinh 5@11.0/106.6
+mtm Gajah|Mataram|The susuhunan|9|660|10|1|gov=Autocracy;faith=Islam;land=2 : Kartasura 10@-7.4/110.8
+with Cambodia=Dodona 12.4 104.8 land 2, Lan Xang=Hattusa 18.4 103.0 land 2, Aceh=Mogadishu 5.2 96.4, Minangkabau=Tiwanaku -0.8 101.0 land 2, Johor=Kuala Lumpur 2.4 103.4, Kutai=Doha 0.0 116.0 land 2, Brunei=Benin City 4.6 114.6 land 2
+with Sulu=Apia 7.4 124.6, Gowa=Rapa Nui -4.4 120.0 land 2, Ternate=Nassau 0.4 127.6, Ambon=Muscat -3.6 129.6, Lake Sentani=Caral -3.4 139.0 land 2, Bali=Tiwanaku -8.4 115.4

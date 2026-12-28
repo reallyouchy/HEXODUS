@@ -1,0 +1,82 @@
+# Africa south of the Sahara, slice by slice
+
+block af_old          # 2700 to 1500 BCE
+ker Amanirenas|Kerma|The lord of the deffufa|4|70|5|0|gov=Autocracy;tech=-Horseriding;land=3 : Kerma 7@19.6/30.6, Buhen 3@22.0/31.4
+pun Ezana|Punt|Parahu and Ati|3|90|2|1|land=3 : Punt 5@13.0/42.8, Agordat 3@15.6/38.0
+with Tichitt=Timbuktu 18.4 -9.5 land 2, Kintampo=Benin City 8.2 -1.8 land 2, Tenere herders=Kish 18.0 9.0, Shum Laka=Great Zimbabwe 5.9 10.2 land 2, Ituri foragers=Caral 1.5 28.5, Savanna Pastoral people=Mogadishu -1.0 36.2, Eyasi hunters=Argos -5.0 33.5, Matopo San=Dodona -20.0 29.0, Drakensberg San=Durban -29.6 29.5, Cape foragers=Apia -33.0 20.5, Kalahari San=Petra -22.5 21.5
+with Congo fishers=Kuala Lumpur -3.0 17.0, Lake Chad fishers=Doha 12.8 14.2, Senegal fishers=Nan Madol 14.5 -16.0, Angola foragers=Rapa Nui -12.5 15.5, Sudd herders=Kathmandu 7.0 31.5, Fouta hunters=Armagh 10.0 -11.5
+
+block af_iron         # 1300 to 350 BCE
+dmt Ezana|D'mt|The mukarrib of Yeha|4|90|4|1|land=3 : Yeha 5@14.2/39.0, Adulis 3@15.3/39.8
+nok Shaka|Nok|The potters of Jos|4|70|5|0|tech=-Bronze;land=3 : Taruga 6@9.0/7.6, Jos 4@10.6/9.8
+gar Mansur|Garamantes|The charioteers|4|60|5|0|land=3 : Zinkekra 4@26.4/12.9
+with Tichitt=Timbuktu 18.4 -9.5 land 2, Dia=Benin City 14.4 -4.9 land 2, Kintampo=Singapore 7.6 -1.6, Batalimo=Great Zimbabwe 4.6 18.0 land 2, Urewe=Yerevan -1.6 31.0, Elmenteita=Mogadishu -1.0 36.4, Ituri foragers=Caral 1.5 28.0, Matopo San=Dodona -20.0 29.0, Drakensberg San=Durban -29.6 29.5, Cape foragers=Apia -33.0 20.5, Kalahari San=Petra -22.5 21.5
+with Congo fishers=Kuala Lumpur -3.0 17.0, Lake Chad fishers=Doha 12.8 14.2, Senegal fishers=Nan Madol 14.5 -16.0, Angola foragers=Rapa Nui -12.5 15.5, Sudd herders=Kathmandu 7.0 31.5, Eyasi hunters=Argos -6.0 34.5
+
+block af_class        # 340 BCE to 550 CE
+nok Shaka|Nok|The ironmasters|5|90|6|0|land=3 : Taruga 7@9.0/7.6, Jos 4@10.8/9.8
+gar Mansur|Garamantes|The king of Garama|5|160|6|0|gov=Autocracy;land=3 : Garama 6@26.5/13.0
+with Jenne-jeno=Timbuktu 13.9 -4.5 land 2, Dhar Nema=Kish 17.2 -8.0, Senegambia=Nan Madol 13.8 -15.0 land 2, Kintampo=Singapore 7.6 -1.6, Urewe=Benin City -1.6 31.0 land 2, Batalimo=Great Zimbabwe 4.6 18.0 land 2, Rhapta=Zanzibar -7.0 39.0, Opone=Mogadishu 10.4 50.6, Matola=Durban -25.8 32.4, Kwale=Yerevan -3.6 38.2, Kalundu=Caral -16.0 27.6
+with Kalahari San=Petra -22.5 21.5, Cape herders=Apia -33.0 20.5, Congo farmers=Kuala Lumpur -3.0 17.0, Lake Chad towns=Doha 12.3 14.6, Angola foragers=Rapa Nui -12.5 15.5, Sudd herders=Kathmandu 7.0 31.5, Katanga smiths=Hattusa -9.0 26.0
+
+block af_early        # 550 to 1000 CE
+gha Mansa|Ghana|The kaya maghan|6|460|7|0|gov=Autocracy;land=3 : Kumbi Saleh 9@15.8/-8.0, Awdaghust 4@17.6/-10.6
+mak Amanirenas|Makuria|The king of Dongola|6|240|7|0|gov=Autocracy;faith=Christianity;land=3 : Dongola 7@18.2/30.8, Soba 6@15.4/32.8
+kan Askia|Kanem|The Duguwa mai|5|140|6|0|land=3 : Njimi 5@14.2/15.4
+with Gao=Timbuktu 16.4 0.0 land 2, Igbo-Ukwu=Benin City 6.0 7.2 land 2, Takrur=Nan Madol 16.4 -14.2, Bono=Singapore 7.6 -2.4, Shanga=Zanzibar -2.2 41.0, Kilwa=Muscat -9.0 39.4, Qanbalu=Zanzibar -5.4 38.8, Upemba=Hattusa -8.6 26.0 land 2, Schroda=Great Zimbabwe -22.2 29.4 land 2, Toutswe=Kish -22.6 26.4
+with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Congo farmers=Kuala Lumpur -3.0 17.0, Divuyu=Rapa Nui -17.0 18.5, Sudd herders=Kathmandu 7.0 31.5, Urewe=Caral -1.6 31.0 land 2, Malagasy=Malacca -15.6 47.8, Opone=Mogadishu 10.4 50.6, Bantu of the Cape hills=Durban -29.4 30.6, Ntusi=Yerevan 0.6 34.0, Batalimo=Lhasa 4.6 18.0
+
+block af_mid          # 1000 to 1300 CE
+mak Amanirenas|Makuria|Moses George|7|300|7|0|gov=Autocracy;faith=Christianity;land=3 : Dongola 7@18.2/30.8, Soba 6@15.2/32.8
+zag Ezana|Zagwe|Lalibela|7|260|7|0|gov=Autocracy;faith=Christianity;land=3 : Roha 7@12.0/39.0, Aksum 4@14.4/38.2
+kan Askia|Kanem|Dunama Dabbalemi|7|300|8|0|gov=Autocracy;faith=Islam;land=3 : Njimi 7@14.2/15.4, Kawar 3@19.0/13.0
+sos Mansa|Sosso|Sumanguru|7|360|8|0|gov=Autocracy;land=3 : Sosso 7@13.4/-8.0, Kumbi Saleh 6@15.8/-8.0
+ife Nzinga|Ife|The ooni|6|240|6|0|gov=Autocracy;land=3 : Ife 8@7.5/4.5
+kil Harun|Kilwa|Ali ibn al-Hasan|7|420|3|3|faith=Islam;land=2 : Kilwa 6@-9.0/39.4, Sofala 3@-19.8/34.7
+map Shaka|Mapungubwe|The lord of the hill|6|260|6|0|land=3 : Mapungubwe 6@-22.0/29.4
+with Gao=Timbuktu 16.4 0.0 land 2, Kano=Benin City 12.0 8.5 land 2, Takrur=Nan Madol 16.4 -14.2, Bono=Singapore 7.6 -2.4 land 2, Igbo-Ukwu=Hattusa 6.0 8.0, Mogadishu 2.0 45.3, Zeila=Muscat 11.2 43.4, Pate=Zanzibar -2.4 40.8, Upemba=Hattusa -8.6 26.0 land 2, Congo towns=Kuala Lumpur -4.4 15.6 land 2
+with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 8.6 31.5, Ntusi=Yerevan 0.6 31.4 land 2, Mahilaka=Malacca -14.4 48.6, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Gikuyu=Caral -0.8 36.8
+
+block af_late         # 1320 to 1450 CE
+eth Ezana|Ethiopia|The negus|7|340|8|0|gov=Autocracy;faith=Christianity;land=3 : Tegulet 7@10.0/39.0, Aksum 5@14.0/38.4
+kan Askia|Kanem-Bornu|The mai|7|320|8|0|gov=Autocracy;faith=Islam;land=3 : Njimi 7@14.2/15.4, Kawar 3@19.0/13.0
+zim Tomyris|Zimbabwe|The mambo|7|420|7|0|gov=Autocracy;face=Shaka;land=3 : Great Zimbabwe 9@-20.3/30.9
+kil Harun|Kilwa|Hasan ibn Sulaiman|7|560|3|3|faith=Islam;land=2 : Kilwa 7@-9.0/39.4, Sofala 4@-19.8/35.0
+ben Nzinga|Benin|The oba|7|320|6|0|gov=Autocracy;land=3 : Benin 8@6.3/5.6, Ife 6@8.4/4.0
+kon Kupe|Kongo|Lukeni lua Nimi|6|200|6|0|gov=Autocracy;face=Nzinga;land=3 : Mbanza Kongo 7@-6.3/14.3
+with Makuria=Yerevan 18.2 30.8 land 2, Alodia=Petra 15.4 32.8 land 2, Mogadishu 2.0 45.3, Ifat=Muscat 10.4 42.6, Mombasa=Zanzibar -4.0 39.4, Upemba=Hattusa -8.6 26.0 land 2, Jolof=Nan Madol 15.0 -15.6 land 2, Bono=Singapore 7.6 -2.4 land 2, Nri=Kuala Lumpur 6.0 8.0
+with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 8.6 31.5, Kitara=Caral 0.6 31.4 land 2, Mahilaka=Malacca -14.4 48.6, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Merina=Reykjavik -19.4 46.8
+
+block af_1500         # 1480 to 1600 CE
+eth Ezana|Ethiopia|The negus|8|360|9|0|gov=Autocracy;faith=Christianity;land=3 : Barara 7@9.4/38.6, Aksum 5@14.0/38.4
+ada Saladin|Adal|The imam of Harar|8|300|9|0|gov=Autocracy;faith=Islam;op=eth:-40;land=3 : Harar 6@9.6/42.6, Zeila 4@11.4/43.6
+bor Timur|Bornu|The mai|8|360|9|0|gov=Autocracy;faith=Islam;face=Askia;land=3 : Ngazargamu 7@13.0/12.4, Kawar 3@19.0/13.0
+mut Tomyris|Mutapa|The mwenemutapa|7|420|8|0|gov=Autocracy;face=Shaka;land=3 : Zvongombe 7@-16.6/31.0
+ben Kupe|Benin|The oba|8|460|7|0|gov=Autocracy;face=Mansa;land=3 : Benin 9@6.3/5.6, Oyo 6@8.6/4.0
+lub Hiawatha|Luba|The mulopwe|7|200|6|0|gov=Autocracy;face=Nzinga;land=3 : Upemba 6@-8.6/26.0
+with Alodia=Petra 15.2 32.8 land 2, Mogadishu 2.0 45.3, Kilwa=Zanzibar -9.0 39.4, Mombasa=Muscat -4.0 39.4, Jolof=Nan Madol 15.0 -15.6 land 2, Akan=Singapore 6.4 -1.6 land 2, Kwararafa=Kuala Lumpur 8.0 10.0, Khami=Great Zimbabwe -20.3 28.5 land 2, Teke=Kish -3.0 15.6
+with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Ovimbundu=Rapa Nui -12.5 15.5, Shilluk=Kathmandu 9.6 31.5, Kitara=Caral 0.6 31.4 land 2, Merina=Reykjavik -19.4 46.8, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Antalaotra=Malacca -14.6 47.6
+
+block af_1630         # 1600 to 1720 CE
+eth Ezana|Ethiopia|Fasilides|9|400|9|0|gov=Autocracy;faith=Christianity;land=3 : Gondar 7@12.6/37.5, Barara 5@9.4/38.6
+bor Timur|Bornu|The mai|8|360|9|0|gov=Autocracy;faith=Islam;face=Askia;land=3 : Ngazargamu 7@13.0/12.4, Kawar 3@19.0/13.0
+rozv Tomyris|Mutapa|Mavura|8|360|8|0|gov=Autocracy;face=Shaka;land=3 : Zvongombe 7@-16.6/31.0, Khami 5@-20.2/28.5
+oyo Mansa|Oyo|The alafin|8|360|9|0|gov=Autocracy;land=3 : Oyo 8@8.8/3.8
+lun Kupe|Lunda|The mwata yamvo|7|220|7|0|gov=Autocracy;face=Amanirenas;land=3 : Mussumba 6@-8.4/22.6
+sen Askia|Funj|The sultan of Sennar|8|320|8|0|gov=Autocracy;faith=Islam;land=3 : Sennar 7@13.6/33.6, Suakin 3@18.8/36.6
+seg Mansur|Pashas of Timbuktu|The arma|8|360|7|0|faith=Islam;land=3 : Timbuktu 7@16.8/-3.0, Gao 5@16.3/0.0, Djenne 6@13.8/-4.8
+with Mogadishu 2.0 45.3, Kilwa=Zanzibar -9.0 39.4, Mombasa=Muscat -4.0 39.4, Jolof=Nan Madol 15.0 -15.6 land 2, Asante=Singapore 6.7 -1.6 land 2, Kwararafa=Kuala Lumpur 8.0 10.0, Darfur=Petra 13.4 24.4 land 2, Kano=Timbuktu 12.0 8.5, Mossi=Argos 12.0 -1.6 land 2, Luba=Hattusa -8.0 26.4 land 2, Harar=Mogadishu 9.4 42.6
+with Kalahari San=Petra -22.0 20.5, Khoekhoe=Apia -33.0 20.5, Shilluk=Kathmandu 9.6 31.0, Bunyoro=Caral 1.0 31.4 land 2, Merina=Reykjavik -19.4 46.8, Nguni=Durban -29.4 30.6, Zande=Lhasa 4.6 24.0, Sakalava=Malacca -16.0 45.6, Kaabu=Benin City 12.0 -13.6
+
+block af_1800         # 1740 to 1830 CE
+eth Ezana|Ethiopia|The negus at Gondar|9|360|9|0|gov=Autocracy;faith=Christianity;land=3 : Gondar 7@12.6/37.5, Ankober 5@9.6/39.6
+ash Mansa|Asante|The asantehene|9|760|10|0|gov=Autocracy;land=3 : Kumasi 8@6.7/-1.6, Salaga 4@8.8/-0.8
+oyo Nzinga|Oyo|The alafin|8|360|8|0|gov=Autocracy;land=3 : Oyo 8@8.8/3.8, Abomey 6@7.4/2.0
+hau Askia|Hausa cities|The sarkin Kano|8|420|8|0|gov=Oligarchy;faith=Islam;land=3 : Kano 8@12.0/8.5, Sokoto 5@13.2/5.4
+bor Timur|Bornu|The mai|8|300|8|0|gov=Autocracy;faith=Islam;face=Askia;land=3 : Ngazargamu 6@13.0/12.6
+lun Kupe|Lunda|The mwata yamvo|8|260|8|0|gov=Autocracy;face=Amanirenas;land=3 : Mussumba 7@-8.4/22.6, Kazembe 4@-9.8/28.8
+bug Shaka|Buganda|The kabaka|8|240|8|0|gov=Autocracy;land=3 : Rubaga 7@0.4/32.0
+seg Mansur|Segu|The fama|8|320|8|0|gov=Autocracy;land=3 : Segu 7@13.4/-6.2, Timbuktu 5@16.8/-3.0
+mer Kamehameha|Merina|The king at Antananarivo|8|260|7|1|gov=Autocracy;land=3 : Antananarivo 7@-19.0/47.4
+with Sennar=Petra 13.6 33.6 land 2, Darfur=Kish 13.4 24.6 land 2, Futa Jallon=Benin City 11.2 -12.2 land 2, Saint-Louis=Nan Madol 16.0 -16.2, Mogadishu 2.0 45.3, Zanzibar, Rozvi=Great Zimbabwe -19.6 29.6 land 2, Harar=Muscat 9.4 42.6, Ovimbundu=Kuala Lumpur -12.6 16.0 land 2, Kongo=Armagh -6.2 14.6 land 2
+with Kalahari San=Petra -22.0 20.5, Herero=Apia -20.5 16.5, Shilluk=Kathmandu 9.6 31.0, Zande=Lhasa 4.6 25.0, Maasai=Argos -2.6 36.2 land 2, Luba=Hattusa -7.0 25.0, Makua=Malacca -14.6 39.4, Teke=Caral -2.6 15.6
