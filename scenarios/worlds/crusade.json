@@ -1,0 +1,830 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1187,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "sa": {
+   "look": "Saladin",
+   "name": "Ayyubids",
+   "ruler": "Saladin",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Damascus of the caliphs",
+     "at": [
+      33.5,
+      36.3
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Cairo",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Aleppo",
+     "at": [
+      36.2,
+      37.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Mecca",
+     "at": [
+      21.4,
+      39.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mamluk",
+     "at": "Damascus of the caliphs",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Damascus of the caliphs"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Cairo",
+     "count": 2
+    },
+    {
+     "unit": "Mamluk",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Aleppo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Aleppo"
+    },
+    {
+     "unit": "Mamluk",
+     "at": "Mecca"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Mecca"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Damascus of the caliphs"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Damascus of the caliphs",
+     "count": 2
+    }
+   ],
+   "capital": "Damascus of the caliphs",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "war": [
+    "je"
+   ],
+   "opinion": {
+    "je": -50,
+    "ru": -10,
+    "by": 15
+   }
+  },
+  "je": {
+   "look": "Charlemagne",
+   "name": "Jerusalem",
+   "ruler": "Guy of Lusignan",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Jerusalem",
+     "at": [
+      31.8,
+      35.4
+     ],
+     "pop": 7,
+     "loyalty": 50
+    },
+    {
+     "name": "Acre",
+     "at": [
+      32.9,
+      35.1
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Tripoli",
+     "at": [
+      34.4,
+      35.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Paladin",
+     "at": "Jerusalem",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Acre"
+    },
+    {
+     "unit": "Paladin",
+     "at": "Acre"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Tripoli"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tripoli"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Acre"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Jerusalem",
+     "count": 2
+    }
+   ],
+   "capital": "Jerusalem",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "war": [
+    "sa"
+   ],
+   "opinion": {
+    "sa": -50
+   }
+  },
+  "by": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "Isaac II",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 16,
+     "loyalty": 50
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.7,
+      23.0
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Trebizond",
+     "at": [
+      41.0,
+      39.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Knights",
+     "at": "Trebizond"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Constantinople",
+     "count": 2
+    }
+   ],
+   "capital": "Constantinople",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ru": -20,
+    "sa": 15
+   }
+  },
+  "ru": {
+   "look": "Suleyman",
+   "name": "Sultanate of Rum",
+   "ruler": "Kilij Arslan II",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Konya",
+     "at": [
+      37.9,
+      32.5
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ankara",
+     "at": [
+      39.9,
+      32.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Konya"
+    },
+    {
+     "unit": "Knights",
+     "at": "Konya",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Ankara",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Konya",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Ankara"
+    }
+   ],
+   "capital": "Konya",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "by": -30,
+    "ge": -25
+   }
+  },
+  "ge": {
+   "look": "Tamar",
+   "name": "Georgia",
+   "ruler": "Tamar",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Tbilisi",
+     "at": [
+      41.7,
+      44.8
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Kutaisi",
+     "at": [
+      42.3,
+      42.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Tbilisi"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kutaisi"
+    },
+    {
+     "unit": "Khevsur",
+     "at": "Kutaisi",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Tbilisi"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kutaisi"
+    }
+   ],
+   "capital": "Tbilisi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "el": -25,
+    "ru": -20,
+    "by": 10
+   }
+  },
+  "el": {
+   "look": "Timur",
+   "name": "Eldiguzids",
+   "ruler": "Qizil Arslan",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Tabriz",
+     "at": [
+      38.1,
+      46.3
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Ani",
+     "at": [
+      40.5,
+      43.6
+     ],
+     "pop": 5,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Tabriz",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tabriz"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Ani"
+    },
+    {
+     "unit": "Knights",
+     "at": "Ani"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Tabriz"
+    }
+   ],
+   "capital": "Tabriz",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "ge": -25
+   }
+  },
+  "zg": {
+   "look": "Nebuchadnezzar",
+   "name": "Zengids of Mosul",
+   "ruler": "Izz al-Din",
+   "age": 7,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Mosul",
+     "at": [
+      36.3,
+      43.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Kasir guard",
+     "at": "Mosul",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Mosul",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Mosul"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Mosul"
+    }
+   ],
+   "capital": "Mosul",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "sa": -10
+   }
+  },
+  "ab": {
+   "look": "Harun",
+   "name": "Abbasids",
+   "ruler": "Al-Nasir",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Baghdad",
+     "at": [
+      33.3,
+      44.4
+     ],
+     "pop": 14
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Baghdad",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Baghdad",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Baghdad"
+    }
+   ],
+   "capital": "Baghdad",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "sa": 5
+   }
+  },
+  "en": {
+   "look": "Elizabeth",
+   "name": "England",
+   "ruler": "Richard",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Rouen",
+     "at": [
+      49.4,
+      1.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Knights",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "London"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "London"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Knights",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Carrack",
+     "at": "London",
+     "count": 2
+    }
+   ],
+   "capital": "London",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sa": -20,
+    "fr": -10
+   }
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Philip Augustus",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Tours",
+     "at": [
+      47.4,
+      0.7
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris"
+    },
+    {
+     "unit": "Knights",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tours"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Tours",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Tours"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Paris",
+     "count": 2
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "en": -15,
+    "sa": -20
+   }
+  },
+  "ho": {
+   "look": "Otto",
+   "name": "Holy Roman Empire",
+   "ruler": "Frederick Barbarossa",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Mainz",
+     "at": [
+      50.0,
+      8.3
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Cologne",
+     "at": [
+      50.9,
+      7.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Augsburg",
+     "at": [
+      48.4,
+      10.9
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Pavia",
+     "at": [
+      45.2,
+      9.2
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Loricatus",
+     "at": "Mainz",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Cologne"
+    },
+    {
+     "unit": "Loricatus",
+     "at": "Cologne"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Pavia"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pavia"
+    },
+    {
+     "unit": "Loricatus",
+     "at": "Augsburg"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Augsburg"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Mainz"
+    }
+   ],
+   "capital": "Mainz",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sa": -20
+   }
+  }
+ },
+ "states": [
+  {
+   "name": "Venice"
+  },
+  {
+   "name": "Petra"
+  },
+  {
+   "name": "Muscat"
+  },
+  {
+   "name": "Ragusa"
+  }
+ ]
+}

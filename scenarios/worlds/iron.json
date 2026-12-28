@@ -1,0 +1,618 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": -655,
+  "month": 1
+ },
+ "step": 6,
+ "peoples": {
+  "as": {
+   "look": "Ashurbanipal",
+   "name": "Assyria",
+   "ruler": "Ashurbanipal",
+   "age": 5,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Nineveh",
+     "at": [
+      36.6,
+      43.0
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Assur",
+     "at": [
+      35.4,
+      43.2
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Harran",
+     "at": [
+      36.9,
+      39.0
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.5,
+      36.4
+     ],
+     "pop": 5,
+     "loyalty": 60
+    },
+    {
+     "name": "Aleppo",
+     "at": [
+      36.2,
+      37.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Siege tower",
+     "at": "Nineveh"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Nineveh"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Assur"
+    },
+    {
+     "unit": "Siege tower",
+     "at": "Assur"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Harran"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Harran"
+    },
+    {
+     "unit": "Siege tower",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Archers",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aleppo"
+    },
+    {
+     "unit": "Siege tower",
+     "at": "Aleppo"
+    }
+   ],
+   "capital": "Nineveh",
+   "government": "Autocracy",
+   "opinion": {
+    "ba": 10,
+    "el": -50,
+    "eg": 0,
+    "me": -20
+   }
+  },
+  "ba": {
+   "look": "Nebuchadnezzar",
+   "name": "Babylon",
+   "ruler": "Shamash-shum-ukin",
+   "age": 5,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Babylon",
+     "at": [
+      32.6,
+      44.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Uruk",
+     "at": [
+      31.3,
+      45.6
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Ur",
+     "at": [
+      30.4,
+      47.2
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Kasir guard",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Uruk"
+    },
+    {
+     "unit": "Kasir guard",
+     "at": "Uruk"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ur"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ur"
+    }
+   ],
+   "capital": "Babylon",
+   "government": "Autocracy",
+   "opinion": {
+    "as": -10,
+    "el": 30
+   }
+  },
+  "el": {
+   "look": "Cyrus",
+   "name": "Elam",
+   "ruler": "Ummanigash",
+   "age": 5,
+   "gold": 110,
+   "cities": [
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Anshan",
+     "at": [
+      30.0,
+      52.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Susa"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Susa",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Anshan"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Anshan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Susa"
+    }
+   ],
+   "capital": "Susa",
+   "opinion": {
+    "as": -50,
+    "ba": 30
+   }
+  },
+  "eg": {
+   "look": "Ramses",
+   "name": "Egypt",
+   "ruler": "Psamtik I",
+   "age": 5,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Sais",
+     "at": [
+      30.9,
+      30.7
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Thebes",
+     "at": [
+      25.7,
+      32.6
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khepesh chariot",
+     "at": "Sais"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sais"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Khepesh chariot",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "War galley",
+     "at": "Sais",
+     "count": 2
+    }
+   ],
+   "capital": "Sais",
+   "opinion": {
+    "as": 10,
+    "ku": -30
+   }
+  },
+  "me": {
+   "look": "Timur",
+   "name": "Media",
+   "ruler": "Phraortes",
+   "age": 5,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Rhagae",
+     "at": [
+      35.6,
+      51.4
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ecbatana",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Rhagae"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Rhagae"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ecbatana"
+    }
+   ],
+   "capital": "Ecbatana",
+   "opinion": {
+    "as": -35
+   }
+  },
+  "ly": {
+   "look": "Dido",
+   "name": "Lydia",
+   "ruler": "Gyges",
+   "age": 5,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Sardis",
+     "at": [
+      39.0,
+      29.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Sardis",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Sardis"
+    }
+   ],
+   "capital": "Sardis",
+   "opinion": {
+    "as": 0
+   }
+  },
+  "ur": {
+   "look": "Tamar",
+   "name": "Urartu",
+   "ruler": "Rusa II",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Tushpa",
+     "at": [
+      38.5,
+      43.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Tushpa",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tushpa"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Tushpa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tushpa"
+    }
+   ],
+   "capital": "Tushpa",
+   "opinion": {
+    "as": -15
+   }
+  },
+  "ju": {
+   "look": "David",
+   "name": "Judah",
+   "ruler": "Manasseh",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Jerusalem",
+     "at": [
+      31.8,
+      35.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Gibborim",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Jerusalem"
+    }
+   ],
+   "capital": "Jerusalem",
+   "opinion": {
+    "as": 5
+   }
+  },
+  "ku": {
+   "look": "Amanirenas",
+   "name": "Kush",
+   "ruler": "Tantamani",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Napata",
+     "at": [
+      18.5,
+      31.9
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Meroe",
+     "at": [
+      16.9,
+      33.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Napata"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Napata"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Meroe"
+    },
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Meroe"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Napata"
+    }
+   ],
+   "capital": "Napata",
+   "opinion": {
+    "eg": -30,
+    "as": -30
+   }
+  },
+  "sc": {
+   "look": "Tomyris",
+   "name": "Scythia",
+   "ruler": "Madyes",
+   "age": 5,
+   "gold": 40,
+   "cities": [
+    {
+     "name": "Kamianka",
+     "at": [
+      47.5,
+      34.4
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Kamianka",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kamianka",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kamianka"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kamianka"
+    }
+   ],
+   "capital": "Kamianka",
+   "opinion": {
+    "as": 20
+   }
+  },
+  "gr": {
+   "look": "Pericles",
+   "name": "Corinth",
+   "ruler": "Periander",
+   "age": 5,
+   "gold": 110,
+   "cities": [
+    {
+     "name": "Corinth",
+     "at": [
+      37.9,
+      22.9
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Corinth",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Athens"
+    },
+    {
+     "unit": "Archers",
+     "at": "Athens"
+    },
+    {
+     "unit": "Trireme",
+     "at": "Corinth",
+     "count": 2
+    },
+    {
+     "unit": "War galley",
+     "at": "Corinth"
+    }
+   ],
+   "capital": "Corinth"
+  }
+ },
+ "states": [
+  {
+   "name": "Tyre"
+  },
+  {
+   "name": "Byblos"
+  },
+  {
+   "name": "Dodona"
+  }
+ ]
+}

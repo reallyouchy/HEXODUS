@@ -1,0 +1,243 @@
+{
+ "format": 1,
+ "world": "mongol",
+ "you": "mo",
+ "look": "Genghis",
+ "name": "The ocean ruler",
+ "about": "A boy who ate marmots, and the largest empire there will ever be",
+ "brief": "Your father was poisoned and your tribe left you to starve. You killed a brother over a fish, wore a wooden collar, lost your wife and won her back. This spring every people who lives in felt tents has raised a white banner with nine tails for you.\n\nThey have always fought one another because there was nobody else in reach. Now there is. China first. Then a caravan of yours will be robbed in the west.",
+ "start": {
+  "year": 1206,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "xia",
+   "kind": "hold",
+   "by": {
+    "year": 1215,
+    "month": 1
+   },
+   "cities": [
+    "Yinchuan"
+   ]
+  },
+  {
+   "id": "jin",
+   "kind": "hold",
+   "by": {
+    "year": 1222,
+    "month": 1
+   },
+   "cities": [
+    "Zhongdu"
+   ]
+  },
+  {
+   "id": "west",
+   "kind": "hold",
+   "by": {
+    "year": 1232,
+    "month": 1
+   },
+   "cities": [
+    "Samarkand",
+    "Bukhara"
+   ]
+  },
+  {
+   "id": "horizon",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Merv",
+    "Kaifeng"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "yassa",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1207,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Karakorum",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Khentii",
+     "amount": 30
+    },
+    {
+     "kind": "army",
+     "who": "mo",
+     "unit": "Keshig",
+     "count": 2,
+     "at": "Karakorum"
+    },
+    {
+     "kind": "message",
+     "who": "mo",
+     "title": "The great law",
+     "text": "Nobody may steal a horse, take a wife by force or wash in running water. A man who finds a thing must give it back."
+    }
+   ]
+  },
+  {
+   "id": "xia",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1209,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "xx",
+     "with": "mo",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "xx",
+     "title": "A flooded camp",
+     "text": "You tried to flood our city and have flooded your own tents. Shall we agree on camels, falcons and a princess?"
+    }
+   ]
+  },
+  {
+   "id": "jin",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1211,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ji",
+     "with": "mo"
+    },
+    {
+     "kind": "message",
+     "who": "ji",
+     "title": "Bow to the north",
+     "text": "Our empire is the sea, and yours is a handful of sand. Your fathers knelt to us. The envoy is waiting."
+    }
+   ]
+  },
+  {
+   "id": "yelu",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Zhongdu",
+     "who": "mo"
+    }
+   ],
+   "then": [
+    {
+     "kind": "tech",
+     "who": "mo",
+     "tech": "Zero"
+    },
+    {
+     "kind": "gold",
+     "who": "mo",
+     "amount": 300
+    },
+    {
+     "kind": "loyalty",
+     "city": "Zhongdu",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "mo",
+     "title": "A tall man with a long beard",
+     "text": "Yelu Chucai says that an empire won on horseback cannot be ruled from one. He suggests taxes in place of killing everyone."
+    }
+   ]
+  },
+  {
+   "id": "otrar",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1218,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "kh",
+     "with": "mo"
+    },
+    {
+     "kind": "message",
+     "who": "kh",
+     "title": "The governor of Otrar",
+     "text": "Four hundred and fifty of your merchants were spies, so my uncle killed them and kept the goods. I had your envoy's head cut off. What will you do about it?"
+    }
+   ]
+  },
+  {
+   "id": "jebe",
+   "when": [
+    {
+     "kind": "event",
+     "event": "otrar",
+     "turns": 3
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "mo",
+     "unit": "Keshig",
+     "count": 3,
+     "at": "Balasagun"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Samarkand",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Bukhara",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "mo",
+     "title": "The punishment of God",
+     "text": "If you had not committed great sins, God would not have sent a punishment like me upon you."
+    }
+   ]
+  }
+ ],
+ "won": "One man in two hundred on Earth is said to descend from him, and nobody knows where he lies",
+ "lost": "The tribes go back to stealing each other's horses"
+}

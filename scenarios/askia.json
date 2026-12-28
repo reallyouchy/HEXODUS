@@ -1,0 +1,440 @@
+{
+ "format": 1,
+ "world": "great1482",
+ "you": "sg",
+ "look": "Askia",
+ "name": "The pilgrim king",
+ "about": "A general, a coup, and three hundred thousand pieces of gold for Mecca",
+ "brief": "Sunni Ali never lost a battle, and he drowned crossing a stream. His son would not be a good Muslim or a good king. You were his father's best general. His daughters are calling you askia, the usurper, and you have taken it for a title.\n\nMake peace with the scholars of Timbuktu, go to Mecca, and come back with the right to rule. Then make the largest empire Africa has seen, with one set of weights in every market.",
+ "start": {
+  "year": 1493,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "timbuktu",
+   "kind": "hold",
+   "until": {
+    "year": 1500,
+    "month": 1
+   },
+   "cities": [
+    "Timbuktu",
+    "Djenne"
+   ]
+  },
+  {
+   "id": "mali",
+   "kind": "hold",
+   "by": {
+    "year": 1512,
+    "month": 1
+   },
+   "cities": [
+    "Niani"
+   ]
+  },
+  {
+   "id": "east",
+   "kind": "hold",
+   "by": {
+    "year": 1528,
+    "month": 1
+   },
+   "cities": [
+    "Agadez",
+    "Kano"
+   ]
+  },
+  {
+   "id": "school",
+   "kind": "technology",
+   "by": {
+    "year": 1520,
+    "month": 1
+   },
+   "tech": "Scholasticism"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "optional": true,
+   "amount": 70
+  }
+ ],
+ "events": [
+  {
+   "id": "usurper",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1493,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Gao",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "sg",
+     "title": "Askia",
+     "text": "It means that he shall not be. You like it. From now on every king of Songhai will be called by it."
+    }
+   ]
+  },
+  {
+   "id": "scholars",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1494,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Timbuktu",
+     "amount": 35
+    },
+    {
+     "kind": "loyalty",
+     "city": "Djenne",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "sg",
+     "title": "The men of Sankore",
+     "text": "Sunni Ali drove them out and killed the ones who were slow. You have asked them home and given them land. They have written that your war was lawful."
+    }
+   ]
+  },
+  {
+   "id": "hajj",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1496,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "sg",
+     "amount": -250
+    },
+    {
+     "kind": "loyalty",
+     "city": "Gao",
+     "amount": 25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Timbuktu",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "sg",
+     "title": "Caliph of the Sudan",
+     "text": "You gave a third of the gold to the holy cities and bought a house for pilgrims from your country. They put a green cap and a sword in your hands."
+    }
+   ]
+  },
+  {
+   "id": "mossi",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1498,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ms",
+     "with": "sg"
+    },
+    {
+     "kind": "message",
+     "who": "ms",
+     "title": "We have asked our ancestors",
+     "text": "You invited us to become Muslims. We asked our dead kings about it, and they said to fight."
+    }
+   ]
+  },
+  {
+   "id": "leo",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1510,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "mr",
+     "with": "sg",
+     "amount": 20
+    },
+    {
+     "kind": "tech",
+     "who": "sg",
+     "tech": "Diplomacy"
+    },
+    {
+     "kind": "message",
+     "who": "sg",
+     "title": "A visitor from Fez",
+     "text": "A young man called al-Hasan reports that in Timbuktu more is earned from the trade in books than from any other."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "sg": {
+   "look": "Askia",
+   "name": "Songhai",
+   "ruler": "Askia Muhammad",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Gao",
+     "at": [
+      16.3,
+      0.0
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Timbuktu",
+     "at": [
+      16.8,
+      -3.0
+     ],
+     "pop": 9,
+     "loyalty": 40
+    },
+    {
+     "name": "Djenne",
+     "at": [
+      14.0,
+      -4.6
+     ],
+     "pop": 7,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Songhai lancer",
+     "at": "Gao",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Gao"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Songhai lancer",
+     "at": "Timbuktu",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Djenne"
+    },
+    {
+     "unit": "Knights",
+     "at": "Djenne"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gao"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Timbuktu"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Djenne"
+    }
+   ],
+   "capital": "Gao",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "ma": -40,
+    "ha": -15,
+    "ms": -30
+   }
+  },
+  "ms": {
+   "look": "Shaka",
+   "name": "Mossi",
+   "ruler": "Nasere",
+   "age": 6,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Ouagadougou",
+     "at": [
+      12.4,
+      -1.5
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Ouagadougou",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ouagadougou",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ouagadougou"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ouagadougou"
+    },
+    {
+     "unit": "Archers",
+     "at": "Ouagadougou"
+    }
+   ],
+   "capital": "Ouagadougou",
+   "opinion": {
+    "sg": -35
+   }
+  },
+  "ha": {
+   "look": "Hiawatha",
+   "name": "Hausa states",
+   "ruler": "Muhammad Rumfa",
+   "age": 7,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Kano",
+     "at": [
+      12.0,
+      8.5
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Kano",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Kano",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kano"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Kano"
+    }
+   ],
+   "capital": "Kano",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "sg": -10
+   }
+  },
+  "ag": {
+   "look": "Timur",
+   "name": "Agadez",
+   "ruler": "Adil and Muhammad",
+   "age": 7,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Agadez",
+     "at": [
+      17.0,
+      8.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Agadez",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Agadez",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Agadez"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Agadez"
+    }
+   ],
+   "capital": "Agadez",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "sg": -15
+   }
+  },
+  "tl": null,
+  "az": null,
+  "my": null,
+  "in": null
+ },
+ "won": "One king, one weight, one measure, from the Atlantic to the wells of Air",
+ "lost": "His sons put him on an island with the mosquitoes"
+}

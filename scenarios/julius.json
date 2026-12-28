@@ -1,0 +1,214 @@
+{
+ "format": 1,
+ "world": "rome",
+ "you": "ro",
+ "look": "Julius",
+ "name": "The die is cast",
+ "about": "Debts, ambition, four legions, and Gaul",
+ "brief": "You owe more money than most provinces earn. The Senate has given you Gaul for five years because it hoped that Gaul would keep you.\n\nTake it, tribe by tribe, and write about it as if someone else had done it. Then the Senate will ask you to come home without your army.",
+ "start": {
+  "year": -58,
+  "month": 3
+ },
+ "goals": [
+  {
+   "id": "gaul",
+   "kind": "hold",
+   "by": {
+    "year": -50,
+    "month": 1
+   },
+   "cities": [
+    "Bibracte",
+    "Lutetia",
+    "Gergovia"
+   ]
+  },
+  {
+   "id": "britain",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Camulodunum"
+   ]
+  },
+  {
+   "id": "rhine",
+   "kind": "peace",
+   "by": {
+    "year": -49,
+    "month": 1
+   },
+   "who": "ge"
+  },
+  {
+   "id": "rome",
+   "kind": "hold",
+   "until": {
+    "year": -44,
+    "month": 3
+   },
+   "cities": [
+    "Roma"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "divided",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -58,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Bibracte",
+     "amount": -15
+    },
+    {
+     "kind": "war",
+     "who": "ge",
+     "with": "ro"
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "All Gaul",
+     "text": "All Gaul is divided into three parts, and one of them has asked you for help against the Germans. It will be sorry."
+    }
+   ]
+  },
+  {
+   "id": "gauls",
+   "when": [
+    {
+     "kind": "event",
+     "event": "divided",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ga",
+     "with": "ro"
+    },
+    {
+     "kind": "message",
+     "who": "ga",
+     "title": "One Gaul",
+     "text": "We are always quarreling. You have cured us of it. Today there is one Gaul, and it has one enemy."
+    }
+   ]
+  },
+  {
+   "id": "vercingetorix",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -52,
+      "month": 2
+     }
+    },
+    {
+     "kind": "war",
+     "who": "ga",
+     "with": "ro"
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ga",
+     "unit": "Horsemen",
+     "count": 3,
+     "at": "Gergovia"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Bibracte",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "ga",
+     "title": "Burn everything",
+     "text": "We burn our own farms so that you find nothing to eat. A free country can be built again."
+    }
+   ]
+  },
+  {
+   "id": "rubicon",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "gaul"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Roma",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Mediolanum",
+     "amount": 20
+    },
+    {
+     "kind": "army",
+     "who": "ro",
+     "unit": "Legio X Equestris",
+     "count": 2,
+     "at": "Mediolanum"
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "A small river",
+     "text": "The Senate says that you are to dismiss your legions. You stopped at a small river, thought about it and made a remark about dice."
+    }
+   ]
+  },
+  {
+   "id": "germans-tire",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -54,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "ge",
+     "with": "ro"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ge"
+    },
+    {
+     "kind": "message",
+     "who": "ge",
+     "title": "The bridge",
+     "text": "You built a bridge over the Rhine in ten days, walked about on our side and took it down again. We do not know what it meant. Let us have peace."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "won": "He came, he saw, he conquered, and he was careful in the middle of March",
+ "lost": "Gaul keeps him after all"
+}

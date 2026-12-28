@@ -7,7 +7,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
 - `you`: the id of the people the player leads. `start` {year, month}, `step` months a turn (12 or more shows only years; years
   before the common era are negative). `limit` last turn, `calm` turns in which only the story starts wars (24).
 - `map`: `{"type": "terra", "freq": 48, "seed": 1775}` for the Earth, or `{"paint": …}` with a map from the map maker.
-  A tile of freq 48 is about 160 km across.
+  A tile of freq 48 is about 160 km across. `isles` [[latitude, longitude, radius in tiles]] raises islands too small for the map.
 - `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; each look
   serves one people. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
   `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`
@@ -17,9 +17,13 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
   - `units`: `unit`, `at` a city's name or a place, `count`, `force` 1 to 4, `xp`, `name`. `claims`: [latitude, longitude, radius].
 - `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
-  no longer be met loses. `hold` with `until` is judged on that date.
+  no longer be met loses. `hold` with `until` is judged on that date. `towns` counts
+  the settlements you hold. A `peace` that was never broken is met on its date, or once all the rest is done. Rivals leave a wonder that is a goal alone.
 - `events`: `id`, `when` [conditions, all must be true], `then` [actions], `again`. An event happens once unless `again` is true.
 - `world`: built-in scenarios can name a file in `scenarios/worlds` that is laid under them. Tables merge field by field, a null
   removes, lists replace, and events are added. A shared file never uses it, because the maker writes scenarios whole.
+
+All the built-in scenarios but Washington's are written as short notes in `tools/history/*.txt` and turned into files by
+`python3 tools/scenarios.py`, whose first lines explain the notes. Change the notes, not the files.
 
 `tests/scenarios.gd` checks every file and rebuilds Washington with the maker's own tools.

@@ -1,0 +1,609 @@
+{
+ "format": 1,
+ "world": "chola",
+ "you": "km",
+ "look": "Jayavarman",
+ "name": "The king who built hospitals",
+ "about": "A burnt capital, a prince past fifty, and a face on every tower",
+ "brief": "Four years ago the Cham sailed up the great lake, killed the king and sacked Angkor. You were waiting in the country, too old, people said, to matter.\n\nRaise an army. Drive the Cham out and follow them home. Then build faster than any king has ever built: roads, rest houses, a hundred and two hospitals, and towers that smile in four directions.",
+ "start": {
+  "year": 1181,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "angkor",
+   "kind": "hold",
+   "by": {
+    "year": 1190,
+    "month": 1
+   },
+   "cities": [
+    "Angkor"
+   ]
+  },
+  {
+   "id": "champa",
+   "kind": "hold",
+   "by": {
+    "year": 1204,
+    "month": 1
+   },
+   "cities": [
+    "Vijaya"
+   ]
+  },
+  {
+   "id": "bayon",
+   "kind": "wonder",
+   "by": {
+    "year": 1218,
+    "month": 1
+   },
+   "wonder": "Angkor Thom"
+  },
+  {
+   "id": "health",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Anatomy"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 1218,
+    "month": 1
+   },
+   "amount": 60
+  }
+ ],
+ "events": [
+  {
+   "id": "lake",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1181,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Angkor",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "km",
+     "title": "A battle on the great lake",
+     "text": "The boats met among the reeds. They will carve it on your walls, crocodiles and all."
+    }
+   ]
+  },
+  {
+   "id": "hospitals",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Angkor",
+     "who": "km"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Angkor",
+     "amount": 40
+    },
+    {
+     "kind": "loyalty",
+     "city": "Phimai",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "km",
+     "title": "The sickness of the people",
+     "text": "He suffered from the illnesses of his subjects more than from his own. It is the pain of the people that is the pain of kings."
+    }
+   ]
+  },
+  {
+   "id": "vidyanandana",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1190,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Vijaya",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "km",
+     "title": "A Cham at your court",
+     "text": "Prince Vidyanandana has lived with you since he was a boy. He says that he can take Vijaya for you. He does not say for how long."
+    }
+   ]
+  },
+  {
+   "id": "viet",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1207,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "dv",
+     "with": "km"
+    },
+    {
+     "kind": "message",
+     "who": "dv",
+     "title": "The mountain road",
+     "text": "Your soldiers have been seen on our side of the passes. They may have been lost. We are not."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "km": {
+   "look": "Jayavarman",
+   "name": "Khmer",
+   "ruler": "Jayavarman VII",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Phimai",
+     "at": [
+      15.2,
+      102.5
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Lavo",
+     "at": [
+      14.8,
+      100.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ballista elephant",
+     "at": "Phimai",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Phimai",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Ballista elephant",
+     "at": "Lavo",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Phimai",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Phimai",
+     "count": 3
+    }
+   ],
+   "capital": "Phimai",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "war": [
+    "cm"
+   ],
+   "opinion": {
+    "cm": -60
+   }
+  },
+  "cm": {
+   "look": "Gajah",
+   "name": "Champa",
+   "ruler": "Jaya Indravarman IV",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Vijaya",
+     "at": [
+      13.9,
+      109.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Angkor",
+     "at": [
+      13.4,
+      103.9
+     ],
+     "pop": 11,
+     "loyalty": 25,
+     "anger": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Vijaya",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Angkor",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Angkor",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Vijaya",
+     "count": 2
+    },
+    {
+     "unit": "Jong",
+     "at": "Vijaya",
+     "count": 2
+    },
+    {
+     "unit": "Carrack",
+     "at": "Vijaya",
+     "count": 2
+    }
+   ],
+   "capital": "Vijaya",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "war": [
+    "km"
+   ],
+   "opinion": {
+    "km": -60,
+    "dv": -15
+   }
+  },
+  "dv": {
+   "look": "Sejong",
+   "name": "Dai Viet",
+   "ruler": "Ly Cao Tong",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Thang Long",
+     "at": [
+      21.0,
+      105.8
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Thang Long",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Thang Long"
+    }
+   ],
+   "capital": "Thang Long",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "cm": -20,
+    "km": -15
+   }
+  },
+  "bu": {
+   "look": "Ram",
+   "name": "Pagan",
+   "ruler": "Narapatisithu",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Pagan",
+     "at": [
+      21.2,
+      94.9
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Pegu",
+     "at": [
+      17.3,
+      96.5
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pagan",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Pegu"
+    },
+    {
+     "unit": "Chang suek",
+     "at": "Pegu",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Pegu"
+    }
+   ],
+   "capital": "Pagan",
+   "faith": {
+    "name": "Buddhism"
+   }
+  },
+  "so": {
+   "look": "WuZetian",
+   "name": "Song",
+   "ruler": "Emperor Xiaozong",
+   "age": 8,
+   "gold": 1400,
+   "cities": [
+    {
+     "name": "Lin'an",
+     "at": [
+      30.3,
+      120.2
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 11
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Lin'an",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chengdu",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Lin'an",
+     "count": 3
+    }
+   ],
+   "capital": "Lin'an",
+   "faith": {
+    "name": "Confucianism"
+   }
+  },
+  "sl": {
+   "look": "Ashoka",
+   "name": "Polonnaruwa",
+   "ruler": "Parakramabahu",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Polonnaruwa",
+     "at": [
+      7.9,
+      81.0
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Polonnaruwa",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Polonnaruwa",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Polonnaruwa"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Polonnaruwa"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Polonnaruwa",
+     "count": 2
+    }
+   ],
+   "capital": "Polonnaruwa",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": null
+  },
+  "ch": {
+   "look": "Rajaraja",
+   "name": "Chola",
+   "ruler": "Kulottunga III",
+   "age": 7,
+   "gold": 480,
+   "cities": [
+    {
+     "name": "Thanjavur",
+     "at": [
+      10.8,
+      79.1
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Kanchi",
+     "at": [
+      12.8,
+      79.7
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Thanjavur",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kanchi",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kanchi",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thanjavur"
+    },
+    {
+     "unit": "Sangara",
+     "at": "Thanjavur",
+     "count": 2
+    },
+    {
+     "unit": "Carrack",
+     "at": "Thanjavur"
+    }
+   ],
+   "capital": "Thanjavur",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "government": null,
+   "tech": null,
+   "opinion": null
+  },
+  "pa": null,
+  "ck": null,
+  "sr": null,
+  "gz": null
+ },
+ "won": "Two hundred stone faces smile over the trees, and nobody is quite sure whose they are",
+ "lost": "The trees are quicker than the masons"
+}

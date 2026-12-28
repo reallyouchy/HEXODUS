@@ -4654,7 +4654,7 @@ func ai():
    continue
   for k in [CIVS[p.civ][5], "Granary"] + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
    if allowed(k, c) and ai_able(c, k):
-    if k in WONDERS and place_choice(c, k) < 0: continue
+    if k in WONDERS and (place_choice(c, k) < 0 or Scenario.reserved(self, k)): continue
     var spots = Works.building_sites(self, c, k) if k in Works.PAIRS else []
     if spots: set_site(c, k, spots[0])
     c.job = k

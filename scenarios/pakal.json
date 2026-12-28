@@ -1,0 +1,191 @@
+{
+ "format": 1,
+ "world": "maya",
+ "you": "bk",
+ "look": "Pakal",
+ "name": "The boy with the shield",
+ "about": "Twelve years old, and king of a city that has been burned twice",
+ "brief": "The Snake Kings of Kaanul have sacked your home two times in your life. The gods are lost, the kings are lost, the scribes wrote. Your mother has given you the crown herself.\n\nYou will reign for sixty-eight years. Make friends of the enemies of the Snake, let the city grow, and build a house for your own bones that nobody will open for a thousand years.",
+ "start": {
+  "year": 615,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 670,
+    "month": 1
+   },
+   "amount": 34
+  },
+  {
+   "id": "mutul",
+   "kind": "ally",
+   "by": {
+    "year": 660,
+    "month": 1
+   },
+   "who": "ti"
+  },
+  {
+   "id": "temple",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Tikal"
+  },
+  {
+   "id": "star",
+   "kind": "technology",
+   "by": {
+    "year": 683,
+    "month": 1
+   },
+   "tech": "Zero"
+  },
+  {
+   "id": "hold",
+   "kind": "hold",
+   "until": {
+    "year": 683,
+    "month": 1
+   },
+   "cities": [
+    "Lakamha"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "mother",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 615,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Lakamha",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "bk",
+     "title": "The drum major headdress",
+     "text": "Lady Sak K'uk' puts the crown in your hands. She will sit beside you for as long as you need her."
+    }
+   ]
+  },
+  {
+   "id": "snake",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 624,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ka",
+     "with": "bk"
+    },
+    {
+     "kind": "message",
+     "who": "ka",
+     "title": "The Snake has teeth",
+     "text": "We have thrown down your city before. It was not much trouble."
+    }
+   ]
+  },
+  {
+   "id": "refugee",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 659,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ti",
+     "with": "bk",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "ti",
+     "title": "A king in need",
+     "text": "Nuun Ujol of Mutul has been driven from his home, and he has come to yours. Remember this day."
+    }
+   ]
+  },
+  {
+   "id": "tonina",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 640,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "to",
+     "with": "bk"
+    },
+    {
+     "kind": "message",
+     "who": "to",
+     "title": "Prisoners for the ball court",
+     "text": "We are short of captives this year, and you live nearby."
+    }
+   ]
+  },
+  {
+   "id": "snake-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "snake",
+     "turns": 30
+    },
+    {
+     "kind": "war",
+     "who": "ka",
+     "with": "bk"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ka"
+    },
+    {
+     "kind": "message",
+     "who": "ka",
+     "title": "Other prey",
+     "text": "We have Mutul to deal with. Stay in your forest."
+    }
+   ]
+  }
+ ],
+ "won": "The stone lid weighs five tons, and on it a young man falls forever into the jaws of the earth, or climbs out of them",
+ "lost": "The gods are lost, the kings are lost"
+}

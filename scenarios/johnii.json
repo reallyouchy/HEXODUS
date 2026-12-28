@@ -1,0 +1,213 @@
+{
+ "format": 1,
+ "world": "great1482",
+ "you": "po",
+ "look": "JohnII",
+ "name": "The perfect prince",
+ "about": "Small country, big sea, and a cape nobody has come back from",
+ "brief": "Your father left you, you say, king only of the roads of Portugal, because the nobles own the rest. They are about to learn how you deal with that.\n\nAfter that comes the sea. Build a fort at Elmina where the gold is, send ships south past the stone pillars, and find out where Africa ends. When a Genoese asks you for money to sail the wrong way, be polite.",
+ "start": {
+  "year": 1481,
+  "month": 8
+ },
+ "goals": [
+  {
+   "id": "mina",
+   "kind": "towns",
+   "by": {
+    "year": 1488,
+    "month": 1
+   },
+   "amount": 4
+  },
+  {
+   "id": "charts",
+   "kind": "technology",
+   "by": {
+    "year": 1490,
+    "month": 1
+   },
+   "tech": "Cartography"
+  },
+  {
+   "id": "india",
+   "kind": "ally",
+   "by": {
+    "year": 1500,
+    "month": 1
+   },
+   "who": "in"
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1500,
+    "month": 1
+   },
+   "who": "ca"
+  },
+  {
+   "id": "ports",
+   "kind": "towns",
+   "optional": true,
+   "amount": 7
+  },
+  {
+   "id": "rich",
+   "kind": "gold",
+   "optional": true,
+   "amount": 1200
+  }
+ ],
+ "events": [
+  {
+   "id": "braganza",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1483,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Porto",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Lisbon",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "po",
+     "amount": 200
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "The duke of Braganza",
+     "text": "You have read his letters to Castile. He owned a third of the country, and he had a head as well."
+    }
+   ]
+  },
+  {
+   "id": "mina",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1482,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "po",
+     "unit": "Settler",
+     "count": 1,
+     "at": [
+      5.8,
+      -1.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "po",
+     "unit": "Musketeers",
+     "count": 1,
+     "at": [
+      5.8,
+      -1.2
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "Stone by numbers",
+     "text": "Six hundred men and a castle, every block cut and numbered in Lisbon, are standing on the beach at the mine. The chief asks how long you mean to stay."
+    }
+   ]
+  },
+  {
+   "id": "cao",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1483,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ko",
+     "with": "po",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "ko",
+     "title": "The king of Kongo",
+     "text": "Your men came up the great river in houses that swim. We would like carpenters, priests and a closer look at the guns."
+    }
+   ]
+  },
+  {
+   "id": "dias",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1488,
+      "month": 8
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "The cape of storms",
+     "text": "Dias was blown past the end of Africa without seeing it, and the coast ran north. He calls it the cape of storms. You will call it the cape of good hope."
+    }
+   ]
+  },
+  {
+   "id": "covilha",
+   "when": [
+    {
+     "kind": "event",
+     "event": "dias",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "in",
+     "with": "po",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "in",
+     "title": "A spy at Calicut",
+     "text": "A man who speaks Arabic like a Moroccan has been counting ships in our harbor. He has very good manners. Is he yours?"
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "won": "Pepper comes to Lisbon by sea, and Venice reads the news in silence",
+ "lost": "The nobles have the roads back, and the sea keeps its secret"
+}

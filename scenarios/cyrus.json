@@ -1,0 +1,200 @@
+{
+ "format": 1,
+ "world": "persia",
+ "you": "pe",
+ "look": "Cyrus",
+ "name": "King of the four corners",
+ "about": "A small people in the hills rises against its overlord",
+ "brief": "Your grandfather, the king of the Medes, ordered you killed as a baby and was disobeyed. Now half his army would rather follow you than him.\n\nTake Ecbatana, then look west, where Croesus of Lydia is asking oracles about you, and south, where Babylon has a king its own priests despise. Take cities whole. Send people home. It costs little and is never forgotten.",
+ "start": {
+  "year": -550,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "media",
+   "kind": "hold",
+   "by": {
+    "year": -540,
+    "month": 1
+   },
+   "cities": [
+    "Ecbatana",
+    "Rhagae"
+   ]
+  },
+  {
+   "id": "lydia",
+   "kind": "hold",
+   "by": {
+    "year": -530,
+    "month": 1
+   },
+   "cities": [
+    "Sardis"
+   ]
+  },
+  {
+   "id": "babylon",
+   "kind": "hold",
+   "by": {
+    "year": -520,
+    "month": 1
+   },
+   "cities": [
+    "Babylon"
+   ]
+  },
+  {
+   "id": "gentle",
+   "kind": "population",
+   "optional": true,
+   "amount": 90
+  }
+ ],
+ "events": [
+  {
+   "id": "harpagus",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -549,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Ecbatana",
+     "amount": -25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Rhagae",
+     "amount": -25
+    },
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Horsemen",
+     "count": 2,
+     "at": "Pasargadae"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "Harpagus comes over",
+     "text": "The general who was told to kill you has brought you his cavalry. The king once served him his own son for dinner, and he has waited."
+    }
+   ]
+  },
+  {
+   "id": "croesus-asks",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Ecbatana",
+     "who": "pe"
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ly",
+     "with": "pe"
+    },
+    {
+     "kind": "message",
+     "who": "ly",
+     "title": "The oracle",
+     "text": "I asked at Delphi. If I cross the river, a great empire will fall. I have crossed the river."
+    }
+   ]
+  },
+  {
+   "id": "camels",
+   "when": [
+    {
+     "kind": "event",
+     "event": "croesus-asks",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Camel archer",
+     "count": 2,
+     "at": "Ecbatana"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "Camels in front",
+     "text": "Horses cannot bear the smell of camels. The Lydian cavalry will be going home on foot."
+    }
+   ]
+  },
+  {
+   "id": "priests",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Sardis",
+     "who": "pe"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Babylon",
+     "amount": -20
+    },
+    {
+     "kind": "opinion",
+     "who": "ba",
+     "with": "pe",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "title": "The writing on the wall",
+     "text": "Nabonidus has spent ten years in the desert with his moon god. The priests of Babylon are counting the days, and they have begun to count yours."
+    }
+   ]
+  },
+  {
+   "id": "babylon-opens",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Babylon",
+     "who": "pe"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "pe",
+     "amount": 200
+    },
+    {
+     "kind": "loyalty",
+     "city": "Jerusalem",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "I am Cyrus",
+     "text": "You walked in over green branches. The gods go back to their cities and the exiles to their homes."
+    }
+   ]
+  }
+ ],
+ "won": "King of the world, great king, king of Babylon, king of the four corners. They wrote that, and nobody argued",
+ "lost": "Media has a new province and an old story about a boy"
+}

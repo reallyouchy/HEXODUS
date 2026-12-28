@@ -1,0 +1,820 @@
+{
+ "format": 1,
+ "world": "mali",
+ "you": "po",
+ "look": "Casimir",
+ "name": "From wood to stone",
+ "about": "The last of his line, and the only king of Poland called the Great",
+ "brief": "Your father left you a small poor country between the Teutonic Knights and the king of Bohemia, who says that Poland is his. You do not like battles, and you are good at almost everything else.\n\nPay off Bohemia, make peace with the Knights, inherit what you can and fortify all of it. You found Poland built of wood.",
+ "start": {
+  "year": 1333,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "ruthenia",
+   "kind": "hold",
+   "by": {
+    "year": 1352,
+    "month": 1
+   },
+   "cities": [
+    "Lwow"
+   ]
+  },
+  {
+   "id": "knights",
+   "kind": "peace",
+   "by": {
+    "year": 1345,
+    "month": 1
+   },
+   "who": "te"
+  },
+  {
+   "id": "hungary",
+   "kind": "ally",
+   "optional": true,
+   "who": "hu"
+  },
+  {
+   "id": "university",
+   "kind": "technology",
+   "by": {
+    "year": 1366,
+    "month": 1
+   },
+   "tech": "Scholasticism"
+  },
+  {
+   "id": "stone",
+   "kind": "population",
+   "by": {
+    "year": 1370,
+    "month": 1
+   },
+   "amount": 48
+  }
+ ],
+ "events": [
+  {
+   "id": "visegrad",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1335,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "bo",
+     "with": "po",
+     "amount": 25
+    },
+    {
+     "kind": "gold",
+     "who": "po",
+     "amount": -120
+    },
+    {
+     "kind": "message",
+     "who": "bo",
+     "title": "Three kings at Visegrad",
+     "text": "Twenty thousand groats of silver and I shall stop calling myself king of Poland. It was a title without much of an income."
+    }
+   ]
+  },
+  {
+   "id": "yuri",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1340,
+      "month": 3
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Lwow",
+     "amount": -30
+    },
+    {
+     "kind": "opinion",
+     "who": "li",
+     "with": "po",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "Poison in Lwow",
+     "text": "Boleslaw Yuri has been poisoned by his own nobles. He had no children, and he had promised you his country. Lithuania says that he promised it to them."
+    }
+   ]
+  },
+  {
+   "id": "plague",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1348,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "po",
+     "amount": 100
+    },
+    {
+     "kind": "opinion",
+     "who": "go",
+     "with": "po",
+     "amount": 10
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "The great death goes round you",
+     "text": "Whole towns are empty in the west. The sickness has scarcely touched Poland. The Jews of the Rhine are fleeing for their lives, and you have opened the door to them."
+    }
+   ]
+  },
+  {
+   "id": "tartars",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1344,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "go",
+     "with": "po"
+    },
+    {
+     "kind": "message",
+     "who": "go",
+     "title": "The khan's meadows",
+     "text": "Ruthenia pays its taxes to Sarai. We have come to explain this to the new landlord."
+    }
+   ]
+  },
+  {
+   "id": "feast",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1364,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "hu",
+     "with": "po",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "bo",
+     "with": "po",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "da",
+     "with": "po",
+     "amount": 20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Krakow",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "Dinner at Wierzynek's",
+     "text": "Five kings and nine dukes have eaten for twenty days in Krakow at a merchant's table. The table was all that he let them keep."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "po": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "Casimir III",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Krakow",
+     "at": [
+      50.1,
+      19.9
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Poznan",
+     "at": [
+      52.4,
+      16.9
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Sandomierz",
+     "at": [
+      50.7,
+      21.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Krakow",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Poznan"
+    },
+    {
+     "unit": "Winged hussar",
+     "at": "Poznan"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Sandomierz"
+    },
+    {
+     "unit": "Knights",
+     "at": "Sandomierz"
+    }
+   ],
+   "capital": "Krakow",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "te": -40,
+    "bo": -30,
+    "hu": 40,
+    "li": -15,
+    "ha": 15
+   },
+   "allies": [
+    "hu"
+   ]
+  },
+  "te": {
+   "look": "Otto",
+   "name": "Teutonic Order",
+   "ruler": "Luther von Braunschweig",
+   "age": 7,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Marienburg",
+     "at": [
+      54.0,
+      19.0
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Torun",
+     "at": [
+      53.0,
+      18.6
+     ],
+     "pop": 6,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Loricatus",
+     "at": "Marienburg"
+    },
+    {
+     "unit": "Knights",
+     "at": "Marienburg",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Torun"
+    },
+    {
+     "unit": "Loricatus",
+     "at": "Torun",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Marienburg",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Torun"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Marienburg"
+    }
+   ],
+   "capital": "Marienburg",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "po": -40,
+    "li": -50
+   }
+  },
+  "bo": {
+   "look": "Charlemagne",
+   "name": "Bohemia",
+   "ruler": "John of Luxembourg",
+   "age": 7,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Prague",
+     "at": [
+      50.1,
+      14.4
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Magdeburg",
+     "at": [
+      52.1,
+      11.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Paladin",
+     "at": "Prague"
+    },
+    {
+     "unit": "Knights",
+     "at": "Prague",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Magdeburg"
+    },
+    {
+     "unit": "Paladin",
+     "at": "Magdeburg",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Prague"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Magdeburg"
+    }
+   ],
+   "capital": "Prague",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "po": -25
+   }
+  },
+  "hu": {
+   "look": "Stephen",
+   "name": "Hungary",
+   "ruler": "Charles Robert",
+   "age": 7,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Buda",
+     "at": [
+      47.5,
+      19.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Gyulafehervar",
+     "at": [
+      46.1,
+      23.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Íjász",
+     "at": "Buda"
+    },
+    {
+     "unit": "Knights",
+     "at": "Buda",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Gyulafehervar"
+    },
+    {
+     "unit": "Íjász",
+     "at": "Gyulafehervar",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Buda"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Gyulafehervar"
+    }
+   ],
+   "capital": "Buda",
+   "faith": {
+    "name": "Christianity"
+   },
+   "allies": [
+    "po"
+   ],
+   "opinion": {
+    "po": 40
+   }
+  },
+  "li": {
+   "look": "Hiawatha",
+   "name": "Lithuania",
+   "ruler": "Gediminas",
+   "age": 7,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Vilna",
+     "at": [
+      54.7,
+      25.3
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Kiev",
+     "at": [
+      50.4,
+      30.5
+     ],
+     "pop": 5,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Vilna"
+    },
+    {
+     "unit": "Knights",
+     "at": "Vilna",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kiev"
+    },
+    {
+     "unit": "Mohawk warrior",
+     "at": "Kiev",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Vilna",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kiev"
+    }
+   ],
+   "capital": "Vilna",
+   "opinion": {
+    "te": -50,
+    "po": -10
+   }
+  },
+  "rt": {
+   "look": "Pericles",
+   "name": "Ruthenia",
+   "ruler": "Boleslaw Yuri",
+   "age": 7,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Lwow",
+     "at": [
+      49.8,
+      24.0
+     ],
+     "pop": 7,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Lwow",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lwow"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Lwow"
+    }
+   ],
+   "capital": "Lwow",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "po": 20
+   }
+  },
+  "go": {
+   "look": "Genghis",
+   "name": "Golden Horde",
+   "ruler": "Uzbeg",
+   "age": 7,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Sarai",
+     "at": [
+      48.5,
+      45.6
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Sarai",
+     "count": 4
+    },
+    {
+     "unit": "Knights",
+     "at": "Sarai",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Sarai",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Sarai",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Sarai"
+    }
+   ],
+   "capital": "Sarai",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "li": -15,
+    "po": -10
+   }
+  },
+  "ru": {
+   "look": "Catherine",
+   "name": "Moscow",
+   "ruler": "Ivan the Moneybag",
+   "age": 7,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Moscow",
+     "at": [
+      55.8,
+      37.6
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Novgorod",
+     "at": [
+      58.5,
+      31.3
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Knights",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Novgorod"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Novgorod"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Moscow"
+    }
+   ],
+   "capital": "Moscow",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "li": -20
+   }
+  },
+  "da": {
+   "look": "Cnut",
+   "name": "Denmark",
+   "ruler": "Valdemar",
+   "age": 7,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Roskilde",
+     "at": [
+      55.6,
+      12.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Huscarl",
+     "at": "Roskilde",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Roskilde"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Roskilde"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Roskilde"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Roskilde",
+     "count": 2
+    }
+   ],
+   "capital": "Roskilde",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "by": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "Andronikos III",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.7,
+      23.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Knights",
+     "at": "Constantinople",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Constantinople"
+    }
+   ],
+   "capital": "Constantinople",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "ma": null,
+  "so": null,
+  "ms": null,
+  "mr": null,
+  "mk": null,
+  "ha": null,
+  "be": null,
+  "et": null,
+  "gr": null
+ },
+ "states": [
+  {
+   "name": "Riga"
+  },
+  {
+   "name": "Ragusa"
+  },
+  {
+   "name": "Venice"
+  }
+ ],
+ "won": "He found Poland built of wood and left it built of stone",
+ "lost": "Poland is a word that bishops use"
+}

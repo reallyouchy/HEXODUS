@@ -1,0 +1,151 @@
+{
+ "format": 1,
+ "world": "sumer",
+ "you": "ak",
+ "look": "Sargon",
+ "name": "The first empire",
+ "about": "A cupbearer's son against the lords of Sumer",
+ "brief": "You were born in secret, set adrift on the river in a basket, and raised by a gardener. You served the king of Kish his wine. Now you have a city of your own at Agade.\n\nTo the south, Lugal-zagesi of Uruk has taken every city of Sumer. Beat him, wash your weapons in the sea at the end of the rivers, and rule a land that has never had one king before.",
+ "start": {
+  "year": -2334,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "sumer",
+   "kind": "hold",
+   "by": {
+    "year": -2280,
+    "month": 1
+   },
+   "cities": [
+    "Uruk",
+    "Ur",
+    "Lagash"
+   ]
+  },
+  {
+   "id": "susa",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Susa"
+   ]
+  },
+  {
+   "id": "large",
+   "kind": "population",
+   "optional": true,
+   "amount": 40
+  }
+ ],
+ "events": [
+  {
+   "id": "the-net",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -2330,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Lagash",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "Fifty lords",
+     "text": "Fifty governors march with me, gardener. Which of them will bow to you?"
+    }
+   ]
+  },
+  {
+   "id": "uruk-falls",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Uruk",
+     "who": "ak"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "ak",
+     "amount": 60
+    },
+    {
+     "kind": "loyalty",
+     "city": "Ur",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Lagash",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "ak",
+     "title": "The neck-stock",
+     "text": "Lugal-zagesi has been led to the gate of Enlil with a yoke on his neck. The other cities of Sumer have seen it."
+    }
+   ]
+  },
+  {
+   "id": "elam-stirs",
+   "when": [
+    {
+     "kind": "event",
+     "event": "uruk-falls",
+     "turns": 5
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "el",
+     "with": "ak"
+    },
+    {
+     "kind": "message",
+     "who": "el",
+     "title": "Elam comes down",
+     "text": "You are too strong a neighbor, king of Agade. We come down from the hills before you climb them."
+    }
+   ]
+  },
+  {
+   "id": "silver-mountain",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "sumer"
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ak",
+     "unit": "Nim warrior",
+     "count": 2,
+     "at": "Agade"
+    },
+    {
+     "kind": "message",
+     "who": "ak",
+     "title": "From sea to sea",
+     "text": "Fifty-four hundred men eat bread before you every day. The cedar forest and the silver mountain lie to the west, and Elam to the east."
+    }
+   ]
+  }
+ ],
+ "won": "From the upper sea to the lower sea there is one king, and he was a gardener",
+ "lost": "The cities of Sumer stay as they were, and the gardener's boy is forgotten"
+}

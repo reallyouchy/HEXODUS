@@ -1,0 +1,225 @@
+{
+ "format": 1,
+ "world": "asia1556",
+ "you": "mu",
+ "look": "Akbar",
+ "name": "The peace of all",
+ "about": "Thirteen years old, a stolen empire, and an elephant with a dislike of you",
+ "brief": "Your father fell down the library stairs. You were crowned on a brick platform in a garden, because there was no palace left to do it in. A general named Hemu, who used to sell salt, has taken Delhi and calls himself king.\n\nWin at Panipat. Then grow up. You will never learn to read, but you will have books read to you every night, and you will ask men of every faith to argue before you until someone says something true.",
+ "start": {
+  "year": 1556,
+  "month": 10
+ },
+ "goals": [
+  {
+   "id": "delhi",
+   "kind": "hold",
+   "by": {
+    "year": 1560,
+    "month": 1
+   },
+   "cities": [
+    "Delhi"
+   ]
+  },
+  {
+   "id": "chittor",
+   "kind": "hold",
+   "by": {
+    "year": 1575,
+    "month": 1
+   },
+   "cities": [
+    "Chittor"
+   ]
+  },
+  {
+   "id": "gujarat",
+   "kind": "hold",
+   "by": {
+    "year": 1580,
+    "month": 1
+   },
+   "cities": [
+    "Ahmedabad"
+   ]
+  },
+  {
+   "id": "bengal",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Gaur"
+   ]
+  },
+  {
+   "id": "wise",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Scientific Method"
+  },
+  {
+   "id": "people",
+   "kind": "population",
+   "by": {
+    "year": 1605,
+    "month": 1
+   },
+   "amount": 85
+  }
+ ],
+ "events": [
+  {
+   "id": "panipat",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1556,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "mu",
+     "unit": "Mansabdar",
+     "count": 3,
+     "at": "Lahore"
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "Hawai, the elephant",
+     "text": "I have fifteen hundred elephants, and Delhi. You have a schoolboy and his tutor. Come down to Panipat."
+    }
+   ]
+  },
+  {
+   "id": "jizya",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1564,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Agra",
+     "amount": 25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Lahore",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "ra",
+     "with": "mu",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "mu",
+     "title": "One tax fewer",
+     "text": "You have ended the tax on those who are not Muslims. Your treasurer is in tears. Your people are too, in a different way."
+    }
+   ]
+  },
+  {
+   "id": "rajputs",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Chittor",
+     "who": "mu"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Chittor",
+     "amount": 20
+    },
+    {
+     "kind": "army",
+     "who": "mu",
+     "unit": "War elephant",
+     "count": 1,
+     "at": "Agra"
+    },
+    {
+     "kind": "message",
+     "who": "mu",
+     "title": "Two riders in stone",
+     "text": "Jaimal and Patta died so well at the gate that you have had their statues set at your own."
+    }
+   ]
+  },
+  {
+   "id": "house",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1575,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Agra",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "pt",
+     "with": "mu",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "pt",
+     "title": "Three priests at Fatehpur",
+     "text": "He kissed our Bible and hung a cross around his neck. We thought that he was ours. On Friday he wore a sacred thread."
+    }
+   ]
+  },
+  {
+   "id": "uzbek",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1585,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "uz",
+     "with": "mu"
+    },
+    {
+     "kind": "message",
+     "who": "uz",
+     "title": "The passes are open",
+     "text": "Your brother is dead, and Kabul looks lonely."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "won": "He sat at the center and let every faith argue, and for fifty years the arguing took the place of war",
+ "lost": "The salt seller's empire lasted longer than anyone expected"
+}

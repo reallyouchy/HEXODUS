@@ -1,0 +1,194 @@
+{
+ "format": 1,
+ "world": "babylon",
+ "you": "ba",
+ "look": "Hammurabi",
+ "name": "Law for the four quarters",
+ "about": "A middling king with patience, and larger neighbors on every side",
+ "brief": "Elam has marched into the plain and claims to be master of all its kings. Larsa in the south waits to see who wins. Zimri-Lim of Mari writes to you as a brother.\n\nDrive Elam out, take Larsa, and make one country of the two rivers. Then set the law up in stone where anyone may read it.",
+ "start": {
+  "year": -1764,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "south",
+   "kind": "hold",
+   "by": {
+    "year": -1700,
+    "month": 1
+   },
+   "cities": [
+    "Larsa",
+    "Ur"
+   ]
+  },
+  {
+   "id": "elam",
+   "kind": "peace",
+   "by": {
+    "year": -1720,
+    "month": 1
+   },
+   "who": "el"
+  },
+  {
+   "id": "law",
+   "kind": "technology",
+   "by": {
+    "year": -1690,
+    "month": 1
+   },
+   "tech": "Laws"
+  },
+  {
+   "id": "wonder",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Hanging Gardens"
+  },
+  {
+   "id": "mari",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Mari"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "tablets",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1763,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "ba",
+     "amount": 50
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "A letter from Mari",
+     "text": "To my brother Hammurabi. Here are silver and soldiers. When Elam is beaten, remember who sent them."
+    }
+   ]
+  },
+  {
+   "id": "larsa-waits",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1762,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ba",
+     "with": "la",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "la",
+     "title": "Rim-Sin regrets",
+     "text": "My troops are gathered, but the time is not good. Surely you can beat Elam without me."
+    }
+   ]
+  },
+  {
+   "id": "elam-tires",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1755,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "el",
+     "with": "ba"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "el"
+    },
+    {
+     "kind": "message",
+     "who": "el",
+     "title": "Elam goes home",
+     "text": "The plain is hot, and its kings do not stay beaten. We will talk of peace."
+    }
+   ]
+  },
+  {
+   "id": "brothers-no-more",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "south"
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ma",
+     "with": "ba",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "A colder letter",
+     "text": "You have taken Larsa. My diviners look at livers and see your name. Is Mari next?"
+    }
+   ]
+  },
+  {
+   "id": "code",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "law"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Babylon",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "ya",
+     "with": "ba",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "ba",
+     "title": "If a man",
+     "text": "Two hundred and eighty-two judgments stand on black stone in the temple, so that the strong may not wrong the weak."
+    }
+   ]
+  }
+ ],
+ "won": "Hammurabi, king of justice, has made the four quarters of the world obey",
+ "lost": "Babylon stays a small town between greater kings"
+}

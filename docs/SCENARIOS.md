@@ -1,8 +1,8 @@
 # Scenarios: the approved plan
 
-This page holds what was agreed. Built so far: the scenario file (`docs/SCENARIO-FILE.md`, `src/scenario.gd`), the screens
-(`src/ui/scenarios.gd`), Washington in 1775 as a story and a sandbox, and the maker, which has rebuilt Washington
-(`tests/scenarios.gd`). The other leaders come in batches: `FAST=1` with that test lists who is still missing.
+This page holds what was agreed, and all of it is built: the scenario file (`docs/SCENARIO-FILE.md`, `src/scenario.gd`), the screens
+(`src/ui/scenarios.gd`), a scenario for each of the 71 leaders, and the maker, which has rebuilt Washington
+(`tests/scenarios.gd`). The leaders' notes are in `tools/history`, and `FAST=1` with that test checks them all.
 
 ## The idea
 

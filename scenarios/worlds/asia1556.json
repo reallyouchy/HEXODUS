@@ -1,0 +1,833 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1556,
+  "month": 1
+ },
+ "step": 6,
+ "peoples": {
+  "mu": {
+   "look": "Akbar",
+   "name": "Mughals",
+   "ruler": "Akbar",
+   "age": 8,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Kabul",
+     "at": [
+      34.5,
+      69.2
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Lahore",
+     "at": [
+      31.5,
+      74.3
+     ],
+     "pop": 7,
+     "loyalty": 50
+    },
+    {
+     "name": "Agra",
+     "at": [
+      27.2,
+      78.0
+     ],
+     "pop": 8,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Kabul",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kabul"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Agra"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Agra",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Lahore"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kabul"
+    },
+    {
+     "unit": "Knights",
+     "at": "Agra"
+    }
+   ],
+   "capital": "Kabul",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "su": -50,
+    "ra": -30,
+    "gu": -10
+   }
+  },
+  "su": {
+   "look": "Timur",
+   "name": "Suris",
+   "ruler": "Hemu",
+   "age": 8,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Delhi",
+     "at": [
+      28.6,
+      77.2
+     ],
+     "pop": 10,
+     "loyalty": 50
+    },
+    {
+     "name": "Gaur",
+     "at": [
+      24.9,
+      88.1
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Gaur",
+     "count": 2
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Gaur",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Delhi",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Gaur"
+    }
+   ],
+   "capital": "Delhi",
+   "war": [
+    "mu"
+   ],
+   "opinion": {
+    "mu": -60
+   }
+  },
+  "ra": {
+   "look": "Rajaraja",
+   "name": "Mewar",
+   "ruler": "Udai Singh II",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Chittor",
+     "at": [
+      24.9,
+      74.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Chittor",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chittor",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Chittor",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Chittor"
+    }
+   ],
+   "capital": "Chittor",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "mu": -30
+   }
+  },
+  "gu": {
+   "look": "Mansa",
+   "name": "Gujarat",
+   "ruler": "Ahmad Shah III",
+   "age": 8,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Ahmedabad",
+     "at": [
+      23.0,
+      72.6
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Ujjain",
+     "at": [
+      23.2,
+      75.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mandekalu",
+     "at": "Ahmedabad"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Ahmedabad",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ujjain"
+    },
+    {
+     "unit": "Mandekalu",
+     "at": "Ujjain",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ahmedabad"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Ahmedabad",
+     "count": 2
+    }
+   ],
+   "capital": "Ahmedabad",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "mu": -10
+   }
+  },
+  "vi": {
+   "look": "Ashoka",
+   "name": "Vijayanagara",
+   "ruler": "Rama Raya",
+   "age": 8,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Vijayanagara",
+     "at": [
+      15.3,
+      76.5
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Madurai",
+     "at": [
+      9.9,
+      78.1
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Kanchi",
+     "at": [
+      12.8,
+      79.7
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Vijayanagara",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Vijayanagara"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Madurai"
+    },
+    {
+     "unit": "War elephant",
+     "at": "Madurai",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Kanchi"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kanchi"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Vijayanagara"
+    },
+    {
+     "unit": "Knights",
+     "at": "Madurai"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Vijayanagara"
+    }
+   ],
+   "capital": "Vijayanagara",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "bi": -40
+   }
+  },
+  "bi": {
+   "look": "Saladin",
+   "name": "Bijapur",
+   "ruler": "Ali Adil Shah",
+   "age": 8,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Bijapur",
+     "at": [
+      16.8,
+      75.7
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mamluk",
+     "at": "Bijapur",
+     "count": 3
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Bijapur",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Bijapur"
+    },
+    {
+     "unit": "Knights",
+     "at": "Bijapur"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Bijapur"
+    }
+   ],
+   "capital": "Bijapur",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "vi": -40
+   }
+  },
+  "pt": {
+   "look": "JohnII",
+   "name": "Portuguese India",
+   "ruler": "The viceroy",
+   "age": 8,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Goa",
+     "at": [
+      15.5,
+      74.1
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "Goa",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Goa"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Goa"
+    },
+    {
+     "unit": "Caravel",
+     "at": "Goa",
+     "count": 3
+    },
+    {
+     "unit": "Galleon",
+     "at": "Goa",
+     "count": 2
+    }
+   ],
+   "capital": "Goa",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "sa": {
+   "look": "Cyrus",
+   "name": "Persia",
+   "ruler": "Shah Tahmasp",
+   "age": 8,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Isfahan",
+     "at": [
+      32.7,
+      51.7
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Tabriz",
+     "at": [
+      38.1,
+      46.3
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Herat",
+     "at": [
+      34.3,
+      62.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Merv",
+     "at": [
+      37.7,
+      62.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Isfahan",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Tabriz",
+     "count": 2
+    },
+    {
+     "unit": "Immortals",
+     "at": "Tabriz"
+    },
+    {
+     "unit": "Knights",
+     "at": "Herat"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Herat"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Merv"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Merv"
+    },
+    {
+     "unit": "Knights",
+     "at": "Isfahan"
+    }
+   ],
+   "capital": "Isfahan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "mu": 15
+   }
+  },
+  "uz": {
+   "look": "Genghis",
+   "name": "Uzbeks",
+   "ruler": "Abdullah Khan",
+   "age": 7,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Bukhara",
+     "at": [
+      39.8,
+      64.4
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Samarkand of Timur",
+     "at": [
+      39.7,
+      67.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Balkh",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Bukhara",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Bukhara"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Samarkand of Timur"
+    },
+    {
+     "unit": "Keshig",
+     "at": "Samarkand of Timur"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Knights",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Bukhara"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Samarkand of Timur"
+    }
+   ],
+   "capital": "Bukhara",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "sa": -35,
+    "mu": -15
+   }
+  },
+  "mi": {
+   "look": "WuZetian",
+   "name": "Ming",
+   "ruler": "Jiajing",
+   "age": 8,
+   "gold": 1600,
+   "cities": [
+    {
+     "name": "Beijing",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Nanjing",
+     "at": [
+      32.1,
+      118.8
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Nanjing",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Knights",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Beijing",
+     "count": 3
+    }
+   ],
+   "capital": "Beijing",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   }
+  },
+  "ko": {
+   "look": "Sejong",
+   "name": "Joseon",
+   "ruler": "Myeongjong",
+   "age": 8,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Hanyang",
+     "at": [
+      37.6,
+      127.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.8,
+      129.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Hanyang",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Knights",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Hanyang"
+    }
+   ],
+   "capital": "Hanyang",
+   "faith": {
+    "name": "Confucianism"
+   }
+  },
+  "ja": {
+   "look": "Kamehameha",
+   "name": "Kyushu",
+   "ruler": "Otomo Sorin",
+   "age": 7,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Kagoshima",
+     "at": [
+      32.2,
+      130.8
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Kagoshima",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kagoshima"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kagoshima"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Kagoshima"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Kagoshima"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Kagoshima"
+    }
+   ],
+   "capital": "Kagoshima"
+  }
+ },
+ "states": [
+  {
+   "name": "Kathmandu"
+  },
+  {
+   "name": "Lhasa"
+  },
+  {
+   "name": "Malacca"
+  },
+  {
+   "name": "Hong Kong"
+  }
+ ]
+}

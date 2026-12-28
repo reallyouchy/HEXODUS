@@ -1,0 +1,601 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 330,
+  "month": 1
+ },
+ "step": 6,
+ "peoples": {
+  "ro": {
+   "look": "Augustus",
+   "name": "Rome",
+   "ruler": "Constantine",
+   "age": 5,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Trier",
+     "at": [
+      49.8,
+      6.6
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Mediolanum",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Alexandria",
+     "at": [
+      31.1,
+      29.9
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Antioch",
+     "at": [
+      36.2,
+      36.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Corduba",
+     "at": [
+      37.9,
+      -4.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Praetorian",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Roma"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Archers",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Trier"
+    },
+    {
+     "unit": "Archers",
+     "at": "Trier"
+    },
+    {
+     "unit": "War galley",
+     "at": "Constantinople",
+     "count": 3
+    }
+   ],
+   "capital": "Constantinople",
+   "government": "Autocracy",
+   "tech": [
+    "Paper",
+    "Theology"
+   ],
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sa": -30,
+    "go": -10
+   }
+  },
+  "sa": {
+   "look": "Cyrus",
+   "name": "Persia",
+   "ruler": "Shapur II",
+   "age": 5,
+   "gold": 480,
+   "cities": [
+    {
+     "name": "Ctesiphon",
+     "at": [
+      33.2,
+      44.6
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Istakhr",
+     "at": [
+      30.0,
+      52.9
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Merv",
+     "at": [
+      37.7,
+      62.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Ctesiphon",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ctesiphon"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Istakhr",
+     "count": 2
+    },
+    {
+     "unit": "Immortals",
+     "at": "Istakhr"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Merv"
+    },
+    {
+     "unit": "Archers",
+     "at": "Merv"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ctesiphon"
+    },
+    {
+     "unit": "War galley",
+     "at": "Ctesiphon"
+    }
+   ],
+   "capital": "Ctesiphon",
+   "government": "Autocracy",
+   "tech": [
+    "Theology",
+    "Stirrup"
+   ],
+   "opinion": {
+    "ro": -40
+   }
+  },
+  "ax": {
+   "look": "Ezana",
+   "name": "Aksum",
+   "ruler": "Ezana",
+   "age": 5,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Aksum",
+     "at": [
+      14.1,
+      38.7
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Adulis",
+     "at": [
+      15.2,
+      39.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Aksum"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Aksum",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Adulis"
+    },
+    {
+     "unit": "Sarawit",
+     "at": "Adulis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aksum"
+    },
+    {
+     "unit": "War galley",
+     "at": "Aksum",
+     "count": 2
+    }
+   ],
+   "capital": "Aksum",
+   "government": "Autocracy",
+   "tech": [
+    "Theology"
+   ],
+   "opinion": {
+    "ku": -20,
+    "ro": 20,
+    "hi": -10
+   }
+  },
+  "ku": {
+   "look": "Amanirenas",
+   "name": "Kush",
+   "ruler": "The last qore",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Meroe",
+     "at": [
+      16.9,
+      33.7
+     ],
+     "pop": 7,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Meroe",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Meroe"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Meroe"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Meroe"
+    }
+   ],
+   "capital": "Meroe",
+   "opinion": {
+    "ax": -25,
+    "no": -20
+   }
+  },
+  "no": {
+   "look": "Shaka",
+   "name": "Noba",
+   "ruler": "The Noba chiefs",
+   "age": 5,
+   "gold": 40,
+   "cities": [
+    {
+     "name": "Napata",
+     "at": [
+      18.5,
+      31.9
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Napata",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Napata",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Napata"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Napata"
+    }
+   ],
+   "capital": "Napata",
+   "opinion": {
+    "ku": -30,
+    "ax": -10
+   }
+  },
+  "hi": {
+   "look": "Tamar",
+   "name": "Himyar",
+   "ruler": "Tha'ran Yuhanim",
+   "age": 5,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Zafar",
+     "at": [
+      14.2,
+      44.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Zafar",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Zafar"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Zafar"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Zafar"
+    },
+    {
+     "unit": "War galley",
+     "at": "Zafar"
+    }
+   ],
+   "capital": "Zafar",
+   "opinion": {
+    "ax": -15
+   }
+  },
+  "gu": {
+   "look": "Samudragupta",
+   "name": "Gupta",
+   "ruler": "Chandragupta I",
+   "age": 5,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Pataliputra",
+     "at": [
+      25.6,
+      85.1
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Ayodhya",
+     "at": [
+      26.8,
+      82.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ashvapati",
+     "at": "Pataliputra"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pataliputra",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ayodhya"
+    },
+    {
+     "unit": "Ashvapati",
+     "at": "Ayodhya"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pataliputra"
+    }
+   ],
+   "capital": "Pataliputra",
+   "tech": [
+    "Paper"
+   ]
+  },
+  "go": {
+   "look": "Boudicca",
+   "name": "Goths",
+   "ruler": "Ermanaric",
+   "age": 5,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Kamianka",
+     "at": [
+      47.5,
+      34.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Carbantos",
+     "at": "Kamianka",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kamianka",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kamianka"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kamianka"
+    }
+   ],
+   "capital": "Kamianka",
+   "opinion": {
+    "ro": -15
+   }
+  },
+  "ji": {
+   "look": "QinShiHuang",
+   "name": "Jin",
+   "ruler": "Emperor Cheng",
+   "age": 6,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Jiankang",
+     "at": [
+      32.1,
+      118.8
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Terracotta guard",
+     "at": "Jiankang"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Jiankang",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Chengdu",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Jiankang"
+    },
+    {
+     "unit": "War galley",
+     "at": "Jiankang"
+    }
+   ],
+   "capital": "Jiankang"
+  }
+ },
+ "states": [
+  {
+   "name": "Petra"
+  },
+  {
+   "name": "Palmyra"
+  },
+  {
+   "name": "Muscat"
+  },
+  {
+   "name": "Bukhara"
+  }
+ ]
+}

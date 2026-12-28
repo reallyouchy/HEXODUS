@@ -1,0 +1,458 @@
+{
+ "format": 1,
+ "world": "rome",
+ "you": "ic",
+ "look": "Boudicca",
+ "name": "The queen in the chariot",
+ "about": "Flogged by Rome, followed by every tribe in the island",
+ "brief": "Your husband left half his kingdom to the emperor to save the other half. Rome took it all, had you flogged and harmed your daughters.\n\nThe governor is far away with the legions, on an island full of druids. Camulodunum has a temple, a statue of Victory and no walls. The statue fell on its face last night.",
+ "start": {
+  "year": 60,
+  "month": 3
+ },
+ "goals": [
+  {
+   "id": "towns",
+   "kind": "hold",
+   "by": {
+    "year": 61,
+    "month": 10
+   },
+   "cities": [
+    "Camulodunum",
+    "Londinium"
+   ]
+  },
+  {
+   "id": "keep",
+   "kind": "hold",
+   "until": {
+    "year": 63,
+    "month": 6
+   },
+   "cities": [
+    "Camulodunum",
+    "Londinium"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 66,
+    "month": 1
+   },
+   "who": "ro"
+  },
+  {
+   "id": "north",
+   "kind": "ally",
+   "optional": true,
+   "who": "br"
+  }
+ ],
+ "events": [
+  {
+   "id": "statue",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 60,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Camulodunum",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "ic",
+     "title": "Victory fell",
+     "text": "The statue lies on its face as if it were running away. People hear shouting in the empty theater."
+    }
+   ]
+  },
+  {
+   "id": "trinovantes",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Camulodunum",
+     "who": "ic"
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ic",
+     "unit": "Carbantos",
+     "count": 2,
+     "at": "Camulodunum"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Londinium",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "ic",
+     "title": "They come in wagons",
+     "text": "The Trinovantes have brought their families to watch. Tell them not to park the wagons behind the army."
+    }
+   ]
+  },
+  {
+   "id": "paulinus",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 60,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ro",
+     "unit": "Praetorian",
+     "count": 2,
+     "at": [
+      52.2,
+      -2.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ro",
+     "unit": "Swordsmen",
+     "count": 2,
+     "at": [
+      52.4,
+      -1.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "Paulinus is back",
+     "text": "There are more women than soldiers in that crowd. Stand close, throw your javelins, and use your swords."
+    }
+   ]
+  },
+  {
+   "id": "nero-tires",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 62,
+      "month": 3
+     }
+    },
+    {
+     "kind": "war",
+     "who": "ro",
+     "with": "ic"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ro"
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "Is it worth it?",
+     "text": "The emperor has asked what the island brings in and what it costs. He did not like the two numbers side by side."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "ic": {
+   "look": "Boudicca",
+   "name": "Iceni",
+   "ruler": "Boudicca",
+   "age": 4,
+   "gold": 110,
+   "cities": [
+    {
+     "name": "Venta",
+     "at": [
+      52.7,
+      1.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Carbantos",
+     "at": "Venta",
+     "count": 4
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Venta",
+     "count": 4
+    },
+    {
+     "unit": "Archers",
+     "at": "Venta",
+     "count": 3
+    }
+   ],
+   "capital": "Venta",
+   "government": "Autocracy",
+   "tech": [
+    "Iron"
+   ],
+   "war": [
+    "ro"
+   ],
+   "opinion": {
+    "ro": -90
+   }
+  },
+  "ro": {
+   "look": "Augustus",
+   "name": "Rome",
+   "ruler": "Nero",
+   "age": 5,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 19
+    },
+    {
+     "name": "Mediolanum",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Massilia",
+     "at": [
+      43.4,
+      5.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Lutetia",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Corduba",
+     "at": [
+      37.9,
+      -4.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      37.9,
+      27.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Antioch",
+     "at": [
+      36.2,
+      36.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Alexandria",
+     "at": [
+      31.1,
+      29.9
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Londinium",
+     "at": [
+      51.6,
+      -2.2
+     ],
+     "pop": 4,
+     "loyalty": 40,
+     "anger": 5
+    },
+    {
+     "name": "Camulodunum",
+     "at": [
+      51.9,
+      0.7
+     ],
+     "pop": 4,
+     "loyalty": 30,
+     "anger": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Praetorian",
+     "at": "Roma"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Archers",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Lutetia"
+    },
+    {
+     "unit": "War galley",
+     "at": "Roma",
+     "count": 5
+    }
+   ],
+   "capital": "Roma",
+   "government": "Autocracy",
+   "tech": [
+    "Paper",
+    "Theology"
+   ],
+   "war": [
+    "ic"
+   ],
+   "opinion": {
+    "ga": null,
+    "ge": null,
+    "pa": null,
+    "eg": null,
+    "ic": -60
+   }
+  },
+  "br": {
+   "look": "Elizabeth",
+   "name": "Brigantes",
+   "ruler": "Cartimandua",
+   "age": 4,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Luguvalium",
+     "at": [
+      54.9,
+      -2.9
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spearmen",
+     "at": "Luguvalium",
+     "count": 3
+    },
+    {
+     "unit": "Archers",
+     "at": "Luguvalium"
+    },
+    {
+     "unit": "Chariot",
+     "at": "Luguvalium"
+    }
+   ],
+   "capital": "Luguvalium",
+   "tech": [
+    "Iron"
+   ],
+   "opinion": {
+    "ga": null,
+    "ro": 30,
+    "ic": -5
+   }
+  },
+  "ga": null,
+  "eg": null,
+  "nu": null
+ },
+ "won": "There is no wall in the north, no road in the south, and no Latin on any stone in Britain",
+ "lost": "A layer of red ash under London, as thick as a hand"
+}

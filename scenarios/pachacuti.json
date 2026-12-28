@@ -1,0 +1,199 @@
+{
+ "format": 1,
+ "world": "inca",
+ "you": "in",
+ "look": "Pachacuti",
+ "name": "He who shakes the Earth",
+ "about": "Your father has run away. Forty thousand Chanka have not",
+ "brief": "The Chanka are at the edge of Cusco with their founder's mummy carried in front of them. Your father the king and your brother the heir have gone to a fortress in the hills. You are the younger son, and you have stayed.\n\nHold the city. Then remake it in the shape of a puma, tie the mountains together with roads, and give the world a new shape in four parts.",
+ "start": {
+  "year": 1438,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "chanka",
+   "kind": "hold",
+   "by": {
+    "year": 1450,
+    "month": 1
+   },
+   "cities": [
+    "Andahuaylas"
+   ]
+  },
+  {
+   "id": "collao",
+   "kind": "hold",
+   "by": {
+    "year": 1462,
+    "month": 1
+   },
+   "cities": [
+    "Hatunqolla"
+   ]
+  },
+  {
+   "id": "picchu",
+   "kind": "wonder",
+   "by": {
+    "year": 1471,
+    "month": 1
+   },
+   "wonder": "Machu Picchu"
+  },
+  {
+   "id": "chimor",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Chan Chan"
+   ]
+  },
+  {
+   "id": "towns",
+   "kind": "population",
+   "by": {
+    "year": 1471,
+    "month": 1
+   },
+   "amount": 50
+  }
+ ],
+ "events": [
+  {
+   "id": "stones",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1438,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "in",
+     "unit": "Warak'aq",
+     "count": 3,
+     "at": "Cusco"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Cusco",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "in",
+     "title": "The stones stood up",
+     "text": "When the line broke, the stones of the field stood up and fought. Afterward you had them carried to the temple. Everybody says that they saw it."
+    }
+   ]
+  },
+  {
+   "id": "father",
+   "when": [
+    {
+     "kind": "event",
+     "event": "stones",
+     "turns": 3
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Cusco",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "in",
+     "title": "Your father comes back",
+     "text": "He bowed so low that his forehead touched your feet. You made him drink from a dirty pot, and then you wept and forgave him."
+    }
+   ]
+  },
+  {
+   "id": "colla",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1445,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "co",
+     "with": "in"
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "The lord of the high lake",
+     "text": "I drink from the skulls of my neighbors. I have a shelf ready for yours."
+    }
+   ]
+  },
+  {
+   "id": "mitma",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Andahuaylas",
+     "who": "in"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Andahuaylas",
+     "amount": 30
+    },
+    {
+     "kind": "gold",
+     "who": "in",
+     "amount": 80
+    },
+    {
+     "kind": "message",
+     "who": "in",
+     "title": "Settle and be settled",
+     "text": "You send families from Cusco to live among the beaten, and the sons of their chiefs to school in Cusco. It is a kind of hostage taking with lessons."
+    }
+   ]
+  },
+  {
+   "id": "chimu",
+   "when": [
+    {
+     "kind": "event",
+     "event": "colla",
+     "turns": 10
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ci",
+     "with": "in",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "ci",
+     "title": "The coast looks up",
+     "text": "We have goldsmiths, canals and a city of ten thousand rooms. You have llamas. Stay in your clouds."
+    }
+   ]
+  }
+ ],
+ "won": "The world has four quarters, and all the roads begin at your door",
+ "lost": "The mummy of the Chanka founder sits in the temple of the sun"
+}

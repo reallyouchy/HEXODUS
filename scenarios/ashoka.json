@@ -1,0 +1,187 @@
+{
+ "format": 1,
+ "world": "maurya",
+ "you": "ma",
+ "look": "Ashoka",
+ "name": "After Kalinga",
+ "about": "Win the war, then look at what it cost",
+ "brief": "The coast of Kalinga is the last land in India that does not answer to you. You have been cruel before, and it has always worked.\n\nTake Tosali. After that the story is yours to change: make peace with everyone, spread the law by words and wells and hospitals, and let no edict of yours speak of conquest again.",
+ "start": {
+  "year": -265,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "kalinga",
+   "kind": "hold",
+   "by": {
+    "year": -245,
+    "month": 1
+   },
+   "cities": [
+    "Tosali"
+   ]
+  },
+  {
+   "id": "stupa",
+   "kind": "wonder",
+   "by": {
+    "year": -215,
+    "month": 1
+   },
+   "wonder": "Mahabodhi Temple"
+  },
+  {
+   "id": "south",
+   "kind": "peace",
+   "by": {
+    "year": -235,
+    "month": 1
+   },
+   "who": "ka"
+  },
+  {
+   "id": "medicine",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Medicine"
+  },
+  {
+   "id": "people",
+   "kind": "population",
+   "by": {
+    "year": -210,
+    "month": 1
+   },
+   "amount": 80
+  }
+ ],
+ "events": [
+  {
+   "id": "resist",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -264,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ka",
+     "unit": "War elephant",
+     "count": 2,
+     "at": "Tosali"
+    },
+    {
+     "kind": "message",
+     "who": "ka",
+     "title": "We have no king",
+     "text": "You cannot make our king kneel, because we have none. You will have to do it to each of us."
+    }
+   ]
+  },
+  {
+   "id": "field",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Tosali",
+     "who": "ma"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Tosali",
+     "amount": -20
+    },
+    {
+     "kind": "opinion",
+     "who": "ch",
+     "with": "ma",
+     "amount": 15
+    },
+    {
+     "kind": "opinion",
+     "who": "se",
+     "with": "ma",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "One hundred thousand",
+     "text": "You walked over the field by the river. A hundred thousand were killed there, and many times that number perished. You did not say anything until evening."
+    }
+   ]
+  },
+  {
+   "id": "edicts",
+   "when": [
+    {
+     "kind": "event",
+     "event": "field",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Tosali",
+     "amount": 35
+    },
+    {
+     "kind": "loyalty",
+     "city": "Taxila",
+     "amount": 20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Ujjain",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "Carved on the rocks",
+     "text": "All men are my children. The sound of the drum has become the sound of the law. It is to be read aloud on feast days."
+    }
+   ]
+  },
+  {
+   "id": "sanghamitta",
+   "when": [
+    {
+     "kind": "event",
+     "event": "edicts",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ch",
+     "with": "ma",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "ma",
+     "amount": 100
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "A branch of the tree",
+     "text": "Your son and your daughter have sailed for the island in the south with a cutting from the tree at Bodh Gaya."
+    }
+   ]
+  }
+ ],
+ "won": "The stars are full of kings whose names shine. Yours is the one people are glad of",
+ "lost": "There were many kings, and most of them were like this"
+}

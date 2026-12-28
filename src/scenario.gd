@@ -16,6 +16,7 @@ const GOALS = {
  "hold": ["Hold cities", [["cities", "cities", "Cities"], ["until", "date", "Hold them until"]]],
  "survive": ["Survive until a date", [["until", "date", "Until"]]],
  "population": ["Reach a population", [["amount", "number", "Residents"]]],
+ "towns": ["Hold a number of settlements", [["amount", "number", "Settlements"]]],
  "technology": ["Learn a technology", [["tech", "tech", "Technology"]]],
  "gold": ["Reach a sum of gold", [["amount", "number", "Gold"]]],
  "ally": ["Ally with a people", [["who", "people", "People"]]],
@@ -243,8 +244,10 @@ static func ground(sim, at):
  var low = INF
  for i in w.patch(here, 3):
   var t = w.tiles[i]
-  if w.waterway(i) or w.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.cities.any(func(c): return c.at == i or i in w.tiles[c.at].adj) or sim.post_at(i): continue
+  if w.waterway(i) or w.hallowed(i) or t.kind in ["Mountains", "Volcano"] or sim.city_at(i) or sim.post_at(i): continue
   var d = t.p.angle_to(aim) / w.spacing + (0.0 if not port or t.adj.any(func(j): return w.waterway(j)) else 0.7)
+  # Two cities stand side by side only when the next free place would be too far from the truth.
+  if t.adj.any(func(j): return sim.city_at(j) != null or sim.post_at(j) != null): d += 0.95
   if d < low:
    low = d
    best = i
@@ -638,12 +641,16 @@ static func standing(sim, g):
    var n = sim.towns(0).reduce(func(a, c): return a + c.pop, 0)
    words = "%d of %d" % [n, int(g.amount)]
    if n >= int(g.amount): state = "met"
+  "towns":
+   words = "%d of %d" % [sim.towns(0).size(), int(g.amount)]
+   if sim.towns(0).size() >= int(g.amount): state = "met"
   "technology": if g.tech in me.tech: state = "met"
   "gold":
    words = "%d of %d" % [me.stock.Gold, int(g.amount)]
    if me.stock.Gold >= int(g.amount): state = "met"
   "ally": if id_of(sim, g.who) in me.allies: state = "met"
-  "peace": if s.get("fought", {}).has("%s %s" % [s.you, g.who]) and id_of(sim, g.who) not in me.war: state = "met"
+  # A peace nobody has broken yet is met on its date, or when the rest is done.
+  "peace": if calm_with(sim, g.who) and (late or s.get("fought", {}).has("%s %s" % [s.you, g.who])): state = "met"
   "destroy": if gone(sim, id_of(sim, g.who)): state = "met"
   "wonder": if sim.wonders.get(g.wonder, -1) == 0: state = "met"
  # What has once been done stays done. Cities have to be held.
@@ -651,11 +658,15 @@ static func standing(sim, g):
  if state == "open" and late: state = "lost"
  return [state, words]
 
+static func calm_with(sim, who): return id_of(sim, who) not in sim.players[0].war
+## A wonder the story asks for is left to the player.
+static func reserved(sim, k): return on(sim) and sim.p.id != 0 and sim.options.scenario.get("mode", "") == "story" and sim.options.scenario.get("goals", []).any(func(g): return g.get("wonder", "") == k)
+
 ## A goal in words. The file's own words come first.
 static func words(sim, g):
  var s = sim.options.scenario if on(sim) else {}
  if g.get("text", ""): return g.text
- var out = {"hold": "Hold %s" % ", ".join(g.get("cities", [])), "survive": "Survive", "population": "Reach a population of %d" % int(g.get("amount", 0)), "technology": "Learn %s" % g.get("tech", ""), "gold": "Gather %d gold" % int(g.get("amount", 0)), "ally": "Ally with %s" % called(s, g.get("who", "")), "peace": "Make peace with %s" % called(s, g.get("who", "")), "destroy": "Destroy %s" % called(s, g.get("who", "")), "wonder": "Build the %s" % g.get("wonder", "")}[g.kind]
+ var out = {"hold": "Hold %s" % ", ".join(g.get("cities", [])), "survive": "Survive", "population": "Reach a population of %d" % int(g.get("amount", 0)), "towns": "Hold %d settlements" % int(g.get("amount", 0)), "technology": "Learn %s" % g.get("tech", ""), "gold": "Gather %d gold" % int(g.get("amount", 0)), "ally": "Ally with %s" % called(s, g.get("who", "")), "peace": "Make peace with %s" % called(s, g.get("who", "")), "destroy": "Destroy %s" % called(s, g.get("who", "")), "wonder": "Build the %s" % g.get("wonder", "")}[g.kind]
  if g.get("until") != null: out += " until %s" % say(s, g.until)
  if g.get("by") != null: out += " by %s" % say(s, g.by)
  return out
@@ -692,7 +703,7 @@ static func judge(sim):
  var s = sim.options.scenario
  var need = s.get("goals", []).filter(func(g): return not g.get("optional", false))
  if need.is_empty() or s.get("over", false): return
- var stand = need.map(func(g): return standing(sim, g)[0])
+ var stand = need.map(func(g): return "met" if g.kind == "peace" and calm_with(sim, g.who) else standing(sim, g)[0])
  if stand.all(func(k): return k == "met"):
   sim.winner = 0
   sim.win_path = "Story"

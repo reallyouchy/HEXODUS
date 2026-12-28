@@ -1,0 +1,248 @@
+{
+ "format": 1,
+ "world": "carol",
+ "you": "fr",
+ "look": "Charlemagne",
+ "name": "Father of Europe",
+ "about": "He never learned to write, though he kept a tablet under his pillow",
+ "brief": "Your brother is dead and the kingdom is whole. To the north the Saxons burn churches, and to the south a Lombard king is besieging the pope.\n\nYou will be on campaign almost every summer for thirty years. Come home in the winters to Aachen, to the hot baths, and to an English schoolmaster who is trying to teach you grammar.",
+ "start": {
+  "year": 772,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "saxony",
+   "kind": "hold",
+   "by": {
+    "year": 804,
+    "month": 1
+   },
+   "cities": [
+    "Eresburg",
+    "Bremen"
+   ]
+  },
+  {
+   "id": "lombardy",
+   "kind": "hold",
+   "by": {
+    "year": 790,
+    "month": 1
+   },
+   "cities": [
+    "Pavia"
+   ]
+  },
+  {
+   "id": "pope",
+   "kind": "ally",
+   "by": {
+    "year": 800,
+    "month": 1
+   },
+   "who": "pa"
+  },
+  {
+   "id": "ring",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "The Ring"
+   ]
+  },
+  {
+   "id": "school",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Architecture"
+  }
+ ],
+ "events": [
+  {
+   "id": "pillar",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Eresburg",
+     "who": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Eresburg",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "The great pillar",
+     "text": "You cut down the tree that holds up the sky. The sky has stayed up. We are still going to kill you."
+    }
+   ]
+  },
+  {
+   "id": "desiderius",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 773,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "lo",
+     "with": "fr"
+    },
+    {
+     "kind": "war",
+     "who": "lo",
+     "with": "pa"
+    },
+    {
+     "kind": "message",
+     "who": "pa",
+     "title": "From the bishop of Rome",
+     "text": "The Lombards are at the gates. Your father promised us help. We have kept the letter."
+    }
+   ]
+  },
+  {
+   "id": "roland",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 778,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "um",
+     "with": "fr",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "The horn at Roncevaux",
+     "text": "The rear guard was cut off in the pass. They say that Roland blew his horn until his temples burst, and that you heard it."
+    }
+   ]
+  },
+  {
+   "id": "alcuin",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 782,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Aachen",
+     "amount": 20
+    },
+    {
+     "kind": "tech",
+     "who": "fr",
+     "tech": "Zero"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "Alcuin of York",
+     "text": "He has brought books, small clear letters, and riddles for your daughters."
+    }
+   ]
+  },
+  {
+   "id": "widukind",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 785,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "sa",
+     "with": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sa"
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "Widukind comes to the water",
+     "text": "My gods have not helped me. Stand beside me at the font, and we will see what yours can do."
+    }
+   ]
+  },
+  {
+   "id": "christmas",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "pope"
+    },
+    {
+     "kind": "date",
+     "date": {
+      "year": 800,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Aachen",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Pavia",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "fr",
+     "amount": 150
+    },
+    {
+     "kind": "opinion",
+     "who": "by",
+     "with": "fr",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "pa",
+     "title": "Christmas Day",
+     "text": "You were kneeling in prayer, and when you looked up there was a crown on your head."
+    }
+   ]
+  }
+ ],
+ "won": "The empire falls apart as soon as he is buried, and everybody spends a thousand years trying to put it back",
+ "lost": "The mayors of the palace send their regrets"
+}

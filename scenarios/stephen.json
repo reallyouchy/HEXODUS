@@ -1,0 +1,214 @@
+{
+ "format": 1,
+ "world": "year1000",
+ "you": "hu",
+ "look": "Stephen",
+ "name": "A crown from Rome",
+ "about": "A people of raiders, a baptized prince, and an uncle who wants the old ways back",
+ "brief": "Forty years ago your grandfathers lost at the Lech, and since then nobody in Europe has had to pray for rescue from Hungarian arrows. Your father is dead. By the old custom his brother's line should rule and marry your mother.\n\nKoppany has come to claim both. Beat him, give the country counties, bishops and laws, and get a crown from the pope before the emperor offers you one with strings on it.",
+ "start": {
+  "year": 997,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "somogy",
+   "kind": "hold",
+   "by": {
+    "year": 1003,
+    "month": 1
+   },
+   "cities": [
+    "Somogyvar"
+   ]
+  },
+  {
+   "id": "east",
+   "kind": "hold",
+   "by": {
+    "year": 1015,
+    "month": 1
+   },
+   "cities": [
+    "Gyulafehervar"
+   ]
+  },
+  {
+   "id": "emperor",
+   "kind": "peace",
+   "by": {
+    "year": 1030,
+    "month": 1
+   },
+   "who": "hr"
+  },
+  {
+   "id": "church",
+   "kind": "technology",
+   "by": {
+    "year": 1030,
+    "month": 1
+   },
+   "tech": "Architecture"
+  },
+  {
+   "id": "towns",
+   "kind": "towns",
+   "optional": true,
+   "amount": 6
+  },
+  {
+   "id": "large",
+   "kind": "population",
+   "optional": true,
+   "amount": 45
+  }
+ ],
+ "events": [
+  {
+   "id": "koppany",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 997,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ko",
+     "with": "hu"
+    },
+    {
+     "kind": "message",
+     "who": "ko",
+     "title": "The eldest rules",
+     "text": "I am the eldest of Arpad's blood. The throne is mine, and so is your mother. That is the law, nephew."
+    }
+   ]
+  },
+  {
+   "id": "german-knights",
+   "when": [
+    {
+     "kind": "event",
+     "event": "koppany",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "hu",
+     "unit": "Knights",
+     "count": 2,
+     "at": "Esztergom"
+    },
+    {
+     "kind": "message",
+     "who": "hu",
+     "title": "Knights from Bavaria",
+     "text": "Your wife Gisela has brought her brother's knights with her. They laugh at your boots, but they stand where you put them."
+    }
+   ]
+  },
+  {
+   "id": "crown",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Somogyvar",
+     "who": "hu"
+    },
+    {
+     "kind": "date",
+     "date": {
+      "year": 1000,
+      "month": 12
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Esztergom",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Szekesfehervar",
+     "amount": 30
+    },
+    {
+     "kind": "opinion",
+     "who": "hr",
+     "with": "hu",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "hu",
+     "title": "The first of January",
+     "text": "The pope has sent a crown. You are Stephen now, king by the grace of God."
+    }
+   ]
+  },
+  {
+   "id": "gyula",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1002,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "tr",
+     "with": "hu",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "tr",
+     "title": "Salt and silver",
+     "text": "The mines of the east pay no king. Tell my nephew that I was baptized by Greeks, and it did not hurt."
+    }
+   ]
+  },
+  {
+   "id": "conrad",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1030,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "hr",
+     "with": "hu"
+    },
+    {
+     "kind": "message",
+     "who": "hr",
+     "title": "The emperor marches",
+     "text": "Conrad says that your border is in the wrong place. He has brought his whole army to show you where it belongs."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "won": "The kingdom keeps his crown, bent cross and all, for a thousand years",
+ "lost": "There are four Hungaries, and each belongs to one of the neighbors"
+}

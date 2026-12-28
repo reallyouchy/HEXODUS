@@ -1,0 +1,1050 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1630,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "sw": {
+   "look": "Gustavus",
+   "name": "Sweden",
+   "ruler": "Gustavus Adolphus",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Stockholm",
+     "at": [
+      59.4,
+      17.8
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Turku",
+     "at": [
+      60.6,
+      22.6
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Riga of the Swedes",
+     "at": [
+      57.0,
+      24.6
+     ],
+     "pop": 6,
+     "colony": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Stockholm",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Riga of the Swedes",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Turku"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Turku"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Turku"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Turku"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Stockholm",
+     "count": 4
+    }
+   ],
+   "capital": "Stockholm",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Newspapers"
+   ],
+   "opinion": {
+    "ka": -50,
+    "po": -30,
+    "da": -15,
+    "sa": 10,
+    "br": 10
+   }
+  },
+  "ka": {
+   "look": "MariaTheresa",
+   "name": "Imperial League",
+   "ruler": "Ferdinand II",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Vienna",
+     "at": [
+      48.2,
+      16.3
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Prague",
+     "at": [
+      50.1,
+      14.4
+     ],
+     "pop": 10,
+     "loyalty": 50
+    },
+    {
+     "name": "Magdeburg of the League",
+     "at": [
+      51.6,
+      11.8
+     ],
+     "pop": 6,
+     "loyalty": 35
+    },
+    {
+     "name": "Stettin",
+     "at": [
+      53.4,
+      14.6
+     ],
+     "pop": 4,
+     "loyalty": 35
+    }
+   ],
+   "units": [
+    {
+     "unit": "Grenzer",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Vienna"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Prague",
+     "count": 2
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Prague"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Magdeburg of the League",
+     "count": 2
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Vienna"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Prague"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Stettin"
+    }
+   ],
+   "capital": "Vienna",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Otto",
+   "allies": [
+    "ba"
+   ],
+   "opinion": {
+    "sw": -50,
+    "sa": 0,
+    "br": -5,
+    "fr": -30
+   }
+  },
+  "ba": {
+   "look": "Charlemagne",
+   "name": "Bavaria",
+   "ruler": "Maximilian",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Munich",
+     "at": [
+      48.2,
+      11.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Mainz",
+     "at": [
+      50.0,
+      8.3
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Paladin",
+     "at": "Munich",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Munich",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Mainz"
+    },
+    {
+     "unit": "Paladin",
+     "at": "Mainz",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Munich",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Mainz"
+    }
+   ],
+   "capital": "Munich",
+   "faith": {
+    "name": "Christianity"
+   },
+   "allies": [
+    "ka"
+   ],
+   "opinion": {
+    "sw": -40
+   }
+  },
+  "sa": {
+   "look": "Stephen",
+   "name": "Saxony",
+   "ruler": "John George",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Dresden",
+     "at": [
+      51.0,
+      13.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Leipzig",
+     "at": [
+      51.3,
+      12.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Íjász",
+     "at": "Dresden"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Dresden",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Leipzig"
+    },
+    {
+     "unit": "Íjász",
+     "at": "Leipzig",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Dresden"
+    }
+   ],
+   "capital": "Dresden",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sw": 5,
+    "ka": -5
+   }
+  },
+  "br": {
+   "look": "Frederick",
+   "name": "Brandenburg",
+   "ruler": "George William",
+   "age": 9,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Berlin",
+     "at": [
+      52.5,
+      13.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Koenigsberg",
+     "at": [
+      54.6,
+      21.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Potsdam Giants",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Berlin"
+    }
+   ],
+   "capital": "Berlin",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sw": 5
+   }
+  },
+  "po": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "Sigismund III",
+   "age": 9,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Warsaw",
+     "at": [
+      52.2,
+      21.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Krakow",
+     "at": [
+      50.1,
+      19.9
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Danzig",
+     "at": [
+      54.1,
+      18.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Vilna",
+     "at": [
+      54.7,
+      25.3
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Warsaw",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Warsaw"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Winged hussar",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Danzig"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Danzig"
+    },
+    {
+     "unit": "Winged hussar",
+     "at": "Vilna"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Vilna"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Warsaw"
+    }
+   ],
+   "capital": "Warsaw",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sw": -35
+   }
+  },
+  "da": {
+   "look": "Cnut",
+   "name": "Denmark",
+   "ruler": "Christian IV",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Copenhagen",
+     "at": [
+      55.6,
+      12.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Oslo",
+     "at": [
+      59.9,
+      10.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Huscarl",
+     "at": "Copenhagen"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Copenhagen",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Oslo"
+    },
+    {
+     "unit": "Huscarl",
+     "at": "Oslo",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Copenhagen"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Copenhagen",
+     "count": 4
+    }
+   ],
+   "capital": "Copenhagen",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sw": -20
+   }
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Louis XIII",
+   "age": 9,
+   "gold": 1300,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 19
+    },
+    {
+     "name": "Rouen",
+     "at": [
+      49.4,
+      1.1
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Paris"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Rouen",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Paris"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Paris",
+     "count": 3
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ka": -35,
+    "sp": -40,
+    "sw": 25
+   }
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Philip IV",
+   "age": 9,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Madrid",
+     "at": [
+      40.4,
+      -3.7
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Seville",
+     "at": [
+      37.6,
+      -5.6
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Naples",
+     "at": [
+      40.9,
+      14.5
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Milan",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Brussels",
+     "at": [
+      50.6,
+      4.2
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Naples"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Naples",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Seville"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Seville"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Milan"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Milan"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Madrid",
+     "count": 6
+    }
+   ],
+   "capital": "Madrid",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "allies": [
+    "ka"
+   ],
+   "opinion": {
+    "fr": -40,
+    "nl": -50
+   }
+  },
+  "nl": {
+   "look": "William",
+   "name": "Netherlands",
+   "ruler": "Frederick Henry",
+   "age": 9,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Amsterdam",
+     "at": [
+      52.4,
+      5.6
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Groningen",
+     "at": [
+      53.1,
+      6.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Amsterdam",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Groningen",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Groningen",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Watergeus",
+     "at": "Amsterdam",
+     "count": 4
+    },
+    {
+     "unit": "Frigate",
+     "at": "Amsterdam",
+     "count": 3
+    }
+   ],
+   "capital": "Amsterdam",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "war": [
+    "sp"
+   ],
+   "opinion": {
+    "sp": -50,
+    "sw": 20
+   }
+  },
+  "en": {
+   "look": "Elizabeth",
+   "name": "England",
+   "ruler": "Charles I",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 16
+    },
+    {
+     "name": "York",
+     "at": [
+      54.0,
+      -1.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "York",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Frigate",
+     "at": "London",
+     "count": 3
+    }
+   ],
+   "capital": "London",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII"
+  },
+  "ru": {
+   "look": "Catherine",
+   "name": "Russia",
+   "ruler": "Michael Romanov",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Moscow",
+     "at": [
+      55.8,
+      37.6
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Novgorod",
+     "at": [
+      58.5,
+      31.3
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Novgorod"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Novgorod",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Novgorod"
+    }
+   ],
+   "capital": "Moscow",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "po": -30,
+    "sw": 10
+   }
+  },
+  "ot": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "Murad IV",
+   "age": 9,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Istanbul",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 20
+    },
+    {
+     "name": "Belgrade",
+     "at": [
+      44.8,
+      20.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Buda of Hungary",
+     "at": [
+      47.5,
+      19.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Istanbul",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Istanbul",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Belgrade",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Istanbul"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Istanbul",
+     "count": 4
+    }
+   ],
+   "capital": "Istanbul",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "ka": -20
+   }
+  }
+ },
+ "states": [
+  {
+   "name": "Geneva"
+  },
+  {
+   "name": "Venice"
+  },
+  {
+   "name": "Ragusa"
+  }
+ ]
+}

@@ -1,0 +1,361 @@
+{
+ "format": 1,
+ "world": "pacific",
+ "you": "mr",
+ "look": "Kupe",
+ "name": "The land of the long white cloud",
+ "about": "Follow an octopus, and find the last large country on Earth",
+ "brief": "A giant octopus has been stealing the bait from your lines. That is one story. Another is that you had good reasons to leave home, and had taken somebody's wife with you.\n\nThe birds that fly south each year do not come from nowhere. Load the canoe with taro, dogs and people, and sail toward the place where the clouds do not move. Make towns there. Nobody else is coming for eight hundred years.",
+ "start": {
+  "year": 950,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "land",
+   "kind": "towns",
+   "by": {
+    "year": 1010,
+    "month": 1
+   },
+   "amount": 4
+  },
+  {
+   "id": "home",
+   "kind": "towns",
+   "by": {
+    "year": 1060,
+    "month": 1
+   },
+   "amount": 7
+  },
+  {
+   "id": "people",
+   "kind": "population",
+   "by": {
+    "year": 1075,
+    "month": 1
+   },
+   "amount": 45
+  },
+  {
+   "id": "friend",
+   "kind": "ally",
+   "optional": true,
+   "who": "ra"
+  },
+  {
+   "id": "stars",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Philosophy"
+  }
+ ],
+ "events": [
+  {
+   "id": "canoe",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 951,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "mr",
+     "unit": "Settler",
+     "count": 2,
+     "at": [
+      -39.0,
+      176.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "mr",
+     "unit": "Toa",
+     "count": 1,
+     "at": [
+      -38.6,
+      176.8
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "mr",
+     "title": "A cloud, a cloud",
+     "text": "Kuramarotini saw it first. He ao, he ao. A long white cloud with land under it, more land than all the islands you have ever seen."
+    }
+   ]
+  },
+  {
+   "id": "moa",
+   "when": [
+    {
+     "kind": "event",
+     "event": "canoe",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "mr",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "mr",
+     "title": "A bird without wings",
+     "text": "It is taller than two men, it has no wings at all, and it is not afraid of you. One leg feeds a family. This will not last, but it is wonderful."
+    }
+   ]
+  },
+  {
+   "id": "octopus",
+   "when": [
+    {
+     "kind": "event",
+     "event": "canoe",
+     "turns": 4
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "mr",
+     "title": "Te Wheke",
+     "text": "You chased it down the whole coast and killed it in the strait between the two islands. The rocks there are its eyes, and nobody may look at them on a first crossing."
+    }
+   ]
+  },
+  {
+   "id": "settlers",
+   "when": [
+    {
+     "kind": "event",
+     "event": "canoe",
+     "turns": 8
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "mr",
+     "unit": "Settler",
+     "count": 2,
+     "at": [
+      -37.4,
+      175.4
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "mr",
+     "unit": "Settler",
+     "count": 1,
+     "at": [
+      -43.6,
+      172.0
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "mr",
+     "title": "The way back",
+     "text": "Keep the sun, the moon or Venus just to the right of the bow, you told them. They have found it, and they have brought their grandmothers."
+    }
+   ]
+  },
+  {
+   "id": "paao",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 990,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ha",
+     "with": "mr",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "ha",
+     "title": "A drum from the north",
+     "text": "We too have found islands at the end of a long sea road. Ours have fire in them. How are yours?"
+    }
+   ]
+  }
+ ],
+ "step": 12,
+ "peoples": {
+  "mr": {
+   "look": "Kupe",
+   "name": "Maori",
+   "ruler": "Kupe",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Hawaiki",
+     "at": [
+      -16.7,
+      -151.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Hawaiki"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Hawaiki"
+    },
+    {
+     "unit": "War galley",
+     "at": "Hawaiki",
+     "count": 4
+    }
+   ],
+   "capital": "Hawaiki",
+   "government": "Autocracy",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking",
+    "Celestial Navigation"
+   ]
+  },
+  "ra": {
+   "look": "Kamehameha",
+   "name": "Rarotonga",
+   "ruler": "Tangiia",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Rarotonga",
+     "at": [
+      -21.2,
+      -159.8
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Rarotonga",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "Archers",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Rarotonga"
+    },
+    {
+     "unit": "War galley",
+     "at": "Rarotonga"
+    }
+   ],
+   "capital": "Rarotonga",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking"
+   ],
+   "opinion": {
+    "mr": 15
+   }
+  },
+  "ha": {
+   "look": "Hiawatha",
+   "name": "Hawaii",
+   "ruler": "Paao",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Kailua",
+     "at": [
+      19.2,
+      -155.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Kailua",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kailua"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kailua"
+    },
+    {
+     "unit": "War galley",
+     "at": "Kailua",
+     "count": 2
+    }
+   ],
+   "capital": "Kailua",
+   "tech": [
+    "-Iron",
+    "-Horseriding",
+    "-Glassmaking"
+   ],
+   "face": "Pachacuti",
+   "government": null,
+   "opinion": null
+  },
+  "hi": null,
+  "ma": null,
+  "ka": null,
+  "ta": null,
+  "gb": null,
+  "us": null,
+  "sp": null,
+  "ru": null,
+  "qi": null
+ },
+ "states": [
+  {
+   "name": "Rapa Nui"
+  },
+  {
+   "name": "Nan Madol"
+  },
+  {
+   "name": "Apia"
+  }
+ ],
+ "won": "You asked whether he would come back, and he said: will Kupe return? It is still what people say when they mean no",
+ "lost": "The octopus got away"
+}

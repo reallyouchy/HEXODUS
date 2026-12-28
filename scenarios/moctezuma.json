@@ -1,0 +1,564 @@
+{
+ "format": 1,
+ "world": "great1482",
+ "you": "az",
+ "look": "Moctezuma",
+ "name": "One Reed",
+ "about": "Towers on the sea, and men with four legs",
+ "brief": "You are the ninth lord of the Mexica. Your city stands on a lake with two hundred thousand people in it, and half the country hates you for the taxes.\n\nRunners have come from the coast in a day and a night with a painting on cloth: houses floating on the water, pale men, and deer as high as a roof with men on their backs. Your priests cannot agree on what they are.",
+ "start": {
+  "year": 1519,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "lake",
+   "kind": "hold",
+   "until": {
+    "year": 1522,
+    "month": 8
+   },
+   "cities": [
+    "Tenochtitlan"
+   ]
+  },
+  {
+   "id": "tlaxcala",
+   "kind": "peace",
+   "by": {
+    "year": 1522,
+    "month": 1
+   },
+   "who": "tl"
+  },
+  {
+   "id": "coast",
+   "kind": "hold",
+   "by": {
+    "year": 1524,
+    "month": 1
+   },
+   "cities": [
+    "Vera Cruz"
+   ]
+  },
+  {
+   "id": "michoacan",
+   "kind": "ally",
+   "optional": true,
+   "who": "pu"
+  },
+  {
+   "id": "horse",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Stirrup"
+  }
+ ],
+ "events": [
+  {
+   "id": "ships",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1519,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Settler",
+     "count": 1,
+     "at": [
+      18.9,
+      -95.9
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Conquistador",
+     "count": 3,
+     "at": [
+      19.2,
+      -96.3
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Cannon",
+     "count": 1,
+     "at": [
+      19.0,
+      -96.2
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "A sickness of the heart",
+     "text": "I and my companions suffer from a disease of the heart, which can be cured only with gold. I look forward to seeing you."
+    }
+   ]
+  },
+  {
+   "id": "gifts",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1519,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "sp",
+     "with": "az",
+     "amount": 15
+    },
+    {
+     "kind": "gold",
+     "who": "az",
+     "amount": -120
+    },
+    {
+     "kind": "message",
+     "who": "az",
+     "title": "A sun of gold",
+     "text": "You sent them a wheel of gold as large as a cart, and asked them to go home. They seem to have understood only the first half."
+    }
+   ]
+  },
+  {
+   "id": "alliance",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1519,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "az"
+    },
+    {
+     "kind": "ally",
+     "who": "sp",
+     "with": "tl"
+    },
+    {
+     "kind": "message",
+     "who": "tl",
+     "title": "Your neighbors have decided",
+     "text": "We have fought the strangers and lost. Then we thought about who has been taking our children to his altars, and it was not they."
+    }
+   ]
+  },
+  {
+   "id": "smallpox",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1520,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Tenochtitlan"
+    },
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Tlaxcala"
+    },
+    {
+     "kind": "message",
+     "title": "The great rash",
+     "text": "It covers people from the face to the feet. Nobody can bring food, for everyone is ill. It came with a sick man on a ship."
+    }
+   ]
+  },
+  {
+   "id": "narvaez",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1520,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Conquistador",
+     "count": 2,
+     "at": [
+      19.2,
+      -96.2
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "The night of sorrow",
+     "text": "More of us have come. We have lost many in your canals, because the gold was heavy. We shall build ships on your lake."
+    }
+   ]
+  },
+  {
+   "id": "cuitlahuac",
+   "when": [
+    {
+     "kind": "event",
+     "event": "alliance",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "az",
+     "unit": "Eagle warrior",
+     "count": 3,
+     "at": "Tenochtitlan"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Tenochtitlan",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "az",
+     "title": "The young lords",
+     "text": "Your brother says: do not let into your house the man who will put you out of it. Cuauhtemoc has already gone for his weapons."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "az": {
+   "look": "Moctezuma",
+   "name": "Mexica",
+   "ruler": "Moctezuma",
+   "age": 6,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Tenochtitlan",
+     "at": [
+      19.4,
+      -99.1
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Vera Cruz",
+     "at": [
+      18.9,
+      -95.9
+     ],
+     "pop": 3,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Tenochtitlan",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tenochtitlan",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Vera Cruz",
+     "count": 2
+    },
+    {
+     "unit": "Eagle warrior",
+     "at": "Vera Cruz",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tenochtitlan",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Vera Cruz",
+     "count": 2
+    }
+   ],
+   "capital": "Tenochtitlan",
+   "government": "Autocracy",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "tl": -50,
+    "pu": -30
+   }
+  },
+  "tl": {
+   "look": "Quanah",
+   "name": "Tlaxcala",
+   "ruler": "Xicotencatl",
+   "age": 6,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Tlaxcala",
+     "at": [
+      20.0,
+      -97.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Tlaxcala",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tlaxcala",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tlaxcala"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tlaxcala",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Tlaxcala"
+    }
+   ],
+   "capital": "Tlaxcala",
+   "government": "Oligarchy",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "war": [
+    "az"
+   ],
+   "opinion": {
+    "az": -60
+   }
+  },
+  "pu": {
+   "look": "Hiawatha",
+   "name": "Purepecha",
+   "ruler": "Zuangua",
+   "age": 6,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Tzintzuntzan",
+     "at": [
+      19.6,
+      -101.6
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Tzintzuntzan",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tzintzuntzan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tzintzuntzan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tzintzuntzan"
+    },
+    {
+     "unit": "Archers",
+     "at": "Tzintzuntzan"
+    }
+   ],
+   "capital": "Tzintzuntzan",
+   "tech": [
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "az": -35
+   }
+  },
+  "my": {
+   "look": "Pakal",
+   "name": "Maya",
+   "ruler": "Nachi Cocom",
+   "age": 6,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Mayapan",
+     "at": [
+      20.6,
+      -89.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Holkan",
+     "at": "Mayapan",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Mayapan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Mayapan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mayapan"
+    }
+   ],
+   "capital": "Mayapan",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "sp": -20
+   }
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Hernan Cortes",
+   "age": 8,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Santo Domingo",
+     "at": [
+      18.6,
+      -70.2
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Seville",
+     "at": [
+      37.6,
+      -5.6
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Toledo of Castile",
+     "at": [
+      39.9,
+      -4.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Barcelona",
+     "at": [
+      41.6,
+      2.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Santo Domingo"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Santo Domingo"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Seville"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Seville"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Santo Domingo",
+     "count": 3
+    }
+   ],
+   "capital": "Santo Domingo",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "az": -10
+   },
+   "face": "JohnII"
+  },
+  "gr": null,
+  "ca": null,
+  "mr": null,
+  "ot": null,
+  "sg": null,
+  "ma": null,
+  "ko": null,
+  "in": null
+ },
+ "won": "The eagle is still on the cactus, and the strangers pay the tax",
+ "lost": "Broken spears lie in the roads, and the houses are roofless"
+}

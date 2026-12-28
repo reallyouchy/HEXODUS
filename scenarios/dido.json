@@ -1,0 +1,426 @@
+{
+ "format": 1,
+ "world": "levant",
+ "you": "ty",
+ "look": "Dido",
+ "name": "A hide full of land",
+ "about": "Leave Tyre with the treasure, and found a city that Rome will fear",
+ "brief": "Your brother Pygmalion has killed your husband for his gold. You have the gold, a few ships and those who love you more than him.\n\nAcross the sea a chief will sell you as much land as an ox hide can cover. Cut it thin. Build a harbor, then another, until the whole western sea is yours.",
+ "start": {
+  "year": -814,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "harbors",
+   "kind": "towns",
+   "by": {
+    "year": -740,
+    "month": 1
+   },
+   "amount": 6
+  },
+  {
+   "id": "rich",
+   "kind": "gold",
+   "by": {
+    "year": -730,
+    "month": 1
+   },
+   "amount": 600
+  },
+  {
+   "id": "navy",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Engineering"
+  },
+  {
+   "id": "numidia",
+   "kind": "peace",
+   "by": {
+    "year": -720,
+    "month": 1
+   },
+   "who": "nu"
+  }
+ ],
+ "events": [
+  {
+   "id": "iarbas",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -812,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "nu",
+     "with": "ty",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "nu",
+     "title": "The price of a hide",
+     "text": "You have bought a hill with a trick, queen. I would rather have married you. We will see how you like my horsemen."
+    }
+   ]
+  },
+  {
+   "id": "war",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -806,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "nu",
+     "with": "ty"
+    },
+    {
+     "kind": "message",
+     "who": "nu",
+     "title": "Horsemen on the ridge",
+     "text": "The rent is due. We have come to collect the hill."
+    }
+   ]
+  },
+  {
+   "id": "tyre-pays",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -800,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "ty",
+     "amount": 120
+    },
+    {
+     "kind": "army",
+     "who": "ty",
+     "unit": "Galley",
+     "count": 2,
+     "at": "Carthage"
+    },
+    {
+     "kind": "message",
+     "who": "ty",
+     "title": "Ships from home",
+     "text": "Three more families have fled Tyre with their silver and their sails."
+    }
+   ]
+  },
+  {
+   "id": "euboea",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -780,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "je",
+     "with": "ty",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "je",
+     "title": "Greek sails",
+     "text": "We too have cousins who need land. Sicily is large. It may not be large enough."
+    }
+   ]
+  },
+  {
+   "id": "iarbas-tires",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -765,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "nu",
+     "with": "ty"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "nu"
+    },
+    {
+     "kind": "message",
+     "who": "nu",
+     "title": "The chief grows old",
+     "text": "My sons trade in your market. Let us stop."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "ty": {
+   "look": "Dido",
+   "name": "Carthage",
+   "ruler": "Dido",
+   "age": 5,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Carthage"
+    },
+    {
+     "unit": "War galley",
+     "at": "Carthage",
+     "count": 3
+    }
+   ],
+   "capital": "Carthage",
+   "government": "Merchant league",
+   "tech": [
+    "Seafaring",
+    "Celestial Navigation"
+   ],
+   "known": 45,
+   "opinion": null,
+   "pacts": null
+  },
+  "py": {
+   "look": "Isabella",
+   "name": "Tyre",
+   "ruler": "Pygmalion",
+   "age": 5,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Tyre",
+     "at": [
+      33.4,
+      35.3
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Tyre",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tyre"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Tyre"
+    },
+    {
+     "unit": "War galley",
+     "at": "Tyre",
+     "count": 3
+    }
+   ],
+   "capital": "Tyre",
+   "opinion": {
+    "ty": -40
+   },
+   "government": "Merchant league"
+  },
+  "nu": {
+   "look": "Shaka",
+   "name": "Numidians",
+   "ruler": "Iarbas",
+   "age": 4,
+   "gold": 40,
+   "cities": [
+    {
+     "name": "Cirta",
+     "at": [
+      36.4,
+      6.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Cirta",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Cirta",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Cirta",
+     "count": 2
+    }
+   ],
+   "capital": "Cirta",
+   "opinion": {
+    "ty": -5
+   }
+  },
+  "is": {
+   "look": "David",
+   "name": "Israel",
+   "ruler": "Jehoash",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Jerusalem",
+     "at": [
+      31.8,
+      35.4
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Hebron",
+     "at": [
+      31.2,
+      35.0
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Gibborim",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Hebron"
+    },
+    {
+     "unit": "Gibborim",
+     "at": "Hebron"
+    }
+   ],
+   "capital": "Jerusalem",
+   "government": null,
+   "war": null,
+   "opinion": null,
+   "tech": null
+  },
+  "je": {
+   "look": "Pericles",
+   "name": "Greeks of Euboea",
+   "ruler": "Amphidamas",
+   "age": 5,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Corinth",
+     "at": [
+      37.9,
+      22.9
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Athens",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Corinth"
+    },
+    {
+     "unit": "Trireme",
+     "at": "Athens",
+     "count": 2
+    },
+    {
+     "unit": "War galley",
+     "at": "Athens"
+    }
+   ],
+   "capital": "Athens",
+   "opinion": {
+    "is": null,
+    "ty": -10
+   }
+  },
+  "ph": null,
+  "am": null
+ },
+ "states": [
+  {
+   "name": "Dodona"
+  },
+  {
+   "name": "Byblos"
+  }
+ ],
+ "won": "The new city has two harbors, and no ship goes west without asking",
+ "lost": "The hill is grass again, and shepherds find beads in it"
+}

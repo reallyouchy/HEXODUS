@@ -1,0 +1,235 @@
+{
+ "format": 1,
+ "world": "peace",
+ "you": "mo",
+ "look": "Hiawatha",
+ "name": "One bowl, one spoon",
+ "about": "The Five Nations are killing one another, and a man who cannot speak has an idea",
+ "brief": "Your daughters are dead. You walked away into the forest and strung shells on rushes, a string for each word of comfort that you wished somebody would say to you. A stranger came out of the trees and said them.\n\nHe is called the Peacemaker, he stammers, and he has a plan: five fires in one long house. You will speak for him. The Mohawk will listen, and the Oneida, and the rest in time. Last of all is Tadodaho of the Onondaga, who has snakes in his hair.",
+ "start": {
+  "year": 1450,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "oneida",
+   "kind": "ally",
+   "by": {
+    "year": 1465,
+    "month": 1
+   },
+   "who": "oe"
+  },
+  {
+   "id": "cayuga",
+   "kind": "ally",
+   "by": {
+    "year": 1470,
+    "month": 1
+   },
+   "who": "ca"
+  },
+  {
+   "id": "seneca",
+   "kind": "ally",
+   "by": {
+    "year": 1475,
+    "month": 1
+   },
+   "who": "se"
+  },
+  {
+   "id": "onondaga",
+   "kind": "ally",
+   "by": {
+    "year": 1480,
+    "month": 1
+   },
+   "who": "on"
+  },
+  {
+   "id": "corn",
+   "kind": "population",
+   "optional": true,
+   "amount": 24
+  }
+ ],
+ "events": [
+  {
+   "id": "condolence",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1450,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Tiononderoge",
+     "amount": 25
+    },
+    {
+     "kind": "opinion",
+     "who": "oe",
+     "with": "mo",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "mo",
+     "title": "The words of comfort",
+     "text": "With this string I wipe the tears from your eyes. With this I open your ears. With this I clear your throat, so that you may speak and breathe again."
+    }
+   ]
+  },
+  {
+   "id": "cayuga",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1452,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ca",
+     "with": "mo",
+     "amount": 35
+    },
+    {
+     "kind": "message",
+     "who": "ca",
+     "title": "A pipe for the great hill",
+     "text": "We are tired of being between two fires. Tell the man who stammers to go on."
+    }
+   ]
+  },
+  {
+   "id": "tree",
+   "when": [
+    {
+     "kind": "allied",
+     "who": "mo",
+     "with": "oe"
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ca",
+     "with": "mo",
+     "amount": 15
+    },
+    {
+     "kind": "opinion",
+     "who": "se",
+     "with": "mo",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "mo",
+     "title": "The great tree of peace",
+     "text": "You have pulled up the tallest pine and thrown the weapons into the hole, where a river carries them away. Then you put the tree back."
+    }
+   ]
+  },
+  {
+   "id": "eclipse",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1454,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "se",
+     "with": "mo",
+     "amount": 45
+    },
+    {
+     "kind": "opinion",
+     "who": "on",
+     "with": "se",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "se",
+     "title": "The sun went dark",
+     "text": "Our warriors were still arguing at Ganondagan when the sun went out over the corn. They have stopped arguing."
+    }
+   ]
+  },
+  {
+   "id": "snakes",
+   "when": [
+    {
+     "kind": "allied",
+     "who": "mo",
+     "with": "se"
+    }
+   ],
+   "then": [
+    {
+     "kind": "peace",
+     "who": "on",
+     "with": "mo"
+    },
+    {
+     "kind": "opinion",
+     "who": "on",
+     "with": "mo",
+     "amount": 90
+    },
+    {
+     "kind": "message",
+     "who": "on",
+     "title": "The snakes combed out",
+     "text": "You sang, and rubbed my crooked body straight, and combed the snakes from my hair. You say that I shall keep the central fire, and that nothing is decided unless I agree. I had not thought of that."
+    }
+   ]
+  },
+  {
+   "id": "wendat",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1460,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "hu",
+     "with": "mo"
+    },
+    {
+     "kind": "message",
+     "who": "hu",
+     "title": "From over the lake",
+     "text": "You have made peace with everybody except us. We take that as it is meant."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "won": "One arrow breaks. Five arrows tied together do not, and other people have been taking notes",
+ "lost": "The smoke of five fires goes up in five places"
+}

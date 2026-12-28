@@ -1,0 +1,359 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": -2340,
+  "month": 1
+ },
+ "step": 12,
+ "peoples": {
+  "su": {
+   "look": "Gilgamesh",
+   "name": "Sumer",
+   "ruler": "Lugal-zagesi",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Uruk",
+     "at": [
+      31.3,
+      45.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ur",
+     "at": [
+      30.4,
+      47.2
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Lagash",
+     "at": [
+      32.0,
+      46.9
+     ],
+     "pop": 5,
+     "loyalty": 55
+    }
+   ],
+   "units": [
+    {
+     "unit": "War cart",
+     "at": "Uruk"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Uruk"
+    },
+    {
+     "unit": "Archers",
+     "at": "Ur"
+    },
+    {
+     "unit": "War cart",
+     "at": "Ur"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lagash"
+    },
+    {
+     "unit": "Galley",
+     "at": "Uruk"
+    }
+   ],
+   "capital": "Uruk",
+   "government": "Autocracy",
+   "opinion": {
+    "ak": -20,
+    "el": -20
+   }
+  },
+  "ak": {
+   "look": "Sargon",
+   "name": "Akkad",
+   "ruler": "Sargon",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Agade",
+     "at": [
+      33.6,
+      44.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Nim warrior",
+     "at": "Agade",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Agade",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Agade"
+    }
+   ],
+   "capital": "Agade",
+   "government": "Autocracy",
+   "opinion": {
+    "su": -30
+   }
+  },
+  "el": {
+   "look": "Cyrus",
+   "name": "Elam",
+   "ruler": "Luh-ishan",
+   "age": 4,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Anshan",
+     "at": [
+      30.0,
+      52.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Susa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Susa"
+    },
+    {
+     "unit": "Archers",
+     "at": "Anshan"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Anshan"
+    }
+   ],
+   "capital": "Susa",
+   "opinion": {
+    "ak": -20,
+    "su": -20
+   }
+  },
+  "eg": {
+   "look": "Ramses",
+   "name": "Old Kingdom Egypt",
+   "ruler": "Teti",
+   "age": 4,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Thebes",
+     "at": [
+      25.7,
+      32.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khepesh chariot",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Archers",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Khepesh chariot",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Galley",
+     "at": "Memphis"
+    }
+   ],
+   "capital": "Memphis"
+  },
+  "eb": {
+   "look": "Dido",
+   "name": "Ebla",
+   "ruler": "Ishar-Damu",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Ebla",
+     "at": [
+      35.8,
+      36.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Ebla"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ebla"
+    },
+    {
+     "unit": "Archers",
+     "at": "Ebla"
+    }
+   ],
+   "capital": "Ebla",
+   "opinion": {
+    "ma": -20
+   }
+  },
+  "ma": {
+   "look": "Nebuchadnezzar",
+   "name": "Mari",
+   "ruler": "Hidar",
+   "age": 4,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Mari",
+     "at": [
+      34.5,
+      40.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Kasir guard",
+     "at": "Mari"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mari"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mari"
+    }
+   ],
+   "capital": "Mari",
+   "opinion": {
+    "eb": -20
+   }
+  },
+  "as": {
+   "look": "Ashurbanipal",
+   "name": "Assur",
+   "ruler": "Tudiya",
+   "age": 4,
+   "gold": 40,
+   "cities": [
+    {
+     "name": "Assur",
+     "at": [
+      35.4,
+      43.2
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Siege tower",
+     "at": "Assur"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Assur"
+    }
+   ],
+   "capital": "Assur"
+  },
+  "in": {
+   "look": "Ashoka",
+   "name": "Harappans",
+   "ruler": "The priest-king",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Mohenjo-daro",
+     "at": [
+      27.3,
+      68.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Harappa",
+     "at": [
+      30.6,
+      72.9
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Mohenjo-daro"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mohenjo-daro"
+    }
+   ],
+   "capital": "Mohenjo-daro"
+  }
+ },
+ "states": [
+  {
+   "name": "Byblos"
+  },
+  {
+   "name": "Nan Madol"
+  },
+  {
+   "name": "Caral"
+  }
+ ]
+}

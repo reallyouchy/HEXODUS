@@ -71,4 +71,4 @@ The other leaders wait for the owner of the game to listen to the first. Write r
 
 ## 2. Scenarios
 
-The plan is approved and stands in `docs/SCENARIOS.md`.
+Built, all 71 leaders with it. The plan and what became of it stand in `docs/SCENARIOS.md`.

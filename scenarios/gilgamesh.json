@@ -1,0 +1,317 @@
+{
+ "format": 1,
+ "world": "sumer",
+ "you": "su",
+ "look": "Gilgamesh",
+ "name": "The walls of Uruk",
+ "about": "Agga of Kish has come with his army to the gates",
+ "brief": "The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.\n\nHold the city, break the power of Kish, and then build something that will be remembered when you are gone. Nobody lives forever, but walls and stories may.",
+ "start": {
+  "year": -2700,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "kish",
+   "kind": "hold",
+   "by": {
+    "year": -2620,
+    "month": 1
+   },
+   "cities": [
+    "Kish"
+   ]
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": -2600,
+    "month": 1
+   },
+   "amount": 30
+  },
+  {
+   "id": "friend",
+   "kind": "ally",
+   "optional": true,
+   "who": "la"
+  }
+ ],
+ "events": [
+  {
+   "id": "siege",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -2698,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "ki",
+     "title": "The herald of Agga",
+     "text": "Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them."
+    }
+   ]
+  },
+  {
+   "id": "enkidu",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -2694,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "su",
+     "unit": "Axemen",
+     "count": 1,
+     "at": "Uruk"
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "A man from the wild",
+     "text": "He came out of the hills, ate grass with the gazelles and fought you in the doorway until neither could stand. Now Enkidu is your friend, and he fights beside you."
+    }
+   ]
+  },
+  {
+   "id": "cedar",
+   "when": [
+    {
+     "kind": "event",
+     "event": "enkidu",
+     "turns": 8
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "su",
+     "amount": 60
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "The cedar forest",
+     "text": "You have brought back great cedars, and a story about the one who guarded them."
+    }
+   ]
+  },
+  {
+   "id": "flood",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -2660,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Flood",
+     "at": "Uruk"
+    },
+    {
+     "kind": "message",
+     "title": "The rivers rise",
+     "text": "The old people say it was worse once, and that one man built a boat."
+    }
+   ]
+  },
+  {
+   "id": "enkidu-dies",
+   "when": [
+    {
+     "kind": "event",
+     "event": "flood",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "la",
+     "with": "su",
+     "amount": 10
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "Enkidu",
+     "text": "He is dead, and you have sat beside him for seven days. Let the city be your answer."
+    }
+   ]
+  }
+ ],
+ "peoples": {
+  "su": {
+   "look": "Gilgamesh",
+   "name": "Uruk",
+   "ruler": "Gilgamesh",
+   "age": 4,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Uruk",
+     "at": [
+      31.3,
+      45.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "War cart",
+     "at": "Uruk",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Uruk"
+    },
+    {
+     "unit": "Archers",
+     "at": "Uruk"
+    }
+   ],
+   "capital": "Uruk",
+   "war": [
+    "ki"
+   ],
+   "opinion": {
+    "ak": null,
+    "el": null,
+    "ki": -50
+   },
+   "government": "Autocracy"
+  },
+  "ki": {
+   "look": "Sargon",
+   "name": "Kish",
+   "ruler": "Agga",
+   "age": 4,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Kish",
+     "at": [
+      32.6,
+      44.6
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Nim warrior",
+     "at": "Kish",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kish",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Kish",
+     "count": 2
+    }
+   ],
+   "capital": "Kish",
+   "war": [
+    "su"
+   ],
+   "opinion": {
+    "su": -50
+   },
+   "government": "Autocracy"
+  },
+  "la": {
+   "look": "Gajah",
+   "name": "Lagash",
+   "ruler": "Lugal-sha-engur",
+   "age": 4,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Lagash",
+     "at": [
+      32.0,
+      46.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spearmen",
+     "at": "Lagash",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Lagash"
+    }
+   ],
+   "capital": "Lagash",
+   "opinion": {
+    "su": 10
+   }
+  },
+  "ur": {
+   "look": "Timur",
+   "name": "Ur",
+   "ruler": "Mesannepada",
+   "age": 4,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Ur",
+     "at": [
+      30.4,
+      47.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Ur"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ur"
+    },
+    {
+     "unit": "Archers",
+     "at": "Ur"
+    }
+   ],
+   "capital": "Ur",
+   "opinion": {
+    "su": 15
+   }
+  },
+  "ak": null
+ },
+ "won": "Climb the wall of Uruk, walk along it and look at the brickwork. This was the work of Gilgamesh",
+ "lost": "Uruk digs wells for Kish"
+}

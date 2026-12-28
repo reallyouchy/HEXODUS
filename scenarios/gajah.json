@@ -1,0 +1,703 @@
+{
+ "format": 1,
+ "world": "mali",
+ "you": "mj",
+ "look": "Gajah",
+ "name": "No spices until the islands are one",
+ "about": "A guard who became prime minister, and the oath that made everyone laugh",
+ "brief": "You saved the king when his guards rebelled. Now you are first minister of Majapahit, and at your swearing in you have said that you will taste no spice until all the islands of Nusantara obey the queen.\n\nThe other ministers laughed out loud. You have ships, a very long list and bland food. Begin with Bali.",
+ "start": {
+  "year": 1334,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "bali",
+   "kind": "hold",
+   "by": {
+    "year": 1346,
+    "month": 1
+   },
+   "cities": [
+    "Bedulu"
+   ]
+  },
+  {
+   "id": "strait",
+   "kind": "hold",
+   "by": {
+    "year": 1358,
+    "month": 1
+   },
+   "cities": [
+    "Tumasik",
+    "Palembang"
+   ]
+  },
+  {
+   "id": "east",
+   "kind": "hold",
+   "by": {
+    "year": 1364,
+    "month": 1
+   },
+   "cities": [
+    "Makassar"
+   ]
+  },
+  {
+   "id": "borneo",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Tanjungpura"
+   ]
+  },
+  {
+   "id": "sunda",
+   "kind": "ally",
+   "optional": true,
+   "who": "su"
+  }
+ ],
+ "events": [
+  {
+   "id": "laugh",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1334,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "mj",
+     "unit": "Jong",
+     "count": 2,
+     "at": "Trowulan"
+    },
+    {
+     "kind": "message",
+     "who": "mj",
+     "title": "They laughed",
+     "text": "Kembar laughed until he wept. He has since been relieved of his duties."
+    }
+   ]
+  },
+  {
+   "id": "adityawarman",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1343,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "my",
+     "with": "mj",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Palembang",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "my",
+     "title": "A cousin on Sumatra",
+     "text": "I grew up at your court and I am grateful. I have also crowned myself king of the land of gold. One does not exclude the other."
+    }
+   ]
+  },
+  {
+   "id": "bubat",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1357,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "su",
+     "with": "mj",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "su",
+     "title": "The field at Bubat",
+     "text": "I have brought my daughter to marry your king. Your minister says that she is tribute. We would rather die here, all of us."
+    }
+   ]
+  },
+  {
+   "id": "poem",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "strait"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Trowulan",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "mj",
+     "title": "A poem with ninety eight names",
+     "text": "The monk Prapanca is listing every island that sends you gifts. He asks how one spells Wwanin."
+    }
+   ]
+  }
+ ],
+ "peoples": {
+  "mj": {
+   "look": "Gajah",
+   "name": "Majapahit",
+   "ruler": "Gajah Mada",
+   "age": 7,
+   "gold": 500,
+   "cities": [
+    {
+     "name": "Trowulan",
+     "at": [
+      -7.6,
+      112.4
+     ],
+     "pop": 11
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Trowulan",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Trowulan",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Trowulan",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Trowulan"
+    },
+    {
+     "unit": "Jong",
+     "at": "Trowulan",
+     "count": 3
+    },
+    {
+     "unit": "Carrack",
+     "at": "Trowulan",
+     "count": 3
+    }
+   ],
+   "capital": "Trowulan",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "tech": [
+    "Cartography"
+   ],
+   "opinion": {
+    "ba": -30,
+    "su": 0
+   }
+  },
+  "ba": {
+   "look": "Kamehameha",
+   "name": "Bali",
+   "ruler": "Astasura",
+   "age": 7,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Bedulu",
+     "at": [
+      -8.5,
+      115.3
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Bedulu",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Bedulu"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Bedulu"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Bedulu"
+    },
+    {
+     "unit": "Wa'a",
+     "at": "Bedulu"
+    }
+   ],
+   "capital": "Bedulu",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "mj": -30
+   }
+  },
+  "su": {
+   "look": "Ram",
+   "name": "Sunda",
+   "ruler": "Lingga Buana",
+   "age": 7,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Sunda Pakuan",
+     "at": [
+      -6.6,
+      106.8
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Sunda Pakuan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Sunda Pakuan",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Sunda Pakuan"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Sunda Pakuan"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Sunda Pakuan"
+    }
+   ],
+   "capital": "Sunda Pakuan",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "mj": 0
+   }
+  },
+  "my": {
+   "look": "Askia",
+   "name": "Malayu",
+   "ruler": "Adityawarman",
+   "age": 7,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Malayu",
+     "at": [
+      -1.6,
+      103.6
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Palembang",
+     "at": [
+      -3.0,
+      104.8
+     ],
+     "pop": 5,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Songhai lancer",
+     "at": "Malayu"
+    },
+    {
+     "unit": "Knights",
+     "at": "Malayu"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Palembang"
+    },
+    {
+     "unit": "Songhai lancer",
+     "at": "Palembang"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Malayu"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Malayu",
+     "count": 2
+    }
+   ],
+   "capital": "Malayu",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "mj": 20
+   }
+  },
+  "si": {
+   "look": "Dido",
+   "name": "Singapura",
+   "ruler": "Sri Wikrama Wira",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Tumasik",
+     "at": [
+      1.5,
+      103.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Tumasik",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tumasik"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tumasik"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Tumasik",
+     "count": 2
+    }
+   ],
+   "capital": "Tumasik",
+   "opinion": {
+    "mj": -10
+   }
+  },
+  "bo": {
+   "look": "Quanah",
+   "name": "Tanjungpura",
+   "ruler": "The lords of Borneo",
+   "age": 6,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Tanjungpura",
+     "at": [
+      -1.8,
+      110.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Tanjungpura",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tanjungpura"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tanjungpura"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tanjungpura"
+    },
+    {
+     "unit": "War galley",
+     "at": "Tanjungpura"
+    }
+   ],
+   "capital": "Tanjungpura",
+   "opinion": {
+    "mj": -10
+   }
+  },
+  "mc": {
+   "look": "Kupe",
+   "name": "Makassar",
+   "ruler": "The lords of Sulawesi",
+   "age": 6,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Makassar",
+     "at": [
+      -5.1,
+      119.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Makassar",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Makassar"
+    },
+    {
+     "unit": "Knights",
+     "at": "Makassar"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Makassar"
+    },
+    {
+     "unit": "War galley",
+     "at": "Makassar",
+     "count": 2
+    }
+   ],
+   "capital": "Makassar",
+   "opinion": {
+    "mj": -10
+   }
+  },
+  "ay": {
+   "look": "Jayavarman",
+   "name": "Khmer",
+   "ruler": "Jayavarman Paramesvara",
+   "age": 7,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Angkor",
+     "at": [
+      13.4,
+      103.9
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ballista elephant",
+     "at": "Angkor",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Angkor",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Angkor"
+    }
+   ],
+   "capital": "Angkor"
+  },
+  "yu": {
+   "look": "Genghis",
+   "name": "Yuan",
+   "ruler": "Toghon Temur",
+   "age": 8,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Beijing",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Lin'an",
+     "at": [
+      30.3,
+      120.2
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 11
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Beijing",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Keshig",
+     "at": "Lin'an",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Knights",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Beijing",
+     "count": 3
+    }
+   ],
+   "capital": "Beijing",
+   "opinion": {
+    "mj": -15
+   }
+  },
+  "dv": {
+   "look": "Sejong",
+   "name": "Dai Viet",
+   "ruler": "Tran Hien Tong",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Thang Long",
+     "at": [
+      21.0,
+      105.8
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Thang Long",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Thang Long"
+    }
+   ],
+   "capital": "Thang Long"
+  },
+  "ma": null,
+  "so": null,
+  "ms": null,
+  "mr": null,
+  "mk": null,
+  "ha": null,
+  "be": null,
+  "et": null,
+  "gr": null
+ },
+ "states": [
+  {
+   "name": "Hong Kong"
+  },
+  {
+   "name": "Nan Madol"
+  }
+ ],
+ "won": "Seventeen thousand islands still use his word for themselves",
+ "lost": "He never tasted pepper again"
+}

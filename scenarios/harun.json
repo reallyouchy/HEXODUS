@@ -1,0 +1,437 @@
+{
+ "format": 1,
+ "world": "carol",
+ "you": "ab",
+ "look": "Harun",
+ "name": "A thousand nights and one",
+ "about": "The round city, the paper mills, and a caliph who walks out at night in disguise",
+ "brief": "Baghdad is the largest city in the world outside China. You can send a letter by paid post from the Oxus to the Nile, and there is a hospital, and the streets are lit.\n\nByzantium will not pay. Your generals pull one way and your Persian ministers another. Keep it all together, and let the scholars have as much paper as they want.",
+ "start": {
+  "year": 786,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "wisdom",
+   "kind": "technology",
+   "by": {
+    "year": 800,
+    "month": 1
+   },
+   "tech": "Algebra"
+  },
+  {
+   "id": "stars",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Astronomy"
+  },
+  {
+   "id": "heraclea",
+   "kind": "hold",
+   "by": {
+    "year": 808,
+    "month": 1
+   },
+   "cities": [
+    "Heraclea"
+   ]
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 809,
+    "month": 1
+   },
+   "amount": 110
+  },
+  {
+   "id": "friend",
+   "kind": "peace",
+   "by": {
+    "year": 809,
+    "month": 1
+   },
+   "who": "fr"
+  }
+ ],
+ "events": [
+  {
+   "id": "elephant",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 798,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "fr",
+     "with": "ab",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "From Charles, king of the Franks",
+     "text": "You have sent us a clock that strikes the hours, and an elephant named Abul-Abbas. We are speechless. We enclose some hunting dogs."
+    }
+   ]
+  },
+  {
+   "id": "nikephoros",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 802,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "by",
+     "with": "ab"
+    },
+    {
+     "kind": "message",
+     "who": "by",
+     "title": "From the emperor of the Romans",
+     "text": "The woman who ruled before me sent you what you should have sent her. Give it back, or the sword will decide."
+    }
+   ]
+  },
+  {
+   "id": "answer",
+   "when": [
+    {
+     "kind": "event",
+     "event": "nikephoros",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ab",
+     "unit": "Ghulam",
+     "count": 2,
+     "at": "Raqqa"
+    },
+    {
+     "kind": "message",
+     "who": "ab",
+     "title": "Written on the back",
+     "text": "From Harun, commander of the faithful, to Nikephoros, the Roman dog. I have read your letter. You will not hear my answer. You will see it."
+    }
+   ]
+  },
+  {
+   "id": "barmakids",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 803,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Ray",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Balkh",
+     "amount": -20
+    },
+    {
+     "kind": "gold",
+     "who": "ab",
+     "amount": 200
+    },
+    {
+     "kind": "message",
+     "who": "ab",
+     "title": "The night of the Barmakids",
+     "text": "Jafar was your closest friend for seventeen years. By morning his head was on the bridge, and you never spoke of it."
+    }
+   ]
+  },
+  {
+   "id": "kairouan",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 800,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Kairouan",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "title": "The west wants its own emir",
+     "text": "Ibrahim ibn al-Aghlab offers forty thousand dinars a year to be left alone in Africa."
+    }
+   ]
+  }
+ ],
+ "peoples": {
+  "ab": {
+   "look": "Harun",
+   "name": "Abbasids",
+   "ruler": "Harun al-Rashid",
+   "age": 6,
+   "gold": 1300,
+   "cities": [
+    {
+     "name": "Baghdad",
+     "at": [
+      33.3,
+      44.4
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Kufa",
+     "at": [
+      32.0,
+      44.4
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Raqqa",
+     "at": [
+      35.9,
+      39.0
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Fustat",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Ray",
+     "at": [
+      35.6,
+      51.4
+     ],
+     "pop": 8,
+     "loyalty": 55
+    },
+    {
+     "name": "Balkh",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 7,
+     "loyalty": 50
+    },
+    {
+     "name": "Mecca",
+     "at": [
+      21.4,
+      39.8
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Kairouan",
+     "at": [
+      35.7,
+      10.1
+     ],
+     "pop": 6,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Knights",
+     "at": "Fustat"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Fustat"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ray"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ray"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Kufa"
+    },
+    {
+     "unit": "Archers",
+     "at": "Kufa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Raqqa"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Raqqa"
+    },
+    {
+     "unit": "Knights",
+     "at": "Balkh"
+    },
+    {
+     "unit": "War galley",
+     "at": "Baghdad",
+     "count": 3
+    }
+   ],
+   "capital": "Baghdad",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "by": -30,
+    "um": -40,
+    "fr": 10
+   }
+  },
+  "by": {
+   "look": "Justinian",
+   "name": "Byzantium",
+   "ruler": "Irene",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Constantinople",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Thessalonica",
+     "at": [
+      40.7,
+      23.0
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Amorium",
+     "at": [
+      39.0,
+      31.3
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Heraclea",
+     "at": [
+      37.5,
+      34.0
+     ],
+     "pop": 4
+    },
+    {
+     "name": "Palermo",
+     "at": [
+      38.1,
+      13.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Bucellarii",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Constantinople"
+    },
+    {
+     "unit": "Knights",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Thessalonica"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Amorium"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Amorium"
+    },
+    {
+     "unit": "Bucellarii",
+     "at": "Palermo"
+    },
+    {
+     "unit": "Archers",
+     "at": "Palermo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Heraclea"
+    },
+    {
+     "unit": "War galley",
+     "at": "Constantinople",
+     "count": 4
+    }
+   ],
+   "capital": "Constantinople",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "fr": null,
+    "ab": -40
+   }
+  }
+ },
+ "won": "They told stories about him for a thousand nights, and then for a thousand years",
+ "lost": "Two brothers share the caliphate, and then there is only one, and a ruined city"
+}

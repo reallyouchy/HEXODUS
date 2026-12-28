@@ -1,0 +1,356 @@
+{
+ "format": 1,
+ "world": "japan",
+ "you": "od",
+ "look": "Nobunaga",
+ "name": "The fool of Owari",
+ "about": "Twenty five thousand men are coming to walk over you",
+ "brief": "They call you a fool, because you eat in the street and threw incense at your father's funeral. Imagawa Yoshimoto is on his way to Kyoto to run the country, and your small province is on the way.\n\nA thunderstorm is coming too. Beat him, take the capital, buy every gun you can find, and put the whole realm under one sword. Watch your guests at temples.",
+ "start": {
+  "year": 1560,
+  "month": 5
+ },
+ "goals": [
+  {
+   "id": "imagawa",
+   "kind": "hold",
+   "by": {
+    "year": 1569,
+    "month": 1
+   },
+   "cities": [
+    "Sunpu"
+   ]
+  },
+  {
+   "id": "kyoto",
+   "kind": "hold",
+   "by": {
+    "year": 1575,
+    "month": 1
+   },
+   "cities": [
+    "Kyoto of the Shogun"
+   ]
+  },
+  {
+   "id": "takeda",
+   "kind": "hold",
+   "by": {
+    "year": 1583,
+    "month": 1
+   },
+   "cities": [
+    "Kofu"
+   ]
+  },
+  {
+   "id": "west",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Yamaguchi"
+   ]
+  },
+  {
+   "id": "castle",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Himeji Castle"
+  }
+ ],
+ "events": [
+  {
+   "id": "storm",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1560,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "od",
+     "unit": "Samurai",
+     "count": 3,
+     "at": "Kiyosu"
+    },
+    {
+     "kind": "message",
+     "who": "od",
+     "title": "A man has fifty years",
+     "text": "You danced a verse of Atsumori, ate standing up and rode out with five men behind you. Two thousand more caught up on the road. It has begun to rain."
+    }
+   ]
+  },
+  {
+   "id": "guns",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1561,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "od",
+     "unit": "Musketeers",
+     "count": 2,
+     "at": "Kiyosu"
+    },
+    {
+     "kind": "opinion",
+     "who": "pt",
+     "with": "od",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "pt",
+     "title": "Tubes from Tanegashima",
+     "text": "You wish to order five hundred of them. Most lords buy one and hang it on a wall."
+    }
+   ]
+  },
+  {
+   "id": "shogun",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1565,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Kyoto of the Shogun",
+     "amount": -35
+    },
+    {
+     "kind": "message",
+     "who": "as",
+     "title": "The shogun is dead",
+     "text": "They came at night. He fought with a row of swords stuck in the floor, taking a new one as each blade grew dull. His brother asks for your help."
+    }
+   ]
+  },
+  {
+   "id": "tiger",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1572,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ta",
+     "with": "od"
+    },
+    {
+     "kind": "army",
+     "who": "ta",
+     "unit": "Samurai",
+     "count": 2,
+     "at": "Kofu"
+    },
+    {
+     "kind": "message",
+     "who": "ta",
+     "title": "Swift as the wind",
+     "text": "Swift as the wind, silent as a forest, fierce as fire, steady as a mountain. My banner says so, and we are on our way."
+    }
+   ]
+  },
+  {
+   "id": "nagashino",
+   "when": [
+    {
+     "kind": "event",
+     "event": "tiger",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "od",
+     "unit": "Musketeers",
+     "count": 3,
+     "at": "Kiyosu"
+    },
+    {
+     "kind": "message",
+     "who": "od",
+     "title": "A fence at Nagashino",
+     "text": "Three thousand guns behind a fence, firing in turn. The finest cavalry in the country is going to charge it."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "mi": {
+   "look": "Akbar",
+   "name": "Ming",
+   "ruler": "Jiajing",
+   "age": 8,
+   "gold": 1600,
+   "cities": [
+    {
+     "name": "Beijing",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Nanjing",
+     "at": [
+      32.1,
+      118.8
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Beijing",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Nanjing",
+     "count": 2
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Knights",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Mansabdar",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Beijing",
+     "count": 3
+    }
+   ],
+   "capital": "Beijing",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "face": "QinShiHuang"
+  },
+  "pt": {
+   "look": "JohnII",
+   "name": "Portuguese",
+   "ruler": "Captain Major of Macau",
+   "age": 8,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 2
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "Guangzhou",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Caravel",
+     "at": "Guangzhou",
+     "count": 2
+    },
+    {
+     "unit": "Galleon",
+     "at": "Guangzhou",
+     "count": 2
+    }
+   ],
+   "capital": "Guangzhou",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "od": 15
+   }
+  }
+ },
+ "won": "One held the rice, one cooked it, and one ate the cake. You held the rice",
+ "lost": "He was tea with the enemy at Honno-ji"
+}

@@ -1,0 +1,296 @@
+{
+ "format": 1,
+ "world": "crusade",
+ "you": "sa",
+ "look": "Saladin",
+ "name": "The horns of Hattin",
+ "about": "A thirsty army, a holy city, and a king with a lion's heart",
+ "brief": "You are a Kurdish officer's son who never wanted to go to Egypt, and now you own it. A baron of Kerak has robbed a caravan in peacetime, and you have sworn to kill him yourself.\n\nDraw them away from water. Take Jerusalem, and do not do there what they did when they took it. Then hold it, for all the kings of Europe are coming.",
+ "start": {
+  "year": 1187,
+  "month": 5
+ },
+ "goals": [
+  {
+   "id": "city",
+   "kind": "hold",
+   "by": {
+    "year": 1190,
+    "month": 1
+   },
+   "cities": [
+    "Jerusalem"
+   ]
+  },
+  {
+   "id": "coast",
+   "kind": "hold",
+   "by": {
+    "year": 1192,
+    "month": 1
+   },
+   "cities": [
+    "Acre"
+   ]
+  },
+  {
+   "id": "keep",
+   "kind": "hold",
+   "until": {
+    "year": 1193,
+    "month": 3
+   },
+   "cities": [
+    "Jerusalem"
+   ]
+  },
+  {
+   "id": "truce",
+   "kind": "peace",
+   "by": {
+    "year": 1195,
+    "month": 1
+   },
+   "who": "en"
+  },
+  {
+   "id": "knowledge",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Astronomy"
+  }
+ ],
+ "events": [
+  {
+   "id": "hattin",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1187,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sa",
+     "unit": "Mamluk",
+     "count": 3,
+     "at": [
+      33.0,
+      36.8
+     ]
+    },
+    {
+     "kind": "loyalty",
+     "city": "Jerusalem",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "Two hills and no water",
+     "text": "They marched all day in July with nothing to drink. The grass is dry, and the wind is at your back."
+    }
+   ]
+  },
+  {
+   "id": "ransom",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Jerusalem",
+     "who": "sa"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Jerusalem",
+     "amount": 25
+    },
+    {
+     "kind": "opinion",
+     "who": "je",
+     "with": "sa",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "by",
+     "with": "sa",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "The gates are open",
+     "text": "You let the poor go free as your alms for the day. Your brother has asked for a thousand of them as a present, and has freed them as well."
+    }
+   ]
+  },
+  {
+   "id": "kings",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Jerusalem",
+     "who": "sa"
+    },
+    {
+     "kind": "event",
+     "event": "ransom",
+     "turns": 4
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "en",
+     "with": "sa"
+    },
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "sa"
+    },
+    {
+     "kind": "war",
+     "who": "ho",
+     "with": "sa"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "The third crusade",
+     "text": "Three kings have taken the cross. The emperor comes by land, and we come by sea."
+    }
+   ]
+  },
+  {
+   "id": "barbarossa",
+   "when": [
+    {
+     "kind": "event",
+     "event": "kings",
+     "turns": 4
+    },
+    {
+     "kind": "war",
+     "who": "ho",
+     "with": "sa"
+    }
+   ],
+   "then": [
+    {
+     "kind": "peace",
+     "who": "ho",
+     "with": "sa"
+    },
+    {
+     "kind": "message",
+     "who": "ho",
+     "title": "The river Saleph",
+     "text": "The emperor went into the river to cool himself on a hot day and did not come out. His army is going home."
+    }
+   ]
+  },
+  {
+   "id": "richard",
+   "when": [
+    {
+     "kind": "event",
+     "event": "kings",
+     "turns": 6
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "en",
+     "unit": "Knights",
+     "count": 3,
+     "at": [
+      32.4,
+      34.9
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "en",
+     "unit": "Carrack",
+     "count": 2,
+     "at": [
+      33.2,
+      34.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "en",
+     "title": "Melek Ric",
+     "text": "Send me snow and pears, I have a fever. I shall give you a very good fight as soon as I can stand up."
+    }
+   ]
+  },
+  {
+   "id": "tired",
+   "when": [
+    {
+     "kind": "event",
+     "event": "kings",
+     "turns": 18
+    },
+    {
+     "kind": "war",
+     "who": "en",
+     "with": "sa"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "en"
+    },
+    {
+     "kind": "message",
+     "who": "en",
+     "title": "My sister and your brother",
+     "text": "We are both ill and our lands are both ruined. My sister might marry your brother. She has said no. Let us just stop."
+    }
+   ]
+  },
+  {
+   "id": "philip",
+   "when": [
+    {
+     "kind": "event",
+     "event": "kings",
+     "turns": 14
+    },
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "sa"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "Urgent business at home",
+     "text": "The air here does not agree with me. Also, Richard is away from his castles."
+    }
+   ]
+  }
+ ],
+ "step": 2,
+ "won": "He left one gold coin and forty seven silver ones, and they had to borrow the money to bury him",
+ "lost": "The bells ring again in Jerusalem, and the well at Hattin is full"
+}

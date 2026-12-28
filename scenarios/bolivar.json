@@ -1,0 +1,301 @@
+{
+ "format": 1,
+ "world": "libre",
+ "you": "co",
+ "look": "Bolivar",
+ "name": "The liberator",
+ "about": "An oath on a hill in Rome, and the Andes in the way",
+ "brief": "On a hill above Rome you swore that you would give your arm no rest until the chains of Spain were broken. You were twenty-two, rich and heartbroken. The first republic lasted a year, and an earthquake finished it.\n\nNow you have a few hundred men at Cartagena and a promise of war to the death. You will lose again and again and be driven into the sea twice. Go to Haiti. Go up the river. Go over the mountains when nobody would.",
+ "start": {
+  "year": 1813,
+  "month": 5
+ },
+ "goals": [
+  {
+   "id": "caracas",
+   "kind": "hold",
+   "by": {
+    "year": 1822,
+    "month": 1
+   },
+   "cities": [
+    "Caracas"
+   ]
+  },
+  {
+   "id": "bogota",
+   "kind": "hold",
+   "by": {
+    "year": 1823,
+    "month": 1
+   },
+   "cities": [
+    "Bogota"
+   ]
+  },
+  {
+   "id": "quito",
+   "kind": "hold",
+   "by": {
+    "year": 1826,
+    "month": 1
+   },
+   "cities": [
+    "Quito"
+   ]
+  },
+  {
+   "id": "lima",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Lima"
+   ]
+  },
+  {
+   "id": "union",
+   "kind": "towns",
+   "by": {
+    "year": 1830,
+    "month": 12
+   },
+   "amount": 6
+  }
+ ],
+ "events": [
+  {
+   "id": "campaign",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1813,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "co",
+     "unit": "Llanero",
+     "count": 2,
+     "at": "Cartagena"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Caracas",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "The admirable campaign",
+     "text": "Spaniards and Canary Islanders, count on death even if you are neutral. Americans, count on life even if you are guilty. You signed it on a table in Trujillo."
+    }
+   ]
+  },
+  {
+   "id": "morillo",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1815,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Line infantry",
+     "count": 3,
+     "at": "Caracas"
+    },
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Frigate",
+     "count": 2,
+     "at": [
+      11.6,
+      -68.0
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "The pacifier",
+     "text": "I have brought sixty ships and ten thousand men who fought Napoleon. I am told that you have horsemen without trousers."
+    }
+   ]
+  },
+  {
+   "id": "petion",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1816,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "co",
+     "unit": "Musketeers",
+     "count": 3,
+     "at": "Cartagena"
+    },
+    {
+     "kind": "gold",
+     "who": "co",
+     "amount": 150
+    },
+    {
+     "kind": "loyalty",
+     "city": "Angostura",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "ha",
+     "title": "One condition",
+     "text": "You may have guns, powder and a printing press. When you win, free every slave, wherever your flag flies. That is the whole price."
+    }
+   ]
+  },
+  {
+   "id": "paez",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1818,
+      "month": 2
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "co",
+     "unit": "Llanero",
+     "count": 3,
+     "at": [
+      8.6,
+      -67.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "Horsemen take gunboats",
+     "text": "Paez and fifty lancers swam their horses into a river and captured a gunboat with their teeth, more or less. They would like to work for you."
+    }
+   ]
+  },
+  {
+   "id": "andes",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1819,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "co",
+     "unit": "Musketeers",
+     "count": 2,
+     "at": [
+      5.6,
+      -72.4
+     ]
+    },
+    {
+     "kind": "loyalty",
+     "city": "Bogota",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "Over the Pisba",
+     "text": "Two thousand men in cotton shirts have come over a pass at thirteen thousand feet in the rain. The women carried the ones who fell. There is nobody on the other side, for who would come this way?"
+    }
+   ]
+  },
+  {
+   "id": "guayaquil",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1822,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "rp",
+     "with": "co",
+     "amount": 20
+    },
+    {
+     "kind": "loyalty",
+     "city": "Lima",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "rp",
+     "title": "Two men in a room",
+     "text": "San Martin came to see you at Guayaquil. You talked with the door shut, and that same night he left by the back stairs. Peru is yours to finish."
+    }
+   ]
+  },
+  {
+   "id": "sp-tires",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1825,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "co"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sp"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "There is no more money",
+     "text": "The troops in Cadiz have mutinied rather than get on the ships. We shall not say that we have lost. We shall simply stop writing."
+    }
+   ]
+  }
+ ],
+ "step": 2,
+ "won": "Six countries, and one of them has his name. He said that he had plowed the sea",
+ "lost": "He who serves a revolution plows the sea"
+}

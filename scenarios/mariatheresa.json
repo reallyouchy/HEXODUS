@@ -1,0 +1,265 @@
+{
+ "format": 1,
+ "world": "eu1740",
+ "you": "at",
+ "look": "MariaTheresa",
+ "name": "The king with a fan",
+ "about": "Twenty three years old, pregnant, no money, no army, no friends",
+ "brief": "Your father had every court in Europe sign a paper which said that a daughter may inherit. He should have left you two hundred thousand soldiers, as Prince Eugene told him. He left you the paper.\n\nBavaria wants your crown, France wants you in pieces, and a flute player in Berlin wants Silesia. Your ministers are old men who weep easily. Go to the Hungarians, and take the baby.",
+ "start": {
+  "year": 1740,
+  "month": 10
+ },
+ "goals": [
+  {
+   "id": "vienna",
+   "kind": "hold",
+   "until": {
+    "year": 1746,
+    "month": 1
+   },
+   "cities": [
+    "Vienna",
+    "Prague"
+   ]
+  },
+  {
+   "id": "silesia",
+   "kind": "hold",
+   "until": {
+    "year": 1748,
+    "month": 10
+   },
+   "cities": [
+    "Breslau"
+   ]
+  },
+  {
+   "id": "bavaria",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Munich"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1748,
+    "month": 12
+   },
+   "who": "pr"
+  },
+  {
+   "id": "school",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Newspapers"
+  },
+  {
+   "id": "children",
+   "kind": "population",
+   "optional": true,
+   "amount": 85
+  }
+ ],
+ "events": [
+  {
+   "id": "silesia",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1740,
+      "month": 12
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "pr",
+     "with": "at"
+    },
+    {
+     "kind": "army",
+     "who": "pr",
+     "unit": "Potsdam Giants",
+     "count": 2,
+     "at": [
+      51.9,
+      15.2
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "pr",
+     "title": "My dear cousin",
+     "text": "I have entered Silesia only to protect it. In return I offer you my vote, my friendship and two million. You will find me quite sincere."
+    }
+   ]
+  },
+  {
+   "id": "bavaria",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1741,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ba",
+     "with": "at"
+    },
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "at"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "The end of the house of Austria",
+     "text": "Old Cardinal Fleury says that there is no house of Austria any more. Marshal Belle-Isle has brought a map with the pieces colored in."
+    }
+   ]
+  },
+  {
+   "id": "moriamur",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1741,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "at",
+     "unit": "Grenzer",
+     "count": 3,
+     "at": "Pressburg"
+    },
+    {
+     "kind": "army",
+     "who": "at",
+     "unit": "Dragoons",
+     "count": 2,
+     "at": "Pressburg"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Buda of Hungary",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Pressburg",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "Our life and blood",
+     "text": "You stood before the nobles of Hungary in mourning, with the crown of Saint Stephen on. They drew their sabers and shouted that they would die for their king. They voted for the taxes after some discussion."
+    }
+   ]
+  },
+  {
+   "id": "britain",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1742,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "at",
+     "amount": 300
+    },
+    {
+     "kind": "war",
+     "who": "gb",
+     "with": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "gb",
+     "title": "A subsidy",
+     "text": "The ladies of London have made a collection for you. Parliament has made a larger one."
+    }
+   ]
+  },
+  {
+   "id": "ba-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "bavaria",
+     "turns": 26
+    },
+    {
+     "kind": "war",
+     "who": "ba",
+     "with": "at"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ba"
+    },
+    {
+     "kind": "message",
+     "who": "ba",
+     "title": "An emperor without a house",
+     "text": "I have been crowned emperor, and I have the gout, no money and no Munich. My son would like to go home."
+    }
+   ]
+  },
+  {
+   "id": "fr-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "bavaria",
+     "turns": 60
+    },
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "at"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "As stupid as the peace",
+     "text": "We have fought for eight years for the king of Prussia. The people of Paris have made up a saying about it."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "won": "Sixteen children, forty years, and one paper that turned out to be worth something",
+ "lost": "Europe has a map with the pieces colored in"
+}

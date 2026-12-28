@@ -1,0 +1,236 @@
+{
+ "format": 1,
+ "world": "congo",
+ "you": "nd",
+ "look": "Nzinga",
+ "name": "A chair of her own",
+ "about": "The governor offered her a mat, so she sat on her servant",
+ "brief": "You went to Luanda to make peace for your brother, and the Portuguese governor had one chair, his own. One of your women went down on her hands and knees, and you sat on her back and talked for hours. Now your brother is dead and you are king.\n\nKing, not queen. The Portuguese have picked someone else for your throne, someone who does as he is told. They want slaves, and you have guests who used to be theirs. You have forty years of patience.",
+ "start": {
+  "year": 1626,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "matamba",
+   "kind": "hold",
+   "by": {
+    "year": 1636,
+    "month": 1
+   },
+   "cities": [
+    "Matamba"
+   ]
+  },
+  {
+   "id": "home",
+   "kind": "hold",
+   "until": {
+    "year": 1640,
+    "month": 1
+   },
+   "cities": [
+    "Kabasa"
+   ]
+  },
+  {
+   "id": "dutch",
+   "kind": "ally",
+   "optional": true,
+   "who": "nl"
+  },
+  {
+   "id": "luanda",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Luanda"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1657,
+    "month": 1
+   },
+   "who": "pt"
+  }
+ ],
+ "events": [
+  {
+   "id": "hari",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1626,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "pt",
+     "with": "nd"
+    },
+    {
+     "kind": "message",
+     "who": "pt",
+     "title": "A more suitable king",
+     "text": "Ngola Hari has sworn loyalty to the crown of Portugal, and he sits where he is told. We shall be there with his crown shortly."
+    }
+   ]
+  },
+  {
+   "id": "imbangala",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1629,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "nd",
+     "unit": "Imbangala",
+     "count": 3,
+     "at": "Kabasa"
+    },
+    {
+     "kind": "opinion",
+     "who": "ka",
+     "with": "nd",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "nd",
+     "title": "The way of the warriors",
+     "text": "You have taken the oath of the Imbangala. Any man who runs to you from the coast is free if he can fight, and most of them can."
+    }
+   ]
+  },
+  {
+   "id": "muongo",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Matamba",
+     "who": "nd"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Matamba",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "nd",
+     "title": "A country ruled by women",
+     "text": "Matamba has had queens before. It thinks that this is the normal arrangement."
+    }
+   ]
+  },
+  {
+   "id": "dutch",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1641,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "nl",
+     "with": "pt"
+    },
+    {
+     "kind": "opinion",
+     "who": "nl",
+     "with": "nd",
+     "amount": 40
+    },
+    {
+     "kind": "loyalty",
+     "city": "Luanda",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "nl",
+     "title": "Orange flags at Luanda",
+     "text": "We have taken an interest in the harbor of the Portuguese. We hear that you have been taking an interest in the Portuguese."
+    }
+   ]
+  },
+  {
+   "id": "barbara",
+   "when": [
+    {
+     "kind": "event",
+     "event": "dutch",
+     "turns": 8
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "nd",
+     "unit": "Imbangala",
+     "count": 2,
+     "at": "Matamba"
+    },
+    {
+     "kind": "message",
+     "who": "nd",
+     "title": "Letters from your sister",
+     "text": "Kifunji has been a prisoner in Luanda for years. She has written down the size of every garrison and hidden it in the laundry."
+    }
+   ]
+  },
+  {
+   "id": "tired",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1654,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "pt",
+     "with": "nd"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "pt"
+    },
+    {
+     "kind": "message",
+     "who": "pt",
+     "title": "What it has cost",
+     "text": "A new governor asks for a treaty. You may have your sister back. He has asked for a yearly tribute, and you have laughed at him."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "won": "She died at eighty in her own bed, a king, and had never paid anyone tribute",
+ "lost": "Ngola Hari is still doing as he is told"
+}

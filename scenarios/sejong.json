@@ -1,0 +1,821 @@
+{
+ "format": 1,
+ "world": "timur",
+ "you": "jo",
+ "look": "Sejong",
+ "name": "The letters for the people",
+ "about": "A king who read until his eyes failed, and thought about farmers",
+ "brief": "You were the third son. Your eldest brother climbed walls at night, and the second became a monk. So your father gave you the throne and kept the army for himself until he should be sure of you.\n\nPirates from Tsushima are burning the coast, and the Jurchen are over the northern rivers. Settle both. Then sit up late. Farmers cannot read the laws that they are punished by, because the letters are Chinese and there are fifty thousand of them.",
+ "start": {
+  "year": 1419,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "pirates",
+   "kind": "hold",
+   "by": {
+    "year": 1429,
+    "month": 1
+   },
+   "cities": [
+    "Tsushima"
+   ]
+  },
+  {
+   "id": "north",
+   "kind": "hold",
+   "by": {
+    "year": 1440,
+    "month": 1
+   },
+   "cities": [
+    "Jurchen Camp"
+   ]
+  },
+  {
+   "id": "hangul",
+   "kind": "technology",
+   "by": {
+    "year": 1446,
+    "month": 1
+   },
+   "tech": "Printing Press"
+  },
+  {
+   "id": "stars",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Astronomy"
+  },
+  {
+   "id": "japan",
+   "kind": "peace",
+   "by": {
+    "year": 1443,
+    "month": 1
+   },
+   "who": "ja2"
+  },
+  {
+   "id": "people",
+   "kind": "population",
+   "by": {
+    "year": 1450,
+    "month": 1
+   },
+   "amount": 55
+  }
+ ],
+ "events": [
+  {
+   "id": "father",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1419,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "jo",
+     "unit": "Hwacha",
+     "count": 2,
+     "at": "Gyeongju"
+    },
+    {
+     "kind": "message",
+     "who": "jo",
+     "title": "Two hundred ships",
+     "text": "Your father says that this is the last thing he will do for you. The fleet for Tsushima sails in the morning, and the food is for sixty-five days."
+    }
+   ]
+  },
+  {
+   "id": "hall",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1420,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Hanyang",
+     "amount": 25
+    },
+    {
+     "kind": "tech",
+     "who": "jo",
+     "tech": "Zero"
+    },
+    {
+     "kind": "message",
+     "who": "jo",
+     "title": "The hall of worthies",
+     "text": "Twenty young scholars, given leave to do nothing but read. One fell asleep over his book at three in the morning. He woke up with your coat over him."
+    }
+   ]
+  },
+  {
+   "id": "rain",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1441,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "jo",
+     "amount": 100
+    },
+    {
+     "kind": "loyalty",
+     "city": "Hanyang",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "jo",
+     "title": "A bucket for the rain",
+     "text": "The crown prince has been setting jars in the yard to see how much falls. Every village is to have an iron one, and to send in the numbers."
+    }
+   ]
+  },
+  {
+   "id": "jang",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1434,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "tech",
+     "who": "jo",
+     "tech": "Scholasticism"
+    },
+    {
+     "kind": "message",
+     "who": "jo",
+     "title": "A clock that rings itself",
+     "text": "Jang Yeong-sil was born a slave. He has built you a water clock with wooden figures that strike the hour. The ministers object to his rank and not to his clock."
+    }
+   ]
+  },
+  {
+   "id": "jurchen",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1432,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "jn",
+     "with": "jo"
+    },
+    {
+     "kind": "message",
+     "who": "jn",
+     "title": "Four hundred riders",
+     "text": "The river is frozen, and we have come to see how the farmers of Yeoyeon are getting on."
+    }
+   ]
+  },
+  {
+   "id": "letters",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "hangul"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Hanyang",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Gyeongju",
+     "amount": 25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Pyongyang",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "jo",
+     "title": "The right sounds for the people",
+     "text": "A wise man can learn them before the morning is over, and a stupid man in ten days. Your ministers say that it will make people easier to teach and harder to rule. You had thought of that."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "jo": {
+   "look": "Sejong",
+   "name": "Joseon",
+   "ruler": "Sejong",
+   "age": 8,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Hanyang",
+     "at": [
+      37.6,
+      127.0
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.8,
+      129.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Hamhung",
+     "at": [
+      40.0,
+      127.5
+     ],
+     "pop": 4,
+     "loyalty": 50
+    },
+    {
+     "name": "Pyongyang",
+     "at": [
+      39.0,
+      125.8
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Pyongyang"
+    },
+    {
+     "unit": "Hwacha",
+     "at": "Hamhung"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Hamhung"
+    },
+    {
+     "unit": "Knights",
+     "at": "Hanyang"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Hanyang",
+     "count": 3
+    }
+   ],
+   "capital": "Hanyang",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "opinion": {
+    "ts": -45,
+    "jn": -30,
+    "mi": 30
+   }
+  },
+  "ts": {
+   "look": "Dido",
+   "name": "Tsushima",
+   "ruler": "So Sadamori",
+   "age": 7,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Tsushima",
+     "at": [
+      34.6,
+      129.6
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Tsushima",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tsushima"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tsushima"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Tsushima",
+     "count": 4
+    }
+   ],
+   "capital": "Tsushima",
+   "opinion": {
+    "jo": -45
+   },
+   "war": [
+    "jo"
+   ],
+   "face": "Nobunaga"
+  },
+  "jn": {
+   "look": "Genghis",
+   "name": "Jurchens",
+   "ruler": "Li Manzhu",
+   "age": 7,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Jurchen Camp",
+     "at": [
+      42.5,
+      129.5
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Jurchen Camp",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Jurchen Camp",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Jurchen Camp"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Jurchen Camp"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Jurchen Camp"
+    }
+   ],
+   "capital": "Jurchen Camp",
+   "opinion": {
+    "jo": -30,
+    "mi": -15
+   }
+  },
+  "mi": {
+   "look": "WuZetian",
+   "name": "Ming",
+   "ruler": "Yongle",
+   "age": 8,
+   "gold": 2000,
+   "cities": [
+    {
+     "name": "Nanjing",
+     "at": [
+      32.1,
+      118.8
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Beijing",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Beijing",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Nanjing"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Beijing"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Nanjing",
+     "count": 6
+    }
+   ],
+   "capital": "Nanjing",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Confucianism"
+   },
+   "face": "QinShiHuang",
+   "opinion": {
+    "ti": null,
+    "ko": null,
+    "jo": 30
+   }
+  },
+  "ja2": {
+   "look": "Nobunaga",
+   "name": "Japan",
+   "ruler": "Ashikaga Yoshimochi",
+   "age": 8,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Kyoto",
+     "at": [
+      35.0,
+      135.8
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Yamaguchi",
+     "at": [
+      34.5,
+      132.0
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Odawara",
+     "at": [
+      36.0,
+      140.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Samurai",
+     "at": "Kyoto",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Yamaguchi"
+    },
+    {
+     "unit": "Samurai",
+     "at": "Yamaguchi"
+    },
+    {
+     "unit": "Knights",
+     "at": "Odawara"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Odawara"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Kyoto",
+     "count": 2
+    }
+   ],
+   "capital": "Kyoto",
+   "faith": {
+    "name": "Shinto"
+   },
+   "opinion": {
+    "ko": null,
+    "jo": 5,
+    "ts": 15
+   }
+  },
+  "ot": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "Mehmed I",
+   "age": 8,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Bursa",
+     "at": [
+      40.2,
+      29.1
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Edirne",
+     "at": [
+      41.7,
+      26.5
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ankara",
+     "at": [
+      39.9,
+      32.9
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Bursa",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Bursa"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Edirne",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Bursa"
+    },
+    {
+     "unit": "Knights",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Bursa",
+     "count": 3
+    }
+   ],
+   "capital": "Bursa",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": null
+  },
+  "ti": {
+   "look": "Timur",
+   "name": "Timurids",
+   "ruler": "Shah Rukh",
+   "age": 8,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Herat",
+     "at": [
+      34.3,
+      62.2
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Samarkand of Timur",
+     "at": [
+      39.7,
+      67.0
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Shiraz",
+     "at": [
+      29.6,
+      52.5
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Isfahan",
+     "at": [
+      32.7,
+      51.7
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Balkh",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Herat"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Herat"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Samarkand of Timur"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Samarkand of Timur"
+    },
+    {
+     "unit": "Knights",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Isfahan"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Shiraz"
+    },
+    {
+     "unit": "Knights",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Qauchin",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Herat"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Herat"
+    }
+   ],
+   "capital": "Herat",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "character": null,
+   "opinion": null
+  },
+  "kr": null,
+  "mu": null,
+  "ja": null,
+  "go": null,
+  "ko": null
+ },
+ "won": "Seventy-seven million people write with them every day, and he has a holiday and the biggest banknote but one",
+ "lost": "The laws are still in Chinese, and the farmers are still beaten for not having read them"
+}

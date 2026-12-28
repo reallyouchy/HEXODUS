@@ -1,0 +1,397 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1450,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "on": {
+   "look": "Tomyris",
+   "name": "Onondaga",
+   "ruler": "Tadodaho",
+   "age": 6,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Onondaga",
+     "at": [
+      43.0,
+      -76.1
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Onondaga",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Onondaga",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Onondaga"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Onondaga"
+    }
+   ],
+   "capital": "Onondaga",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "war": [
+    "mo"
+   ],
+   "opinion": {
+    "mo": -40,
+    "se": -30,
+    "oe": -20,
+    "ca": -20
+   },
+   "face": "Quanah"
+  },
+  "mo": {
+   "look": "Hiawatha",
+   "name": "Kanienkehaka",
+   "ruler": "Hiawatha",
+   "age": 6,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Tiononderoge",
+     "at": [
+      43.0,
+      -74.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Tiononderoge",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tiononderoge"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tiononderoge"
+    }
+   ],
+   "capital": "Tiononderoge",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "on": -40,
+    "oe": 5,
+    "ca": -10,
+    "se": -20,
+    "hu": -30
+   }
+  },
+  "oe": {
+   "look": "Pakal",
+   "name": "Oneida",
+   "ruler": "Odatshehdeh",
+   "age": 6,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Oneida",
+     "at": [
+      43.4,
+      -75.2
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Holkan",
+     "at": "Oneida",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Oneida"
+    },
+    {
+     "unit": "Knights",
+     "at": "Oneida"
+    }
+   ],
+   "capital": "Oneida",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "mo": -5
+   },
+   "face": "Pachacuti"
+  },
+  "ca": {
+   "look": "Kupe",
+   "name": "Cayuga",
+   "ruler": "Akahenyonk",
+   "age": 6,
+   "gold": 50,
+   "cities": [
+    {
+     "name": "Goiogouen",
+     "at": [
+      42.4,
+      -76.9
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Goiogouen",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Goiogouen"
+    },
+    {
+     "unit": "Knights",
+     "at": "Goiogouen"
+    }
+   ],
+   "capital": "Goiogouen",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "mo": -15
+   },
+   "face": "Moctezuma"
+  },
+  "se": {
+   "look": "Boudicca",
+   "name": "Seneca",
+   "ruler": "Jigonsaseh",
+   "age": 6,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Ganondagan",
+     "at": [
+      42.6,
+      -78.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Carbantos",
+     "at": "Ganondagan",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ganondagan",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ganondagan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ganondagan"
+    }
+   ],
+   "capital": "Ganondagan",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "mo": -25
+   },
+   "face": "Amanirenas"
+  },
+  "hu": {
+   "look": "Attila",
+   "name": "Wendat",
+   "ruler": "The people of the bear",
+   "age": 6,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Ossossane",
+     "at": [
+      44.4,
+      -79.8
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Hochelaga",
+     "at": [
+      45.5,
+      -73.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hun raider",
+     "at": "Ossossane"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ossossane",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Hochelaga"
+    },
+    {
+     "unit": "Hun raider",
+     "at": "Hochelaga",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ossossane"
+    }
+   ],
+   "capital": "Ossossane",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "mo": -30,
+    "on": -30
+   },
+   "face": "Shaka"
+  },
+  "su": {
+   "look": "Kamehameha",
+   "name": "Susquehannock",
+   "ruler": "The people of the muddy river",
+   "age": 6,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Conestoga",
+     "at": [
+      40.2,
+      -76.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Conestoga",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Conestoga"
+    },
+    {
+     "unit": "Archers",
+     "at": "Conestoga"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Conestoga"
+    }
+   ],
+   "capital": "Conestoga",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "mo": -20
+   }
+  },
+  "mi": {
+   "look": "Moctezuma",
+   "name": "Mississippians",
+   "ruler": "The lords of Cahokia",
+   "age": 6,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Cahokia",
+     "at": [
+      38.7,
+      -90.1
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Cahokia",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Cahokia",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Cahokia"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Cahokia"
+    }
+   ],
+   "capital": "Cahokia",
+   "tech": [
+    "-Iron",
+    "-Stirrup",
+    "-Horseriding"
+   ],
+   "face": "Pakal"
+  }
+ },
+ "states": [
+  {
+   "name": "Caral"
+  }
+ ]
+}

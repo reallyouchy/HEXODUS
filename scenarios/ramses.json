@@ -1,0 +1,212 @@
+{
+ "format": 1,
+ "world": "bronze",
+ "you": "eg",
+ "look": "Ramses",
+ "name": "Kadesh",
+ "about": "The greatest chariot battle of the age, and the first great peace",
+ "brief": "Two empires want the towns of Syria. Muwatalli has hidden an army of chariots behind the mound of Kadesh, and you are marching toward it with four divisions named for the gods.\n\nWin Kadesh or learn to live without it. Either way, the war has to end in a treaty, and the walls of your temples have to say that you won.",
+ "start": {
+  "year": -1274,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": -1230,
+    "month": 1
+   },
+   "who": "ht"
+  },
+  {
+   "id": "temple",
+   "kind": "wonder",
+   "by": {
+    "year": -1215,
+    "month": 1
+   },
+   "wonder": "Abu Simbel"
+  },
+  {
+   "id": "kadesh",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Kadesh"
+   ]
+  },
+  {
+   "id": "long",
+   "kind": "survive",
+   "until": {
+    "year": -1213,
+    "month": 1
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "spies",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1273,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "eg",
+     "title": "Two men of the Shasu",
+     "text": "They swore the Hittite was far away at Aleppo. They were his spies. He is behind the hill."
+    }
+   ]
+  },
+  {
+   "id": "chariots",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1272,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ht",
+     "unit": "Chariot",
+     "count": 2,
+     "at": "Kadesh"
+    },
+    {
+     "kind": "army",
+     "who": "eg",
+     "unit": "Khepesh chariot",
+     "count": 2,
+     "at": "Gaza"
+    },
+    {
+     "kind": "message",
+     "who": "eg",
+     "title": "Alone in the field",
+     "text": "My soldiers ran. Amun did not. Relief has come up from the coast, and we still stand."
+    }
+   ]
+  },
+  {
+   "id": "assyria-grows",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1262,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "as",
+     "with": "ht"
+    },
+    {
+     "kind": "message",
+     "who": "as",
+     "title": "A third great king",
+     "text": "We have taken the lands east of the Euphrates. Hatti writes that we are not brothers. We agree."
+    }
+   ]
+  },
+  {
+   "id": "hattusili",
+   "when": [
+    {
+     "kind": "event",
+     "event": "assyria-grows",
+     "turns": 4
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ht"
+    },
+    {
+     "kind": "opinion",
+     "who": "ht",
+     "with": "eg",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "ht",
+     "title": "A silver tablet",
+     "text": "Let there be good peace and good brotherhood between us, and between our sons, forever."
+    }
+   ]
+  },
+  {
+   "id": "princess",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "peace"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "eg",
+     "amount": 80
+    },
+    {
+     "kind": "ally",
+     "who": "ht",
+     "with": "eg"
+    },
+    {
+     "kind": "message",
+     "who": "ht",
+     "title": "A wedding",
+     "text": "A daughter of Hatti is on the road to Egypt in the middle of winter, with horses, gold and an army that eats with yours."
+    }
+   ]
+  },
+  {
+   "id": "nubia",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1255,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ku",
+     "with": "eg"
+    },
+    {
+     "kind": "message",
+     "who": "ku",
+     "title": "The gold road",
+     "text": "The gold is ours, and so are the hands that dig it. No more goes north."
+    }
+   ]
+  }
+ ],
+ "won": "The treaty hangs in both capitals, and four stone giants look out over the river",
+ "lost": "The names on the walls belong to other kings"
+}

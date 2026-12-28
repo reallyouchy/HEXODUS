@@ -1,0 +1,217 @@
+{
+ "format": 1,
+ "world": "timur",
+ "you": "ti",
+ "look": "Timur",
+ "name": "The iron cripple",
+ "about": "A sheep thief with a limp who plans to do it all again",
+ "brief": "An arrow in the leg and another in the arm, both from stealing sheep, some say. You are not a descendant of Genghis Khan, so you may not be called khan. You keep one in the house for that purpose.\n\nPersia is a dozen quarreling courts. Then come Tokhtamysh, whom you brought up like a son, and Delhi, and the Turk whom they call the Thunderbolt. Send all the craftsmen home to Samarkand, and leave the rest to the crows.",
+ "start": {
+  "year": 1381,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "herat",
+   "kind": "hold",
+   "by": {
+    "year": 1387,
+    "month": 1
+   },
+   "cities": [
+    "Herat"
+   ]
+  },
+  {
+   "id": "persia",
+   "kind": "hold",
+   "by": {
+    "year": 1396,
+    "month": 1
+   },
+   "cities": [
+    "Isfahan",
+    "Shiraz"
+   ]
+  },
+  {
+   "id": "delhi",
+   "kind": "hold",
+   "by": {
+    "year": 1402,
+    "month": 1
+   },
+   "cities": [
+    "Delhi"
+   ]
+  },
+  {
+   "id": "baghdad",
+   "kind": "hold",
+   "by": {
+    "year": 1404,
+    "month": 1
+   },
+   "cities": [
+    "Baghdad"
+   ]
+  },
+  {
+   "id": "ankara",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Ankara"
+   ]
+  },
+  {
+   "id": "samarkand",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Architecture"
+  }
+ ],
+ "events": [
+  {
+   "id": "craftsmen",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Herat",
+     "who": "ti"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Samarkand of Timur",
+     "amount": 25
+    },
+    {
+     "kind": "gold",
+     "who": "ti",
+     "amount": 120
+    },
+    {
+     "kind": "message",
+     "who": "ti",
+     "title": "If you doubt our power",
+     "text": "If you doubt our power, look at our buildings. You have the gates of Herat, and the men who made them."
+    }
+   ]
+  },
+  {
+   "id": "hafiz",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Shiraz",
+     "who": "ti"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Shiraz",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "mu",
+     "title": "For the mole on her cheek",
+     "text": "I am Hafiz, the poet, and yes, I wrote that I would give Samarkand and Bukhara for the mole on a girl's cheek. You see to what a state such generosity has brought me."
+    }
+   ]
+  },
+  {
+   "id": "tokhtamysh",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1387,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "go",
+     "with": "ti"
+    },
+    {
+     "kind": "message",
+     "who": "go",
+     "title": "Father",
+     "text": "You gave me a horse, an army and a throne. Now that I have them, I find that I should like yours."
+    }
+   ]
+  },
+  {
+   "id": "delhi",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1394,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Delhi",
+     "amount": -25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Taxila",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "de",
+     "title": "Four sultans of Delhi",
+     "text": "The old sultan is dead. There are two courts now in one city, and the elephants are painted and armored but have not been paid."
+    }
+   ]
+  },
+  {
+   "id": "bayezid",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1400,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ot",
+     "with": "ti"
+    },
+    {
+     "kind": "army",
+     "who": "ot",
+     "unit": "Janissary",
+     "count": 3,
+     "at": "Ankara"
+    },
+    {
+     "kind": "message",
+     "who": "ot",
+     "title": "The Thunderbolt",
+     "text": "If you do not come to meet me, may your wives be divorced from you three times. If I run away, may mine be."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "won": "They sealed his tomb with a warning, opened it on a June day in 1941, and wished they had not",
+ "lost": "Samarkand has a very fine set of unfinished walls"
+}

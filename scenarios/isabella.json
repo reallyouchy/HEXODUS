@@ -1,0 +1,210 @@
+{
+ "format": 1,
+ "world": "great1482",
+ "you": "ca",
+ "look": "Isabella",
+ "name": "The year of everything",
+ "about": "A ten year war, the last emir, and a sailor who has got the sums wrong",
+ "brief": "You chose your own husband, against your brother's orders, from a picture. Between you, you have most of Spain and most of its debts. In the south, Granada has just taken one of your towns at night in the rain.\n\nFinish the war with cannon and patience. A Genoese keeps following the court about with a plan to reach Asia by sailing west. Everyone who can count says that he will starve on the way.",
+ "start": {
+  "year": 1482,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "granada",
+   "kind": "hold",
+   "by": {
+    "year": 1493,
+    "month": 1
+   },
+   "cities": [
+    "Granada"
+   ]
+  },
+  {
+   "id": "portugal",
+   "kind": "peace",
+   "by": {
+    "year": 1500,
+    "month": 1
+   },
+   "who": "po"
+  },
+  {
+   "id": "west",
+   "kind": "towns",
+   "by": {
+    "year": 1504,
+    "month": 1
+   },
+   "amount": 6
+  },
+  {
+   "id": "gold",
+   "kind": "gold",
+   "optional": true,
+   "amount": 1500
+  },
+  {
+   "id": "letters",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Printing Press"
+  }
+ ],
+ "events": [
+  {
+   "id": "zahara",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1482,
+      "month": 2
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "gr",
+     "with": "ca"
+    },
+    {
+     "kind": "message",
+     "who": "gr",
+     "title": "Zahara",
+     "text": "The mint of Granada no longer strikes gold for tribute. It strikes the heads of lances."
+    }
+   ]
+  },
+  {
+   "id": "emirs",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1484,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Granada",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "gr",
+     "title": "Two emirs",
+     "text": "My son Boabdil has the Alhambra, and I have the rest. His mother is behind it."
+    }
+   ]
+  },
+  {
+   "id": "boabdil",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Granada",
+     "who": "ca"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Granada",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "gr",
+     "title": "The Moor's last sigh",
+     "text": "He stopped on the hill to look back at the red walls, and his mother told him not to weep like a woman for what he had not held like a man."
+    }
+   ]
+  },
+  {
+   "id": "columbus",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Granada",
+     "who": "ca"
+    },
+    {
+     "kind": "event",
+     "event": "boabdil",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ca",
+     "unit": "Settler",
+     "count": 1,
+     "at": [
+      18.6,
+      -70.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ca",
+     "unit": "Conquistador",
+     "count": 1,
+     "at": [
+      18.7,
+      -71.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ca",
+     "unit": "Caravel",
+     "count": 1,
+     "at": [
+      20.0,
+      -70.0
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ca",
+     "title": "Land",
+     "text": "Two hours after midnight, a sailor named Rodrigo saw something white in the moonlight. The admiral is certain that it is Japan."
+    }
+   ]
+  },
+  {
+   "id": "tordesillas",
+   "when": [
+    {
+     "kind": "event",
+     "event": "columbus",
+     "turns": 4
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "po",
+     "with": "ca",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "po",
+     "title": "A line down the sea",
+     "text": "The world has two halves, cousin. Before one of us sails into the other's half, shall we ask the pope to draw us a line?"
+    }
+   ]
+  }
+ ],
+ "won": "Half the world prays in her language, for better and for worse",
+ "lost": "Somebody else listened to the man from Genoa"
+}

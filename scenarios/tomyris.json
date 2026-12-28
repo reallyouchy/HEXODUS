@@ -1,0 +1,397 @@
+{
+ "format": 1,
+ "world": "persia",
+ "you": "ma",
+ "look": "Tomyris",
+ "name": "Blood enough",
+ "about": "The king of kings wants to marry you, or your country",
+ "brief": "Cyrus holds everything from the Aegean to Bactria. He sent an offer of marriage. You understood it, so now he is building a bridge of boats.\n\nYou have grass, horses and archers, and he has the largest army on Earth. Let him come far enough. Then make him sorry.",
+ "start": {
+  "year": -530,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "samarkand",
+   "kind": "hold",
+   "by": {
+    "year": -515,
+    "month": 1
+   },
+   "cities": [
+    "Samarkand"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": -505,
+    "month": 1
+   },
+   "who": "pe"
+  },
+  {
+   "id": "stand",
+   "kind": "hold",
+   "until": {
+    "year": -520,
+    "month": 1
+   },
+   "cities": [
+    "Royal Tents"
+   ]
+  },
+  {
+   "id": "bactra",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Bactra"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "wine",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -529,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Immortals",
+     "count": 2,
+     "at": [
+      42.5,
+      64.5
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "A camp full of wine",
+     "text": "They left a feast and a few guards. Your son Spargapises took the camp and drank the wine. He is a prisoner now, and he will not live as one."
+    }
+   ]
+  },
+  {
+   "id": "vow",
+   "when": [
+    {
+     "kind": "event",
+     "event": "wine",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ma",
+     "unit": "Horse Archer",
+     "count": 4,
+     "at": "Royal Tents"
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "A vow by the sun",
+     "text": "Give me back my son and go. If you will not, I swear by the sun that I will give you your fill of blood."
+    }
+   ]
+  },
+  {
+   "id": "leather",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Samarkand",
+     "who": "ma"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Bactra",
+     "amount": -25
+    },
+    {
+     "kind": "opinion",
+     "who": "pe",
+     "with": "ma",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "The wineskin",
+     "text": "They found the great king among the dead. You filled a skin with blood and kept your word."
+    }
+   ]
+  },
+  {
+   "id": "darkness",
+   "when": [
+    {
+     "kind": "event",
+     "event": "vow",
+     "turns": 14
+    },
+    {
+     "kind": "war",
+     "who": "pe",
+     "with": "ma"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "pe"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "The heirs quarrel",
+     "text": "There is trouble at home about who is king. The steppe can wait."
+    }
+   ]
+  }
+ ],
+ "peoples": {
+  "pe": {
+   "look": "Cyrus",
+   "name": "Persia",
+   "ruler": "Cyrus",
+   "age": 5,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Pasargadae",
+     "at": [
+      30.2,
+      53.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Babylon",
+     "at": [
+      32.6,
+      44.4
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Sardis",
+     "at": [
+      39.0,
+      29.0
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Samarkand",
+     "at": [
+      39.7,
+      67.0
+     ],
+     "pop": 5,
+     "loyalty": 50
+    },
+    {
+     "name": "Bactra",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Rhagae",
+     "at": [
+      35.6,
+      51.4
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.5,
+      36.4
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Harran",
+     "at": [
+      36.9,
+      39.0
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Pasargadae"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pasargadae"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Susa"
+    },
+    {
+     "unit": "Archers",
+     "at": "Susa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Bactra"
+    },
+    {
+     "unit": "Archers",
+     "at": "Bactra"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Samarkand"
+    },
+    {
+     "unit": "War galley",
+     "at": "Pasargadae",
+     "count": 2
+    }
+   ],
+   "capital": "Pasargadae",
+   "government": "Autocracy",
+   "war": [
+    "ma"
+   ],
+   "opinion": {
+    "me": null,
+    "ba": null,
+    "ma": -60
+   }
+  },
+  "ma": {
+   "look": "Tomyris",
+   "name": "Massagetae",
+   "ruler": "Tomyris",
+   "age": 5,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Royal Tents",
+     "at": [
+      43.5,
+      63.5
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Issyk",
+     "at": [
+      43.4,
+      77.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Royal Tents",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Royal Tents",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Issyk"
+    },
+    {
+     "unit": "Horse Archer",
+     "at": "Issyk",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Royal Tents",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Issyk"
+    }
+   ],
+   "capital": "Royal Tents",
+   "government": "Autocracy",
+   "war": [
+    "pe"
+   ],
+   "opinion": {
+    "pe": -60
+   }
+  },
+  "me": null,
+  "ly": null,
+  "ba": null,
+  "bc": null
+ },
+ "won": "Nobody builds bridges on that river again in your lifetime",
+ "lost": "There is a satrap at Issyk, and he complains of the cold"
+}

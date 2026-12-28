@@ -1,0 +1,877 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1861,
+  "month": 1
+ },
+ "step": 1,
+ "peoples": {
+  "us": {
+   "look": "Lincoln",
+   "name": "United States",
+   "ruler": "Abraham Lincoln",
+   "age": 10,
+   "gold": 1500,
+   "cities": [
+    {
+     "name": "Washington",
+     "at": [
+      38.9,
+      -77.3
+     ],
+     "pop": 9
+    },
+    {
+     "name": "New York",
+     "at": [
+      41.0,
+      -74.3
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Boston",
+     "at": [
+      42.4,
+      -71.3
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Chicago",
+     "at": [
+      41.8,
+      -87.9
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Saint Louis",
+     "at": [
+      38.6,
+      -90.4
+     ],
+     "pop": 9,
+     "loyalty": 50
+    },
+    {
+     "name": "San Francisco",
+     "at": [
+      37.7,
+      -121.9
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Iron Brigade",
+     "at": "Washington",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Washington",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "New York"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "New York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Boston"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Boston"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Cannon",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Washington",
+     "count": 8
+    }
+   ],
+   "capital": "Washington",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Steel",
+    "Steam Engine"
+   ],
+   "opinion": {
+    "cs": -60,
+    "gb": 0,
+    "co": -20
+   }
+  },
+  "cs": {
+   "look": "Washington",
+   "name": "Confederacy",
+   "ruler": "Jefferson Davis",
+   "age": 10,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Richmond",
+     "at": [
+      37.5,
+      -78.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Charleston",
+     "at": [
+      33.0,
+      -80.2
+     ],
+     "pop": 8,
+     "loyalty": 55
+    },
+    {
+     "name": "Atlanta",
+     "at": [
+      33.7,
+      -84.4
+     ],
+     "pop": 7,
+     "loyalty": 55
+    },
+    {
+     "name": "Nashville",
+     "at": [
+      36.2,
+      -86.8
+     ],
+     "pop": 6,
+     "loyalty": 50
+    },
+    {
+     "name": "Vicksburg",
+     "at": [
+      32.4,
+      -90.8
+     ],
+     "pop": 5,
+     "loyalty": 55
+    },
+    {
+     "name": "New Orleans",
+     "at": [
+      30.3,
+      -90.4
+     ],
+     "pop": 10,
+     "loyalty": 50
+    },
+    {
+     "name": "Austin",
+     "at": [
+      30.3,
+      -97.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Continental",
+     "at": "Richmond"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Richmond",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Continental",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Charleston"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Charleston"
+    },
+    {
+     "unit": "Continental",
+     "at": "Atlanta"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Atlanta"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Nashville"
+    },
+    {
+     "unit": "Continental",
+     "at": "Nashville"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Vicksburg"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Vicksburg"
+    },
+    {
+     "unit": "Continental",
+     "at": "Austin"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Austin"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Richmond",
+     "count": 2
+    }
+   ],
+   "capital": "Richmond",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "tech": [
+    "Steel"
+   ],
+   "war": [
+    "us"
+   ],
+   "opinion": {
+    "us": -60,
+    "gb": 15,
+    "fr": 10
+   }
+  },
+  "co": {
+   "look": "Quanah",
+   "name": "Comanche",
+   "ruler": "Isa-tai",
+   "age": 9,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Quahadi Camp",
+     "at": [
+      34.0,
+      -101.8
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Quahadi Camp",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Quahadi Camp",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Quahadi Camp"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Quahadi Camp"
+    }
+   ],
+   "capital": "Quahadi Camp",
+   "tech": [
+    "-Electromagnetism",
+    "-Photography",
+    "-Stocks",
+    "-Newspapers"
+   ],
+   "opinion": {
+    "us": -20,
+    "cs": -20,
+    "mx": -30
+   }
+  },
+  "mx": {
+   "look": "Moctezuma",
+   "name": "Mexico",
+   "ruler": "Benito Juarez",
+   "age": 10,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Mexico City",
+     "at": [
+      19.4,
+      -99.1
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Veracruz",
+     "at": [
+      18.9,
+      -96.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Mexico City",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Veracruz"
+    },
+    {
+     "unit": "Eagle warrior",
+     "at": "Veracruz",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Mexico City",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Veracruz"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Mexico City"
+    }
+   ],
+   "capital": "Mexico City",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "us": 20,
+    "fr": -50
+   }
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Great Britain",
+   "ruler": "Victoria",
+   "age": 10,
+   "gold": 3600,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 40
+    },
+    {
+     "name": "Edinburgh",
+     "at": [
+      55.8,
+      -3.4
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Montreal",
+     "at": [
+      45.5,
+      -73.6
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Riflemen",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Edinburgh",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Montreal"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Montreal"
+    },
+    {
+     "unit": "Cannon",
+     "at": "London"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 8
+    },
+    {
+     "unit": "Ironclad",
+     "at": "London",
+     "count": 8
+    }
+   ],
+   "capital": "London",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "MariaTheresa",
+   "tech": [
+    "Steel",
+    "Steam Engine"
+   ],
+   "opinion": {
+    "us": 0,
+    "cs": 5
+   }
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Napoleon III",
+   "age": 10,
+   "gold": 2400,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 32
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Massilia",
+     "at": [
+      43.4,
+      5.4
+     ],
+     "pop": 13
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris",
+     "count": 3
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Burdigala",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Massilia"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Massilia",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Paris"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Massilia"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Paris",
+     "count": 9
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Steel"
+   ],
+   "opinion": {
+    "mx": -30,
+    "cs": 10
+   }
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Isabella II",
+   "age": 10,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Madrid",
+     "at": [
+      40.4,
+      -3.7
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Barcelona",
+     "at": [
+      41.6,
+      2.0
+     ],
+     "pop": 13
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Madrid",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Barcelona",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Madrid",
+     "count": 6
+    }
+   ],
+   "capital": "Madrid",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "br": {
+   "look": "PedroII",
+   "name": "Brazil",
+   "ruler": "Pedro II",
+   "age": 10,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Rio de Janeiro",
+     "at": [
+      -22.6,
+      -43.4
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Salvador",
+     "at": [
+      -12.8,
+      -38.6
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Recife",
+     "at": [
+      -8.2,
+      -35.2
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Dragão",
+     "at": "Rio de Janeiro",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Recife"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Recife"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Rio de Janeiro",
+     "count": 5
+    }
+   ],
+   "capital": "Rio de Janeiro",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "ru": {
+   "look": "Catherine",
+   "name": "Russia",
+   "ruler": "Alexander II",
+   "age": 10,
+   "gold": 1600,
+   "cities": [
+    {
+     "name": "Saint Petersburg",
+     "at": [
+      59.9,
+      30.5
+     ],
+     "pop": 22
+    },
+    {
+     "name": "Moscow",
+     "at": [
+      55.8,
+      37.6
+     ],
+     "pop": 20
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Saint Petersburg",
+     "count": 3
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Saint Petersburg",
+     "count": 3
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Cossack",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Saint Petersburg",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Saint Petersburg",
+     "count": 4
+    }
+   ],
+   "capital": "Saint Petersburg",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "PedroII",
+   "opinion": {
+    "us": 20
+   }
+  },
+  "ja": {
+   "look": "Nobunaga",
+   "name": "Japan",
+   "ruler": "Tokugawa Iemochi",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Odawara",
+     "at": [
+      36.0,
+      140.0
+     ],
+     "pop": 20
+    },
+    {
+     "name": "Kyoto",
+     "at": [
+      35.0,
+      135.8
+     ],
+     "pop": 14
+    }
+   ],
+   "units": [
+    {
+     "unit": "Samurai",
+     "at": "Odawara",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Odawara",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Samurai",
+     "at": "Kyoto",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Odawara",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kyoto"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Odawara",
+     "count": 2
+    }
+   ],
+   "capital": "Odawara",
+   "faith": {
+    "name": "Shinto"
+   }
+  }
+ },
+ "states": [
+  {
+   "name": "Havana"
+  },
+  {
+   "name": "Panama"
+  },
+  {
+   "name": "Nassau"
+  }
+ ]
+}

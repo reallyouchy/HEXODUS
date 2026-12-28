@@ -1,0 +1,203 @@
+{
+ "format": 1,
+ "world": "iron",
+ "you": "as",
+ "look": "Ashurbanipal",
+ "name": "The king who read",
+ "about": "Your brother rules Babylon, and he has made friends of all your enemies",
+ "brief": "You can read tablets from before the flood. You also have the best army in the world and need it, because your elder brother in Babylon has stopped sending letters.\n\nElam, the Medes and the desert tribes are with him. Put the revolt down, end Elam, and fill the library at Nineveh before the empire tires.",
+ "start": {
+  "year": -652,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "babylon",
+   "kind": "hold",
+   "by": {
+    "year": -640,
+    "month": 1
+   },
+   "cities": [
+    "Babylon",
+    "Uruk"
+   ]
+  },
+  {
+   "id": "elam",
+   "kind": "hold",
+   "by": {
+    "year": -630,
+    "month": 1
+   },
+   "cities": [
+    "Susa"
+   ]
+  },
+  {
+   "id": "library",
+   "kind": "technology",
+   "by": {
+    "year": -615,
+    "month": 1
+   },
+   "tech": "Paper"
+  },
+  {
+   "id": "keep",
+   "kind": "hold",
+   "until": {
+    "year": -620,
+    "month": 1
+   },
+   "cities": [
+    "Nineveh",
+    "Assur"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "brother",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -651,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ba",
+     "with": "as"
+    },
+    {
+     "kind": "war",
+     "who": "el",
+     "with": "as"
+    },
+    {
+     "kind": "message",
+     "who": "ba",
+     "title": "The faithful brother",
+     "text": "I was given Babylon as a gift, and I have been treated as a servant. The gates are shut, little brother."
+    }
+   ]
+  },
+  {
+   "id": "medes",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -646,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "me",
+     "with": "as"
+    },
+    {
+     "kind": "message",
+     "who": "me",
+     "title": "The Medes ride",
+     "text": "We paid you in horses. This year we are riding them."
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Babylon",
+     "who": "as"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "as",
+     "amount": 120
+    },
+    {
+     "kind": "loyalty",
+     "city": "Uruk",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "as",
+     "title": "The burning palace",
+     "text": "Your brother has set his palace alight with himself inside it. The scribes saved the tablets first, as you had ordered."
+    }
+   ]
+  },
+  {
+   "id": "gyges",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -640,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ly",
+     "with": "as",
+     "amount": -20
+    },
+    {
+     "kind": "opinion",
+     "who": "eg",
+     "with": "as",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "ly",
+     "title": "Lydia sends no riders",
+     "text": "Egypt has stopped paying you, and I have sent it soldiers. Take it as advice."
+    }
+   ]
+  },
+  {
+   "id": "scythians",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -632,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sc",
+     "with": "me"
+    },
+    {
+     "kind": "message",
+     "who": "sc",
+     "title": "The horse people",
+     "text": "The Medes were looking at your walls. We were looking at their backs."
+    }
+   ]
+  }
+ ],
+ "won": "Thirty thousand tablets lie in order on the shelves, and nobody is left to burn them",
+ "lost": "Nineveh is a heap of clay with writing in it"
+}

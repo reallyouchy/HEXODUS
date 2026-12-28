@@ -1,0 +1,206 @@
+{
+ "format": 1,
+ "world": "greece",
+ "you": "sp",
+ "look": "Leonidas",
+ "name": "Three hundred",
+ "about": "The largest army ever seen, and a pass as wide as a cart",
+ "brief": "Xerxes has bridged the sea, and rivers are said to run dry when his men drink. Thebes will not fight him. Athens will, and is loading its families onto ships.\n\nYou have few men, and they are the best there are. Hold until Greece is ready, then drive Persia out of the north and off the coast of Asia.",
+ "start": {
+  "year": -480,
+  "month": 8
+ },
+ "goals": [
+  {
+   "id": "stand",
+   "kind": "hold",
+   "until": {
+    "year": -478,
+    "month": 1
+   },
+   "cities": [
+    "Sparta",
+    "Ambracia"
+   ]
+  },
+  {
+   "id": "thebes",
+   "kind": "hold",
+   "by": {
+    "year": -476,
+    "month": 1
+   },
+   "cities": [
+    "Thebes of Boeotia"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": -466,
+    "month": 1
+   },
+   "who": "pe"
+  },
+  {
+   "id": "athens",
+   "kind": "ally",
+   "optional": true,
+   "who": "at"
+  }
+ ],
+ "events": [
+  {
+   "id": "host",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -480,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Immortals",
+     "count": 3,
+     "at": [
+      40.4,
+      23.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Horsemen",
+     "count": 2,
+     "at": [
+      40.6,
+      24.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Trireme",
+     "count": 3,
+     "at": [
+      39.2,
+      24.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "Hand over your weapons",
+     "text": "I have more men than you have arrows, and their arrows will hide the sun."
+    }
+   ]
+  },
+  {
+   "id": "reply",
+   "when": [
+    {
+     "kind": "event",
+     "event": "host",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "Come and take them",
+     "text": "If they hide the sun, then we shall fight in the shade."
+    }
+   ]
+  },
+  {
+   "id": "helots",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -479,
+      "month": 3
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Spartiate",
+     "count": 2,
+     "at": "Sparta"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "All of them",
+     "text": "Five thousand Spartans marched by night without telling anyone. Even the ephors look surprised."
+    }
+   ]
+  },
+  {
+   "id": "salamis",
+   "when": [
+    {
+     "kind": "event",
+     "event": "host",
+     "turns": 3
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "at",
+     "unit": "Trireme",
+     "count": 2,
+     "at": "Athens"
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "Wooden walls",
+     "text": "The oracle said that wooden walls would save us. I say that she meant ships."
+    }
+   ]
+  },
+  {
+   "id": "persia-tires",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -474,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "pe",
+     "with": "sp"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "pe"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "The king goes home",
+     "text": "There is a revolt in Babylon. Greece is small and full of rocks."
+    }
+   ]
+  }
+ ],
+ "won": "Go tell the Spartans, stranger passing by, that somebody came home this time",
+ "lost": "Earth and water have been sent to the great king"
+}

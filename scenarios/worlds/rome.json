@@ -1,0 +1,847 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": -58,
+  "month": 1
+ },
+ "step": 6,
+ "peoples": {
+  "ro": {
+   "look": "Julius",
+   "name": "Rome",
+   "ruler": "Julius Caesar",
+   "age": 5,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Mediolanum",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Massilia",
+     "at": [
+      43.4,
+      5.4
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Corduba",
+     "at": [
+      37.9,
+      -4.8
+     ],
+     "pop": 6,
+     "loyalty": 60
+    },
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 6,
+     "loyalty": 60
+    },
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      37.9,
+      27.4
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Antioch",
+     "at": [
+      36.2,
+      36.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Syracuse",
+     "at": [
+      37.1,
+      15.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Legio X Equestris",
+     "at": "Roma"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Corduba"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Corduba"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Archers",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Athens"
+    },
+    {
+     "unit": "War galley",
+     "at": "Roma",
+     "count": 4
+    }
+   ],
+   "capital": "Roma",
+   "government": "Oligarchy",
+   "tech": [
+    "Paper"
+   ],
+   "opinion": {
+    "ga": -10,
+    "ge": -30,
+    "pa": -30,
+    "eg": 10
+   }
+  },
+  "ga": {
+   "look": "Boudicca",
+   "name": "Gaul",
+   "ruler": "Vercingetorix",
+   "age": 4,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Gergovia",
+     "at": [
+      45.7,
+      3.1
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Bibracte",
+     "at": [
+      46.9,
+      4.1
+     ],
+     "pop": 6,
+     "loyalty": 50
+    },
+    {
+     "name": "Lutetia",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Carbantos",
+     "at": "Gergovia",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gergovia"
+    },
+    {
+     "unit": "Archers",
+     "at": "Bibracte"
+    },
+    {
+     "unit": "Carbantos",
+     "at": "Bibracte"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lutetia"
+    },
+    {
+     "unit": "Archers",
+     "at": "Lutetia"
+    },
+    {
+     "unit": "Carbantos",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Archers",
+     "at": "Gergovia"
+    }
+   ],
+   "capital": "Gergovia",
+   "opinion": {
+    "ro": -20,
+    "ge": -30
+   },
+   "tech": [
+    "Iron"
+   ]
+  },
+  "ge": {
+   "look": "Otto",
+   "name": "Germania",
+   "ruler": "Ariovistus",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Mattium",
+     "at": [
+      51.1,
+      9.3
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Loricatus",
+     "at": "Mattium",
+     "count": 3
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Mattium",
+     "count": 3
+    },
+    {
+     "unit": "Archers",
+     "at": "Mattium",
+     "count": 2
+    }
+   ],
+   "capital": "Mattium",
+   "tech": [
+    "Iron"
+   ],
+   "opinion": {
+    "ro": -20,
+    "ga": -30
+   }
+  },
+  "br": {
+   "look": "Elizabeth",
+   "name": "Britons",
+   "ruler": "Cassivellaunus",
+   "age": 4,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Camulodunum",
+     "at": [
+      51.9,
+      0.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spearmen",
+     "at": "Camulodunum",
+     "count": 3
+    },
+    {
+     "unit": "Archers",
+     "at": "Camulodunum"
+    },
+    {
+     "unit": "Chariot",
+     "at": "Camulodunum"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "Camulodunum"
+    }
+   ],
+   "capital": "Camulodunum",
+   "tech": [
+    "Iron"
+   ],
+   "opinion": {
+    "ro": -20,
+    "ga": 20
+   }
+  },
+  "pa": {
+   "look": "Cyrus",
+   "name": "Parthia",
+   "ruler": "Orodes II",
+   "age": 5,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Ctesiphon",
+     "at": [
+      33.2,
+      44.6
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Nisa",
+     "at": [
+      38.0,
+      58.2
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Immortals",
+     "at": "Ctesiphon",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ctesiphon"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Susa"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Susa"
+    },
+    {
+     "unit": "Immortals",
+     "at": "Nisa"
+    },
+    {
+     "unit": "Archers",
+     "at": "Nisa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ctesiphon"
+    }
+   ],
+   "capital": "Ctesiphon",
+   "government": "Autocracy",
+   "opinion": {
+    "ro": -30
+   }
+  },
+  "eg": {
+   "look": "Cleopatra",
+   "name": "Egypt",
+   "ruler": "Ptolemy XII",
+   "age": 5,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Alexandria",
+     "at": [
+      31.1,
+      29.9
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Thebes",
+     "at": [
+      25.7,
+      32.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Medjay",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Medjay",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "War galley",
+     "at": "Alexandria",
+     "count": 5
+    }
+   ],
+   "capital": "Alexandria",
+   "government": "Autocracy",
+   "opinion": {
+    "ro": 20,
+    "ku": 10
+   }
+  },
+  "ku": {
+   "look": "Amanirenas",
+   "name": "Kush",
+   "ruler": "Teriteqas",
+   "age": 5,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Meroe",
+     "at": [
+      16.9,
+      33.7
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Napata",
+     "at": [
+      18.5,
+      31.9
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Meroe"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Meroe",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Napata"
+    },
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Napata",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Meroe"
+    }
+   ],
+   "capital": "Meroe",
+   "opinion": {
+    "eg": 10,
+    "ro": -10
+   }
+  },
+  "nu": {
+   "look": "Dido",
+   "name": "Numidia",
+   "ruler": "Juba I",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Cirta",
+     "at": [
+      36.4,
+      6.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Cirta",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Cirta",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Cirta"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Cirta"
+    },
+    {
+     "unit": "War galley",
+     "at": "Cirta"
+    }
+   ],
+   "capital": "Cirta",
+   "opinion": {
+    "ro": -10
+   }
+  },
+  "ju": {
+   "look": "David",
+   "name": "Judea",
+   "ruler": "Hyrcanus II",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Jerusalem",
+     "at": [
+      31.8,
+      35.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Gibborim",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Jerusalem"
+    }
+   ],
+   "capital": "Jerusalem",
+   "opinion": {
+    "ro": 0
+   }
+  },
+  "da": {
+   "look": "Stephen",
+   "name": "Dacia",
+   "ruler": "Burebista",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Sarmizegetusa",
+     "at": [
+      45.6,
+      23.3
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Íjász",
+     "at": "Sarmizegetusa",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sarmizegetusa",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Sarmizegetusa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sarmizegetusa"
+    }
+   ],
+   "capital": "Sarmizegetusa",
+   "opinion": {
+    "ro": -20
+   }
+  },
+  "ar": {
+   "look": "Tamar",
+   "name": "Armenia",
+   "ruler": "Artavasdes II",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Artaxata",
+     "at": [
+      39.9,
+      44.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Artaxata",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Artaxata"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Artaxata"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Artaxata"
+    }
+   ],
+   "capital": "Artaxata",
+   "opinion": {
+    "ro": 15,
+    "pa": -10
+   }
+  },
+  "ha": {
+   "look": "QinShiHuang",
+   "name": "Han",
+   "ruler": "Emperor Xuan",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Chang'an",
+     "at": [
+      34.3,
+      108.9
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Luoyang",
+     "at": [
+      34.7,
+      112.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Linzi",
+     "at": [
+      36.8,
+      118.3
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Terracotta guard",
+     "at": "Chang'an",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Chang'an"
+    },
+    {
+     "unit": "Knights",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Linzi"
+    },
+    {
+     "unit": "Archers",
+     "at": "Linzi"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Chang'an"
+    }
+   ],
+   "capital": "Chang'an",
+   "government": "Autocracy"
+  },
+  "xi": {
+   "look": "Genghis",
+   "name": "Xiongnu",
+   "ruler": "Huhanye",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Longcheng",
+     "at": [
+      47.0,
+      105.0
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Longcheng",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Longcheng",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Longcheng"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Longcheng"
+    }
+   ],
+   "capital": "Longcheng"
+  }
+ },
+ "states": [
+  {
+   "name": "Petra"
+  },
+  {
+   "name": "Palmyra"
+  },
+  {
+   "name": "Bukhara"
+  },
+  {
+   "name": "Dodona"
+  }
+ ]
+}

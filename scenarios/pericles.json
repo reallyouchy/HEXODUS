@@ -1,0 +1,616 @@
+{
+ "format": 1,
+ "world": "greece",
+ "you": "at",
+ "look": "Pericles",
+ "name": "The school of Hellas",
+ "about": "A fleet, a treasury, a golden city, and a war with Sparta",
+ "brief": "Athens rules the sea and spends its allies' money on marble. Sparta is afraid of what you are becoming, and Corinth has told it to be.\n\nTrust the walls and the ships. Finish the temple on the rock. Do not fight Sparta on land in the summer, and keep the plague out if you can.",
+ "start": {
+  "year": -431,
+  "month": 3
+ },
+ "goals": [
+  {
+   "id": "parthenon",
+   "kind": "wonder",
+   "by": {
+    "year": -420,
+    "month": 1
+   },
+   "wonder": "Parthenon"
+  },
+  {
+   "id": "ambracia",
+   "kind": "hold",
+   "by": {
+    "year": -404,
+    "month": 1
+   },
+   "cities": [
+    "Ambracia"
+   ]
+  },
+  {
+   "id": "athens",
+   "kind": "hold",
+   "until": {
+    "year": -404,
+    "month": 1
+   },
+   "cities": [
+    "Athens"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": -403,
+    "month": 1
+   },
+   "who": "sp"
+  }
+ ],
+ "events": [
+  {
+   "id": "oration",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -430,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Athens",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "For the fallen",
+     "text": "We are called a democracy because power is in the hands of the many and not of the few. Look at the city every day until you love her."
+    }
+   ]
+  },
+  {
+   "id": "plague",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -430,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Athens"
+    },
+    {
+     "kind": "message",
+     "title": "The sickness from the port",
+     "text": "It came on a grain ship. The doctors die first."
+    }
+   ]
+  },
+  {
+   "id": "nicias",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -421,
+      "month": 3
+     }
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "at"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sp"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "Nicias has been to see us",
+     "text": "Ten years, and we hold some of your men and you hold some of ours. We could stop."
+    }
+   ]
+  },
+  {
+   "id": "alcibiades",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -415,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "at",
+     "amount": 100
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "A handsome young man",
+     "text": "He says that Sicily is rich, that Syracuse is weak, and that glory is cheap. He is very persuasive. You need not listen."
+    }
+   ]
+  },
+  {
+   "id": "persian-gold",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -412,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "at"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "sp",
+     "amount": 200
+    },
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Trireme",
+     "count": 3,
+     "at": "Ambracia"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "Gold for Sparta",
+     "text": "The great king has no quarrel with Greeks who fight Greeks. He is happy to pay for it."
+    }
+   ]
+  }
+ ],
+ "step": 2,
+ "peoples": {
+  "at": {
+   "look": "Pericles",
+   "name": "Athens",
+   "ruler": "Pericles",
+   "age": 5,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      37.9,
+      27.4
+     ],
+     "pop": 5,
+     "colony": true,
+     "loyalty": 55
+    },
+    {
+     "name": "Amphipolis",
+     "at": [
+      40.9,
+      24.0
+     ],
+     "pop": 3,
+     "colony": true,
+     "loyalty": 55
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Athens",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Archers",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Amphipolis"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Amphipolis"
+    },
+    {
+     "unit": "Trireme",
+     "at": "Athens",
+     "count": 4
+    },
+    {
+     "unit": "War galley",
+     "at": "Athens",
+     "count": 3
+    }
+   ],
+   "capital": "Athens",
+   "government": "Democracy",
+   "war": [
+    "sp"
+   ],
+   "opinion": {
+    "pe": null,
+    "sp": -50
+   },
+   "allies": null
+  },
+  "sp": {
+   "look": "Leonidas",
+   "name": "Sparta",
+   "ruler": "Archidamus II",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Sparta",
+     "at": [
+      37.0,
+      22.4
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ambracia",
+     "at": [
+      40.0,
+      20.2
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spartiate",
+     "at": "Sparta"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sparta",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ambracia"
+    },
+    {
+     "unit": "Spartiate",
+     "at": "Ambracia",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sparta",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Ambracia"
+    },
+    {
+     "unit": "War galley",
+     "at": "Sparta"
+    }
+   ],
+   "capital": "Sparta",
+   "government": "Oligarchy",
+   "war": [
+    "at"
+   ],
+   "allies": [
+    "th"
+   ],
+   "opinion": {
+    "pe": null,
+    "at": -50
+   }
+  },
+  "th": {
+   "look": "Casimir",
+   "name": "Thebes",
+   "ruler": "Pythangelus",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Thebes of Boeotia",
+     "at": [
+      40.2,
+      23.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Thebes of Boeotia",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thebes of Boeotia",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Thebes of Boeotia"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thebes of Boeotia"
+    }
+   ],
+   "capital": "Thebes of Boeotia",
+   "government": "Oligarchy",
+   "war": [
+    "at"
+   ],
+   "allies": [
+    "sp"
+   ],
+   "opinion": {
+    "sp": null,
+    "at": -40
+   }
+  },
+  "mc": {
+   "look": "Alexander",
+   "name": "Macedon",
+   "ruler": "Perdiccas II",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Aigai",
+     "at": [
+      41.8,
+      22.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Companion",
+     "at": "Aigai",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Aigai"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Aigai"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Aigai"
+    }
+   ],
+   "capital": "Aigai",
+   "opinion": {
+    "pe": null,
+    "at": -5
+   }
+  },
+  "pe": {
+   "look": "Darius",
+   "name": "Persia",
+   "ruler": "Artaxerxes I",
+   "age": 5,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Persepolis",
+     "at": [
+      29.9,
+      52.9
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Babylon",
+     "at": [
+      32.6,
+      44.4
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Sardis",
+     "at": [
+      39.0,
+      29.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.5,
+      36.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Bactra",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sparabara",
+     "at": "Persepolis"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Persepolis"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Susa"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Susa"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Archers",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Sardis"
+    },
+    {
+     "unit": "War galley",
+     "at": "Persepolis",
+     "count": 3
+    }
+   ],
+   "capital": "Persepolis",
+   "government": "Autocracy",
+   "opinion": {
+    "at": -20,
+    "sp": 0
+   },
+   "war": null
+  },
+  "sy": {
+   "look": "Julius",
+   "name": "Syracuse",
+   "ruler": "Hermocrates",
+   "age": 5,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Syracuse",
+     "at": [
+      37.1,
+      15.2
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Legio X Equestris",
+     "at": "Syracuse",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Syracuse",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Syracuse"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Syracuse"
+    },
+    {
+     "unit": "War galley",
+     "at": "Syracuse",
+     "count": 3
+    }
+   ],
+   "capital": "Syracuse",
+   "opinion": {
+    "ca": -40,
+    "at": -10
+   }
+  }
+ },
+ "won": "What you leave behind is not carved in stone but woven into the lives of others. There is also the stone",
+ "lost": "The long walls come down to the sound of flutes"
+}

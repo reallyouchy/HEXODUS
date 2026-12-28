@@ -1,0 +1,329 @@
+{
+ "format": 1,
+ "world": "us1861",
+ "you": "us",
+ "look": "Lincoln",
+ "name": "A house divided",
+ "about": "Seven states gone, eight more thinking about it, and a lawyer from Illinois",
+ "brief": "Before you had even taken the oath, a second president had been sworn in, in Alabama. They have fired on Fort Sumter for thirty-three hours. The capital is a hundred miles from theirs, and there are hardly any soldiers in it.\n\nYou were born in a cabin with a dirt floor. You will go through generals as other men go through hats. Hold Washington, take the river, starve the coast, and find the moment to say what the war is about.",
+ "start": {
+  "year": 1861,
+  "month": 4
+ },
+ "goals": [
+  {
+   "id": "washington",
+   "kind": "hold",
+   "until": {
+    "year": 1865,
+    "month": 4
+   },
+   "cities": [
+    "Washington"
+   ]
+  },
+  {
+   "id": "river",
+   "kind": "hold",
+   "by": {
+    "year": 1864,
+    "month": 1
+   },
+   "cities": [
+    "Vicksburg",
+    "New Orleans"
+   ]
+  },
+  {
+   "id": "richmond",
+   "kind": "hold",
+   "by": {
+    "year": 1866,
+    "month": 1
+   },
+   "cities": [
+    "Richmond"
+   ]
+  },
+  {
+   "id": "atlanta",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Atlanta"
+   ]
+  },
+  {
+   "id": "charleston",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Charleston"
+   ]
+  },
+  {
+   "id": "railway",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Petroleum"
+  }
+ ],
+ "events": [
+  {
+   "id": "volunteers",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1861,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Iron Brigade",
+     "count": 3,
+     "at": "Chicago"
+    },
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Riflemen",
+     "count": 2,
+     "at": "New York"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "Seventy-five thousand",
+     "text": "We are coming, Father Abraham. They signed for ninety days. Everyone in the bars says that it will be over by the fall."
+    }
+   ]
+  },
+  {
+   "id": "trent",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1861,
+      "month": 11
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "gb",
+     "with": "us",
+     "amount": -30
+    },
+    {
+     "kind": "opinion",
+     "who": "gb",
+     "with": "cs",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "gb",
+     "title": "The Trent affair",
+     "text": "One of your captains has taken two passengers off a British mail ship. We must have them back. One war at a time, your secretary is said to have remarked."
+    }
+   ]
+  },
+  {
+   "id": "lee",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1862,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "cs",
+     "unit": "Riflemen",
+     "count": 3,
+     "at": "Richmond"
+    },
+    {
+     "kind": "army",
+     "who": "cs",
+     "unit": "Dragoons",
+     "count": 1,
+     "at": "Richmond"
+    },
+    {
+     "kind": "message",
+     "who": "cs",
+     "title": "General Lee takes command",
+     "text": "He has read your general's mind, and there was not much on it. We are coming over the Potomac."
+    }
+   ]
+  },
+  {
+   "id": "emancipation",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1863,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "gb",
+     "with": "us",
+     "amount": 45
+    },
+    {
+     "kind": "opinion",
+     "who": "fr",
+     "with": "us",
+     "amount": 20
+    },
+    {
+     "kind": "opinion",
+     "who": "gb",
+     "with": "cs",
+     "amount": -30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Charleston",
+     "amount": -25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Vicksburg",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "New Orleans",
+     "amount": -20
+    },
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Riflemen",
+     "count": 3,
+     "at": "Boston"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "Then, thenceforward, and forever free",
+     "text": "Your hand was shaking from three hours of New Year's greetings, and you waited until it stopped, so that nobody would say you had hesitated."
+    }
+   ]
+  },
+  {
+   "id": "gettysburg",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1863,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "cs",
+     "unit": "Riflemen",
+     "count": 3,
+     "at": [
+      39.6,
+      -78.4
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Iron Brigade",
+     "count": 3,
+     "at": "Washington"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "Two hundred and seventy-two words",
+     "text": "The famous speaker went on for two hours. You spoke for two minutes and thought that it had been a failure."
+    }
+   ]
+  },
+  {
+   "id": "grant",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1864,
+      "month": 3
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Riflemen",
+     "count": 3,
+     "at": "Saint Louis"
+    },
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Artillery",
+     "count": 1,
+     "at": "Saint Louis"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "I cannot spare this man",
+     "text": "They say that Grant drinks. You asked what brand, so that you could send some to the others. He fights."
+    }
+   ]
+  },
+  {
+   "id": "freedom",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "richmond"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Richmond",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "With malice toward none",
+     "text": "You walked through Richmond with your son by the hand. An old man took off his hat to you, and you took off yours to him."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "won": "With malice toward none, with charity for all. He did not go to the theater that evening",
+ "lost": "There are two countries, and soon there will be five"
+}

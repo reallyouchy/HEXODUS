@@ -1,0 +1,219 @@
+{
+ "format": 1,
+ "world": "zulu",
+ "you": "zu",
+ "look": "Shaka",
+ "name": "The short spear",
+ "about": "A chief's unwanted son, a very small people, and a new way to fight",
+ "brief": "They laughed at you and your mother and sent you both away. You came back with a regiment. Your father's people number fifteen hundred, and they fight by throwing spears from a safe distance and going home for supper.\n\nYou have made a spear for stabbing, taken away the sandals and arranged the men like the horns of a bull. Dingiswayo is your friend, and Zwide of the Ndwandwe wants you both dead.",
+ "start": {
+  "year": 1816,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "qwabe",
+   "kind": "hold",
+   "by": {
+    "year": 1819,
+    "month": 1
+   },
+   "cities": [
+    "KwaDlangezwa"
+   ]
+  },
+  {
+   "id": "ndwandwe",
+   "kind": "hold",
+   "by": {
+    "year": 1822,
+    "month": 1
+   },
+   "cities": [
+    "Ndwandwe"
+   ]
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 1828,
+    "month": 9
+   },
+   "amount": 24
+  },
+  {
+   "id": "cape",
+   "kind": "peace",
+   "by": {
+    "year": 1828,
+    "month": 9
+   },
+   "who": "gb"
+  },
+  {
+   "id": "basotho",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Thaba Bosiu"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "iklwa",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1816,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "zu",
+     "unit": "Impi",
+     "count": 2,
+     "at": "KwaBulawayo"
+    },
+    {
+     "kind": "message",
+     "who": "zu",
+     "title": "The iklwa",
+     "text": "It is named for the sound that it makes coming out."
+    }
+   ]
+  },
+  {
+   "id": "dingiswayo",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1817,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "nd",
+     "with": "mt"
+    },
+    {
+     "kind": "war",
+     "who": "nd",
+     "with": "zu"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Dingiswayo",
+     "amount": -30
+    },
+    {
+     "kind": "opinion",
+     "who": "mt",
+     "with": "zu",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "nd",
+     "title": "Your friend's head",
+     "text": "Dingiswayo came to visit me with too few men. My mother keeps his skull with the others. She has left a place on the shelf."
+    }
+   ]
+  },
+  {
+   "id": "gqokli",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1818,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "zu",
+     "unit": "Impi",
+     "count": 3,
+     "at": "KwaBulawayo"
+    },
+    {
+     "kind": "message",
+     "who": "zu",
+     "title": "Gqokli hill",
+     "text": "You have hidden the water and your best men behind the top of the hill. They have more men than you, and it is a hot day."
+    }
+   ]
+  },
+  {
+   "id": "farewell",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1824,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "gb",
+     "with": "zu",
+     "amount": 25
+    },
+    {
+     "kind": "gold",
+     "who": "zu",
+     "amount": 100
+    },
+    {
+     "kind": "message",
+     "who": "gb",
+     "title": "A doctor and a merchant",
+     "text": "We have come about ivory. We have brought you hair oil, a doctor and a picture of King George. You asked why he is so fat."
+    }
+   ]
+  },
+  {
+   "id": "nandi",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1827,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "KwaBulawayo",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "zu",
+     "title": "Nandi is dead",
+     "text": "Your mother has died. For a year no crops may be planted and no milk may be drunk. Even your friends are frightened, and your brothers have been seen talking."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "won": "When the king took his seat there were a hundred clans, and when he rose there was one people",
+ "lost": "He was stabbed by his brothers beside the cattle, and asked them what he had done"
+}

@@ -1,0 +1,511 @@
+{
+ "format": 1,
+ "world": "rome",
+ "you": "eg",
+ "look": "Cleopatra",
+ "name": "The last pharaoh",
+ "about": "Your brother has the army, Rome has the debt, and you have a rug",
+ "brief": "You are twenty-one, you speak nine languages, and your brother's guardians have driven you out of Alexandria. A Roman has landed there with two legions and an unpaid bill.\n\nWin back your throne, choose your Romans well, and keep Egypt out of the hands of whoever comes out on top in Rome.",
+ "start": {
+  "year": -48,
+  "month": 9
+ },
+ "goals": [
+  {
+   "id": "throne",
+   "kind": "hold",
+   "by": {
+    "year": -40,
+    "month": 1
+   },
+   "cities": [
+    "Alexandria"
+   ]
+  },
+  {
+   "id": "rome",
+   "kind": "ally",
+   "by": {
+    "year": -30,
+    "month": 1
+   },
+   "who": "ro"
+  },
+  {
+   "id": "keep",
+   "kind": "hold",
+   "until": {
+    "year": -30,
+    "month": 9
+   },
+   "cities": [
+    "Alexandria",
+    "Memphis"
+   ]
+  },
+  {
+   "id": "library",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Great Library"
+  },
+  {
+   "id": "rich",
+   "kind": "gold",
+   "optional": true,
+   "amount": 1500
+  }
+ ],
+ "events": [
+  {
+   "id": "rug",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -47,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "eg",
+     "amount": 25
+    },
+    {
+     "kind": "war",
+     "who": "ro",
+     "with": "al"
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "A delivery for Caesar",
+     "text": "A merchant has brought you a present, sir. It is a sack of bedding, and there is a queen in it."
+    }
+   ]
+  },
+  {
+   "id": "caesarion",
+   "when": [
+    {
+     "kind": "event",
+     "event": "rug",
+     "turns": 3
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "eg",
+     "amount": 15
+    },
+    {
+     "kind": "loyalty",
+     "city": "Memphis",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "eg",
+     "title": "A son",
+     "text": "He has his father's nose. Half of Rome has written to ask about it."
+    }
+   ]
+  },
+  {
+   "id": "ides",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -44,
+      "month": 3
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "eg",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "The ides of March",
+     "text": "He is dead on the floor of the Senate. His heir is a thin boy of eighteen, and he is not friendly."
+    }
+   ]
+  },
+  {
+   "id": "tarsus",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -41,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "eg",
+     "amount": 35
+    },
+    {
+     "kind": "message",
+     "who": "eg",
+     "title": "A barge at Tarsus",
+     "text": "Purple sails, silver oars and flutes. Mark Antony had been waiting in the market place to receive you. Everyone had left it to look at the boat."
+    }
+   ]
+  },
+  {
+   "id": "octavian",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -32,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "eg",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "War on one woman",
+     "text": "The Senate has declared that Antony is bewitched. Choose your friends again, queen, or build more ships."
+    }
+   ]
+  }
+ ],
+ "step": 2,
+ "peoples": {
+  "eg": {
+   "look": "Cleopatra",
+   "name": "Egypt",
+   "ruler": "Cleopatra",
+   "age": 5,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Thebes",
+     "at": [
+      25.7,
+      32.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 8,
+     "loyalty": 55
+    }
+   ],
+   "units": [
+    {
+     "unit": "Medjay",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Medjay",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thebes"
+    },
+    {
+     "unit": "War galley",
+     "at": "Thebes",
+     "count": 2
+    }
+   ],
+   "capital": "Thebes",
+   "government": "Autocracy",
+   "war": [
+    "al"
+   ],
+   "opinion": {
+    "al": -60,
+    "ro": 10,
+    "ku": 15
+   }
+  },
+  "al": {
+   "look": "Ramses",
+   "name": "Alexandria",
+   "ruler": "Ptolemy XIII",
+   "age": 5,
+   "gold": 400,
+   "cities": [
+    {
+     "name": "Alexandria",
+     "at": [
+      31.1,
+      29.9
+     ],
+     "pop": 15,
+     "loyalty": 45,
+     "anger": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khepesh chariot",
+     "at": "Alexandria",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Alexandria",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "War galley",
+     "at": "Alexandria",
+     "count": 4
+    }
+   ],
+   "capital": "Alexandria",
+   "government": "Autocracy",
+   "war": [
+    "eg"
+   ],
+   "opinion": {
+    "eg": -60,
+    "ro": -20
+   }
+  },
+  "ga": {
+   "look": "Boudicca",
+   "name": "Free Gauls",
+   "ruler": "Correus",
+   "age": 4,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Carbantos",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Archers",
+     "at": "Burdigala"
+    }
+   ],
+   "capital": "Burdigala",
+   "tech": [
+    "Iron"
+   ],
+   "opinion": {
+    "ge": null,
+    "ro": -30
+   }
+  },
+  "ro": {
+   "look": "Julius",
+   "name": "Rome",
+   "ruler": "Julius Caesar",
+   "age": 5,
+   "gold": 520,
+   "cities": [
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 17
+    },
+    {
+     "name": "Mediolanum",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Massilia",
+     "at": [
+      43.4,
+      5.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Lutetia",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Corduba",
+     "at": [
+      37.9,
+      -4.8
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      37.9,
+      27.4
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Antioch",
+     "at": [
+      36.2,
+      36.2
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Legio X Equestris",
+     "at": "Roma"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Athens"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Athens"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Massilia"
+    },
+    {
+     "unit": "Archers",
+     "at": "Massilia"
+    },
+    {
+     "unit": "Legio X Equestris",
+     "at": "Corduba"
+    },
+    {
+     "unit": "War galley",
+     "at": "Roma",
+     "count": 5
+    }
+   ],
+   "capital": "Roma",
+   "government": "Oligarchy",
+   "tech": [
+    "Paper"
+   ],
+   "opinion": {
+    "ga": null,
+    "ge": null,
+    "eg": 10,
+    "al": -15,
+    "pa": -30
+   }
+  }
+ },
+ "won": "Egypt is still Egypt, and its queen died old",
+ "lost": "A basket of figs is brought to the queen"
+}

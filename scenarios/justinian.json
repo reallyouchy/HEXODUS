@@ -1,0 +1,224 @@
+{
+ "format": 1,
+ "world": "justin",
+ "you": "by",
+ "look": "Justinian",
+ "name": "One empire again",
+ "about": "A burnt capital, a stubborn empress, and half a lost empire",
+ "brief": "A year ago the crowd set the city on fire and crowned someone else. You had packed. Theodora said that purple makes a fine shroud, and you stayed.\n\nNow send Belisarius to Africa with five hundred ships, then to Italy. Build the great church on the ashes. Keep Persia quiet with gold, since you cannot fight everyone.",
+ "start": {
+  "year": 533,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "africa",
+   "kind": "hold",
+   "by": {
+    "year": 540,
+    "month": 1
+   },
+   "cities": [
+    "Carthage"
+   ]
+  },
+  {
+   "id": "italy",
+   "kind": "hold",
+   "by": {
+    "year": 560,
+    "month": 1
+   },
+   "cities": [
+    "Roma",
+    "Ravenna"
+   ]
+  },
+  {
+   "id": "church",
+   "kind": "wonder",
+   "by": {
+    "year": 565,
+    "month": 1
+   },
+   "wonder": "Hagia Sophia"
+  },
+  {
+   "id": "persia",
+   "kind": "peace",
+   "by": {
+    "year": 565,
+    "month": 1
+   },
+   "who": "sa"
+  },
+  {
+   "id": "law",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Algebra"
+  }
+ ],
+ "events": [
+  {
+   "id": "belisarius",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 533,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "by",
+     "unit": "Bucellarii",
+     "count": 3,
+     "at": [
+      37.2,
+      10.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "by",
+     "title": "Belisarius lands",
+     "text": "Three months at sea on bad biscuit, and the Vandal king is hunting. The road to Carthage has good springs."
+    }
+   ]
+  },
+  {
+   "id": "amalasuntha",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 535,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "os",
+     "with": "by"
+    },
+    {
+     "kind": "message",
+     "who": "os",
+     "title": "Murder on the lake",
+     "text": "The queen who was your friend has been strangled in her bath. Her cousin is king. You had been hoping for a reason."
+    }
+   ]
+  },
+  {
+   "id": "solomon",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "church"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Constantinople",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "by",
+     "title": "Solomon, I have outdone you",
+     "text": "The dome seems to hang from heaven by a golden chain."
+    }
+   ]
+  },
+  {
+   "id": "khosrow",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 540,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sa",
+     "with": "by"
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "The eternal peace",
+     "text": "It was to last for ever, and it lasted eight years. Antioch looks warm at this time of year."
+    }
+   ]
+  },
+  {
+   "id": "plague",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 541,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Constantinople"
+    },
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Alexandria"
+    },
+    {
+     "kind": "message",
+     "title": "The plague from Pelusium",
+     "text": "It comes with the grain ships. They have stopped counting the dead, and you are ill yourself."
+    }
+   ]
+  },
+  {
+   "id": "persia-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "khosrow",
+     "turns": 10
+    },
+    {
+     "kind": "war",
+     "who": "sa",
+     "with": "by"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sa"
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "Four hundred pounds a year",
+     "text": "We have an epidemic as well. Shall we say gold, and five years?"
+    }
+   ]
+  }
+ ],
+ "won": "The sea is a Roman lake again, and the lawyers will be reading his book for fifteen hundred years",
+ "lost": "The dome fell in the earthquake, and there was no money for another"
+}

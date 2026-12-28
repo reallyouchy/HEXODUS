@@ -1,0 +1,202 @@
+{
+ "format": 1,
+ "world": "levant",
+ "you": "is",
+ "look": "David",
+ "name": "The city of David",
+ "about": "A shepherd, a harp, and a hill that nobody has ever taken",
+ "brief": "Saul is dead on Mount Gilboa. The tribes have made you king at Hebron, and the Philistines, who once gave you shelter, now march against you.\n\nBeat them, take Jerusalem on its hill, and hold together a people that has never wanted a king. Hiram of Tyre has cedar, and he sells to friends.",
+ "start": {
+  "year": -1005,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "city",
+   "kind": "hold",
+   "by": {
+    "year": -990,
+    "month": 1
+   },
+   "cities": [
+    "Jerusalem"
+   ]
+  },
+  {
+   "id": "philistia",
+   "kind": "hold",
+   "by": {
+    "year": -975,
+    "month": 1
+   },
+   "cities": [
+    "Ashdod"
+   ]
+  },
+  {
+   "id": "house",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Temple of Solomon"
+  },
+  {
+   "id": "tyre",
+   "kind": "ally",
+   "optional": true,
+   "who": "ty"
+  },
+  {
+   "id": "song",
+   "kind": "population",
+   "by": {
+    "year": -965,
+    "month": 1
+   },
+   "amount": 26
+  }
+ ],
+ "events": [
+  {
+   "id": "giants",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1003,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "is",
+     "unit": "Gibborim",
+     "count": 2,
+     "at": "Hebron"
+    },
+    {
+     "kind": "message",
+     "who": "is",
+     "title": "The thirty",
+     "text": "They broke through the lines at Bethlehem to bring you a cup of water. You poured it out, because it was worth more than you."
+    }
+   ]
+  },
+  {
+   "id": "blind-and-lame",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -1002,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "je",
+     "title": "From the walls",
+     "text": "The blind and the lame could hold this hill against you, shepherd."
+    }
+   ]
+  },
+  {
+   "id": "cedar",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Jerusalem",
+     "who": "is"
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ty",
+     "with": "is",
+     "amount": 30
+    },
+    {
+     "kind": "gold",
+     "who": "is",
+     "amount": 70
+    },
+    {
+     "kind": "loyalty",
+     "city": "Jerusalem",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "ty",
+     "title": "Cedar and carpenters",
+     "text": "I hear you have a city worth a palace. I am sending wood, stone and men who know what to do with them."
+    }
+   ]
+  },
+  {
+   "id": "ammon-insult",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Jerusalem",
+     "who": "is"
+    },
+    {
+     "kind": "date",
+     "date": {
+      "year": -995,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "am",
+     "with": "is"
+    },
+    {
+     "kind": "war",
+     "who": "ar",
+     "with": "is"
+    },
+    {
+     "kind": "message",
+     "who": "am",
+     "title": "Half a beard",
+     "text": "Your envoys go home with half their beards and half their robes. Aram has taken our silver and marches with us."
+    }
+   ]
+  },
+  {
+   "id": "absalom",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -978,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "revolt",
+     "city": "Hebron"
+    },
+    {
+     "kind": "message",
+     "who": "is",
+     "title": "My son, my son",
+     "text": "Absalom has blown the horn at Hebron, and half the kingdom has gone over to him."
+    }
+   ]
+  }
+ ],
+ "won": "He was a shepherd, a singer and a king, and the city keeps his name",
+ "lost": "The tribes go back to their tents"
+}

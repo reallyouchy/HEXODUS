@@ -1,0 +1,258 @@
+world inca 1438 6
+in Pachacuti|Cusco|Cusi Yupanqui|6|100|7|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;war=ck;op=ck:-60,co:-15 : Cusco 6
+ck Quanah|Chanka|Anccu Hualloc|6|120|10|0|tech=-Stirrup,-Iron,-Horseriding;war=in;op=in:-60 : Andahuaylas 6
+co Moctezuma|Colla|Zapana|6|200|7|0|tech=-Stirrup,-Iron,-Horseriding;op=in:-20 : Hatunqolla 6, Arequipa 4
+ci Dido|Chimu|Minchancaman|6|460|8|2|tech=-Stirrup,-Iron,-Horseriding;op=in:-10 : Chan Chan 11
+hu Hiawatha|Huanca|The lords of the Huanca|6|140|5|0|tech=-Stirrup,-Iron,-Horseriding;op=in:-15,ck:-15 : Hatun Xauxa 5
+ca Bolivar|Canari|Dumma|6|140|5|0|tech=-Stirrup,-Iron,-Horseriding : Tomebamba 5
+states Tiwanaku, Caral
+
+story Pachacuti inca in 1438
+name He who shakes the Earth
+about Your father has run away. Forty thousand Chanka have not
+brief The Chanka are at the edge of Cusco with their founder's mummy carried in front of them. Your father the king and your brother the heir have gone to a fortress in the hills. You are the younger son, and you have stayed.
+brief Hold the city. Then remake it in the shape of a puma, tie the mountains together with roads, and give the world a new shape in four parts.
+goal chanka hold Andahuaylas by=1450
+goal collao hold Hatunqolla by=1462
+goal picchu wonder Machu Picchu by=1471
+goal chimor hold Chan Chan opt
+goal towns population 50 by=1471
+event stones | date 1438.7 | army in,Warak'aq,3,Cusco; loyalty Cusco,30; msg in|The stones stood up|When the line broke, the stones of the field stood up and fought. Afterward you had them carried to the temple. Everybody says that they saw it.
+event father | event stones,3 | loyalty Cusco,15; msg in|Your father comes back|He bowed so low that his forehead touched your feet. You made him drink from a dirty pot, and then you wept and forgave him.
+event colla | date 1445 | war co,in; msg co|The lord of the high lake|I drink from the skulls of my neighbors. I have a shelf ready for yours.
+event mitma | city Andahuaylas,in | loyalty Andahuaylas,30; gold in,80; msg in|Settle and be settled|You send families from Cusco to live among the beaten, and the sons of their chiefs to school in Cusco. It is a kind of hostage taking with lessons.
+event chimu | event colla,10 | opinion ci,in,-25; msg ci|The coast looks up|We have goldsmiths, canals and a city of ten thousand rooms. You have llamas. Stay in your clouds.
+won The world has four quarters, and all the roads begin at your door
+lost The mummy of the Chanka founder sits in the temple of the sun
+
+world great1482 1482 3
+ca Isabella|Castile and Aragon|Isabella and Ferdinand|8|420|11|3|gov=Autocracy;faith=Christianity;op=gr:-50,po:0,fr:-20 : Toledo of Castile 8, Seville 9, Zaragoza of Aragon 6, Barcelona 7
+gr Saladin|Granada|Abu'l-Hasan Ali|7|420|8|1|faith=Islam;op=ca:-50,mr:25 : Granada 11
+po JohnII|Portugal|John II|8|420|7|6|gov=Autocracy;faith=Christianity;op=ca:0,mr:-25 : Lisbon 9, Porto 5, Ceuta 3*
+mr Mansur|Morocco|Muhammad al-Shaykh|7|360|7|1|faith=Islam;op=po:-30,ca:-20 : Fez 10, Marrakesh 6
+fr Napoleon|France|Louis XI|8|800|11|2|gov=Autocracy;faith=Christianity;op=ca:-20 : Paris 15, Rouen 8, Burdigala 7, Tours 7
+en Elizabeth|England|Edward IV|8|460|8|4|faith=Christianity : London 11, York 6
+ot Suleyman|Ottomans|Bayezid II|8|900|13|4|gov=Autocracy;faith=Islam;op=ca:-20 : Istanbul 14, Edirne 8, Bursa 8, Ankara 6
+sg Askia|Songhai|Sunni Ali|7|460|10|0|faith=Islam;op=ma:-40 : Gao 9, Timbuktu 8!45, Djenne 7!45
+ma Mansa|Mali|Mahmud II|7|360|6|0|faith=Islam;op=sg:-40 : Niani 7
+ko Nzinga|Kongo|Nzinga a Nkuwu|6|220|6|0|op=po:10 : Mbanza Kongo 8
+az Moctezuma|Mexica|Tizoc|6|460|10|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=tl:-50 : Tenochtitlan 14
+tl Quanah|Tlaxcala|Xicotencatl|6|180|7|0|gov=Oligarchy;tech=-Stirrup,-Iron,-Horseriding;op=az:-50 : Tlaxcala 7
+my Pakal|Maya|The Tutul Xiu|6|160|4|0|tech=-Stirrup,-Iron,-Horseriding : Mayapan 6
+in Rajaraja|Calicut|The Zamorin|7|900|6|3|faith=Hinduism;op=po:0 : Calicut 11
+states Venice, Benin City, Havana, Mogadishu
+
+story Isabella great1482 ca 1482
+name The year of everything
+about A ten year war, the last emir, and a sailor who has got the sums wrong
+brief You chose your own husband, against your brother's orders, from a picture. Between you, you have most of Spain and most of its debts. In the south, Granada has just taken one of your towns at night in the rain.
+brief Finish the war with cannon and patience. A Genoese keeps following the court about with a plan to reach Asia by sailing west. Everyone who can count says that he will starve on the way.
+goal granada hold Granada by=1493
+goal portugal peace po by=1500
+goal west towns 6 by=1504
+goal gold gold 1500 opt
+goal letters technology Printing Press opt
+event zahara | date 1482.2 | war gr,ca; msg gr|Zahara|The mint of Granada no longer strikes gold for tribute. It strikes the heads of lances.
+event emirs | date 1484 | loyalty Granada,-30; msg gr|Two emirs|My son Boabdil has the Alhambra, and I have the rest. His mother is behind it.
+event boabdil | city Granada,ca | loyalty Granada,20; msg gr|The Moor's last sigh|He stopped on the hill to look back at the red walls, and his mother told him not to weep like a woman for what he had not held like a man.
+event columbus | city Granada,ca; event boabdil,2 | army ca,Settler,1,18.6/-70.2; army ca,Conquistador,1,18.7/-71.2; army ca,Caravel,1,20.0/-70.0; msg ca|Land|Two hours after midnight, a sailor named Rodrigo saw something white in the moonlight. The admiral is certain that it is Japan.
+event tordesillas | event columbus,4 | opinion po,ca,-20; msg po|A line down the sea|The world has two halves, cousin. Before one of us sails into the other's half, shall we ask the pope to draw us a line?
+won Half the world prays in her language, for better and for worse
+lost Somebody else listened to the man from Genoa
+
+story JohnII great1482 po 1481.8 3
+name The perfect prince
+about Small country, big sea, and a cape nobody has come back from
+brief Your father left you, you say, king only of the roads of Portugal, because the nobles own the rest. They are about to learn how you deal with that.
+brief After that comes the sea. Build a fort at Elmina where the gold is, send ships south past the stone pillars, and find out where Africa ends. When a Genoese asks you for money to sail the wrong way, be polite.
+goal mina towns 4 by=1488
+goal charts technology Cartography by=1490
+goal india ally in by=1500
+goal peace peace ca by=1500
+goal ports towns 7 opt
+goal rich gold 1200 opt
+event braganza | date 1483.6 | loyalty Porto,-20; loyalty Lisbon,20; gold po,200; msg po|The duke of Braganza|You have read his letters to Castile. He owned a third of the country, and he had a head as well.
+event mina | date 1482 | army po,Settler,1,5.8/-1.2; army po,Musketeers,1,5.8/-1.2; msg po|Stone by numbers|Six hundred men and a castle, every block cut and numbered in Lisbon, are standing on the beach at the mine. The chief asks how long you mean to stay.
+event cao | date 1483.4 | opinion ko,po,30; msg ko|The king of Kongo|Your men came up the great river in houses that swim. We would like carpenters, priests and a closer look at the guns.
+event dias | date 1488.8 | msg po|The cape of storms|Dias was blown past the end of Africa without seeing it, and the coast ran north. He calls it the cape of storms. You will call it the cape of good hope.
+event covilha | event dias,6 | opinion in,po,40; msg in|A spy at Calicut|A man who speaks Arabic like a Moroccan has been counting ships in our harbor. He has very good manners. Is he yours?
+won Pepper comes to Lisbon by sea, and Venice reads the news in silence
+lost The nobles have the roads back, and the sea keeps its secret
+
+story Askia great1482 sg 1493 6
+name The pilgrim king
+about A general, a coup, and three hundred thousand pieces of gold for Mecca
+brief Sunni Ali never lost a battle, and he drowned crossing a stream. His son would not be a good Muslim or a good king. You were his father's best general. His daughters are calling you askia, the usurper, and you have taken it for a title.
+brief Make peace with the scholars of Timbuktu, go to Mecca, and come back with the right to rule. Then make the largest empire Africa has seen, with one set of weights in every market.
+sg Askia|Songhai|Askia Muhammad|7|700|11|0|gov=Autocracy;faith=Islam;op=ma:-40,ha:-15,ms:-30 : Gao 10, Timbuktu 9!40, Djenne 7!45
+ms Shaka|Mossi|Nasere|6|180|8|0|op=sg:-35 : Ouagadougou 7
+ha Hiawatha|Hausa states|Muhammad Rumfa|7|320|7|0|faith=Islam;op=sg:-10 : Kano 9
+ag Timur|Agadez|Adil and Muhammad|7|220|6|0|faith=Islam;op=sg:-15 : Agadez 5
+-tl
+-az
+-my
+-in
+goal timbuktu hold Timbuktu, Djenne until=1500
+goal mali hold Niani by=1512
+goal east hold Agadez, Kano by=1528
+goal school technology Scholasticism by=1520
+goal great population 70 opt
+event usurper | date 1493.6 | loyalty Gao,-15; msg sg|Askia|It means that he shall not be. You like it. From now on every king of Songhai will be called by it.
+event scholars | date 1494 | loyalty Timbuktu,35; loyalty Djenne,20; msg sg|The men of Sankore|Sunni Ali drove them out and killed the ones who were slow. You have asked them home and given them land. They have written that your war was lawful.
+event hajj | date 1496.10 | gold sg,-250; loyalty Gao,25; loyalty Timbuktu,20; msg sg|Caliph of the Sudan|You gave a third of the gold to the holy cities and bought a house for pilgrims from your country. They put a green cap and a sword in your hands.
+event mossi | date 1498 | war ms,sg; msg ms|We have asked our ancestors|You invited us to become Muslims. We asked our dead kings about it, and they said to fight.
+event leo | date 1510 | opinion mr,sg,20; tech sg,Diplomacy; msg sg|A visitor from Fez|A young man called al-Hasan reports that in Timbuktu more is earned from the trade in books than from any other.
+won One king, one weight, one measure, from the Atlantic to the wells of Air
+lost His sons put him on an island with the mosquitoes
+
+story Moctezuma great1482 az 1519 1
+name One Reed
+about Towers on the sea, and men with four legs
+brief You are the ninth lord of the Mexica. Your city stands on a lake with two hundred thousand people in it, and half the country hates you for the taxes.
+brief Runners have come from the coast in a day and a night with a painting on cloth: houses floating on the water, pale men, and deer as high as a roof with men on their backs. Your priests cannot agree on what they are.
+az Moctezuma|Mexica|Moctezuma|6|900|14|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=tl:-50,pu:-30 : Tenochtitlan 18, Vera Cruz 3!50
+tl Quanah|Tlaxcala|Xicotencatl|6|180|9|0|gov=Oligarchy;tech=-Stirrup,-Iron,-Horseriding;war=az;op=az:-60 : Tlaxcala 7
+pu Hiawatha|Purepecha|Zuangua|6|260|8|0|tech=-Stirrup,-Horseriding;op=az:-35 : Tzintzuntzan 8
+my Pakal|Maya|Nachi Cocom|6|160|5|0|tech=-Stirrup,-Iron,-Horseriding;op=sp:-20 : Mayapan 6
+sp Isabella|Spain|Hernan Cortes|8|420|4|3|gov=Autocracy;faith=Christianity;op=az:-10;face=JohnII : Santo Domingo 5, Seville 11, Toledo of Castile 9, Barcelona 7
+-gr
+-ca
+-mr
+-ot
+-sg
+-ma
+-ko
+-in
+goal lake hold Tenochtitlan until=1522.8
+goal tlaxcala peace tl by=1522.1
+goal coast hold Vera Cruz by=1524.1
+goal michoacan ally pu opt
+goal horse technology Stirrup opt
+event ships | date 1519.4 | army sp,Settler,1,18.9/-95.9; army sp,Conquistador,3,19.2/-96.3; army sp,Cannon,1,19.0/-96.2; msg sp|A sickness of the heart|I and my companions suffer from a disease of the heart, which can be cured only with gold. I look forward to seeing you.
+event gifts | date 1519.6 | opinion sp,az,15; gold az,-120; msg az|A sun of gold|You sent them a wheel of gold as large as a cart, and asked them to go home. They seem to have understood only the first half.
+event alliance | date 1519.9 | war sp,az; ally sp,tl; msg tl|Your neighbors have decided|We have fought the strangers and lost. Then we thought about who has been taking our children to his altars, and it was not they.
+event smallpox | date 1520.10 | disaster Plague,Tenochtitlan; disaster Plague,Tlaxcala; msg |The great rash|It covers people from the face to the feet. Nobody can bring food, for everyone is ill. It came with a sick man on a ship.
+event narvaez | date 1520.4 | army sp,Conquistador,2,19.2/-96.2; msg sp|The night of sorrow|More of us have come. We have lost many in your canals, because the gold was heavy. We shall build ships on your lake.
+event cuitlahuac | event alliance,6 | army az,Eagle warrior,3,Tenochtitlan; loyalty Tenochtitlan,20; msg az|The young lords|Your brother says: do not let into your house the man who will put you out of it. Cuauhtemoc has already gone for his weapons.
+won The eagle is still on the cactus, and the strangers pay the tax
+lost Broken spears lie in the roads, and the houses are roofless
+
+world eu1526 1526 6
+ot Suleyman|Ottomans|Suleyman|8|1600|16|6|gov=Autocracy;faith=Islam;char=Conqueror;op=hu:-50,au:-35,sa:-40,ve:-10,fr:25 : Istanbul 19, Edirne 9, Belgrade 6!50, Bursa 9, Ankara 7, Konya 7, Cairo 15, Damascus of the caliphs 10, Mecca 6
+hu Stephen|Hungary|Louis II|8|300|7|0|gov=Autocracy;faith=Christianity;op=ot:-50,au:25 : Buda of Hungary 8!50, Mohacs 3, Gyulafehervar 6
+au MariaTheresa|Austria|Ferdinand|8|700|10|0|gov=Autocracy;faith=Christianity;op=ot:-40,hu:25,fr:-20,sp:40;ally=sp : Vienna 10, Prague 9, Pressburg 5
+sp Isabella|Spain|Charles V|8|1500|14|6|gov=Autocracy;faith=Christianity;op=ot:-30,fr:-40,au:40;ally=au : Toledo of Castile 11, Seville 11, Barcelona 8, Naples 11!55, Antwerp 11
+sa Cyrus|Persia|Shah Tahmasp|8|600|12|0|gov=Autocracy;faith=Islam;op=ot:-40 : Tabriz 9, Isfahan 9, Baghdad of the Safavids 8!45, Merv 6
+fr Napoleon|France|Francis I|8|1000|12|2|gov=Autocracy;faith=Christianity;op=sp:-40,ot:20 : Paris 16, Rouen 8, Burdigala 7
+po Casimir|Poland|Sigismund|8|560|10|0|gov=Oligarchy;faith=Christianity;op=ot:0 : Krakow 10, Warsaw 7, Vilna 8, Lwow 7
+ru Catherine|Muscovy|Vasily III|8|560|10|0|faith=Christianity;op=po:-25 : Moscow 10, Novgorod 8
+al Dido|Algiers|Barbarossa|8|360|5|4|faith=Islam;op=ot:25,sp:-40 : Tlemcen 6
+mo Mansur|Morocco|Ahmad al-Araj|8|360|7|1|faith=Islam : Marrakesh 8, Fez 9
+en Elizabeth|England|Henry VIII|8|700|9|5|gov=Autocracy;faith=Christianity : London 12, York 6, Plymouth 4
+pt JohnII|Portugal|John III|8|900|7|6|faith=Christianity : Lisbon 12, Porto 6
+da Cnut|Denmark|Frederick I|8|360|7|3|faith=Christianity : Copenhagen 7
+sw Gustavus|Sweden|Gustav Vasa|8|360|8|2|faith=Christianity : Stockholm 7, Turku 4
+states Venice, Ragusa, Geneva, Valletta
+
+story Suleyman eu1526 ot 1526
+name The magnificent
+about One battle for Hungary, one siege too far, and a law for everybody
+brief You wear a helmet with four crowns, one more than the pope. Your friend Ibrahim is your grand vizier, and a slave girl from Ruthenia has made you laugh and is now your wife. The rest of Europe is arguing about religion.
+brief The king of Hungary is twenty, and he will not pay. March up the Danube. How far you go after that depends on the rain, which has never lost to anybody.
+goal hungary hold Buda of Hungary, Mohacs by=1541
+goal baghdad hold Baghdad of the Safavids by=1545
+goal law technology Astronomy opt
+goal vienna hold Vienna opt
+goal france ally fr by=1545
+goal great population 175 by=1566
+event mohacs | date 1526.7 | war ot,hu; army ot,Janissary,2,Belgrade; loyalty Mohacs,-20; msg hu|Mohacs field|We have twenty-five thousand men, a marsh behind us and an archbishop in command. We are told that you have three hundred cannon.
+event francis | date 1527 | opinion fr,ot,35; msg fr|A letter in a boot sole|I am the emperor's prisoner in Madrid, and my mother writes that you are the only king on Earth who could help. The pope must not hear of it.
+event vienna | city Buda of Hungary,ot | war au,ot; msg au|Vienna|My wife was a princess of Hungary, so the crown is mine. The rain has started, and your heavy guns are stuck at Buda.
+event shah | date 1532 | war sa,ot; msg sa|The red hats|You face west so often that we have grown used to seeing your back.
+event barbarossa | date 1533 | army ot,Galleon,2,Istanbul; ally al,ot; msg al|A red beard at the palace|I bring you Algiers, eighteen ships and a lion on a chain. I would like to be your admiral.
+event vienna-tires | event vienna,16; war au,ot | offer au; msg au|Thirty thousand ducats|I shall pay you every year for the part of Hungary that I hold, if we may call it a present.
+won The people think of wealth and power as the greatest fate, but in this world a spell of health is the best state. He wrote that himself
+lost The rain lasted all summer
+
+story Elizabeth eu1526 en 1585 1
+name The queen's wind
+about The richest king on Earth is building a fleet, and you have pirates
+brief The pope has offered heaven to whoever kills you. Philip of Spain, who once proposed to you, has decided to come himself. You have a treasury full of excuses, and Francis Drake.
+brief Help the Dutch, singe Philip's beard, and keep his army off your beaches. Your cousin Mary writes letters in beer barrels, and Walsingham reads them.
+en Elizabeth|England|Elizabeth I|8|560|8|9|gov=Autocracy;faith=Christianity;tech=Newspapers;op=sp:-50,nl:35,sc:10,fr:0;ally=nl : London 14, York 7, Plymouth 5
+sp Isabella|Spain|Philip II|8|2200|18|9|gov=Autocracy;faith=Christianity;face=Frederick;war=nl;op=en:-50,nl:-60,fr:-20 : Madrid 13, Seville 14, Barcelona 9, Lisbon 11!45, Naples 13, Milan 10, Antwerp 11!40
+nl William|Netherlands|Maurice of Nassau|8|560|8|5|gov=Oligarchy;faith=Christianity;war=sp;ally=en;op=sp:-60,en:35 : Amsterdam 9, Groningen 5
+sc Tamar|Scotland|James VI|8|220|6|1|faith=Christianity;op=en:10 : Edinburgh 7
+fr Napoleon|France|Henry III|8|700|10|1|gov=Autocracy;faith=Christianity;op=sp:-20 : Paris 17!45, Rouen 9!50, Burdigala 8!50
+ot Suleyman|Ottomans|Murad III|8|1300|16|6|gov=Autocracy;faith=Islam;op=en:15,sp:-40 : Istanbul 20, Edirne 9, Belgrade 8, Bursa 9, Ankara 7, Konya 7, Cairo 15, Buda of Hungary 7!50
+au MariaTheresa|Austria|Rudolf II|8|900|10|0|gov=Autocracy;faith=Christianity;op=ot:-40,sp:30 : Vienna 11, Prague 11, Pressburg 6
+-hu
+-pt
+-al
+goal hold hold London, Plymouth until=1590.1
+goal dutch hold Antwerp opt
+goal peace peace sp by=1604.9
+goal navy technology Classical Physics opt
+goal realm population 50 by=1603.4
+event mary | date 1586.10 | opinion sc,en,-20; loyalty London,10; msg en|The cousin in the tower|The code was not a good one. You have signed the paper, and have told everybody that you did not mean it to be sent.
+event cadiz | date 1587.4 | war en,sp; gold en,200; opinion sp,en,-20; msg en|The king's beard|Drake has burned thirty-seven ships in the harbor of Cadiz, with all the dry wood for the barrels. The Spanish water will stink.
+event armada | date 1588.7 | army sp,Galleon,5,49.0/-6.4; army sp,Pike and shot,3,Antwerp; msg sp|The most fortunate armada|One hundred and thirty ships and a duke who has told me that he gets seasick. With God's help the wind will be with us.
+event tilbury | event armada,1 | army en,Ship of the line,2,London; army en,Pike and shot,2,London; loyalty London,30; msg en|Tilbury|I know I have the body of a weak and feeble woman, but I have the heart and stomach of a king, and of a king of England too.
+event storm | event armada,2 | disaster Hurricane,56.5/-7.0; msg |He blew, and they were scattered|What is left of them is going home the long way, round Scotland. The rocks of Ireland are waiting.
+event tired | event armada,70; war sp,en | offer sp; msg sp|A new king in Madrid|My father was at war with you for half his life, and I should like to have some money left.
+won Though God has raised her high, this she counts the glory of her crown, that she has reigned with your loves
+lost There are bells and a new religion, which is the old one
+
+story William eu1526 nl 1572.4 3
+name The silent prince
+about Beggars at sea, water at the gates, and the greatest army in Europe
+brief The Spanish king condemned the whole population of the Netherlands to death, more or less. You kept quiet, went into exile and sold your silver. Your last invasion failed.
+brief On the first of April, some of your pirates, short of bread and with nowhere to go, took a small port called Brielle. Town after town is raising the orange flag. If all else fails, there is always the sea. You can let it in.
+nl William|Netherlands|William of Orange|8|260|7|5|gov=Oligarchy;faith=Christianity;war=sp;op=sp:-60,en:20,fr:10 : Leiden 5, Groningen 4
+sp Isabella|Spain|Philip II|8|1800|15|6|gov=Autocracy;faith=Christianity;face=Frederick;war=nl;op=nl:-60,ot:-50,en:-20,fr:-15 : Madrid 12, Seville 13, Barcelona 8, Naples 13, Milan 10, Antwerp 12!30^4, Amsterdam 8!30^4
+en Elizabeth|England|Elizabeth I|8|560|8|6|gov=Autocracy;faith=Christianity;op=sp:-20,nl:20 : London 13, York 7, Plymouth 5
+fr Napoleon|France|Charles IX|8|800|10|1|gov=Autocracy;faith=Christianity;op=sp:-15 : Paris 17!50, Rouen 9, Burdigala 8!50
+-hu
+-al
+goal amsterdam hold Amsterdam by=1580
+goal antwerp hold Antwerp by=1588
+goal friend ally en opt
+goal peace peace sp by=1600
+goal trade gold 1000 opt
+event beggars | date 1572.7 | army nl,Watergeus,2,Leiden; loyalty Amsterdam,-15; msg nl|Better Turk than pope|The sea beggars wear a half moon on their hats. They drink too much, they sing, and they have taken eleven ships this month.
+event leiden | date 1574.8 | army sp,Pike and shot,3,Antwerp; loyalty Leiden,20; msg nl|The dikes are cut|Leiden has eaten its dogs. You have let the sea in over the farms, and your ships are sailing across the fields to the city walls.
+event fury | date 1576.10 | loyalty Antwerp,-30; gold sp,-300; opinion fr,sp,-10; msg sp|The Spanish fury|The troops had not been paid for two years. They have paid themselves, for three days, out of Antwerp.
+event union | date 1579.1 | loyalty Amsterdam,-25; opinion en,nl,20; msg nl|The union of Utrecht|Seven small provinces have agreed on one thing, and on that day only.
+event price | date 1580.6 | msg sp|Twenty-five thousand crowns|That is the price on your head, with a title of nobility for the man or for his heirs. Stay away from stairs.
+event truce | event fury,60; war sp,nl | offer sp; msg sp|A truce, not a peace|Our soldiers say that your country is two parts water. We shall stop for twelve years and see.
+won He who will not take a step back into the sea has built the richest country in the world on the bottom of it
+lost He was shot on the stairs, and asked God to have pity on this poor people
+
+story Mansur eu1526 mo 1578.7 6
+name The battle of the three kings
+about Three kings go to the field at Ksar el-Kebir. One comes home
+brief Young Sebastian of Portugal has landed with a crusade, seventeen thousand men and a crown made for the day he is emperor of Morocco. With him is your nephew, who thinks he is sultan. Your brother, who is sultan, is dying in his litter.
+brief By evening you will be the only one of them left. Sell the prisoners back at a very good price. Then look across the desert, where the gold comes from.
+mo Mansur|Morocco|Ahmad al-Mansur|8|460|11|1|gov=Autocracy;faith=Islam;war=pt;op=pt:-60,sp:-10,so:-20,ot:-15,en:15 : Marrakesh 9, Fez 10
+pt JohnII|Portugal|Sebastian|8|800|11|6|gov=Autocracy;faith=Christianity;war=mo;op=mo:-60 : Lisbon 12, Porto 6, Ceuta 4
+so Askia|Songhai|Askia Dawud|7|900|10|0|gov=Autocracy;faith=Islam;op=mo:-15;tech=-Gunpowder : Gao 11, Timbuktu 10!50, Djenne 8, Taghaza 3
+sp Isabella|Spain|Philip II|8|2200|15|7|gov=Autocracy;faith=Christianity;face=Frederick;op=mo:-10 : Madrid 12, Seville 13, Barcelona 9, Naples 13, Antwerp 11!45
+en Elizabeth|England|Elizabeth I|8|560|8|7|gov=Autocracy;faith=Christianity;op=sp:-30,mo:15 : London 13, York 7, Plymouth 5
+ot Suleyman|Ottomans|Murad III|8|1300|16|6|gov=Autocracy;faith=Islam;op=mo:-15,sp:-40 : Istanbul 20, Edirne 9, Belgrade 8, Bursa 9, Ankara 7, Konya 7, Cairo 15, Buda of Hungary 7!50, Baghdad of the Safavids 9, Tlemcen 7
+-hu
+-al
+-sa
+-da
+-sw
+goal portugal peace pt by=1584
+goal salt hold Taghaza by=1590
+goal sudan hold Timbuktu, Gao by=1603
+goal friend ally en opt
+goal golden gold 2500 opt
+event ksar | date 1578.7 | army mo,Saadi arquebusier,3,Fez; msg mo|The litter|Your brother died an hour into the fight with his finger to his lips. Nobody has told the army, and the army is winning.
+event ransom | event ksar,1 | gold mo,500; offer pt; msg pt|Our king is missing|He was seen riding into the thick of it. We shall pay for everyone else. If you find him, the people will not believe it.
+event queen | date 1585 | opinion en,mo,25; msg en|To our good brother of Barbary|We need sugar and saltpeter, and you need timber and cannonballs. Neither of us is fond of King Philip.
+event sugar | event queen,8 | loyalty Marrakesh,25; gold mo,150; msg mo|The incomparable palace|You buy marble from Italy pound for pound with sugar. Your jester says that it will make a fine heap of earth.
+event desert | date 1590.10 | army mo,Saadi arquebusier,3,Marrakesh; tech mo,Astronomy; msg so|Across the sand|Four thousand men have set out over the Sahara with cannon on camels. God put the desert between us. Who are you to move it?
+won The golden one, they called him, and gold it was, by the hundredweight, every year
+lost A jester was right about the palace

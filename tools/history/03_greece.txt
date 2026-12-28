@@ -1,0 +1,268 @@
+world greece -480 1
+at Pericles|Athens|Themistocles|5|220|5|5|gov=Democracy;war=pe;ally=sp;op=pe:-60 : Athens 8
+sp Leonidas|Sparta|Leonidas|5|90|8|0|gov=Oligarchy;war=pe;ally=at;op=pe:-60 : Sparta 7, Ambracia 4
+th Casimir|Thebes|Leontiades|5|80|5|0|gov=Oligarchy;ally=pe;op=at:-30,sp:-20 : Thebes of Boeotia 5
+mc Alexander|Macedon|Alexander I|5|80|5|0|op=pe:20,at:10 : Aigai 4, Amphipolis 3
+pe Darius|Persia|Xerxes|5|700|14|6|gov=Autocracy;war=at,sp;op=at:-60,sp:-60;port=Sardis : Persepolis 11, Susa 9, Babylon 12, Sardis 8, Ephesus 6, Memphis 9, Damascus 6, Ecbatana 7, Bactra 5
+ca Dido|Carthage|Hamilcar|5|260|6|4|op=sy:-40 : Carthage 10, Panormus 4
+sy Julius|Syracuse|Gelon|5|220|6|3|op=ca:-40,at:15 : Syracuse 8
+ro Augustus|Rome|Titus Verginius|5|80|5|0|gov=Oligarchy : Roma 6
+sc Tomyris|Scythia|Ariapeithes|5|60|6|0 : Kamianka 4
+states Tyre, Dodona, Argos
+
+story Leonidas greece sp -480.8
+name Three hundred
+about The largest army ever seen, and a pass as wide as a cart
+brief Xerxes has bridged the sea, and rivers are said to run dry when his men drink. Thebes will not fight him. Athens will, and is loading its families onto ships.
+brief You have few men, and they are the best there are. Hold until Greece is ready, then drive Persia out of the north and off the coast of Asia.
+goal stand hold Sparta, Ambracia until=-478.1
+goal thebes hold Thebes of Boeotia by=-476.1
+goal peace peace pe by=-466.1
+goal athens ally at opt
+event host | date -480.9 | army pe,Immortals,3,40.4/23.2; army pe,Horsemen,2,40.6/24.2; army pe,Trireme,3,39.2/24.4; msg pe|Hand over your weapons|I have more men than you have arrows, and their arrows will hide the sun.
+event reply | event host,1 | msg sp|Come and take them|If they hide the sun, then we shall fight in the shade.
+event helots | date -479.3 | army sp,Spartiate,2,Sparta; msg sp|All of them|Five thousand Spartans marched by night without telling anyone. Even the ephors look surprised.
+event salamis | event host,3 | army at,Trireme,2,Athens; msg at|Wooden walls|The oracle said that wooden walls would save us. I say that she meant ships.
+event persia-tires | date -474.1; war pe,sp | offer pe; msg pe|The king goes home|There is a revolt in Babylon. Greece is small and full of rocks.
+won Go tell the Spartans, stranger passing by, that somebody came home this time
+lost Earth and water have been sent to the great king
+
+story Pericles greece at -431.3 2
+name The school of Hellas
+about A fleet, a treasury, a golden city, and a war with Sparta
+brief Athens rules the sea and spends its allies' money on marble. Sparta is afraid of what you are becoming, and Corinth has told it to be.
+brief Trust the walls and the ships. Finish the temple on the rock. Do not fight Sparta on land in the summer, and keep the plague out if you can.
+at Pericles|Athens|Pericles|5|420|6|7|gov=Democracy;war=sp;op=sp:-50 : Athens 11, Ephesus 5!55*, Amphipolis 3!55*
+sp Leonidas|Sparta|Archidamus II|5|120|9|1|gov=Oligarchy;war=at;ally=th;op=at:-50 : Sparta 8, Ambracia 5
+th Casimir|Thebes|Pythangelus|5|90|6|0|gov=Oligarchy;war=at;ally=sp;op=at:-40 : Thebes of Boeotia 6
+mc Alexander|Macedon|Perdiccas II|5|120|5|0|op=at:-5 : Aigai 5
+pe Darius|Persia|Artaxerxes I|5|700|10|3|gov=Autocracy;op=at:-20,sp:0 : Persepolis 12, Susa 9, Babylon 13, Sardis 8, Memphis 9, Damascus 6, Ecbatana 7, Bactra 5
+sy Julius|Syracuse|Hermocrates|5|260|6|3|op=ca:-40,at:-10 : Syracuse 9
+goal parthenon wonder Parthenon by=-420.1
+goal ambracia hold Ambracia by=-404.1
+goal athens hold Athens until=-404.1
+goal peace peace sp by=-403.1
+event oration | date -430.1 | loyalty Athens,15; msg at|For the fallen|We are called a democracy because power is in the hands of the many and not of the few. Look at the city every day until you love her.
+event plague | date -430.6 | disaster Plague,Athens; msg |The sickness from the port|It came on a grain ship. The doctors die first.
+event nicias | date -421.3; war sp,at | offer sp; msg sp|Nicias has been to see us|Ten years, and we hold some of your men and you hold some of ours. We could stop.
+event alcibiades | date -415.5 | gold at,100; msg at|A handsome young man|He says that Sicily is rich, that Syracuse is weak, and that glory is cheap. He is very persuasive. You need not listen.
+event persian-gold | date -412.1; war sp,at | gold sp,200; army sp,Trireme,3,Ambracia; msg pe|Gold for Sparta|The great king has no quarrel with Greeks who fight Greeks. He is happy to pay for it.
+won What you leave behind is not carved in stone but woven into the lives of others. There is also the stone
+lost The long walls come down to the sound of flutes
+
+world alexander -334.5 1
+mc Alexander|Macedon|Alexander|5|110|11|2|gov=Autocracy;war=pe;ally=at;op=pe:-60;char=Conqueror : Pella 8, Amphipolis 5
+at Pericles|Athens|Lycurgus|5|240|3|4|gov=Democracy;ally=mc;op=mc:-10,sp:10 : Athens 9
+sp Leonidas|Sparta|Agis III|5|90|6|0|gov=Oligarchy;op=mc:-40 : Sparta 5
+pe Darius|Persia|Darius III|5|900|15|4|gov=Autocracy;war=mc;op=mc:-60;port=Tyre : Babylon 14, Persepolis 12, Susa 9, Sardis 7!55, Gordium 5!55, Damascus 6!60, Tyre 7, Memphis 10!35, Ecbatana 7, Bactra 6, Samarkand 5, Rhagae 4
+ca Dido|Carthage|Hanno|5|400|6|5 : Carthage 12, Panormus 5
+ro Augustus|Rome|Manlius Torquatus|5|140|7|0|gov=Oligarchy : Roma 9
+na Ashoka|Nanda|Dhana Nanda|5|600|9|0 : Pataliputra 13, Ujjain 6
+po Samudragupta|Paurava|Porus|5|160|6|0|op=pe:-10 : Taxila 6
+sc Tomyris|Scythia|Ateas|5|60|7|0 : Kamianka 4
+states Dodona, Argos, Bukhara
+
+story Alexander alexander mc -334.5
+name To the ends of the Earth
+about Twenty-two years old, seventy talents in the treasury, and Persia in front of you
+brief Your father built the army and you have inherited it. You cross the strait, throw a spear into the soil of Asia and call the whole of it your own.
+brief Darius has more of everything except haste. Take the coast so that his fleet has no harbor, take Egypt, take Babylon, then see how far your men will follow you.
+goal asia hold Sardis, Gordium by=-331.1
+goal egypt hold Tyre, Memphis by=-327.1
+goal babylon hold Babylon, Persepolis by=-321.1
+goal india hold Taxila opt
+goal cities towns 14 opt
+event knot | city Gordium,mc | loyalty Gordium,30; army mc,Companion,1,Pella; msg mc|The knot|Whoever unties it will rule Asia. You looked at it for a while, and then you drew your sword.
+event darius-comes | city Sardis,mc | army pe,Immortals,2,37.4/36.6; army pe,Horsemen,2,37.4/37.4; msg pe|From the king of kings|You are a boy who needs his mother's lap. I send you a ball and a whip. The army comes after them.
+event agis | date -331.5 | war sp,mc; msg sp|While you are away|Sparta does not follow others. It leads them. Your regent has our declaration.
+event half | city Memphis,mc | offer pe; msg pe|Half the world|Take everything west of the Euphrates, ten thousand talents and my daughter. If I were Alexander, I would accept.
+event siwa | city Memphis,mc; event half,1 | gold mc,150; loyalty Memphis,40; msg mc|The oracle in the sand|The priest greeted you as the son of a god. It may have been his Greek.
+event tired | goal babylon | msg mc|Far enough|The men have walked eleven thousand miles. They ask, with great respect, whether the sea at the end of the world might wait.
+won There are no more worlds to conquer, or nobody has told you of them yet
+lost A brave young king is buried beside a river in Asia
+
+world maurya -265 6
+ma Ashoka|Maurya|Ashoka|5|420|10|1|gov=Autocracy;war=ka;op=ka:-40,se:25;pact=se : Pataliputra 14, Ujjain 8, Taxila 7, Mathura 6, Nandivardhana 4
+ka Rajaraja|Kalinga|The council of Kalinga|5|180|8|2|gov=Oligarchy;war=ma;op=ma:-50 : Tosali 9
+ch Gajah|Cholas|Ilamchetchenni|5|140|4|2|op=ma:-10 : Thanjavur 6, Kanchipuram 4
+se Alexander|Seleucid Empire|Antiochus I|5|400|8|1|op=ma:25,pt:-40;pact=ma : Seleucia 11, Antioch 8, Ecbatana 6, Persepolis 5, Sardis 6
+bc Timur|Bactria|Diodotus|5|140|5|0|op=se:0 : Bactra 7, Samarkand 5
+pt Cleopatra|Ptolemaic Egypt|Ptolemy II|5|600|6|5|op=se:-40 : Alexandria 14, Memphis 9, Thebes 6
+ro Augustus|Rome|Appius Claudius Caudex|5|240|9|3|gov=Oligarchy;war=ca;op=ca:-50 : Roma 11, Syracuse 7
+ca Dido|Carthage|Hanno|5|460|7|6|gov=Merchant league;war=ro;op=ro:-50 : Carthage 12, Panormus 5
+qi QinShiHuang|Qin|King Zhaoxiang|5|320|11|0|gov=Autocracy;op=zh:-40,ch2:-20 : Xianyang 11, Chengdu 7
+zh WuZetian|Zhao|King Huiwen|5|220|8|0|op=qi:-40 : Handan 9, Ji 6
+cu Ram|Chu|King Kaolie|5|260|7|0|op=qi:-20 : Shouchun 10
+xi Genghis|Xiongnu|Touman|5|60|7|0|op=qi:-20 : Longcheng 3
+states Dodona, Petra, Bukhara, Lhasa
+
+story Ashoka maurya ma -265
+name After Kalinga
+about Win the war, then look at what it cost
+brief The coast of Kalinga is the last land in India that does not answer to you. You have been cruel before, and it has always worked.
+brief Take Tosali. After that the story is yours to change: make peace with everyone, spread the law by words and wells and hospitals, and let no edict of yours speak of conquest again.
+goal kalinga hold Tosali by=-245
+goal stupa wonder Mahabodhi Temple by=-215
+goal south peace ka by=-235
+goal medicine technology Medicine opt
+goal people population 80 by=-210
+event resist | date -264.6 | army ka,War elephant,2,Tosali; msg ka|We have no king|You cannot make our king kneel, because we have none. You will have to do it to each of us.
+event field | city Tosali,ma | loyalty Tosali,-20; opinion ch,ma,15; opinion se,ma,15; msg ma|One hundred thousand|You walked over the field by the river. A hundred thousand were killed there, and many times that number perished. You did not say anything until evening.
+event edicts | event field,2 | loyalty Tosali,35; loyalty Taxila,20; loyalty Ujjain,20; msg ma|Carved on the rocks|All men are my children. The sound of the drum has become the sound of the law. It is to be read aloud on feast days.
+event sanghamitta | event edicts,6 | opinion ch,ma,20; gold ma,100; msg ma|A branch of the tree|Your son and your daughter have sailed for the island in the south with a cutting from the tree at Bodh Gaya.
+won The stars are full of kings whose names shine. Yours is the one people are glad of
+lost There were many kings, and most of them were like this
+
+story QinShiHuang maurya qi -230 3
+name All under heaven
+about Six kingdoms, one king who will not share
+brief Two hundred years of war have left seven kingdoms, and yours is the hardest of them. Its law is strict, its harvests are counted and its crossbows all take the same bolt.
+brief Swallow the others one by one, as a silkworm eats a leaf. Then make one script, one width of axle and one long wall. Be careful of guests who bring maps.
+qi QinShiHuang|Qin|Ying Zheng|5|420|13|0|gov=Autocracy;tech=Paper;char=Conqueror;war=zh;op=zh:-60,cu:-20,yn:-20 : Xianyang 13, Chengdu 8, Luoyang 6
+zh WuZetian|Zhao|King Qian|5|180|8|0|war=qi;op=qi:-60 : Handan 9
+we Sejong|Wei|King Jia|5|160|5|0|op=qi:-30 : Daliang 8
+cu Ram|Chu|King Fuchu|5|300|11|1|op=qi:-30 : Shouchun 11, Jiankang 5
+yn Tamar|Yan|King Xi|5|140|5|0|op=qi:-40 : Ji 7
+cc Akbar|Qi|King Jian|5|260|5|1|op=qi:10 : Linzi 10
+xi Genghis|Xiongnu|Touman|5|70|9|0|op=qi:-30 : Longcheng 4
+-ma
+-ka
+-ch
+-se
+-bc
+-pt
+-ro
+-ca
+states Lhasa
+calm 60
+goal zhao hold Handan by=-222.1
+goal center hold Daliang, Shouchun by=-214.1
+goal all hold Ji, Linzi by=-209.1
+goal wall wonder Great Wall opt
+goal army wonder Terracotta Army opt
+event bribes | date -228.6 | loyalty Handan,-20; msg qi|A thousand catties of gold|Their best general would have beaten you. Your gold told their king that he was a traitor, and the king believed it.
+event assassin | date -227.3 | war yn,qi; msg yn|The dagger in the map|The envoy of Yan unrolled the map slowly. At its end there was a knife. You ran round a pillar, and your doctor threw his medicine bag.
+event sixty | city Handan,qi | war cu,qi; msg cu|Six hundred thousand|Your old general says he needs six hundred thousand men for Chu. Your young one says two. We hope that you like the young.
+event xiongnu | date -215.1 | war xi,qi; msg xi|Horses at the bend of the river|You are busy with your cousins. The grass by the great river is good this year.
+event books | goal center | opinion cc,qi,-30; msg qi|One script|Weights, coins, axles and letters are to be the same in every province. The scholars object. They object in seven different scripts.
+won The first emperor. There will be a second, and a third, and so on for ten thousand generations, he says
+lost Seven kingdoms, and an eighth on the way
+
+world rome -58 6
+ro Julius|Rome|Julius Caesar|5|420|13|4|gov=Oligarchy;tech=Paper;op=ga:-10,ge:-30,pa:-30,eg:10 : Roma 16, Mediolanum 6, Massilia 5, Corduba 6!60, Carthage 6!60, Athens 6, Ephesus 8, Antioch 8, Syracuse 6
+ga Boudicca|Gaul|Vercingetorix|4|140|10|0|op=ro:-20,ge:-30;tech=Iron : Gergovia 6, Bibracte 6!50, Lutetia 5, Burdigala 4
+ge Otto|Germania|Ariovistus|4|60|8|0|tech=Iron;op=ro:-20,ga:-30 : Mattium 5
+br Elizabeth|Britons|Cassivellaunus|4|70|5|1|tech=Iron;op=ro:-20,ga:20 : Camulodunum 5
+pa Cyrus|Parthia|Orodes II|5|360|10|0|gov=Autocracy;op=ro:-30 : Ctesiphon 13, Ecbatana 7, Nisa 5, Susa 6
+eg Cleopatra|Egypt|Ptolemy XII|5|700|6|5|gov=Autocracy;op=ro:20,ku:10 : Alexandria 16, Memphis 9, Thebes 6
+ku Amanirenas|Kush|Teriteqas|5|180|7|0|op=eg:10,ro:-10 : Meroe 9, Napata 6
+nu Dido|Numidia|Juba I|5|140|6|1|op=ro:-10 : Cirta 6
+ju David|Judea|Hyrcanus II|5|120|3|0|op=ro:0 : Jerusalem 6
+da Stephen|Dacia|Burebista|5|140|7|0|op=ro:-20 : Sarmizegetusa 6
+ar Tamar|Armenia|Artavasdes II|5|120|5|0|op=ro:15,pa:-10 : Artaxata 6
+ha QinShiHuang|Han|Emperor Xuan|6|700|10|0|gov=Autocracy : Chang'an 16, Luoyang 11, Chengdu 8, Linzi 8
+xi Genghis|Xiongnu|Huhanye|5|60|7|0 : Longcheng 3
+states Petra, Palmyra, Bukhara, Dodona
+
+story Julius rome ro -58.3 1
+name The die is cast
+about Debts, ambition, four legions, and Gaul
+brief You owe more money than most provinces earn. The Senate has given you Gaul for five years because it hoped that Gaul would keep you.
+brief Take it, tribe by tribe, and write about it as if someone else had done it. Then the Senate will ask you to come home without your army.
+goal gaul hold Bibracte, Lutetia, Gergovia by=-50.1
+goal britain hold Camulodunum opt
+goal rhine peace ge by=-49.1
+goal rome hold Roma until=-44.3
+event divided | date -58.6 | loyalty Bibracte,-15; war ge,ro; msg ro|All Gaul|All Gaul is divided into three parts, and one of them has asked you for help against the Germans. It will be sorry.
+event gauls | event divided,2 | war ga,ro; msg ga|One Gaul|We are always quarreling. You have cured us of it. Today there is one Gaul, and it has one enemy.
+event vercingetorix | date -52.2; war ga,ro | army ga,Horsemen,3,Gergovia; loyalty Bibracte,-20; msg ga|Burn everything|We burn our own farms so that you find nothing to eat. A free country can be built again.
+event rubicon | goal gaul | loyalty Roma,-20; loyalty Mediolanum,20; army ro,Legio X Equestris,2,Mediolanum; msg ro|A small river|The Senate says that you are to dismiss your legions. You stopped at a small river, thought about it and made a remark about dice.
+event germans-tire | date -54.1; war ge,ro | offer ge; msg ge|The bridge|You built a bridge over the Rhine in ten days, walked about on our side and took it down again. We do not know what it meant. Let us have peace.
+won He came, he saw, he conquered, and he was careful in the middle of March
+lost Gaul keeps him after all
+
+story Cleopatra rome eg -48.9 2
+name The last pharaoh
+about Your brother has the army, Rome has the debt, and you have a rug
+brief You are twenty-one, you speak nine languages, and your brother's guardians have driven you out of Alexandria. A Roman has landed there with two legions and an unpaid bill.
+brief Win back your throne, choose your Romans well, and keep Egypt out of the hands of whoever comes out on top in Rome.
+eg Cleopatra|Egypt|Cleopatra|5|360|5|2|gov=Autocracy;war=al;op=al:-60,ro:10,ku:15 : Thebes 8, Memphis 8!55
+al Ramses|Alexandria|Ptolemy XIII|5|400|7|4|gov=Autocracy;war=eg;op=eg:-60,ro:-20 : Alexandria 15!45^5
+ga Boudicca|Free Gauls|Correus|4|60|3|0|tech=Iron;op=ro:-30 : Burdigala 4
+ro Julius|Rome|Julius Caesar|5|520|13|5|gov=Oligarchy;tech=Paper;op=eg:10,al:-15,pa:-30 : Roma 17, Mediolanum 7, Massilia 6, Lutetia 5, Corduba 6, Carthage 6, Athens 7, Ephesus 8, Antioch 8
+goal throne hold Alexandria by=-40.1
+goal rome ally ro by=-30.1
+goal keep hold Alexandria, Memphis until=-30.9
+goal library wonder Great Library opt
+goal rich gold 1500 opt
+event rug | date -47.1 | opinion ro,eg,25; war ro,al; msg ro|A delivery for Caesar|A merchant has brought you a present, sir. It is a sack of bedding, and there is a queen in it.
+event caesarion | event rug,3 | opinion ro,eg,15; loyalty Memphis,20; msg eg|A son|He has his father's nose. Half of Rome has written to ask about it.
+event ides | date -44.3 | opinion ro,eg,-30; msg ro|The ides of March|He is dead on the floor of the Senate. His heir is a thin boy of eighteen, and he is not friendly.
+event tarsus | date -41.5 | opinion ro,eg,35; msg eg|A barge at Tarsus|Purple sails, silver oars and flutes. Mark Antony had been waiting in the market place to receive you. Everyone had left it to look at the boat.
+event octavian | date -32.1 | opinion ro,eg,-40; msg ro|War on one woman|The Senate has declared that Antony is bewitched. Choose your friends again, queen, or build more ships.
+won Egypt is still Egypt, and its queen died old
+lost A basket of figs is brought to the queen
+
+story Augustus rome ro -31.6 6
+name A city of marble
+about End the civil wars, then make them forget there was a republic
+brief Antony and Cleopatra hold the East and its gold. You have Agrippa, who wins your battles, and patience, which wins the rest.
+brief Take Egypt, hand back the republic without letting go of it, settle the veterans and close the gates of war. You found Rome built of brick.
+ro Augustus|Rome|Octavian|5|320|11|5|gov=Oligarchy;tech=Paper;war=eg,an;op=eg:-60,an:-60 : Roma 18, Mediolanum 7, Massilia 6, Lutetia 6, Bibracte 5, Corduba 6, Carthage 6, Syracuse 6
+an Julius|Antony's East|Mark Antony|5|300|9|4|gov=Autocracy;war=ro;ally=eg;op=ro:-60 : Ephesus 9!55, Athens 6!55, Antioch 8!55, Actium 2
+eg Cleopatra|Egypt|Cleopatra|5|900|6|5|gov=Autocracy;war=ro;ally=an;op=ro:-60 : Alexandria 17, Memphis 9, Thebes 7
+-ga
+pa Cyrus|Parthia|Phraates IV|5|360|10|0|gov=Autocracy;op=ro:-20,an:-30 : Ctesiphon 13, Ecbatana 7, Nisa 5, Susa 6
+goal actium hold Actium, Ephesus by=-20.1
+goal egypt hold Alexandria by=-10.1
+goal marble wonder Pantheon by=10.1
+goal peace peace pa opt
+goal long population 170 by=14.8
+event actium | date -31.9 | army ro,War galley,3,38.6/19.6; msg ro|Agrippa has the wind|Their ships are towers. Ours are quick. At noon the queen's sails went up, and Antony followed them.
+event princeps | city Alexandria,ro | gold ro,400; loyalty Alexandria,20; msg ro|First citizen|You gave everything back to the Senate and the people. They gave it to you again and thanked you.
+event varus | date 9.9 | army ge,Swordsmen,3,Mattium; war ge,ro; msg ge|The forest|Three legions went into the trees. We are sending you a head. You may bang your own against the doors.
+event poets | event princeps,3 | loyalty Roma,20; msg ro|Arms and a man|Virgil wants his poem burned because it is not finished. You have decided not to.
+won If I have played my part well, clap your hands as I leave the stage
+lost The gates of war stand open, and nobody knows who holds the key
+
+story Amanirenas rome ku -27.6 3
+name The one-eyed queen
+about Rome has taken Egypt and now wants to tax the Nile above it
+brief Egypt fell to Rome three years ago. Its new governor has drawn his border on your side of the cataract and has sent you a tax collector.
+brief He has marched most of his men off to Arabia. Strike north, take the heads off his statues, and fight until Rome signs a treaty that asks nothing of you.
+ro Augustus|Rome|Augustus|5|600|13|5|gov=Autocracy;tech=Paper;war=ku;op=ku:-50,pa:-20 : Roma 18, Mediolanum 7, Massilia 6, Lutetia 6, Corduba 6, Carthage 7, Athens 7, Ephesus 9, Antioch 9, Alexandria 14, Memphis 8!55, Thebes 6!40^4
+ku Amanirenas|Kush|Amanirenas|5|220|10|0|gov=Autocracy;war=ro;op=ro:-60 : Meroe 10, Napata 6
+-eg
+-ga
+goal thebes hold Thebes by=-18.1
+goal peace peace ro by=-10.1
+goal home hold Meroe, Napata until=-20.1
+goal iron technology Machines opt
+event syene | date -26.1 | loyalty Thebes,-20; army ku,Ta-Seti archers,2,Napata; msg ku|Heads of bronze|You carried the head of Augustus home from Syene and buried it under the temple steps, where every foot treads on it.
+event petronius | date -25.2 | army ro,Swordsmen,3,23.6/32.8; msg ro|Petronius marches|The queen has one eye and has lost a son. She will surely ask for terms before we reach Napata.
+event arrows | event petronius,3 | army ku,Ta-Seti archers,2,Meroe; msg ku|A bundle of arrows|Give these to Caesar. If he wants peace, they are a gift. If he wants war, he will need them.
+event samos | date -21.6; war ro,ku | offer ro; msg ro|On the island of Samos|Caesar has granted the envoys of the queen everything they asked. The tax is remitted. It was a small tax.
+won The border stays where the queen left it for three hundred years
+lost There is a Roman fort at Napata, and it is full of flies
+
+story Boudicca rome ic 60.3 1
+name The queen in the chariot
+about Flogged by Rome, followed by every tribe in the island
+brief Your husband left half his kingdom to the emperor to save the other half. Rome took it all, had you flogged and harmed your daughters.
+brief The governor is far away with the legions, on an island full of druids. Camulodunum has a temple, a statue of Victory and no walls. The statue fell on its face last night.
+ic Boudicca|Iceni|Boudicca|4|110|11|0|gov=Autocracy;tech=Iron;war=ro;op=ro:-90 : Venta 5
+ro Augustus|Rome|Nero|5|700|13|5|gov=Autocracy;tech=Paper,Theology;war=ic;op=ic:-60 : Roma 19, Mediolanum 7, Massilia 6, Lutetia 7, Corduba 7, Carthage 9, Athens 6, Ephesus 9, Antioch 10, Alexandria 14, Londinium 4!40^5, Camulodunum 4!30^8
+br Elizabeth|Brigantes|Cartimandua|4|90|5|0|tech=Iron;op=ro:30,ic:-5 : Luguvalium 4
+-ga
+-eg
+-nu
+goal towns hold Camulodunum, Londinium by=61.10
+goal keep hold Camulodunum, Londinium until=63.6
+goal peace peace ro by=66.1
+goal north ally br opt
+event statue | date 60.4 | loyalty Camulodunum,-20; msg ic|Victory fell|The statue lies on its face as if it were running away. People hear shouting in the empty theater.
+event trinovantes | city Camulodunum,ic | army ic,Carbantos,2,Camulodunum; loyalty Londinium,-25; msg ic|They come in wagons|The Trinovantes have brought their families to watch. Tell them not to park the wagons behind the army.
+event paulinus | date 60.9 | army ro,Praetorian,2,52.2/-2.2; army ro,Swordsmen,2,52.4/-1.4; msg ro|Paulinus is back|There are more women than soldiers in that crowd. Stand close, throw your javelins, and use your swords.
+event nero-tires | date 62.3; war ro,ic | offer ro; msg ro|Is it worth it?|The emperor has asked what the island brings in and what it costs. He did not like the two numbers side by side.
+won There is no wall in the north, no road in the south, and no Latin on any stone in Britain
+lost A layer of red ash under London, as thick as a hand

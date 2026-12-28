@@ -1,0 +1,424 @@
+{
+ "format": 1,
+ "world": "rome",
+ "you": "ku",
+ "look": "Amanirenas",
+ "name": "The one-eyed queen",
+ "about": "Rome has taken Egypt and now wants to tax the Nile above it",
+ "brief": "Egypt fell to Rome three years ago. Its new governor has drawn his border on your side of the cataract and has sent you a tax collector.\n\nHe has marched most of his men off to Arabia. Strike north, take the heads off his statues, and fight until Rome signs a treaty that asks nothing of you.",
+ "start": {
+  "year": -27,
+  "month": 6
+ },
+ "goals": [
+  {
+   "id": "thebes",
+   "kind": "hold",
+   "by": {
+    "year": -18,
+    "month": 1
+   },
+   "cities": [
+    "Thebes"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": -10,
+    "month": 1
+   },
+   "who": "ro"
+  },
+  {
+   "id": "home",
+   "kind": "hold",
+   "until": {
+    "year": -20,
+    "month": 1
+   },
+   "cities": [
+    "Meroe",
+    "Napata"
+   ]
+  },
+  {
+   "id": "iron",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Machines"
+  }
+ ],
+ "events": [
+  {
+   "id": "syene",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -26,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Thebes",
+     "amount": -20
+    },
+    {
+     "kind": "army",
+     "who": "ku",
+     "unit": "Ta-Seti archers",
+     "count": 2,
+     "at": "Napata"
+    },
+    {
+     "kind": "message",
+     "who": "ku",
+     "title": "Heads of bronze",
+     "text": "You carried the head of Augustus home from Syene and buried it under the temple steps, where every foot treads on it."
+    }
+   ]
+  },
+  {
+   "id": "petronius",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -25,
+      "month": 2
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ro",
+     "unit": "Swordsmen",
+     "count": 3,
+     "at": [
+      23.6,
+      32.8
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "Petronius marches",
+     "text": "The queen has one eye and has lost a son. She will surely ask for terms before we reach Napata."
+    }
+   ]
+  },
+  {
+   "id": "arrows",
+   "when": [
+    {
+     "kind": "event",
+     "event": "petronius",
+     "turns": 3
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ku",
+     "unit": "Ta-Seti archers",
+     "count": 2,
+     "at": "Meroe"
+    },
+    {
+     "kind": "message",
+     "who": "ku",
+     "title": "A bundle of arrows",
+     "text": "Give these to Caesar. If he wants peace, they are a gift. If he wants war, he will need them."
+    }
+   ]
+  },
+  {
+   "id": "samos",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -21,
+      "month": 6
+     }
+    },
+    {
+     "kind": "war",
+     "who": "ro",
+     "with": "ku"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ro"
+    },
+    {
+     "kind": "message",
+     "who": "ro",
+     "title": "On the island of Samos",
+     "text": "Caesar has granted the envoys of the queen everything they asked. The tax is remitted. It was a small tax."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "ro": {
+   "look": "Augustus",
+   "name": "Rome",
+   "ruler": "Augustus",
+   "age": 5,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Mediolanum",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Massilia",
+     "at": [
+      43.4,
+      5.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Lutetia",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Corduba",
+     "at": [
+      37.9,
+      -4.8
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Ephesus",
+     "at": [
+      37.9,
+      27.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Antioch",
+     "at": [
+      36.2,
+      36.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Alexandria",
+     "at": [
+      31.1,
+      29.9
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 8,
+     "loyalty": 55
+    },
+    {
+     "name": "Thebes",
+     "at": [
+      25.7,
+      32.6
+     ],
+     "pop": 6,
+     "loyalty": 40,
+     "anger": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Praetorian",
+     "at": "Roma"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Alexandria"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ephesus"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Archers",
+     "at": "Antioch"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Archers",
+     "at": "Mediolanum"
+    },
+    {
+     "unit": "Praetorian",
+     "at": "Carthage"
+    },
+    {
+     "unit": "War galley",
+     "at": "Roma",
+     "count": 5
+    }
+   ],
+   "capital": "Roma",
+   "government": "Autocracy",
+   "tech": [
+    "Paper"
+   ],
+   "war": [
+    "ku"
+   ],
+   "opinion": {
+    "ga": null,
+    "ge": null,
+    "eg": null,
+    "ku": -50,
+    "pa": -20
+   }
+  },
+  "ku": {
+   "look": "Amanirenas",
+   "name": "Kush",
+   "ruler": "Amanirenas",
+   "age": 5,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Meroe",
+     "at": [
+      16.9,
+      33.7
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Napata",
+     "at": [
+      18.5,
+      31.9
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Meroe",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Meroe",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Napata"
+    },
+    {
+     "unit": "Ta-Seti archers",
+     "at": "Napata",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Meroe",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Napata"
+    }
+   ],
+   "capital": "Meroe",
+   "government": "Autocracy",
+   "war": [
+    "ro"
+   ],
+   "opinion": {
+    "eg": null,
+    "ro": -60
+   }
+  },
+  "eg": null,
+  "ga": null
+ },
+ "won": "The border stays where the queen left it for three hundred years",
+ "lost": "There is a Roman fort at Napata, and it is full of flies"
+}

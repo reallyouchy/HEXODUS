@@ -1,0 +1,190 @@
+{
+ "format": 1,
+ "world": "late",
+ "you": "ax",
+ "look": "Ezana",
+ "name": "The throne at Aksum",
+ "about": "Ivory, gold, a new god, and a queen's city in the way",
+ "brief": "The ships of Egypt and India meet in your harbor at Adulis. You raise the tallest carved stones ever set upright, and you strike your own coins in gold.\n\nBeyond the Takkaze the Noba break their oaths, and old Meroe is failing. The slave boy who taught you to read is now your bishop, and he has an idea for the coins.",
+ "start": {
+  "year": 330,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "meroe",
+   "kind": "hold",
+   "by": {
+    "year": 355,
+    "month": 1
+   },
+   "cities": [
+    "Meroe"
+   ]
+  },
+  {
+   "id": "stones",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Lalibela"
+  },
+  {
+   "id": "friend",
+   "kind": "ally",
+   "by": {
+    "year": 370,
+    "month": 1
+   },
+   "who": "ro"
+  },
+  {
+   "id": "trade",
+   "kind": "gold",
+   "by": {
+    "year": 375,
+    "month": 1
+   },
+   "amount": 900
+  }
+ ],
+ "events": [
+  {
+   "id": "frumentius",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 331,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "ax",
+     "amount": 20
+    },
+    {
+     "kind": "tech",
+     "who": "ax",
+     "tech": "Philosophy"
+    },
+    {
+     "kind": "message",
+     "who": "ax",
+     "title": "The boy from Tyre",
+     "text": "Frumentius was shipwrecked on your coast as a child. He has gone to Alexandria to ask for a bishop, and they have sent him back as one."
+    }
+   ]
+  },
+  {
+   "id": "noba",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 333,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "no",
+     "with": "ax"
+    },
+    {
+     "kind": "message",
+     "who": "no",
+     "title": "Twice and three times",
+     "text": "We have broken our oath twice, and we shall break it again. The Takkaze is wide, and you will not cross it."
+    }
+   ]
+  },
+  {
+   "id": "cross",
+   "when": [
+    {
+     "kind": "event",
+     "event": "frumentius",
+     "turns": 12
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Aksum",
+     "amount": 25
+    },
+    {
+     "kind": "opinion",
+     "who": "ro",
+     "with": "ax",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "ax",
+     "title": "A cross on the gold",
+     "text": "The crescent has gone from your coins. Aksum is among the first realms in the world to change it for a cross."
+    }
+   ]
+  },
+  {
+   "id": "himyar",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 345,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "hi",
+     "with": "ax",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "hi",
+     "title": "Across the strait",
+     "text": "You put my country in the list of your titles. Take it out again."
+    }
+   ]
+  },
+  {
+   "id": "persia",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 338,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sa",
+     "with": "ro"
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "The king from birth",
+     "text": "They set the crown on my mother's belly. I have been king longer than I have been alive, and I want Nisibis back."
+    }
+   ]
+  }
+ ],
+ "won": "By the might of the Lord of Heaven, king of Aksum, of Himyar, of Kush. He set up a throne of stone and had it written down",
+ "lost": "Adulis silts up, and the tall stones fall one by one"
+}

@@ -1,0 +1,234 @@
+{
+ "format": 1,
+ "world": "alexander",
+ "you": "mc",
+ "look": "Alexander",
+ "name": "To the ends of the Earth",
+ "about": "Twenty-two years old, seventy talents in the treasury, and Persia in front of you",
+ "brief": "Your father built the army and you have inherited it. You cross the strait, throw a spear into the soil of Asia and call the whole of it your own.\n\nDarius has more of everything except haste. Take the coast so that his fleet has no harbor, take Egypt, take Babylon, then see how far your men will follow you.",
+ "start": {
+  "year": -334,
+  "month": 5
+ },
+ "goals": [
+  {
+   "id": "asia",
+   "kind": "hold",
+   "by": {
+    "year": -331,
+    "month": 1
+   },
+   "cities": [
+    "Sardis",
+    "Gordium"
+   ]
+  },
+  {
+   "id": "egypt",
+   "kind": "hold",
+   "by": {
+    "year": -327,
+    "month": 1
+   },
+   "cities": [
+    "Tyre",
+    "Memphis"
+   ]
+  },
+  {
+   "id": "babylon",
+   "kind": "hold",
+   "by": {
+    "year": -321,
+    "month": 1
+   },
+   "cities": [
+    "Babylon",
+    "Persepolis"
+   ]
+  },
+  {
+   "id": "india",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Taxila"
+   ]
+  },
+  {
+   "id": "cities",
+   "kind": "towns",
+   "optional": true,
+   "amount": 14
+  }
+ ],
+ "events": [
+  {
+   "id": "knot",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Gordium",
+     "who": "mc"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Gordium",
+     "amount": 30
+    },
+    {
+     "kind": "army",
+     "who": "mc",
+     "unit": "Companion",
+     "count": 1,
+     "at": "Pella"
+    },
+    {
+     "kind": "message",
+     "who": "mc",
+     "title": "The knot",
+     "text": "Whoever unties it will rule Asia. You looked at it for a while, and then you drew your sword."
+    }
+   ]
+  },
+  {
+   "id": "darius-comes",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Sardis",
+     "who": "mc"
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Immortals",
+     "count": 2,
+     "at": [
+      37.4,
+      36.6
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "pe",
+     "unit": "Horsemen",
+     "count": 2,
+     "at": [
+      37.4,
+      37.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "From the king of kings",
+     "text": "You are a boy who needs his mother's lap. I send you a ball and a whip. The army comes after them."
+    }
+   ]
+  },
+  {
+   "id": "agis",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -331,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "mc"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "While you are away",
+     "text": "Sparta does not follow others. It leads them. Your regent has our declaration."
+    }
+   ]
+  },
+  {
+   "id": "half",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Memphis",
+     "who": "mc"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "pe"
+    },
+    {
+     "kind": "message",
+     "who": "pe",
+     "title": "Half the world",
+     "text": "Take everything west of the Euphrates, ten thousand talents and my daughter. If I were Alexander, I would accept."
+    }
+   ]
+  },
+  {
+   "id": "siwa",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Memphis",
+     "who": "mc"
+    },
+    {
+     "kind": "event",
+     "event": "half",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "mc",
+     "amount": 150
+    },
+    {
+     "kind": "loyalty",
+     "city": "Memphis",
+     "amount": 40
+    },
+    {
+     "kind": "message",
+     "who": "mc",
+     "title": "The oracle in the sand",
+     "text": "The priest greeted you as the son of a god. It may have been his Greek."
+    }
+   ]
+  },
+  {
+   "id": "tired",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "babylon"
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "mc",
+     "title": "Far enough",
+     "text": "The men have walked eleven thousand miles. They ask, with great respect, whether the sea at the end of the world might wait."
+    }
+   ]
+  }
+ ],
+ "won": "There are no more worlds to conquer, or nobody has told you of them yet",
+ "lost": "A brave young king is buried beside a river in Asia"
+}

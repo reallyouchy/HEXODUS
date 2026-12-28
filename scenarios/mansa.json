@@ -1,0 +1,197 @@
+{
+ "format": 1,
+ "world": "mali",
+ "you": "ma",
+ "look": "Mansa",
+ "name": "The richest man who ever lived",
+ "about": "Eighty camels of gold, and a road across the Sahara",
+ "brief": "The king before you sailed into the Atlantic with two thousand ships to see what was on the other side. You have been waiting for him ever since. In the meantime you are king.\n\nGo to Mecca. On the way you will give away so much gold in Cairo that its price will not recover for twelve years. Bring back scholars, an architect and a reputation, and put Timbuktu on the maps of Europe.",
+ "start": {
+  "year": 1324,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "gao",
+   "kind": "hold",
+   "by": {
+    "year": 1330,
+    "month": 1
+   },
+   "cities": [
+    "Gao"
+   ]
+  },
+  {
+   "id": "cairo",
+   "kind": "ally",
+   "by": {
+    "year": 1336,
+    "month": 1
+   },
+   "who": "mk"
+  },
+  {
+   "id": "mosque",
+   "kind": "wonder",
+   "by": {
+    "year": 1345,
+    "month": 1
+   },
+   "wonder": "Great Mosque of Djenné"
+  },
+  {
+   "id": "school",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Scholasticism"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 1348,
+    "month": 1
+   },
+   "amount": 45
+  }
+ ],
+ "events": [
+  {
+   "id": "cairo",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1324,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "mk",
+     "with": "ma",
+     "amount": 30
+    },
+    {
+     "kind": "gold",
+     "who": "ma",
+     "amount": -400
+    },
+    {
+     "kind": "message",
+     "who": "mk",
+     "title": "Not one emir",
+     "text": "There is not an officer in Cairo without a purse of your gold. You had borrowed some of it back by the time you left. We are still working out how."
+    }
+   ]
+  },
+  {
+   "id": "saheli",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1325,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Timbuktu",
+     "amount": 30
+    },
+    {
+     "kind": "tech",
+     "who": "ma",
+     "tech": "Diplomacy"
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "The poet from Granada",
+     "text": "As-Sahili writes verses and builds in mud brick. You paid him in gold by the camel load. He has started on a mosque."
+    }
+   ]
+  },
+  {
+   "id": "gao",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1326,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Gao",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "ma",
+     "title": "While you were away",
+     "text": "Your general Sagmandia has sent word from the river. Gao is ready to kneel, if somebody will go and ask it."
+    }
+   ]
+  },
+  {
+   "id": "mossi",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1331,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ms",
+     "with": "ma"
+    },
+    {
+     "kind": "message",
+     "who": "ms",
+     "title": "Riders from the south",
+     "text": "You have covered every mosque in the desert with gold. Did you leave any for the walls of Timbuktu?"
+    }
+   ]
+  },
+  {
+   "id": "atlas",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "great"
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "gr",
+     "with": "ma",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "gr",
+     "title": "A map from Majorca",
+     "text": "They have drawn you in the middle of Africa with a crown on your head and a gold ball in your hand. The merchants are very interested."
+    }
+   ]
+  }
+ ],
+ "won": "He sits in the middle of the map with a gold ball in his hand, and merchants look for the way for five hundred years",
+ "lost": "The salt caravans stop, and the sand comes in at the door"
+}

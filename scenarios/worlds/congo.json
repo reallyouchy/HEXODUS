@@ -1,0 +1,437 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1626,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "nd": {
+   "look": "Nzinga",
+   "name": "Ndongo",
+   "ruler": "Nzinga",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Kabasa",
+     "at": [
+      -9.3,
+      15.2
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Imbangala",
+     "at": "Kabasa",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kabasa",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Kabasa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kabasa",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Kabasa"
+    }
+   ],
+   "capital": "Kabasa",
+   "government": "Autocracy",
+   "tech": [
+    "Gunpowder"
+   ],
+   "opinion": {
+    "pt": -40,
+    "ka": -25,
+    "ko": 10,
+    "ma": -10
+   }
+  },
+  "pt": {
+   "look": "JohnII",
+   "name": "Portuguese Angola",
+   "ruler": "Fernao de Sousa",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Luanda",
+     "at": [
+      -8.8,
+      13.5
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Benguela",
+     "at": [
+      -12.5,
+      13.7
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Luanda",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Benguela",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Benguela"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Luanda"
+    },
+    {
+     "unit": "Caravel",
+     "at": "Luanda",
+     "count": 2
+    },
+    {
+     "unit": "Frigate",
+     "at": "Luanda"
+    }
+   ],
+   "capital": "Luanda",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "nd": -40,
+    "ka": 15
+   }
+  },
+  "ka": {
+   "look": "Shaka",
+   "name": "Kasanje",
+   "ruler": "The Imbangala kings",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Kasanje",
+     "at": [
+      -9.6,
+      18.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Kasanje",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kasanje",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Kasanje"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kasanje",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Kasanje"
+    }
+   ],
+   "capital": "Kasanje",
+   "opinion": {
+    "nd": -25,
+    "pt": 15
+   }
+  },
+  "ma": {
+   "look": "Tamar",
+   "name": "Matamba",
+   "ruler": "Queen Muongo",
+   "age": 6,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Matamba",
+     "at": [
+      -8.2,
+      16.8
+     ],
+     "pop": 5,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Matamba",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Matamba"
+    },
+    {
+     "unit": "Knights",
+     "at": "Matamba"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Matamba"
+    }
+   ],
+   "capital": "Matamba",
+   "opinion": {
+    "nd": -5
+   }
+  },
+  "ko": {
+   "look": "Ezana",
+   "name": "Kongo",
+   "ruler": "Ambrosio I",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Mbanza Kongo",
+     "at": [
+      -6.3,
+      14.3
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sarawit",
+     "at": "Mbanza Kongo",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Mbanza Kongo",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Mbanza Kongo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Mbanza Kongo"
+    }
+   ],
+   "capital": "Mbanza Kongo",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "pt": -20,
+    "nd": 10
+   }
+  },
+  "nl": {
+   "look": "William",
+   "name": "Dutch West India Company",
+   "ruler": "The nineteen gentlemen",
+   "age": 9,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Elmina",
+     "at": [
+      5.4,
+      -1.2
+     ],
+     "pop": 4
+    },
+    {
+     "name": "Amsterdam",
+     "at": [
+      52.4,
+      5.6
+     ],
+     "pop": 13
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Elmina",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Elmina"
+    },
+    {
+     "unit": "Watergeus",
+     "at": "Elmina",
+     "count": 4
+    },
+    {
+     "unit": "Frigate",
+     "at": "Elmina",
+     "count": 3
+    }
+   ],
+   "capital": "Elmina",
+   "government": "Merchant league",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "pt": -40
+   }
+  },
+  "be": {
+   "look": "Mansa",
+   "name": "Benin",
+   "ruler": "Oba Ahenkpaye",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Benin",
+     "at": [
+      6.3,
+      5.6
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mandekalu",
+     "at": "Benin",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Benin",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Benin"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Benin"
+    }
+   ],
+   "capital": "Benin"
+  },
+  "br": {
+   "look": "Isabella",
+   "name": "Brazil",
+   "ruler": "The governor general",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Salvador",
+     "at": [
+      -12.8,
+      -38.6
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Recife",
+     "at": [
+      -8.2,
+      -35.2
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Rio de Janeiro",
+     "at": [
+      -22.6,
+      -43.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Recife"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Recife"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Salvador",
+     "count": 3
+    }
+   ],
+   "capital": "Salvador",
+   "faith": {
+    "name": "Christianity"
+   },
+   "allies": [
+    "pt"
+   ]
+  }
+ },
+ "states": [
+  {
+   "name": "Great Zimbabwe"
+  },
+  {
+   "name": "Zanzibar"
+  }
+ ]
+}

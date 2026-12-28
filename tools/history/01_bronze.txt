@@ -1,0 +1,157 @@
+world sumer -2340 12
+su Gilgamesh|Sumer|Lugal-zagesi|4|60|5|1|gov=Autocracy;op=ak:-20,el:-20 : Uruk 8, Ur 5, Lagash 5!55
+ak Sargon|Akkad|Sargon|4|60|5|0|gov=Autocracy;op=su:-30 : Agade 5
+el Cyrus|Elam|Luh-ishan|4|50|4|0|op=ak:-20,su:-20 : Susa 6, Anshan 4
+eg Ramses|Old Kingdom Egypt|Teti|4|90|4|1 : Memphis 10, Thebes 4
+eb Dido|Ebla|Ishar-Damu|4|60|3|0|op=ma:-20 : Ebla 6
+ma Nebuchadnezzar|Mari|Hidar|4|50|3|0|op=eb:-20 : Mari 5
+as Ashurbanipal|Assur|Tudiya|4|40|2|0 : Assur 4
+in Ashoka|Harappans|The priest-king|4|60|2|0 : Mohenjo-daro 8, Harappa 7
+states Byblos, Nan Madol, Caral
+
+story Sargon sumer ak -2334
+name The first empire
+about A cupbearer's son against the lords of Sumer
+brief You were born in secret, set adrift on the river in a basket, and raised by a gardener. You served the king of Kish his wine. Now you have a city of your own at Agade.
+brief To the south, Lugal-zagesi of Uruk has taken every city of Sumer. Beat him, wash your weapons in the sea at the end of the rivers, and rule a land that has never had one king before.
+goal sumer hold Uruk, Ur, Lagash by=-2280
+goal susa hold Susa opt
+goal large population 40 opt
+event the-net | date -2330 | loyalty Lagash,-15; msg su|Fifty lords|Fifty governors march with me, gardener. Which of them will bow to you?
+event uruk-falls | city Uruk,ak | gold ak,60; loyalty Ur,-20; loyalty Lagash,-20; msg ak|The neck-stock|Lugal-zagesi has been led to the gate of Enlil with a yoke on his neck. The other cities of Sumer have seen it.
+event elam-stirs | event uruk-falls,5 | war el,ak; msg el|Elam comes down|You are too strong a neighbor, king of Agade. We come down from the hills before you climb them.
+event silver-mountain | goal sumer | army ak,Nim warrior,2,Agade; msg ak|From sea to sea|Fifty-four hundred men eat bread before you every day. The cedar forest and the silver mountain lie to the west, and Elam to the east.
+won From the upper sea to the lower sea there is one king, and he was a gardener
+lost The cities of Sumer stay as they were, and the gardener's boy is forgotten
+
+story Gilgamesh sumer su -2700
+name The walls of Uruk
+about Agga of Kish has come with his army to the gates
+brief The king of Kish has ordered Uruk to dig his wells. Your elders say to obey. Your young men say to fight, and you have listened to them.
+brief Hold the city, break the power of Kish, and then build something that will be remembered when you are gone. Nobody lives forever, but walls and stories may.
+su Gilgamesh|Uruk|Gilgamesh|4|50|4|0|war=ki;op=ki:-50;gov=Autocracy : Uruk 6
+ki Sargon|Kish|Agga|4|80|6|0|war=su;op=su:-50;gov=Autocracy : Kish 7
+la Gajah|Lagash|Lugal-sha-engur|4|50|3|0|op=su:10 : Lagash 5
+ur Timur|Ur|Mesannepada|4|50|3|0|op=su:15 : Ur 5
+-ak
+goal kish hold Kish by=-2620
+goal great population 30 by=-2600
+goal friend ally la opt
+event siege | date -2698 | msg ki|The herald of Agga|Uruk will dig the wells of the land. Uruk will empty the wells of the land. Send your men, Gilgamesh, or I will come for them.
+event enkidu | date -2694 | army su,Axemen,1,Uruk,50; msg su|A man from the wild|He came out of the hills, ate grass with the gazelles and fought you in the doorway until neither could stand. Now Enkidu is your friend, and he fights beside you.
+event cedar | event enkidu,8 | gold su,60; msg su|The cedar forest|You have brought back great cedars, and a story about the one who guarded them.
+event flood | date -2660 | disaster Flood,Uruk; msg |The rivers rise|The old people say it was worse once, and that one man built a boat.
+event enkidu-dies | event flood,6 | opinion la,su,10; msg su|Enkidu|He is dead, and you have sat beside him for seven days. Let the city be your answer.
+won Climb the wall of Uruk, walk along it and look at the brickwork. This was the work of Gilgamesh
+lost Uruk digs wells for Kish
+
+world babylon -1764 12
+ba Hammurabi|Babylon|Hammurabi|4|80|5|0|gov=Autocracy;pact=ma;op=ma:35,la:-10,el:-20 : Babylon 7, Kish 4
+la Gilgamesh|Larsa|Rim-Sin|4|90|6|0|op=ba:-15 : Larsa 7, Ur 5
+ma Nebuchadnezzar|Mari|Zimri-Lim|4|80|4|0|pact=ba;op=ba:35 : Mari 7
+as Ashurbanipal|Assyria|Ishme-Dagan|4|60|4|0|op=ba:-10,ma:-30 : Assur 5, Nineveh 5
+el Cyrus|Elam|Siwe-palar-huppak|4|90|7|0|war=ba;op=ba:-40,la:-10 : Susa 8, Anshan 5
+ya Dido|Yamhad|Yarim-Lim|4|80|4|0|op=ba:20,ma:25 : Aleppo 7
+eg Ramses|Egypt|Khendjer|4|90|3|1 : Memphis 9, Thebes 5
+mi Pericles|Crete|Minos|4|70|2|3 : Knossos 6
+states Byblos, Argos
+
+story Hammurabi babylon ba -1764
+name Law for the four quarters
+about A middling king with patience, and larger neighbors on every side
+brief Elam has marched into the plain and claims to be master of all its kings. Larsa in the south waits to see who wins. Zimri-Lim of Mari writes to you as a brother.
+brief Drive Elam out, take Larsa, and make one country of the two rivers. Then set the law up in stone where anyone may read it.
+goal south hold Larsa, Ur by=-1700
+goal elam peace el by=-1720
+goal law technology Laws by=-1690
+goal wonder wonder Hanging Gardens opt
+goal mari hold Mari opt
+event tablets | date -1763 | gold ba,50; msg ma|A letter from Mari|To my brother Hammurabi. Here are silver and soldiers. When Elam is beaten, remember who sent them.
+event larsa-waits | date -1762 | opinion ba,la,-20; msg la|Rim-Sin regrets|My troops are gathered, but the time is not good. Surely you can beat Elam without me.
+event elam-tires | date -1755; war el,ba | offer el; msg el|Elam goes home|The plain is hot, and its kings do not stay beaten. We will talk of peace.
+event brothers-no-more | goal south | opinion ma,ba,-40; msg ma|A colder letter|You have taken Larsa. My diviners look at livers and see your name. Is Mari next?
+event code | goal law | loyalty Babylon,20; opinion ya,ba,20; msg ba|If a man|Two hundred and eighty-two judgments stand on black stone in the temple, so that the strong may not wrong the weak.
+won Hammurabi, king of justice, has made the four quarters of the world obey
+lost Babylon stays a small town between greater kings
+
+world bronze -1274 12
+eg Ramses|Egypt|Ramses II|4|160|7|2|gov=Autocracy;tech=Philosophy;war=ht;op=ht:-50 : Pi-Ramesses 9, Memphis 9, Thebes 9, Gaza 4
+ht Cyrus|Hittites|Muwatalli II|4|140|9|0|war=eg;op=eg:-50,as:-30 : Hattusa 8, Aleppo 5, Kadesh 4, Harran 3
+as Ashurbanipal|Assyria|Adad-nirari I|4|90|6|0|op=ht:-30,ba:-20 : Assur 7, Nineveh 6
+ba Nebuchadnezzar|Babylon|Kadashman-Turgu|4|90|4|0|op=ht:20,as:-25 : Babylon 9, Ur 4
+el Darius|Elam|Untash-Napirisha|4|80|4|0 : Susa 7, Anshan 4
+my Alexander|Mycenae|Atreus|4|80|4|3 : Mycenae 5, Knossos 4
+ku Amanirenas|Kush|The chiefs of Kush|4|40|4|0|op=eg:-20 : Napata 4, Meroe 3
+states Tyre, Byblos, Dodona
+
+story Ramses bronze eg -1274
+name Kadesh
+about The greatest chariot battle of the age, and the first great peace
+brief Two empires want the towns of Syria. Muwatalli has hidden an army of chariots behind the mound of Kadesh, and you are marching toward it with four divisions named for the gods.
+brief Win Kadesh or learn to live without it. Either way, the war has to end in a treaty, and the walls of your temples have to say that you won.
+goal peace peace ht by=-1230
+goal temple wonder Abu Simbel by=-1215
+goal kadesh hold Kadesh opt
+goal long survive until=-1213
+event spies | date -1273 | msg eg|Two men of the Shasu|They swore the Hittite was far away at Aleppo. They were his spies. He is behind the hill.
+event chariots | date -1272 | army ht,Chariot,2,Kadesh; army eg,Khepesh chariot,2,Gaza; msg eg|Alone in the field|My soldiers ran. Amun did not. Relief has come up from the coast, and we still stand.
+event assyria-grows | date -1262 | war as,ht; msg as|A third great king|We have taken the lands east of the Euphrates. Hatti writes that we are not brothers. We agree.
+event hattusili | event assyria-grows,4 | offer ht; opinion ht,eg,40; msg ht|A silver tablet|Let there be good peace and good brotherhood between us, and between our sons, forever.
+event princess | goal peace | gold eg,80; ally ht,eg; msg ht|A wedding|A daughter of Hatti is on the road to Egypt in the middle of winter, with horses, gold and an army that eats with yours.
+event nubia | date -1255 | war ku,eg; msg ku|The gold road|The gold is ours, and so are the hands that dig it. No more goes north.
+won The treaty hangs in both capitals, and four stone giants look out over the river
+lost The names on the walls belong to other kings
+
+world levant -1005 6
+is David|Israel|David|5|50|5|0|gov=Autocracy;war=ph;op=ph:-50,ty:20,ar:-20;tech=-Medicine,-Engineering : Hebron 5
+ph Boudicca|Philistines|Achish|5|90|7|1|war=is;op=is:-50 : Ashdod 6, Gaza 5
+je Casimir|Jebus|Araunah|5|50|4|0|op=is:-20 : Jerusalem 4
+ar Ashurbanipal|Aram-Damascus|Hadadezer|5|90|6|0|op=is:-20 : Damascus 6, Aleppo 4
+am Saladin|Ammon|Hanun|5|60|4|0|op=is:-15 : Rabbah 4
+ty Dido|Tyre|Hiram|5|140|2|3|gov=Merchant league;op=is:25;pact=is : Tyre 6
+eg Ramses|Egypt|Siamun|5|110|4|1 : Tanis 8, Memphis 8, Thebes 7
+as Nebuchadnezzar|Assyria|Ashur-rabi II|5|70|4|0 : Assur 6, Nineveh 5
+states Byblos
+
+story David levant is -1005
+name The city of David
+about A shepherd, a harp, and a hill that nobody has ever taken
+brief Saul is dead on Mount Gilboa. The tribes have made you king at Hebron, and the Philistines, who once gave you shelter, now march against you.
+brief Beat them, take Jerusalem on its hill, and hold together a people that has never wanted a king. Hiram of Tyre has cedar, and he sells to friends.
+goal city hold Jerusalem by=-990
+goal philistia hold Ashdod by=-975
+goal house wonder Temple of Solomon opt
+goal tyre ally ty opt
+goal song population 26 by=-965
+event giants | date -1003 | army is,Gibborim,2,Hebron; msg is|The thirty|They broke through the lines at Bethlehem to bring you a cup of water. You poured it out, because it was worth more than you.
+event blind-and-lame | date -1002 | msg je|From the walls|The blind and the lame could hold this hill against you, shepherd.
+event cedar | city Jerusalem,is | opinion ty,is,30; gold is,70; loyalty Jerusalem,30; msg ty|Cedar and carpenters|I hear you have a city worth a palace. I am sending wood, stone and men who know what to do with them.
+event ammon-insult | city Jerusalem,is; date -995 | war am,is; war ar,is; msg am|Half a beard|Your envoys go home with half their beards and half their robes. Aram has taken our silver and marches with us.
+event absalom | date -978 | revolt Hebron; msg is|My son, my son|Absalom has blown the horn at Hebron, and half the kingdom has gone over to him.
+won He was a shepherd, a singer and a king, and the city keeps his name
+lost The tribes go back to their tents
+
+story Dido levant ty -814 6
+name A hide full of land
+about Leave Tyre with the treasure, and found a city that Rome will fear
+brief Your brother Pygmalion has killed your husband for his gold. You have the gold, a few ships and those who love you more than him.
+brief Across the sea a chief will sell you as much land as an ox hide can cover. Cut it thin. Build a harbor, then another, until the whole western sea is yours.
+ty Dido|Carthage|Dido|5|220|3|3|gov=Merchant league;tech=Seafaring,Celestial Navigation;known=45 : Carthage 4
+py Isabella|Tyre|Pygmalion|5|160|4|3|op=ty:-40;gov=Merchant league : Tyre 8
+nu Shaka|Numidians|Iarbas|4|40|6|0|op=ty:-5 : Cirta 4
+is David|Israel|Jehoash|5|60|4|0 : Jerusalem 5, Hebron 3
+je Pericles|Greeks of Euboea|Amphidamas|5|80|3|3|op=ty:-10 : Athens 5, Corinth 4
+-ph
+-am
+states Dodona, Byblos
+goal harbors towns 6 by=-740
+goal rich gold 600 by=-730
+goal navy technology Engineering opt
+goal numidia peace nu by=-720
+event iarbas | date -812 | opinion nu,ty,-20; msg nu|The price of a hide|You have bought a hill with a trick, queen. I would rather have married you. We will see how you like my horsemen.
+event war | date -806 | war nu,ty; msg nu|Horsemen on the ridge|The rent is due. We have come to collect the hill.
+event tyre-pays | date -800 | gold ty,120; army ty,Galley,2,Carthage; msg ty|Ships from home|Three more families have fled Tyre with their silver and their sails.
+event euboea | date -780 | opinion je,ty,-25; msg je|Greek sails|We too have cousins who need land. Sicily is large. It may not be large enough.
+event iarbas-tires | date -765; war nu,ty | offer nu; msg nu|The chief grows old|My sons trade in your market. Let us stop.
+won The new city has two harbors, and no ship goes west without asking
+lost The hill is grass again, and shepherds find beads in it

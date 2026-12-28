@@ -1,0 +1,219 @@
+world asia1556 1556 6
+mu Akbar|Mughals|Akbar|8|420|10|0|gov=Autocracy;faith=Islam;op=su:-50,ra:-30,gu:-10 : Kabul 6, Lahore 7!50, Agra 8!45
+su Timur|Suris|Hemu|8|460|11|0|war=mu;op=mu:-60 : Delhi 10!50, Gaur 8
+ra Rajaraja|Mewar|Udai Singh II|7|360|8|0|faith=Hinduism;op=mu:-30 : Chittor 6
+gu Mansa|Gujarat|Ahmad Shah III|8|700|7|2|faith=Islam;op=mu:-10 : Ahmedabad 11, Ujjain 6
+vi Ashoka|Vijayanagara|Rama Raya|8|1000|10|1|faith=Hinduism;op=bi:-40 : Vijayanagara 15, Madurai 7, Kanchi 6
+bi Saladin|Bijapur|Ali Adil Shah|8|560|8|0|faith=Islam;op=vi:-40 : Bijapur 9
+pt JohnII|Portuguese India|The viceroy|8|460|4|5|faith=Christianity : Goa 6
+sa Cyrus|Persia|Shah Tahmasp|8|600|11|0|gov=Autocracy;faith=Islam;op=mu:15 : Isfahan 10, Tabriz 9, Herat 7, Merv 6
+uz Genghis|Uzbeks|Abdullah Khan|7|300|9|0|faith=Islam;op=sa:-35,mu:-15 : Bukhara 8, Samarkand of Timur 8, Balkh 6
+mi WuZetian|Ming|Jiajing|8|1600|14|3|gov=Autocracy;faith=Confucianism : Beijing 18, Nanjing 15, Guangzhou 12, Chengdu 9, Kaifeng 9
+ko Sejong|Joseon|Myeongjong|8|460|6|1|faith=Confucianism : Hanyang 9, Gyeongju 6
+ja Kamehameha|Kyushu|Otomo Sorin|7|260|6|2 : Kagoshima 7
+states Kathmandu, Lhasa, Malacca, Hong Kong
+
+story Akbar asia1556 mu 1556.10 6
+name The peace of all
+about Thirteen years old, a stolen empire, and an elephant with a dislike of you
+brief Your father fell down the library stairs. You were crowned on a brick platform in a garden, because there was no palace left to do it in. A general named Hemu, who used to sell salt, has taken Delhi and calls himself king.
+brief Win at Panipat. Then grow up. You will never learn to read, but you will have books read to you every night, and you will ask men of every faith to argue before you until someone says something true.
+goal delhi hold Delhi by=1560
+goal chittor hold Chittor by=1575
+goal gujarat hold Ahmedabad by=1580
+goal bengal hold Gaur opt
+goal wise technology Scientific Method opt
+goal people population 85 by=1605
+event panipat | date 1556.10 | army mu,Mansabdar,3,Lahore; msg su|Hawai, the elephant|I have fifteen hundred elephants, and Delhi. You have a schoolboy and his tutor. Come down to Panipat.
+event jizya | date 1564 | loyalty Agra,25; loyalty Lahore,20; opinion ra,mu,25; msg mu|One tax fewer|You have ended the tax on those who are not Muslims. Your treasurer is in tears. Your people are too, in a different way.
+event rajputs | city Chittor,mu | loyalty Chittor,20; army mu,War elephant,1,Agra; msg mu|Two riders in stone|Jaimal and Patta died so well at the gate that you have had their statues set at your own.
+event house | date 1575 | loyalty Agra,20; opinion pt,mu,30; msg pt|Three priests at Fatehpur|He kissed our Bible and hung a cross around his neck. We thought that he was ours. On Friday he wore a sacred thread.
+event uzbek | date 1585 | war uz,mu; msg uz|The passes are open|Your brother is dead, and Kabul looks lonely.
+won He sat at the center and let every faith argue, and for fifty years the arguing took the place of war
+lost The salt seller's empire lasted longer than anyone expected
+
+world japan 1560 3
+od Nobunaga|Oda|Oda Nobunaga|8|260|9|0|gov=Autocracy;faith=Shinto;char=Conqueror;war=im;op=im:-60,sa:-30,ta:0,as:-10 : Kiyosu 6
+im Timur|Imagawa|Imagawa Yoshimoto|8|460|12|0|faith=Buddhism;war=od;op=od:-60,ta:20,ho:20 : Sunpu 7
+ta Genghis|Takeda|Takeda Shingen|8|360|10|0|faith=Buddhism;op=od:0,im:20 : Kofu 6
+ho Dido|Hojo|Hojo Ujiyasu|8|420|8|1|faith=Buddhism;op=im:20 : Odawara 8
+as WuZetian|Ashikaga|Ashikaga Yoshiteru|8|500|6|0|faith=Buddhism;op=od:0 : Kyoto of the Shogun 10!45
+mo Kamehameha|Mori|Mori Motonari|8|420|8|3|faith=Buddhism;op=od:-15 : Yamaguchi 7
+sh Hiawatha|Shimazu|Shimazu Takahisa|8|320|8|2 : Kagoshima 6
+da Attila|Date|Date Harumune|8|260|7|0 : Sendai 5
+ko Sejong|Joseon|Myeongjong|8|560|7|1|faith=Confucianism : Hanyang 10, Gyeongju 7, Pyongyang 6
+mi Akbar|Ming|Jiajing|8|1600|13|3|gov=Autocracy;faith=Confucianism;face=QinShiHuang : Beijing 18, Nanjing 15, Guangzhou 12, Chengdu 9, Kaifeng 9
+pt JohnII|Portuguese|Captain Major of Macau|8|460|3|4|faith=Christianity : Guangzhou 2
+states Lhasa, Hong Kong
+
+story Nobunaga japan od 1560.5 3
+name The fool of Owari
+about Twenty five thousand men are coming to walk over you
+brief They call you a fool, because you eat in the street and threw incense at your father's funeral. Imagawa Yoshimoto is on his way to Kyoto to run the country, and your small province is on the way.
+brief A thunderstorm is coming too. Beat him, take the capital, buy every gun you can find, and put the whole realm under one sword. Watch your guests at temples.
+mi Akbar|Ming|Jiajing|8|1600|13|3|gov=Autocracy;faith=Confucianism;face=QinShiHuang : Beijing 18, Nanjing 15, Chengdu 9, Kaifeng 9
+pt JohnII|Portuguese|Captain Major of Macau|8|460|3|4|faith=Christianity;op=od:15 : Guangzhou 2
+goal imagawa hold Sunpu by=1569
+goal kyoto hold Kyoto of the Shogun by=1575
+goal takeda hold Kofu by=1583
+goal west hold Yamaguchi opt
+goal castle wonder Himeji Castle opt
+event storm | date 1560.6 | army od,Samurai,3,Kiyosu; msg od|A man has fifty years|You danced a verse of Atsumori, ate standing up and rode out with five men behind you. Two thousand more caught up on the road. It has begun to rain.
+event guns | date 1561.1 | army od,Musketeers,2,Kiyosu; opinion pt,od,20; msg pt|Tubes from Tanegashima|You wish to order five hundred of them. Most lords buy one and hang it on a wall.
+event shogun | date 1565.5 | loyalty Kyoto of the Shogun,-35; msg as|The shogun is dead|They came at night. He fought with a row of swords stuck in the floor, taking a new one as each blade grew dull. His brother asks for your help.
+event tiger | date 1572.10 | war ta,od; army ta,Samurai,2,Kofu; msg ta|Swift as the wind|Swift as the wind, silent as a forest, fierce as fire, steady as a mountain. My banner says so, and we are on our way.
+event nagashino | event tiger,6 | army od,Musketeers,3,Kiyosu; msg od|A fence at Nagashino|Three thousand guns behind a fence, firing in turn. The finest cavalry in the country is going to charge it.
+won One held the rice, one cooked it, and one ate the cake. You held the rice
+lost He was tea with the enemy at Honno-ji
+
+world war30 1630 3
+sw Gustavus|Sweden|Gustavus Adolphus|9|460|13|4|gov=Autocracy;faith=Christianity;tech=Newspapers;op=ka:-50,po:-30,da:-15,sa:10,br:10 : Stockholm 8, Turku 5, Riga of the Swedes 6*
+ka MariaTheresa|Imperial League|Ferdinand II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;ally=ba;op=sw:-50,sa:0,br:-5,fr:-30 : Vienna 11, Prague 10!50, Magdeburg of the League 6!35, Stettin 4!35
+ba Charlemagne|Bavaria|Maximilian|9|560|10|0|faith=Christianity;ally=ka;op=sw:-40 : Munich 8, Mainz 7
+sa Stephen|Saxony|John George|9|560|7|0|faith=Christianity;op=sw:5,ka:-5 : Dresden 7, Leipzig 7
+br Frederick|Brandenburg|George William|9|260|5|0|faith=Christianity;op=sw:5 : Berlin 6, Koenigsberg 6
+po Casimir|Poland|Sigismund III|9|600|10|0|gov=Oligarchy;faith=Christianity;op=sw:-35 : Warsaw 9, Krakow 9, Danzig 9, Vilna 8
+da Cnut|Denmark|Christian IV|9|460|7|4|faith=Christianity;op=sw:-20 : Copenhagen 8, Oslo 5
+fr Napoleon|France|Louis XIII|9|1300|13|3|gov=Autocracy;faith=Christianity;op=ka:-35,sp:-40,sw:25 : Paris 19, Rouen 10, Burdigala 9
+sp Isabella|Spain|Philip IV|9|1200|13|6|gov=Autocracy;faith=Christianity;ally=ka;op=fr:-40,nl:-50 : Madrid 13, Seville 12, Naples 13, Milan 10, Brussels 9
+nl William|Netherlands|Frederick Henry|9|1100|8|7|gov=Oligarchy;faith=Christianity;war=sp;op=sp:-50,sw:20 : Amsterdam 13, Groningen 6
+en Elizabeth|England|Charles I|9|560|7|6|faith=Christianity;face=JohnII : London 16, York 7
+ru Catherine|Russia|Michael Romanov|9|560|9|0|faith=Christianity;op=po:-30,sw:10 : Moscow 11, Novgorod 7
+ot Suleyman|Ottomans|Murad IV|9|1100|14|4|gov=Autocracy;faith=Islam;op=ka:-20 : Istanbul 20, Belgrade 8, Buda of Hungary 7
+states Geneva, Venice, Ragusa
+
+story Gustavus war30 sw 1630.7 1
+name The lion of the north
+about Thirteen thousand men get out of boats in a thunderstorm
+brief The war in Germany is twelve years old. The emperor has beaten everyone who stood up to him, and his general has given himself the title of admiral of the Baltic, which is your sea. You are thirty-five, fat, short-sighted and always in the front rank.
+brief You tripped as you came ashore, and said a prayer to make it look meant. Your guns are lighter than anyone's and your men are paid on time. Bring the German princes over, and do not ride into any fog.
+goal foothold hold Stettin by=1632.7
+goal magdeburg hold Magdeburg of the League by=1634.1
+goal saxony ally sa opt
+goal munich hold Munich by=1636.7
+goal riga hold Stockholm until=1635.1
+event france | date 1631.1 | gold sw,300; opinion fr,sw,20; msg fr|A cardinal's money|A million livres a year, if you keep thirty-six thousand men in Germany. That one of us is a cardinal and the other a Lutheran need not trouble either.
+event magdeburg | date 1631.5 | loyalty Magdeburg of the League,-20; opinion sa,ka,-40; opinion br,ka,-30; opinion sa,sw,30; opinion br,sw,30; msg |Magdeburg|Twenty thousand people died there in a day. Tilly's men are calling it a wedding. All over Germany the Protestants have stopped asking whether they should join you.
+event breitenfeld | date 1631.9 | army sw,Hakkapeliitta,3,51.8/14.2; army ka,Pike and shot,3,Magdeburg of the League; ally sa,sw; msg sw|God with us|Tilly stands in squares fifty men deep. You stand six deep, with a cannon at every gap. The Saxons are beside you, for as long as they stay.
+event wallenstein | date 1632.4 | army ka,Pike and shot,3,Prague; gold ka,300; msg ka|I have called him back|Wallenstein raises armies as others raise wheat. He hates noise, he believes in the stars, and he does not lose his temper.
+event fog | date 1632.11 | msg sw|Fog at Lutzen|It lifts at eleven. You have left your breastplate behind, because it hurts an old wound. Think again.
+won He came home by ship from the war, alive, and that changed everything
+lost Your horse comes out of the fog with an empty saddle
+
+world congo 1626 3
+nd Nzinga|Ndongo|Nzinga|6|240|9|0|gov=Autocracy;tech=Gunpowder;op=pt:-40,ka:-25,ko:10,ma:-10 : Kabasa 7
+pt JohnII|Portuguese Angola|Fernao de Sousa|9|560|7|3|faith=Christianity;op=nd:-40,ka:15 : Luanda 6, Benguela 3
+ka Shaka|Kasanje|The Imbangala kings|6|200|9|0|op=nd:-25,pt:15 : Kasanje 5
+ma Tamar|Matamba|Queen Muongo|6|180|5|0|op=nd:-5 : Matamba 5!45
+ko Ezana|Kongo|Ambrosio I|7|360|7|0|faith=Christianity;op=pt:-20,nd:10 : Mbanza Kongo 9
+nl William|Dutch West India Company|The nineteen gentlemen|9|1000|6|7|gov=Merchant league;faith=Christianity;op=pt:-40 : Elmina 4, Amsterdam 13
+be Mansa|Benin|Oba Ahenkpaye|7|360|7|0 : Benin 9
+br Isabella|Brazil|The governor general|9|560|5|3|faith=Christianity;ally=pt : Salvador 7, Recife 6, Rio de Janeiro 4
+states Great Zimbabwe, Zanzibar
+
+story Nzinga congo nd 1626 6
+name A chair of her own
+about The governor offered her a mat, so she sat on her servant
+brief You went to Luanda to make peace for your brother, and the Portuguese governor had one chair, his own. One of your women went down on her hands and knees, and you sat on her back and talked for hours. Now your brother is dead and you are king.
+brief King, not queen. The Portuguese have picked someone else for your throne, someone who does as he is told. They want slaves, and you have guests who used to be theirs. You have forty years of patience.
+goal matamba hold Matamba by=1636
+goal home hold Kabasa until=1640
+goal dutch ally nl opt
+goal luanda hold Luanda opt
+goal peace peace pt by=1657
+event hari | date 1626 | war pt,nd; msg pt|A more suitable king|Ngola Hari has sworn loyalty to the crown of Portugal, and he sits where he is told. We shall be there with his crown shortly.
+event imbangala | date 1629 | army nd,Imbangala,3,Kabasa; opinion ka,nd,15; msg nd|The way of the warriors|You have taken the oath of the Imbangala. Any man who runs to you from the coast is free if he can fight, and most of them can.
+event muongo | city Matamba,nd | loyalty Matamba,30; msg nd|A country ruled by women|Matamba has had queens before. It thinks that this is the normal arrangement.
+event dutch | date 1641.6 | war nl,pt; opinion nl,nd,40; loyalty Luanda,-30; msg nl|Orange flags at Luanda|We have taken an interest in the harbor of the Portuguese. We hear that you have been taking an interest in the Portuguese.
+event barbara | event dutch,8 | army nd,Imbangala,2,Matamba; msg nd|Letters from your sister|Kifunji has been a prisoner in Luanda for years. She has written down the size of every garrison and hidden it in the laundry.
+event tired | date 1654.1; war pt,nd | offer pt; msg pt|What it has cost|A new governor asks for a treaty. You may have your sister back. He has asked for a yearly tribute, and you have laughed at him.
+won She died at eighty in her own bed, a king, and had never paid anyone tribute
+lost Ngola Hari is still doing as he is told
+
+world eu1740 1740 6
+at MariaTheresa|Austria|Maria Theresa|9|360|11|0|gov=Autocracy;faith=Christianity;tech=Newspapers;op=pr:-20,ba:-30,fr:-25,gb:25,ru:15,sa:0 : Vienna 13, Prague 10, Pressburg 7, Buda of Hungary 8, Breslau 7!50, Milan 9, Brussels 9
+pr Frederick|Prussia|Frederick II|9|900|12|0|gov=Autocracy;faith=Christianity;tech=Classical Physics;char=Conqueror;op=at:-30,fr:10,ru:-10 : Berlin 9, Koenigsberg 7, Magdeburg of the League 6
+ba Charlemagne|Bavaria|Charles Albert|9|420|8|0|faith=Christianity;op=at:-40,fr:35 : Munich 9
+sa Stephen|Saxony|Augustus III|9|600|7|0|faith=Christianity;op=at:0,pr:-15 : Dresden 9, Leipzig 8
+fr Napoleon|France|Louis XV|9|1600|15|6|gov=Autocracy;faith=Christianity;op=at:-30,gb:-35,ba:35 : Paris 22, Rouen 10, Burdigala 10, Massilia 9
+gb Elizabeth|Great Britain|George II|9|1700|10|11|gov=Oligarchy;faith=Christianity;face=JohnII;op=fr:-35,at:25 : London 22, York 9, Edinburgh 8, Hanover 6*
+ru Catherine|Russia|Empress Anna|9|900|14|2|gov=Autocracy;faith=Christianity;op=at:15,pr:-10,ot:-35,sw:-15 : Saint Petersburg 11, Moscow 13, Smolensk 7, Riga of the Swedes 6
+po Casimir|Poland|Augustus the Saxon|9|460|7|0|gov=Oligarchy;faith=Christianity;op=ru:-10 : Warsaw 9, Krakow 8, Danzig 8, Vilna 7
+ot Suleyman|Ottomans|Mahmud I|9|1200|15|5|gov=Autocracy;faith=Islam;op=ru:-35,at:-10 : Istanbul 20, Belgrade 8, Edirne 9, Ankara 7, Cairo 13, Kamianka 4
+sw Gustavus|Sweden|Frederick I|9|460|8|3|faith=Christianity;op=ru:-25 : Stockholm 9, Turku 5, Stettin 4*
+nl William|Netherlands|The Estates General|9|1300|6|7|gov=Oligarchy;faith=Christianity : Amsterdam 16
+sp Isabella|Spain|Philip V|9|1100|10|7|gov=Autocracy;faith=Christianity;op=gb:-35,at:-20 : Madrid 14, Seville 10, Barcelona 10, Naples 14
+states Geneva, Venice, Ragusa, Algiers
+
+story MariaTheresa eu1740 at 1740.10 1
+name The king with a fan
+about Twenty three years old, pregnant, no money, no army, no friends
+brief Your father had every court in Europe sign a paper which said that a daughter may inherit. He should have left you two hundred thousand soldiers, as Prince Eugene told him. He left you the paper.
+brief Bavaria wants your crown, France wants you in pieces, and a flute player in Berlin wants Silesia. Your ministers are old men who weep easily. Go to the Hungarians, and take the baby.
+goal vienna hold Vienna, Prague until=1746.1
+goal silesia hold Breslau until=1748.10
+goal bavaria hold Munich opt
+goal peace peace pr by=1748.12
+goal school technology Newspapers opt
+goal children population 85 opt
+event silesia | date 1740.12 | war pr,at; army pr,Potsdam Giants,2,51.9/15.2; msg pr|My dear cousin|I have entered Silesia only to protect it. In return I offer you my vote, my friendship and two million. You will find me quite sincere.
+event bavaria | date 1741.6 | war ba,at; war fr,at; msg fr|The end of the house of Austria|Old Cardinal Fleury says that there is no house of Austria any more. Marshal Belle-Isle has brought a map with the pieces colored in.
+event moriamur | date 1741.9 | army at,Grenzer,3,Pressburg; army at,Dragoons,2,Pressburg; loyalty Buda of Hungary,30; loyalty Pressburg,30; msg at|Our life and blood|You stood before the nobles of Hungary in mourning, with the crown of Saint Stephen on. They drew their sabers and shouted that they would die for their king. They voted for the taxes after some discussion.
+event britain | date 1742.4 | gold at,300; war gb,fr; msg gb|A subsidy|The ladies of London have made a collection for you. Parliament has made a larger one.
+event ba-tires | event bavaria,26; war ba,at | offer ba; msg ba|An emperor without a house|I have been crowned emperor, and I have the gout, no money and no Munich. My son would like to go home.
+event fr-tires | event bavaria,60; war fr,at | offer fr; msg fr|As stupid as the peace|We have fought for eight years for the king of Prussia. The people of Paris have made up a saying about it.
+won Sixteen children, forty years, and one paper that turned out to be worth something
+lost Europe has a map with the pieces colored in
+
+story Frederick eu1740 pr 1756.8 1
+name Seven years against everyone
+about Three empresses, one flute, and four and a half million Prussians
+brief Austria wants Silesia back. Its clever chancellor has brought France and Russia over to its side, and you have been rude about all the ladies concerned. You have read their letters, because you paid a clerk in Dresden.
+brief Do not wait for them. March into Saxony first. You will have to be everywhere, always outnumbered, always quicker. Hold out long enough and somebody has to die.
+pr Frederick|Prussia|Frederick II|9|1000|18|0|gov=Autocracy;faith=Christianity;tech=Classical Physics,Newspapers;char=Conqueror;ally=gb;op=at:-50,sa:-30,fr:-30,ru:-40,gb:35 : Berlin 11, Koenigsberg 7, Magdeburg of the League 7, Breslau 8, Stettin 5
+at MariaTheresa|Austria|Maria Theresa|9|1000|16|0|gov=Autocracy;faith=Christianity;tech=Newspapers;ally=fr;op=pr:-60,fr:30,ru:30 : Vienna 15, Prague 11, Pressburg 8, Buda of Hungary 9, Milan 9, Brussels 9
+sa Stephen|Saxony|Augustus III|9|600|6|0|faith=Christianity;op=pr:-40,at:30 : Dresden 9, Leipzig 8
+ru Catherine|Russia|Empress Elizabeth|9|1000|17|3|gov=Autocracy;faith=Christianity;face=MariaTheresa;op=at:30,pr:-50 : Saint Petersburg 13, Moscow 14, Smolensk 8, Riga of the Swedes 7
+gb Elizabeth|Great Britain|George II|9|2200|11|13|gov=Oligarchy;faith=Christianity;face=JohnII;ally=pr;op=fr:-50,pr:35 : London 25, York 10, Edinburgh 9, Hanover 7*
+sw Gustavus|Sweden|Adolf Frederick|9|460|7|3|faith=Christianity;op=pr:-20,ru:-15 : Stockholm 9, Turku 5
+goal saxony hold Dresden, Leipzig by=1759.1
+goal silesia hold Breslau until=1763.2
+goal berlin hold Berlin until=1763.2
+goal austria peace at by=1763.6
+goal concert technology Chemistry opt
+event coalition | date 1756.12 | war at,pr; war ru,pr; msg at|That wicked man|I would sell my last petticoat to get Silesia back. The empress of Russia feels the same, and she has more petticoats.
+event france | date 1757.5 | war fr,pr; war gb,fr; msg fr|A walk to Berlin|Madame de Pompadour has marked the way on our map with beauty spots.
+event leuthen | date 1757.11 | army pr,Potsdam Giants,3,Breslau; msg pr|Before Leuthen|You told your officers that whoever was afraid could go home tonight, without reproach. A major said that this would make a good joke. Nobody left.
+event kunersdorf | date 1759.8 | army ru,Line infantry,3,52.7/16.2; army ru,Cossack,2,52.4/16.8; msg ru|Kunersdorf|Of forty-eight thousand men you have three thousand left. You have written that all is lost. We are only waiting for the Austrians, and they are waiting for us.
+event miracle | date 1762.1; war ru,pr | peace ru,pr; opinion ru,pr,50; msg ru|The miracle of the house of Brandenburg|The empress Elizabeth has died, and her nephew Peter wears a Prussian uniform to dinner. He asks for your autograph and the honor of an alliance.
+event tired | event miracle,6; war at,pr | offer at; msg at|I cannot pay them any more|My soldiers have no shoes, and neither have yours. Keep it, and be quiet.
+event france-tired | event miracle,6; war fr,pr | offer fr; msg fr|Canada is gone|And India as well. We should like to stop now.
+won The potato, the flute and the smallest great power in Europe
+lost Berlin pays a ransom, and Silesia is on the Austrian maps again
+
+story Catherine eu1740 ru 1768.10 6
+name The empress of the south
+about A German princess, a dead husband, and the way to warm water
+brief You came to Russia at fourteen, learned the language walking barefoot at night, and took the throne from your husband in a borrowed uniform. You write to Voltaire. He says that you are the star of the north.
+brief The sultan has locked your ambassador in the Seven Towers, which is how he declares war. Behind him lies the Black Sea. Orlov wants to sail a fleet from the Baltic all the way round Europe to surprise him.
+ru Catherine|Russia|Catherine II|9|1200|17|6|gov=Autocracy;faith=Christianity;tech=Classical Physics,Newspapers;op=ot:-50,po:10,pr:25,at:0,sw:-10 : Saint Petersburg 15, Moscow 15, Smolensk 9, Riga of the Swedes 8, Kiev 8
+ot Suleyman|Ottomans|Mustafa III|9|1100|15|6|gov=Autocracy;faith=Islam;war=ru;op=ru:-60 : Istanbul 21, Belgrade 8, Edirne 9, Ankara 7, Cairo 13, Kamianka 4
+po Casimir|Poland|Stanislaw August|9|360|6|0|gov=Oligarchy;faith=Christianity;op=ru:-15 : Warsaw 9!45, Krakow 8!45, Danzig 8, Vilna 7!45
+pr Frederick|Prussia|Frederick II|9|800|15|0|gov=Autocracy;faith=Christianity;tech=Classical Physics;op=ru:25,at:-30,po:-20 : Berlin 13, Koenigsberg 8, Magdeburg of the League 7, Breslau 9, Stettin 5
+at MariaTheresa|Austria|Joseph II|9|900|14|0|gov=Autocracy;faith=Christianity;face=JohnII;op=pr:-30,ru:0,ot:-15 : Vienna 17, Prague 12, Pressburg 8, Buda of Hungary 10, Milan 10, Brussels 10
+gb Elizabeth|Great Britain|George III|9|2400|10|14|gov=Oligarchy;faith=Christianity;face=JohnII : London 28, York 11, Edinburgh 10
+sw Gustavus|Sweden|Adolf Frederick|9|460|8|3|faith=Christianity;op=ru:-20 : Stockholm 9, Turku 5
+goal steppe hold Kamianka by=1775
+goal peace peace ot by=1780
+goal straits hold Istanbul opt
+goal poland hold Vilna opt
+goal science technology Chemistry by=1790
+goal great population 100 by=1796
+event chesme | date 1770.6 | gold ot,-200; loyalty Istanbul,-15; msg ru|Chesme|Orlov's ships came in by Gibraltar and burned the sultan's whole navy in one night. In Istanbul they had said that there was no way by sea from the Baltic.
+event plague | date 1771.8 | disaster Plague,Moscow; msg |The plague in Moscow|The archbishop took down a holy picture so that the people would stop kissing it. They have killed him.
+event pugachev | date 1773.9 | revolt Smolensk; msg ru|Peter the Third is alive|Your late husband, it seems, is a Cossack with a beard. He promises land, freedom and the hanging of landlords, and a great many people believe in him.
+event partition | date 1772.7 | opinion pr,ru,15; opinion at,ru,10; loyalty Vilna,-25; msg pr|A cake with three spoons|You take the east, Vienna the south and I the middle. It will bring the three religions together, since we shall all be eating of one body.
+event potemkin | goal steppe | loyalty Kiev,20; gold ru,200; msg ru|New Russia|Prince Potemkin invites you to come and see the villages. They are real, whatever the ambassador of Saxony says. He has had some of them painted.
+event ot-tires | event chesme,8; war ot,ru | offer ot; msg ot|A small village on the Danube|The grand vizier is ready to sign. He asks for a day that is not an unlucky one.
+won The star of the north shines on two seas
+lost Voltaire has started writing to somebody else

@@ -1,0 +1,227 @@
+{
+ "format": 1,
+ "world": "tang",
+ "you": "ta",
+ "look": "WuZetian",
+ "name": "Emperor",
+ "about": "The only woman in China who ever took the title for herself",
+ "brief": "You came to the palace at fourteen as a lady of the fifth rank. Now there is an earthquake, an omen and a petition with sixty thousand names, and you have accepted the throne.\n\nThe old families hate you, so hire new ones by examination. Win back the western road from Tibet, hold the Turks at the wall, and put up a stone about your reign with nothing written on it.",
+ "start": {
+  "year": 690,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "west",
+   "kind": "hold",
+   "by": {
+    "year": 700,
+    "month": 1
+   },
+   "cities": [
+    "Kocho"
+   ]
+  },
+  {
+   "id": "capital",
+   "kind": "hold",
+   "until": {
+    "year": 705,
+    "month": 1
+   },
+   "cities": [
+    "Luoyang",
+    "Chang'an"
+   ]
+  },
+  {
+   "id": "people",
+   "kind": "population",
+   "by": {
+    "year": 705,
+    "month": 1
+   },
+   "amount": 95
+  },
+  {
+   "id": "pagoda",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Architecture"
+  },
+  {
+   "id": "turks",
+   "kind": "peace",
+   "by": {
+    "year": 704,
+    "month": 1
+   },
+   "who": "ti"
+  }
+ ],
+ "events": [
+  {
+   "id": "exam",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 690,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Luoyang",
+     "amount": 20
+    },
+    {
+     "kind": "tech",
+     "who": "ta",
+     "tech": "Zero"
+    },
+    {
+     "kind": "message",
+     "who": "ta",
+     "title": "The palace examination",
+     "text": "You read the papers yourself. A farmer's son came first. The great houses are choking on their tea."
+    }
+   ]
+  },
+  {
+   "id": "khotan",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 692,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ta",
+     "unit": "Knights",
+     "count": 3,
+     "at": "Chang'an"
+    },
+    {
+     "kind": "message",
+     "who": "ta",
+     "title": "The four garrisons",
+     "text": "General Wang Xiaojie, once a prisoner in Tibet, knows the way. He asks only for horses."
+    }
+   ]
+  },
+  {
+   "id": "qapaghan",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 696,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ti",
+     "with": "ta"
+    },
+    {
+     "kind": "message",
+     "who": "ti",
+     "title": "A bride for my daughter",
+     "text": "You sent me a man of your own family. My daughter was promised a prince of the house of Li. I am coming to look for one."
+    }
+   ]
+  },
+  {
+   "id": "khitan",
+   "when": [
+    {
+     "kind": "event",
+     "event": "qapaghan",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Ji",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "title": "The north east rises",
+     "text": "The Khitan have killed the governor. They say that he let them starve."
+    }
+   ]
+  },
+  {
+   "id": "successor",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 698,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Chang'an",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Luoyang",
+     "amount": 15
+    },
+    {
+     "kind": "message",
+     "who": "ta",
+     "title": "A parrot with broken wings",
+     "text": "You dreamed of a parrot that could not fly. Minister Di says that the wings are your two sons, and that you should call one of them home."
+    }
+   ]
+  },
+  {
+   "id": "turk-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "qapaghan",
+     "turns": 12
+    },
+    {
+     "kind": "war",
+     "who": "ti",
+     "with": "ta"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ti"
+    },
+    {
+     "kind": "message",
+     "who": "ti",
+     "title": "Silk will do",
+     "text": "We are fond of your silk and tired of your crossbows."
+    }
+   ]
+  }
+ ],
+ "won": "The stone stands by the road with nothing on it, and everyone who passes writes something",
+ "lost": "The house of Li comes back, and the histories are written by men"
+}

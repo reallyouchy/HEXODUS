@@ -1,0 +1,401 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 615,
+  "month": 1
+ },
+ "step": 6,
+ "peoples": {
+  "bk": {
+   "look": "Pakal",
+   "name": "Lakamha'",
+   "ruler": "Pakal",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Lakamha",
+     "at": [
+      17.5,
+      -92.0
+     ],
+     "pop": 6,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Holkan",
+     "at": "Lakamha",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Lakamha"
+    },
+    {
+     "unit": "Knights",
+     "at": "Lakamha"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lakamha"
+    }
+   ],
+   "capital": "Lakamha",
+   "government": "Autocracy",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "ka": -50,
+    "to": -20,
+    "ti": 20
+   }
+  },
+  "ka": {
+   "look": "WuZetian",
+   "name": "Kaanul",
+   "ruler": "Scroll Serpent",
+   "age": 6,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Kaanul",
+     "at": [
+      18.1,
+      -89.8
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Coba",
+     "at": [
+      20.5,
+      -87.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Kaanul"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kaanul",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Coba"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Coba",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kaanul"
+    },
+    {
+     "unit": "Archers",
+     "at": "Coba"
+    }
+   ],
+   "capital": "Kaanul",
+   "government": "Autocracy",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "bk": -40,
+    "ti": -50
+   }
+  },
+  "ti": {
+   "look": "Moctezuma",
+   "name": "Mutul",
+   "ruler": "Animal Skull",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Tikal",
+     "at": [
+      17.2,
+      -89.6
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Tikal",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tikal",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tikal"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tikal"
+    }
+   ],
+   "capital": "Tikal",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "ka": -50,
+    "bk": 20
+   }
+  },
+  "to": {
+   "look": "Pachacuti",
+   "name": "Popo'",
+   "ruler": "K'inich Bahlam Chapaat",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Tonina",
+     "at": [
+      16.9,
+      -92.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Warak'aq",
+     "at": "Tonina",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Tonina"
+    },
+    {
+     "unit": "Knights",
+     "at": "Tonina"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Tonina"
+    }
+   ],
+   "capital": "Tonina",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "bk": -25
+   }
+  },
+  "yo": {
+   "look": "Quanah",
+   "name": "Pa' Chan",
+   "ruler": "Bird Jaguar III",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Yaxchilan",
+     "at": [
+      16.9,
+      -91.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Yaxchilan",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Yaxchilan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Yaxchilan"
+    }
+   ],
+   "capital": "Yaxchilan",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "pn": -25
+   }
+  },
+  "pn": {
+   "look": "Hiawatha",
+   "name": "Yokib",
+   "ruler": "K'inich Yo'nal Ahk I",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Piedras Negras",
+     "at": [
+      17.2,
+      -91.3
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Piedras Negras",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Piedras Negras"
+    },
+    {
+     "unit": "Knights",
+     "at": "Piedras Negras"
+    }
+   ],
+   "capital": "Piedras Negras",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ],
+   "opinion": {
+    "bk": -15,
+    "yo": -25
+   }
+  },
+  "co": {
+   "look": "Akbar",
+   "name": "Xukpi",
+   "ruler": "Smoke Imix",
+   "age": 6,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Copan",
+     "at": [
+      14.8,
+      -89.1
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Copan",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Copan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Copan"
+    }
+   ],
+   "capital": "Copan",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ]
+  },
+  "mo": {
+   "look": "Kupe",
+   "name": "Monte Alban",
+   "ruler": "The lords of the Zapotecs",
+   "age": 6,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Monte Alban",
+     "at": [
+      17.0,
+      -96.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Teotihuacan",
+     "at": [
+      19.7,
+      -98.8
+     ],
+     "pop": 7,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Toa",
+     "at": "Monte Alban"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Monte Alban"
+    },
+    {
+     "unit": "Knights",
+     "at": "Teotihuacan"
+    },
+    {
+     "unit": "Toa",
+     "at": "Teotihuacan"
+    }
+   ],
+   "capital": "Monte Alban",
+   "tech": [
+    "-Stirrup",
+    "-Iron",
+    "-Horseriding"
+   ]
+  }
+ },
+ "states": [
+  {
+   "name": "Caral"
+  },
+  {
+   "name": "Cahokia"
+  },
+  {
+   "name": "Nan Madol"
+  }
+ ]
+}

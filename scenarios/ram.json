@@ -1,0 +1,706 @@
+{
+ "format": 1,
+ "world": "chola",
+ "you": "si",
+ "look": "Ram",
+ "name": "In the water there is fish",
+ "about": "A young kingdom, a new alphabet, and a bell at the palace gate",
+ "brief": "Your father threw the Khmer governor out of Sukhothai. You won your first fight at nineteen, on an elephant, while his soldiers were running away.\n\nIn the north your friends found kingdoms of their own. The Mongols are coming down through Pagan. Make friends, give the Thai a script to write in, and answer the bell yourself when somebody rings it.",
+ "start": {
+  "year": 1279,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "friends",
+   "kind": "ally",
+   "by": {
+    "year": 1290,
+    "month": 1
+   },
+   "who": "la"
+  },
+  {
+   "id": "lavo",
+   "kind": "hold",
+   "by": {
+    "year": 1305,
+    "month": 1
+   },
+   "cities": [
+    "Lavo"
+   ]
+  },
+  {
+   "id": "khan",
+   "kind": "peace",
+   "by": {
+    "year": 1310,
+    "month": 1
+   },
+   "who": "mg"
+  },
+  {
+   "id": "script",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Zero"
+  },
+  {
+   "id": "rich",
+   "kind": "population",
+   "by": {
+    "year": 1312,
+    "month": 1
+   },
+   "amount": 34
+  }
+ ],
+ "events": [
+  {
+   "id": "script",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1283,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Sukhothai",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "si",
+     "title": "The Thai letters",
+     "text": "Before this there were no Thai letters. In the year of the goat you set your mind to it and made them."
+    }
+   ]
+  },
+  {
+   "id": "khan",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1282,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "mg",
+     "with": "si",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "mg",
+     "title": "An envoy from Kublai",
+     "text": "The Great Khan invites you to come in person. If you are ill, a son will do. If your son is ill, send elephants."
+    }
+   ]
+  },
+  {
+   "id": "pagan-falls",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1287,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "mg",
+     "with": "bu"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Pegu",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "bu",
+     "title": "The king who ran",
+     "text": "They call me the king who ran away from the Mongols. I was not the only one. I was merely first."
+    }
+   ]
+  },
+  {
+   "id": "pegu",
+   "when": [
+    {
+     "kind": "event",
+     "event": "pagan-falls",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "bu",
+     "with": "si",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "si",
+     "amount": 80
+    },
+    {
+     "kind": "message",
+     "who": "si",
+     "title": "A son in law at Pegu",
+     "text": "The captain of your elephants ran off with your daughter and has made himself a king. He asks for a title and your forgiveness."
+    }
+   ]
+  },
+  {
+   "id": "three",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1292,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "la",
+     "with": "si",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "la",
+     "title": "Three kings and a map",
+     "text": "Come and help me to choose the ground for my new city. I have seen white deer, and a white mouse with a family of five."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "si": {
+   "look": "Ram",
+   "name": "Sukhothai",
+   "ruler": "Ram Khamhaeng",
+   "age": 7,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Sukhothai",
+     "at": [
+      17.0,
+      99.8
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Sukhothai",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Sukhothai",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Sukhothai"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Sukhothai"
+    }
+   ],
+   "capital": "Sukhothai",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "km": -30,
+    "la": 35,
+    "mg": 0
+   }
+  },
+  "la": {
+   "look": "Tamar",
+   "name": "Lan Na",
+   "ruler": "Mangrai",
+   "age": 7,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Chiang Mai",
+     "at": [
+      19.8,
+      99.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Chiang Mai",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Chiang Mai",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chiang Mai"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Chiang Mai"
+    }
+   ],
+   "capital": "Chiang Mai",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "si": 35,
+    "ha": -30
+   }
+  },
+  "ha": {
+   "look": "Akbar",
+   "name": "Haripunjaya",
+   "ruler": "Yi Ba",
+   "age": 7,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Haripunjaya",
+     "at": [
+      18.6,
+      99.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Haripunjaya",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Haripunjaya"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Haripunjaya"
+    }
+   ],
+   "capital": "Haripunjaya",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "la": -30
+   }
+  },
+  "km": {
+   "look": "Jayavarman",
+   "name": "Khmer",
+   "ruler": "Jayavarman VIII",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Angkor",
+     "at": [
+      13.4,
+      103.9
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Lavo",
+     "at": [
+      14.8,
+      100.6
+     ],
+     "pop": 6,
+     "loyalty": 45
+    },
+    {
+     "name": "Phimai",
+     "at": [
+      15.2,
+      102.5
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ballista elephant",
+     "at": "Angkor",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Ballista elephant",
+     "at": "Lavo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Phimai"
+    },
+    {
+     "unit": "Knights",
+     "at": "Phimai"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Angkor"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Angkor"
+    }
+   ],
+   "capital": "Angkor",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Hinduism"
+   },
+   "opinion": {
+    "si": -30
+   }
+  },
+  "bu": {
+   "look": "Ashoka",
+   "name": "Pagan",
+   "ruler": "Narathihapate",
+   "age": 7,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Pagan",
+     "at": [
+      21.2,
+      94.9
+     ],
+     "pop": 11,
+     "loyalty": 50
+    },
+    {
+     "name": "Pegu",
+     "at": [
+      17.3,
+      96.5
+     ],
+     "pop": 6,
+     "loyalty": 40
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Knights",
+     "at": "Pagan",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Pegu"
+    },
+    {
+     "unit": "War elephant",
+     "at": "Pegu",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Pagan"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Pegu"
+    }
+   ],
+   "capital": "Pagan",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "mg": -50
+   }
+  },
+  "mg": {
+   "look": "Genghis",
+   "name": "Yuan",
+   "ruler": "Kublai Khan",
+   "age": 8,
+   "gold": 1500,
+   "cities": [
+    {
+     "name": "Kaifeng",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Lin'an",
+     "at": [
+      30.3,
+      120.2
+     ],
+     "pop": 16,
+     "loyalty": 45
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 11,
+     "loyalty": 45
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ji",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 15
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Keshig",
+     "at": "Lin'an",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Ji"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Ji"
+    },
+    {
+     "unit": "Keshig",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Keshig",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kaifeng"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Lin'an"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ji"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Kaifeng",
+     "count": 3
+    }
+   ],
+   "capital": "Kaifeng",
+   "government": "Autocracy",
+   "opinion": {
+    "bu": -50,
+    "dv": -50,
+    "cm": -40,
+    "si": 5
+   }
+  },
+  "dv": {
+   "look": "Sejong",
+   "name": "Dai Viet",
+   "ruler": "Tran Nhan Tong",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Thang Long",
+     "at": [
+      21.0,
+      105.8
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Thang Long",
+     "count": 3
+    },
+    {
+     "unit": "Knights",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Thang Long",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Thang Long"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Thang Long",
+     "count": 2
+    }
+   ],
+   "capital": "Thang Long",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "mg": -50
+   }
+  },
+  "cm": {
+   "look": "Gajah",
+   "name": "Champa",
+   "ruler": "Indravarman V",
+   "age": 7,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Vijaya",
+     "at": [
+      13.9,
+      109.1
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Knights",
+     "at": "Vijaya",
+     "count": 3
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Vijaya"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Vijaya"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Vijaya"
+    },
+    {
+     "unit": "Jong",
+     "at": "Vijaya",
+     "count": 2
+    },
+    {
+     "unit": "Carrack",
+     "at": "Vijaya"
+    }
+   ],
+   "capital": "Vijaya",
+   "opinion": {
+    "mg": -30,
+    "km": -10
+   }
+  },
+  "ch": null,
+  "pa": null,
+  "sl": null,
+  "ck": null,
+  "sr": null,
+  "so": null,
+  "gz": null
+ },
+ "won": "In the water there is fish, in the fields there is rice. Whoever wants to trade elephants, trades",
+ "lost": "The bell at the gate is rung, and nobody comes"
+}

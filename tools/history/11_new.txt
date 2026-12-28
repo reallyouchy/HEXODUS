@@ -1,0 +1,182 @@
+world pacific 1790 6
+isles -21.2/-159.8/1, -16.7/-151.0/1, 18.6/-154.6/1, 22.2/-157.6/1, 25.2/-161.2/1, 28.0/-165.0/1
+ha Kamehameha|Hawaii|Kamehameha|6|120|8|3|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=hi:-50,ma:-40 : Kailua 5
+hi Tomyris|Ka'u|Keoua|6|80|7|1|tech=-Stirrup,-Iron,-Horseriding;war=ha;op=ha:-60;face=Quanah : Hilo 4
+ma Moctezuma|Maui|Kahekili|6|140|9|3|tech=-Stirrup,-Iron,-Horseriding;op=ha:-40;face=Kupe : Lahaina 5, Waikiki 5!50
+ka Hiawatha|Kauai|Kaumualii|6|120|6|2|tech=-Stirrup,-Iron,-Horseriding;op=ha:-15;face=Pachacuti : Waimea 5
+ta Kupe|Tahiti|Pomare|6|160|5|3|tech=-Stirrup,-Iron,-Horseriding : Hawaiki 6
+gb Elizabeth|Great Britain|George Vancouver|9|2200|6|12|gov=Oligarchy;faith=Christianity;face=JohnII;op=ha:15,sp:-20 : London 30, Edinburgh 11
+us Washington|United States|George Washington|9|700|5|5|gov=Democracy;op=ha:5 : New York 9, Boston 8, Washington 4
+sp Isabella|Spain|Charles IV|9|900|8|7|gov=Autocracy;faith=Christianity;face=Frederick : Mexico City 11, Lima 9, San Francisco 2*, Madrid 14
+ru Catherine|Russia|Catherine II|9|1100|12|3|gov=Autocracy;faith=Christianity : Saint Petersburg 17, Moscow 16
+qi WuZetian|Qing|Qianlong|9|2200|14|3|gov=Autocracy;faith=Confucianism;face=QinShiHuang : Beijing 24, Nanjing 18, Guangzhou 16, Chengdu 12
+states Rapa Nui, Nan Madol, Apia
+
+story Kamehameha pacific ha 1790 6
+name The stone of Naha
+about Eight islands, four kings, and two sailors with a cannon
+brief When you were fourteen you turned over a stone that weighs as much as thirty men. The old people say that whoever moves it will move the islands. Your uncle left you the war god and half of nothing.
+brief A schooner's crew has been killed on your beach, and you have kept the ship, a cannon and two sailors called Young and Davis. Now you can answer the kings of Maui. Leave room afterward for a law about old people sleeping by the road.
+goal hilo hold Hilo by=1796
+goal maui hold Lahaina, Waikiki by=1805
+goal kauai ally ka opt
+goal kauai-taken hold Waimea opt
+goal world peace gb by=1812
+goal great population 34 by=1819
+event lopaka | date 1790.7 | army ha,Musketeers,1,Kailua; army ha,Cannon,1,Kailua; msg ha|Lopaka|The cannon has a name now. Isaac Davis knows how to fire it, and has decided that he quite likes it here.
+event volcano | date 1790.10 | disaster Eruption,Hilo; msg hi|Pele has chosen|A third of my army was walking home past Kilauea when the ground opened. Their footprints are still in the ash. Pele does not seem to be on my side.
+event vancouver | date 1793.2 | opinion gb,ha,30; gold ha,80; msg gb|Cattle on the beach|I have brought you five cows, a bull and a flag. Please do not eat the cows for ten years.
+event nuuanu | date 1795.4 | army ha,Wa'a,3,Kailua; war ma,ha; msg ma|The cliffs of Nuuanu|Your canoes cover the beach at Waikiki for four miles. Come up the valley. It ends in a cliff, and we shall see who reaches it first.
+event paddle | goal maui | loyalty Kailua,25; loyalty Lahaina,20; msg ha|The law of the splintered paddle|A fisherman once broke a paddle over your head, because you had attacked him for nothing. You have made it law: let every old man, woman and child lie by the road in safety.
+won Only the morning star knows where his bones are
+lost The foreigners' flags go up, one island at a time
+
+story Kupe pacific mr 950 12
+name The land of the long white cloud
+about Follow an octopus, and find the last large country on Earth
+brief A giant octopus has been stealing the bait from your lines. That is one story. Another is that you had good reasons to leave home, and had taken somebody's wife with you.
+brief The birds that fly south each year do not come from nowhere. Load the canoe with taro, dogs and people, and sail toward the place where the clouds do not move. Make towns there. Nobody else is coming for eight hundred years.
+mr Kupe|Maori|Kupe|5|90|2|4|gov=Autocracy;tech=-Iron,-Horseriding,-Glassmaking,Celestial Navigation : Hawaiki 6
+ra Kamehameha|Rarotonga|Tangiia|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;op=mr:15 : Rarotonga 4
+ha Hiawatha|Hawaii|Paao|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;face=Pachacuti : Kailua 4
+-hi
+-ma
+-ka
+-ta
+-gb
+-us
+-sp
+-ru
+-qi
+states Rapa Nui, Nan Madol, Apia
+goal land towns 4 by=1010
+goal home towns 7 by=1060
+goal people population 45 by=1075
+goal friend ally ra opt
+goal stars technology Philosophy opt
+event canoe | date 951 | army mr,Settler,2,-39.0/176.2; army mr,Toa,1,-38.6/176.8; msg mr|A cloud, a cloud|Kuramarotini saw it first. He ao, he ao. A long white cloud with land under it, more land than all the islands you have ever seen.
+event moa | event canoe,2 | gold mr,40; msg mr|A bird without wings|It is taller than two men, it has no wings at all, and it is not afraid of you. One leg feeds a family. This will not last, but it is wonderful.
+event octopus | event canoe,4 | msg mr|Te Wheke|You chased it down the whole coast and killed it in the strait between the two islands. The rocks there are its eyes, and nobody may look at them on a first crossing.
+event settlers | event canoe,8 | army mr,Settler,2,-37.4/175.4; army mr,Settler,1,-43.6/172.0; msg mr|The way back|Keep the sun, the moon or Venus just to the right of the bow, you told them. They have found it, and they have brought their grandmothers.
+event paao | date 990 | opinion ha,mr,15; msg ha|A drum from the north|We too have found islands at the end of a long sea road. Ours have fire in them. How are yours?
+won You asked whether he would come back, and he said: will Kupe return? It is still what people say when they mean no
+lost The octopus got away
+
+world peace 1450 3 
+on Tomyris|Onondaga|Tadodaho|6|60|7|0|tech=-Iron,-Stirrup,-Horseriding;war=mo;op=mo:-40,se:-30,oe:-20,ca:-20;face=Quanah : Onondaga 5
+mo Hiawatha|Kanienkehaka|Hiawatha|6|60|4|0|tech=-Iron,-Stirrup,-Horseriding;op=on:-40,oe:5,ca:-10,se:-20,hu:-30 : Tiononderoge 5
+oe Pakal|Oneida|Odatshehdeh|6|50|4|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-5;face=Pachacuti : Oneida 4
+ca Kupe|Cayuga|Akahenyonk|6|50|4|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-15;face=Moctezuma : Goiogouen 4
+se Boudicca|Seneca|Jigonsaseh|6|70|7|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-25;face=Amanirenas : Ganondagan 6
+hu Attila|Wendat|The people of the bear|6|70|7|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-30,on:-30;face=Shaka : Ossossane 6, Hochelaga 5
+su Kamehameha|Susquehannock|The people of the muddy river|6|60|6|0|tech=-Iron,-Stirrup,-Horseriding;op=mo:-20 : Conestoga 5
+mi Moctezuma|Mississippians|The lords of Cahokia|6|140|7|0|tech=-Iron,-Stirrup,-Horseriding;face=Pakal : Cahokia 8
+states Caral
+
+story Hiawatha peace mo 1450 3
+name One bowl, one spoon
+about The Five Nations are killing one another, and a man who cannot speak has an idea
+brief Your daughters are dead. You walked away into the forest and strung shells on rushes, a string for each word of comfort that you wished somebody would say to you. A stranger came out of the trees and said them.
+brief He is called the Peacemaker, he stammers, and he has a plan: five fires in one long house. You will speak for him. The Mohawk will listen, and the Oneida, and the rest in time. Last of all is Tadodaho of the Onondaga, who has snakes in his hair.
+goal oneida ally oe by=1465
+goal cayuga ally ca by=1470
+goal seneca ally se by=1475
+goal onondaga ally on by=1480
+goal corn population 24 opt
+event condolence | date 1450.7 | loyalty Tiononderoge,25; opinion oe,mo,30; msg mo|The words of comfort|With this string I wipe the tears from your eyes. With this I open your ears. With this I clear your throat, so that you may speak and breathe again.
+event cayuga | date 1452 | opinion ca,mo,35; msg ca|A pipe for the great hill|We are tired of being between two fires. Tell the man who stammers to go on.
+event tree | allied mo,oe | opinion ca,mo,15; opinion se,mo,25; msg mo|The great tree of peace|You have pulled up the tallest pine and thrown the weapons into the hole, where a river carries them away. Then you put the tree back.
+event eclipse | date 1454.7 | opinion se,mo,45; opinion on,se,20; msg se|The sun went dark|Our warriors were still arguing at Ganondagan when the sun went out over the corn. They have stopped arguing.
+event snakes | allied mo,se | peace on,mo; opinion on,mo,90; msg on|The snakes combed out|You sang, and rubbed my crooked body straight, and combed the snakes from my hair. You say that I shall keep the central fire, and that nothing is decided unless I agree. I had not thought of that.
+event wendat | date 1460 | war hu,mo; msg hu|From over the lake|You have made peace with everybody except us. We take that as it is meant.
+won One arrow breaks. Five arrows tied together do not, and other people have been taking notes
+lost The smoke of five fires goes up in five places
+
+world us1861 1861 1
+us Lincoln|United States|Abraham Lincoln|10|1500|14|8|gov=Democracy;faith=Christianity;tech=Steel,Steam Engine;op=cs:-60,gb:0,co:-20 : Washington 9, New York 18, Boston 12, Chicago 11, Saint Louis 9!50, San Francisco 7
+cs Washington|Confederacy|Jefferson Davis|10|700|15|2|gov=Democracy;faith=Christianity;face=JohnII;tech=Steel;war=us;op=us:-60,gb:15,fr:10 : Richmond 9, Charleston 8!55, Atlanta 7!55, Nashville 6!50, Vicksburg 5!55, New Orleans 10!50, Austin 5
+co Quanah|Comanche|Isa-tai|9|80|7|0|tech=-Electromagnetism,-Photography,-Stocks,-Newspapers;op=us:-20,cs:-20,mx:-30 : Quahadi Camp 4
+mx Moctezuma|Mexico|Benito Juarez|10|360|9|1|gov=Democracy;faith=Christianity;op=us:20,fr:-50 : Mexico City 14, Veracruz 7
+gb Elizabeth|Great Britain|Victoria|10|3600|10|16|gov=Oligarchy;faith=Christianity;face=MariaTheresa;tech=Steel,Steam Engine;op=us:0,cs:5 : London 40, Edinburgh 14, Montreal 9
+fr Napoleon|France|Napoleon III|10|2400|14|9|gov=Autocracy;faith=Christianity;tech=Steel;op=mx:-30,cs:10 : Paris 32, Burdigala 13, Massilia 13
+sp Isabella|Spain|Isabella II|10|900|8|6|faith=Christianity : Madrid 16, Barcelona 13
+br PedroII|Brazil|Pedro II|10|1100|9|5|gov=Autocracy;faith=Christianity : Rio de Janeiro 16, Salvador 11, Recife 9
+ru Catherine|Russia|Alexander II|10|1600|14|4|gov=Autocracy;faith=Christianity;face=PedroII;op=us:20 : Saint Petersburg 22, Moscow 20
+ja Nobunaga|Japan|Tokugawa Iemochi|9|900|10|2|faith=Shinto : Odawara 20, Kyoto 14
+states Havana, Panama, Nassau
+
+story Lincoln us1861 us 1861.4 1
+name A house divided
+about Seven states gone, eight more thinking about it, and a lawyer from Illinois
+brief Before you had even taken the oath, a second president had been sworn in, in Alabama. They have fired on Fort Sumter for thirty-three hours. The capital is a hundred miles from theirs, and there are hardly any soldiers in it.
+brief You were born in a cabin with a dirt floor. You will go through generals as other men go through hats. Hold Washington, take the river, starve the coast, and find the moment to say what the war is about.
+goal washington hold Washington until=1865.4
+goal river hold Vicksburg, New Orleans by=1864.1
+goal richmond hold Richmond by=1866.1
+goal atlanta hold Atlanta opt
+goal charleston hold Charleston opt
+goal railway technology Petroleum opt
+event volunteers | date 1861.5 | army us,Iron Brigade,3,Chicago; army us,Riflemen,2,New York; msg us|Seventy-five thousand|We are coming, Father Abraham. They signed for ninety days. Everyone in the bars says that it will be over by the fall.
+event trent | date 1861.11 | opinion gb,us,-30; opinion gb,cs,15; msg gb|The Trent affair|One of your captains has taken two passengers off a British mail ship. We must have them back. One war at a time, your secretary is said to have remarked.
+event lee | date 1862.6 | army cs,Riflemen,3,Richmond; army cs,Dragoons,1,Richmond; msg cs|General Lee takes command|He has read your general's mind, and there was not much on it. We are coming over the Potomac.
+event emancipation | date 1863.1 | opinion gb,us,45; opinion fr,us,20; opinion gb,cs,-30; loyalty Charleston,-25; loyalty Vicksburg,-20; loyalty New Orleans,-20; army us,Riflemen,3,Boston; msg us|Then, thenceforward, and forever free|Your hand was shaking from three hours of New Year's greetings, and you waited until it stopped, so that nobody would say you had hesitated.
+event gettysburg | date 1863.7 | army cs,Riflemen,3,39.6/-78.4; army us,Iron Brigade,3,Washington; msg us|Two hundred and seventy-two words|The famous speaker went on for two hours. You spoke for two minutes and thought that it had been a failure.
+event grant | date 1864.3 | army us,Riflemen,3,Saint Louis; army us,Artillery,1,Saint Louis; msg us|I cannot spare this man|They say that Grant drinks. You asked what brand, so that you could send some to the others. He fights.
+event freedom | goal richmond | loyalty Richmond,30; msg us|With malice toward none|You walked through Richmond with your son by the hand. An old man took off his hat to you, and you took off yours to him.
+won With malice toward none, with charity for all. He did not go to the theater that evening
+lost There are two countries, and soon there will be five
+
+story PedroII us1861 br 1864.12 1
+name The emperor who read
+about A dictator with a very good army has invaded you on two sides
+brief You have been emperor since you were five years old. You own one good suit, you read Sanskrit for pleasure, and you wish that you had been a schoolmaster. Francisco Solano Lopez of Paraguay has taken one of your steamers and marched into the Mato Grosso.
+brief Your allies are your old enemies on the River Plate. Get up the river past the fortress at Humaita. When it is over, look at what you owe the men who fought for you as slaves.
+br PedroII|Brazil|Pedro II|10|1100|11|8|gov=Autocracy;faith=Christianity;tech=Steel;ally=ar;op=pa:-50,ar:5 : Rio de Janeiro 16, Salvador 11, Recife 9, Sao Paulo 7, Porto Alegre 5
+pa Bolivar|Paraguay|Francisco Solano Lopez|9|460|15|1|gov=Autocracy;faith=Christianity;face=Napoleon;tech=Classical Physics;war=br;op=br:-60,ar:-50 : Asuncion 9, Humaita 3
+ar Askia|Argentina|Bartolome Mitre|10|600|8|2|gov=Democracy;faith=Christianity;face=Washington;ally=br;op=pa:-40,br:5 : Buenos Aires 14
+ur Tamar|Uruguay|Venancio Flores|9|260|4|1|faith=Christianity;face=JohnII;op=br:20 : Montevideo 7
+us Lincoln|United States|Abraham Lincoln|10|1800|16|9|gov=Democracy;faith=Christianity;tech=Steel,Steam Engine : Washington 9, New York 20, Boston 13, Chicago 13, Saint Louis 10, San Francisco 8, New Orleans 9, Atlanta 5
+-cs
+-co
+-ja
+-mx
+goal south hold Porto Alegre until=1868.12
+goal humaita hold Humaita by=1869.6
+goal asuncion hold Asuncion by=1871.1
+goal peace peace pa opt
+goal telephone technology Telecommunications opt
+goal great population 60 opt
+event riachuelo | date 1865.6 | army pa,Line infantry,3,-28.6/-55.4; war ar,pa; msg pa|The marshal is coming|I asked Buenos Aires for leave to cross a corner of its country. It said no, so now I am at war with it as well.
+event volunteer | date 1865.7 | army br,Dragão,2,Porto Alegre; loyalty Porto Alegre,20; msg br|The first volunteer|Your ministers forbade you to go to the front. You told them that they could stop you as emperor, but that you would give up the crown and go as a volunteer. You are on the boat.
+event caxias | date 1866.10 | army br,Riflemen,3,Porto Alegre; army br,Artillery,1,Porto Alegre; msg br|Caxias|The old duke has taken over the army. The first thing he has done is to build hospitals and move the latrines.
+event balloon | date 1867.7 | gold br,100; msg br|Eyes in the air|Two brothers from America have gone up over Humaita in a balloon and drawn the whole fortress. The Paraguayans lit fires of wet grass to hide it.
+event golden | date 1871.9 | loyalty Rio de Janeiro,30; loyalty Salvador,25; loyalty Recife,20; msg br|The law of the free womb|From today no child in Brazil is born a slave. The rest will take your daughter another seventeen years, and it will cost her the throne.
+won He asked for a pillow filled with the soil of Brazil, and he got it
+lost The marshal has a street named after him in Rio
+
+story Quanah us1861 co 1874.6 1
+name The last of the free
+about A shaman's bulletproof paint, seven hundred riders, and thirty million buffalo gone
+brief Your mother was taken from a Texas farm when she was nine, and would never go back until they made her. You lead the Quahadi, who have never signed a paper with anyone.
+brief Hide hunters with long rifles are killing the buffalo for a dollar a skin. A young holy man says that his yellow paint turns bullets away. Keep your people alive and free as long as you can. When the time comes to walk the other road, walk it better than anyone expected.
+co Quanah|Comanche|Quanah Parker|9|140|10|0|gov=Autocracy;tech=-Electromagnetism,-Photography,-Stocks,-Newspapers;war=us;op=us:-50,ki:40;ally=ki : Quahadi Camp 6
+ki Hiawatha|Kiowa|Lone Wolf|9|90|6|0|tech=-Electromagnetism,-Photography,-Stocks,-Newspapers;war=us;ally=co;op=us:-50,co:40 : Kiowa Camp 4
+us Lincoln|United States|Ulysses S. Grant|10|1200|13|5|gov=Democracy;faith=Christianity;tech=Steel,Steam Engine;face=Lincoln;war=co,ki;op=co:-30 : Washington 14, New York 26, Boston 16, Chicago 18, Saint Louis 14, San Francisco 12, Austin 5, New Orleans 11, Fort Sill 3
+mx Moctezuma|Mexico|Sebastian Lerdo de Tejada|10|460|8|1|gov=Democracy;faith=Christianity;op=co:-25 : Mexico City 15, Veracruz 7
+-cs
+-ja
+-br
+-ru
+-sp
+goal camp hold Quahadi Camp until=1876.6
+goal sill hold Fort Sill by=1877.6
+goal peace peace us by=1879.1
+goal herd gold 700 opt
+goal friend ally mx opt
+event adobe | date 1874.7 | army co,Comanche rider,2,35.6/-101.4; msg co|Adobe Walls|Twenty-eight hunters behind mud walls, with rifles that kill at a mile. The paint did not work. Isa-tai says that somebody killed a skunk on the way.
+event mackenzie | date 1874.9 | army us,Dragoons,2,32.6/-99.6; army us,Riflemen,2,Fort Sill; msg us|Colonel Mackenzie|You rode through his camp once and took his own gray horse. He has not forgotten it. He is looking for your winter camp in the canyon.
+event canyon | event mackenzie,2 | gold co,-60; loyalty Quahadi Camp,-15; msg co|Palo Duro|He did not catch the people. He caught the horses, fourteen hundred of them, and he had them shot. The sound went on all afternoon.
+event wolf | date 1875.5 | offer us; msg us|A wolf and an eagle|You went up on a mesa to ask. A wolf howled and trotted off toward Fort Sill, and an eagle flew the same way. Dr. Sturm has come to talk, and says that you may keep your hair.
+event star | goal peace | gold co,200; opinion us,co,40; loyalty Quahadi Camp,30; msg co|The star house|You lease the grass to the cattlemen, ride in the president's parade and have painted fourteen stars on your roof, so as to outrank the generals.
+won He never lost a battle to the whites, and he told them so at dinner in his own house
+lost The plains are quiet, and white with bones

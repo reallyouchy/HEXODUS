@@ -1,0 +1,958 @@
+{
+ "format": 1,
+ "world": "eu1526",
+ "you": "en",
+ "look": "Elizabeth",
+ "name": "The queen's wind",
+ "about": "The richest king on Earth is building a fleet, and you have pirates",
+ "brief": "The pope has offered heaven to whoever kills you. Philip of Spain, who once proposed to you, has decided to come himself. You have a treasury full of excuses, and Francis Drake.\n\nHelp the Dutch, singe Philip's beard, and keep his army off your beaches. Your cousin Mary writes letters in beer barrels, and Walsingham reads them.",
+ "start": {
+  "year": 1585,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "hold",
+   "kind": "hold",
+   "until": {
+    "year": 1590,
+    "month": 1
+   },
+   "cities": [
+    "London",
+    "Plymouth"
+   ]
+  },
+  {
+   "id": "dutch",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Antwerp"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1604,
+    "month": 9
+   },
+   "who": "sp"
+  },
+  {
+   "id": "navy",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Classical Physics"
+  },
+  {
+   "id": "realm",
+   "kind": "population",
+   "by": {
+    "year": 1603,
+    "month": 4
+   },
+   "amount": 50
+  }
+ ],
+ "events": [
+  {
+   "id": "mary",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1586,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "sc",
+     "with": "en",
+     "amount": -20
+    },
+    {
+     "kind": "loyalty",
+     "city": "London",
+     "amount": 10
+    },
+    {
+     "kind": "message",
+     "who": "en",
+     "title": "The cousin in the tower",
+     "text": "The code was not a good one. You have signed the paper, and have told everybody that you did not mean it to be sent."
+    }
+   ]
+  },
+  {
+   "id": "cadiz",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1587,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "en",
+     "with": "sp"
+    },
+    {
+     "kind": "gold",
+     "who": "en",
+     "amount": 200
+    },
+    {
+     "kind": "opinion",
+     "who": "sp",
+     "with": "en",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "en",
+     "title": "The king's beard",
+     "text": "Drake has burned thirty-seven ships in the harbor of Cadiz, with all the dry wood for the barrels. The Spanish water will stink."
+    }
+   ]
+  },
+  {
+   "id": "armada",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1588,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Galleon",
+     "count": 5,
+     "at": [
+      49.0,
+      -6.4
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Pike and shot",
+     "count": 3,
+     "at": "Antwerp"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "The most fortunate armada",
+     "text": "One hundred and thirty ships and a duke who has told me that he gets seasick. With God's help the wind will be with us."
+    }
+   ]
+  },
+  {
+   "id": "tilbury",
+   "when": [
+    {
+     "kind": "event",
+     "event": "armada",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "en",
+     "unit": "Ship of the line",
+     "count": 2,
+     "at": "London"
+    },
+    {
+     "kind": "army",
+     "who": "en",
+     "unit": "Pike and shot",
+     "count": 2,
+     "at": "London"
+    },
+    {
+     "kind": "loyalty",
+     "city": "London",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "en",
+     "title": "Tilbury",
+     "text": "I know I have the body of a weak and feeble woman, but I have the heart and stomach of a king, and of a king of England too."
+    }
+   ]
+  },
+  {
+   "id": "storm",
+   "when": [
+    {
+     "kind": "event",
+     "event": "armada",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Hurricane",
+     "at": [
+      56.5,
+      -7.0
+     ]
+    },
+    {
+     "kind": "message",
+     "title": "He blew, and they were scattered",
+     "text": "What is left of them is going home the long way, round Scotland. The rocks of Ireland are waiting."
+    }
+   ]
+  },
+  {
+   "id": "tired",
+   "when": [
+    {
+     "kind": "event",
+     "event": "armada",
+     "turns": 70
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "en"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sp"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "A new king in Madrid",
+     "text": "My father was at war with you for half his life, and I should like to have some money left."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "en": {
+   "look": "Elizabeth",
+   "name": "England",
+   "ruler": "Elizabeth I",
+   "age": 8,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 14
+    },
+    {
+     "name": "York",
+     "at": [
+      54.0,
+      -1.1
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Plymouth",
+     "at": [
+      50.7,
+      -3.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "York"
+    },
+    {
+     "unit": "Cannon",
+     "at": "York"
+    },
+    {
+     "unit": "Knights",
+     "at": "Plymouth"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Plymouth"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "London"
+    },
+    {
+     "unit": "Cannon",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 5
+    },
+    {
+     "unit": "Galleon",
+     "at": "London",
+     "count": 4
+    }
+   ],
+   "capital": "London",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Newspapers"
+   ],
+   "opinion": {
+    "sp": -50,
+    "nl": 35,
+    "sc": 10,
+    "fr": 0
+   },
+   "allies": [
+    "nl"
+   ]
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Philip II",
+   "age": 8,
+   "gold": 2200,
+   "cities": [
+    {
+     "name": "Madrid",
+     "at": [
+      40.4,
+      -3.7
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Seville",
+     "at": [
+      37.6,
+      -5.6
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Barcelona",
+     "at": [
+      41.6,
+      2.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Lisbon",
+     "at": [
+      38.9,
+      -8.9
+     ],
+     "pop": 11,
+     "loyalty": 45
+    },
+    {
+     "name": "Naples",
+     "at": [
+      40.9,
+      14.5
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Milan",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Antwerp",
+     "at": [
+      51.0,
+      4.4
+     ],
+     "pop": 11,
+     "loyalty": 40
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Madrid",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Seville"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Seville"
+    },
+    {
+     "unit": "Knights",
+     "at": "Naples"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Naples"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Lisbon"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Lisbon"
+    },
+    {
+     "unit": "Knights",
+     "at": "Antwerp"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Antwerp"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Milan"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Milan"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Knights",
+     "at": "Seville"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Seville"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Madrid",
+     "count": 9
+    }
+   ],
+   "capital": "Madrid",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Frederick",
+   "war": [
+    "nl"
+   ],
+   "opinion": {
+    "ot": null,
+    "au": null,
+    "en": -50,
+    "nl": -60,
+    "fr": -20
+   },
+   "allies": null
+  },
+  "nl": {
+   "look": "William",
+   "name": "Netherlands",
+   "ruler": "Maurice of Nassau",
+   "age": 8,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Amsterdam",
+     "at": [
+      52.4,
+      5.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Groningen",
+     "at": [
+      53.1,
+      6.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "Amsterdam",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Groningen",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Groningen",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Watergeus",
+     "at": "Amsterdam",
+     "count": 3
+    },
+    {
+     "unit": "Galleon",
+     "at": "Amsterdam",
+     "count": 2
+    }
+   ],
+   "capital": "Amsterdam",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "war": [
+    "sp"
+   ],
+   "allies": [
+    "en"
+   ],
+   "opinion": {
+    "sp": -60,
+    "en": 35
+   }
+  },
+  "sc": {
+   "look": "Tamar",
+   "name": "Scotland",
+   "ruler": "James VI",
+   "age": 8,
+   "gold": 220,
+   "cities": [
+    {
+     "name": "Edinburgh",
+     "at": [
+      55.8,
+      -3.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Edinburgh",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Edinburgh",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Knights",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Edinburgh"
+    }
+   ],
+   "capital": "Edinburgh",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "en": 10
+   }
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Henry III",
+   "age": 8,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 17,
+     "loyalty": 45
+    },
+    {
+     "name": "Rouen",
+     "at": [
+      49.4,
+      1.1
+     ],
+     "pop": 9,
+     "loyalty": 50
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 8,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Paris"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Rouen",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Paris"
+    },
+    {
+     "unit": "Knights",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Paris"
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ot": null,
+    "sp": -20
+   }
+  },
+  "ot": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "Murad III",
+   "age": 8,
+   "gold": 1300,
+   "cities": [
+    {
+     "name": "Istanbul",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 20
+    },
+    {
+     "name": "Edirne",
+     "at": [
+      41.7,
+      26.5
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Belgrade",
+     "at": [
+      44.8,
+      20.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Bursa",
+     "at": [
+      40.2,
+      29.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ankara",
+     "at": [
+      39.9,
+      32.9
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Konya",
+     "at": [
+      37.9,
+      32.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Cairo",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Buda of Hungary",
+     "at": [
+      47.5,
+      19.1
+     ],
+     "pop": 7,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Istanbul"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Istanbul"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Bursa"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Bursa"
+    },
+    {
+     "unit": "Knights",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Konya"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Konya"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Istanbul",
+     "count": 6
+    }
+   ],
+   "capital": "Istanbul",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "hu": null,
+    "au": null,
+    "sa": null,
+    "ve": null,
+    "fr": null,
+    "en": 15,
+    "sp": -40
+   },
+   "character": null
+  },
+  "au": {
+   "look": "MariaTheresa",
+   "name": "Austria",
+   "ruler": "Rudolf II",
+   "age": 8,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Vienna",
+     "at": [
+      48.2,
+      16.3
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Prague",
+     "at": [
+      50.1,
+      14.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Pressburg",
+     "at": [
+      48.3,
+      17.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Grenzer",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Vienna"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Prague"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Prague",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Pressburg"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Pressburg"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Vienna"
+    },
+    {
+     "unit": "Knights",
+     "at": "Prague"
+    }
+   ],
+   "capital": "Vienna",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "hu": null,
+    "fr": null,
+    "ot": -40,
+    "sp": 30
+   },
+   "allies": null
+  },
+  "hu": null,
+  "pt": null,
+  "al": null
+ },
+ "won": "Though God has raised her high, this she counts the glory of her crown, that she has reigned with your loves",
+ "lost": "There are bells and a new religion, which is the old one"
+}

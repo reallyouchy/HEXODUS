@@ -1,0 +1,405 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1816,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "zu": {
+   "look": "Shaka",
+   "name": "Zulu",
+   "ruler": "Shaka",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "KwaBulawayo",
+     "at": [
+      -28.8,
+      31.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "KwaBulawayo",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "KwaBulawayo",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "KwaBulawayo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "KwaBulawayo",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "KwaBulawayo"
+    }
+   ],
+   "capital": "KwaBulawayo",
+   "government": "Autocracy",
+   "tech": [
+    "-Glassmaking"
+   ],
+   "character": "Conqueror",
+   "opinion": {
+    "nd": -40,
+    "mt": 35,
+    "hl": 0
+   },
+   "pacts": {
+    "mt": [
+     "Trade pact",
+     "Non-aggression"
+    ]
+   }
+  },
+  "mt": {
+   "look": "Leonidas",
+   "name": "Mthethwa",
+   "ruler": "Dingiswayo",
+   "age": 5,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Dingiswayo",
+     "at": [
+      -28.5,
+      32.0
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spartiate",
+     "at": "Dingiswayo",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Dingiswayo",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Dingiswayo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Dingiswayo"
+    },
+    {
+     "unit": "Archers",
+     "at": "Dingiswayo"
+    }
+   ],
+   "capital": "Dingiswayo",
+   "opinion": {
+    "zu": 35,
+    "nd": -50
+   },
+   "pacts": {
+    "zu": [
+     "Trade pact",
+     "Non-aggression"
+    ]
+   },
+   "face": "Nzinga"
+  },
+  "nd": {
+   "look": "Genghis",
+   "name": "Ndwandwe",
+   "ruler": "Zwide",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Ndwandwe",
+     "at": [
+      -27.0,
+      31.2
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Ndwandwe",
+     "count": 4
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ndwandwe",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ndwandwe",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ndwandwe",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Ndwandwe"
+    }
+   ],
+   "capital": "Ndwandwe",
+   "opinion": {
+    "zu": -40,
+    "mt": -50
+   },
+   "face": "Mansa"
+  },
+  "qw": {
+   "look": "Tamar",
+   "name": "Qwabe",
+   "ruler": "Phakathwayo",
+   "age": 5,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "KwaDlangezwa",
+     "at": [
+      -27.8,
+      31.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "KwaDlangezwa",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "KwaDlangezwa"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "KwaDlangezwa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "KwaDlangezwa"
+    }
+   ],
+   "capital": "KwaDlangezwa",
+   "opinion": {
+    "zu": -10
+   },
+   "face": "Amanirenas"
+  },
+  "bs": {
+   "look": "Hiawatha",
+   "name": "Basotho",
+   "ruler": "Moshoeshoe",
+   "age": 5,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Thaba Bosiu",
+     "at": [
+      -29.4,
+      28.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Thaba Bosiu",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Thaba Bosiu",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Thaba Bosiu"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Thaba Bosiu"
+    }
+   ],
+   "capital": "Thaba Bosiu",
+   "opinion": {
+    "zu": -5
+   },
+   "face": "Ezana"
+  },
+  "xh": {
+   "look": "Attila",
+   "name": "Xhosa",
+   "ruler": "Ngqika",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Phalo",
+     "at": [
+      -32.3,
+      27.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hun raider",
+     "at": "Phalo",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Phalo",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Phalo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Phalo"
+    }
+   ],
+   "capital": "Phalo",
+   "opinion": {
+    "gb": -40
+   },
+   "face": "Askia"
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Cape Colony",
+   "ruler": "Lord Charles Somerset",
+   "age": 9,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Cape Town",
+     "at": [
+      -33.7,
+      18.9
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Cape Town",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Cape Town",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Cape Town",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Cape Town"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "Cape Town",
+     "count": 2
+    },
+    {
+     "unit": "Frigate",
+     "at": "Cape Town",
+     "count": 2
+    }
+   ],
+   "capital": "Cape Town",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": {
+    "xh": -30
+   }
+  },
+  "pt": {
+   "look": "JohnII",
+   "name": "Mozambique",
+   "ruler": "The governor of Mozambique",
+   "age": 9,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Delagoa",
+     "at": [
+      -25.8,
+      32.4
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "Delagoa",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Delagoa"
+    },
+    {
+     "unit": "Caravel",
+     "at": "Delagoa"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Delagoa"
+    }
+   ],
+   "capital": "Delagoa",
+   "faith": {
+    "name": "Christianity"
+   }
+  }
+ },
+ "states": [
+  {
+   "name": "Great Zimbabwe"
+  },
+  {
+   "name": "Zanzibar"
+  }
+ ]
+}

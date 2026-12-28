@@ -1,0 +1,680 @@
+{
+ "format": 1,
+ "world": "us1861",
+ "you": "br",
+ "look": "PedroII",
+ "name": "The emperor who read",
+ "about": "A dictator with a very good army has invaded you on two sides",
+ "brief": "You have been emperor since you were five years old. You own one good suit, you read Sanskrit for pleasure, and you wish that you had been a schoolmaster. Francisco Solano Lopez of Paraguay has taken one of your steamers and marched into the Mato Grosso.\n\nYour allies are your old enemies on the River Plate. Get up the river past the fortress at Humaita. When it is over, look at what you owe the men who fought for you as slaves.",
+ "start": {
+  "year": 1864,
+  "month": 12
+ },
+ "goals": [
+  {
+   "id": "south",
+   "kind": "hold",
+   "until": {
+    "year": 1868,
+    "month": 12
+   },
+   "cities": [
+    "Porto Alegre"
+   ]
+  },
+  {
+   "id": "humaita",
+   "kind": "hold",
+   "by": {
+    "year": 1869,
+    "month": 6
+   },
+   "cities": [
+    "Humaita"
+   ]
+  },
+  {
+   "id": "asuncion",
+   "kind": "hold",
+   "by": {
+    "year": 1871,
+    "month": 1
+   },
+   "cities": [
+    "Asuncion"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "optional": true,
+   "who": "pa"
+  },
+  {
+   "id": "telephone",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Telecommunications"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "optional": true,
+   "amount": 60
+  }
+ ],
+ "events": [
+  {
+   "id": "riachuelo",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1865,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pa",
+     "unit": "Line infantry",
+     "count": 3,
+     "at": [
+      -28.6,
+      -55.4
+     ]
+    },
+    {
+     "kind": "war",
+     "who": "ar",
+     "with": "pa"
+    },
+    {
+     "kind": "message",
+     "who": "pa",
+     "title": "The marshal is coming",
+     "text": "I asked Buenos Aires for leave to cross a corner of its country. It said no, so now I am at war with it as well."
+    }
+   ]
+  },
+  {
+   "id": "volunteer",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1865,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "br",
+     "unit": "Dragão",
+     "count": 2,
+     "at": "Porto Alegre"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Porto Alegre",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "br",
+     "title": "The first volunteer",
+     "text": "Your ministers forbade you to go to the front. You told them that they could stop you as emperor, but that you would give up the crown and go as a volunteer. You are on the boat."
+    }
+   ]
+  },
+  {
+   "id": "caxias",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1866,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "br",
+     "unit": "Riflemen",
+     "count": 3,
+     "at": "Porto Alegre"
+    },
+    {
+     "kind": "army",
+     "who": "br",
+     "unit": "Artillery",
+     "count": 1,
+     "at": "Porto Alegre"
+    },
+    {
+     "kind": "message",
+     "who": "br",
+     "title": "Caxias",
+     "text": "The old duke has taken over the army. The first thing he has done is to build hospitals and move the latrines."
+    }
+   ]
+  },
+  {
+   "id": "balloon",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1867,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "br",
+     "amount": 100
+    },
+    {
+     "kind": "message",
+     "who": "br",
+     "title": "Eyes in the air",
+     "text": "Two brothers from America have gone up over Humaita in a balloon and drawn the whole fortress. The Paraguayans lit fires of wet grass to hide it."
+    }
+   ]
+  },
+  {
+   "id": "golden",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1871,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Rio de Janeiro",
+     "amount": 30
+    },
+    {
+     "kind": "loyalty",
+     "city": "Salvador",
+     "amount": 25
+    },
+    {
+     "kind": "loyalty",
+     "city": "Recife",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "br",
+     "title": "The law of the free womb",
+     "text": "From today no child in Brazil is born a slave. The rest will take your daughter another seventeen years, and it will cost her the throne."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "br": {
+   "look": "PedroII",
+   "name": "Brazil",
+   "ruler": "Pedro II",
+   "age": 10,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Rio de Janeiro",
+     "at": [
+      -22.6,
+      -43.4
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Salvador",
+     "at": [
+      -12.8,
+      -38.6
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Recife",
+     "at": [
+      -8.2,
+      -35.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Sao Paulo",
+     "at": [
+      -23.4,
+      -46.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Porto Alegre",
+     "at": [
+      -29.8,
+      -51.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Dragão",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Rio de Janeiro",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Recife"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Recife"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Sao Paulo"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Sao Paulo"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Porto Alegre"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Porto Alegre"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Rio de Janeiro",
+     "count": 8
+    }
+   ],
+   "capital": "Rio de Janeiro",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Steel"
+   ],
+   "allies": [
+    "ar"
+   ],
+   "opinion": {
+    "pa": -50,
+    "ar": 5
+   }
+  },
+  "pa": {
+   "look": "Bolivar",
+   "name": "Paraguay",
+   "ruler": "Francisco Solano Lopez",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Asuncion",
+     "at": [
+      -25.3,
+      -57.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Humaita",
+     "at": [
+      -27.0,
+      -58.2
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Llanero",
+     "at": "Asuncion",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Asuncion",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Humaita",
+     "count": 3
+    },
+    {
+     "unit": "Llanero",
+     "at": "Humaita",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Asuncion",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Humaita",
+     "count": 2
+    },
+    {
+     "unit": "Frigate",
+     "at": "Asuncion"
+    }
+   ],
+   "capital": "Asuncion",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Napoleon",
+   "tech": [
+    "Classical Physics"
+   ],
+   "war": [
+    "br"
+   ],
+   "opinion": {
+    "br": -60,
+    "ar": -50
+   }
+  },
+  "ar": {
+   "look": "Askia",
+   "name": "Argentina",
+   "ruler": "Bartolome Mitre",
+   "age": 10,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Buenos Aires",
+     "at": [
+      -34.7,
+      -58.7
+     ],
+     "pop": 14
+    }
+   ],
+   "units": [
+    {
+     "unit": "Songhai lancer",
+     "at": "Buenos Aires",
+     "count": 3
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Buenos Aires",
+     "count": 3
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Buenos Aires"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Buenos Aires"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Buenos Aires",
+     "count": 2
+    }
+   ],
+   "capital": "Buenos Aires",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Washington",
+   "allies": [
+    "br"
+   ],
+   "opinion": {
+    "pa": -40,
+    "br": 5
+   }
+  },
+  "ur": {
+   "look": "Tamar",
+   "name": "Uruguay",
+   "ruler": "Venancio Flores",
+   "age": 9,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Montevideo",
+     "at": [
+      -34.5,
+      -56.2
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Montevideo",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Montevideo"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Montevideo"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Montevideo"
+    }
+   ],
+   "capital": "Montevideo",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": {
+    "br": 20
+   }
+  },
+  "us": {
+   "look": "Lincoln",
+   "name": "United States",
+   "ruler": "Abraham Lincoln",
+   "age": 10,
+   "gold": 1800,
+   "cities": [
+    {
+     "name": "Washington",
+     "at": [
+      38.9,
+      -77.3
+     ],
+     "pop": 9
+    },
+    {
+     "name": "New York",
+     "at": [
+      41.0,
+      -74.3
+     ],
+     "pop": 20
+    },
+    {
+     "name": "Boston",
+     "at": [
+      42.4,
+      -71.3
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Chicago",
+     "at": [
+      41.8,
+      -87.9
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Saint Louis",
+     "at": [
+      38.6,
+      -90.4
+     ],
+     "pop": 10
+    },
+    {
+     "name": "San Francisco",
+     "at": [
+      37.7,
+      -121.9
+     ],
+     "pop": 8
+    },
+    {
+     "name": "New Orleans",
+     "at": [
+      30.3,
+      -90.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Atlanta",
+     "at": [
+      33.7,
+      -84.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Iron Brigade",
+     "at": "Washington"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Washington"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "New York"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "New York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Boston"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Boston"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Cannon",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Atlanta"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Atlanta"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Washington",
+     "count": 9
+    }
+   ],
+   "capital": "Washington",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Steel",
+    "Steam Engine"
+   ],
+   "opinion": null
+  },
+  "cs": null,
+  "co": null,
+  "ja": null,
+  "mx": null
+ },
+ "won": "He asked for a pillow filled with the soil of Brazil, and he got it",
+ "lost": "The marshal has a street named after him in Rio"
+}

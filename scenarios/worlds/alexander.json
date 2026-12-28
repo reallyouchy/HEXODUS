@@ -1,0 +1,598 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": -334,
+  "month": 5
+ },
+ "step": 1,
+ "peoples": {
+  "mc": {
+   "look": "Alexander",
+   "name": "Macedon",
+   "ruler": "Alexander",
+   "age": 5,
+   "gold": 110,
+   "cities": [
+    {
+     "name": "Pella",
+     "at": [
+      41.8,
+      22.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Amphipolis",
+     "at": [
+      40.9,
+      24.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Companion",
+     "at": "Pella",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pella",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Amphipolis",
+     "count": 2
+    },
+    {
+     "unit": "Companion",
+     "at": "Amphipolis",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pella",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Amphipolis"
+    },
+    {
+     "unit": "War galley",
+     "at": "Pella",
+     "count": 2
+    }
+   ],
+   "capital": "Pella",
+   "government": "Autocracy",
+   "war": [
+    "pe"
+   ],
+   "allies": [
+    "at"
+   ],
+   "opinion": {
+    "pe": -60
+   },
+   "character": "Conqueror"
+  },
+  "at": {
+   "look": "Pericles",
+   "name": "Athens",
+   "ruler": "Lycurgus",
+   "age": 5,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Athens",
+     "at": [
+      38.6,
+      23.4
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Athens",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Athens"
+    },
+    {
+     "unit": "Trireme",
+     "at": "Athens",
+     "count": 2
+    },
+    {
+     "unit": "War galley",
+     "at": "Athens",
+     "count": 2
+    }
+   ],
+   "capital": "Athens",
+   "government": "Democracy",
+   "allies": [
+    "mc"
+   ],
+   "opinion": {
+    "mc": -10,
+    "sp": 10
+   }
+  },
+  "sp": {
+   "look": "Leonidas",
+   "name": "Sparta",
+   "ruler": "Agis III",
+   "age": 5,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Sparta",
+     "at": [
+      37.0,
+      22.4
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Spartiate",
+     "at": "Sparta",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Sparta",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Sparta"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sparta"
+    }
+   ],
+   "capital": "Sparta",
+   "government": "Oligarchy",
+   "opinion": {
+    "mc": -40
+   }
+  },
+  "pe": {
+   "look": "Darius",
+   "name": "Persia",
+   "ruler": "Darius III",
+   "age": 5,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Babylon",
+     "at": [
+      32.6,
+      44.4
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Persepolis",
+     "at": [
+      29.9,
+      52.9
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Susa",
+     "at": [
+      32.2,
+      48.3
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Sardis",
+     "at": [
+      39.0,
+      29.0
+     ],
+     "pop": 7,
+     "loyalty": 55
+    },
+    {
+     "name": "Gordium",
+     "at": [
+      39.7,
+      32.0
+     ],
+     "pop": 5,
+     "loyalty": 55
+    },
+    {
+     "name": "Damascus",
+     "at": [
+      33.5,
+      36.4
+     ],
+     "pop": 6,
+     "loyalty": 60
+    },
+    {
+     "name": "Tyre",
+     "at": [
+      33.4,
+      35.3
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Memphis",
+     "at": [
+      29.9,
+      31.2
+     ],
+     "pop": 10,
+     "loyalty": 35
+    },
+    {
+     "name": "Ecbatana",
+     "at": [
+      34.8,
+      48.5
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Bactra",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Samarkand",
+     "at": [
+      39.7,
+      67.0
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Rhagae",
+     "at": [
+      35.6,
+      51.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sparabara",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Babylon"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Persepolis"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Persepolis"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Memphis"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Susa"
+    },
+    {
+     "unit": "Archers",
+     "at": "Susa"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Sardis"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Tyre"
+    },
+    {
+     "unit": "Archers",
+     "at": "Tyre"
+    },
+    {
+     "unit": "Sparabara",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ecbatana"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Damascus"
+    },
+    {
+     "unit": "War galley",
+     "at": "Tyre",
+     "count": 4
+    }
+   ],
+   "capital": "Babylon",
+   "government": "Autocracy",
+   "war": [
+    "mc"
+   ],
+   "opinion": {
+    "mc": -60
+   }
+  },
+  "ca": {
+   "look": "Dido",
+   "name": "Carthage",
+   "ruler": "Hanno",
+   "age": 5,
+   "gold": 400,
+   "cities": [
+    {
+     "name": "Carthage",
+     "at": [
+      36.8,
+      10.2
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Panormus",
+     "at": [
+      38.1,
+      13.3
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Sacred Band",
+     "at": "Carthage"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Carthage",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Panormus"
+    },
+    {
+     "unit": "Sacred Band",
+     "at": "Panormus"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Carthage"
+    },
+    {
+     "unit": "War galley",
+     "at": "Carthage",
+     "count": 5
+    }
+   ],
+   "capital": "Carthage"
+  },
+  "ro": {
+   "look": "Augustus",
+   "name": "Rome",
+   "ruler": "Manlius Torquatus",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Roma",
+     "at": [
+      41.9,
+      12.5
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Praetorian",
+     "at": "Roma",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Roma",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Roma"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Roma"
+    }
+   ],
+   "capital": "Roma",
+   "government": "Oligarchy"
+  },
+  "na": {
+   "look": "Ashoka",
+   "name": "Nanda",
+   "ruler": "Dhana Nanda",
+   "age": 5,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Pataliputra",
+     "at": [
+      25.6,
+      85.1
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Ujjain",
+     "at": [
+      23.2,
+      75.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Pataliputra"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Pataliputra",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ujjain"
+    },
+    {
+     "unit": "War elephant",
+     "at": "Ujjain",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Pataliputra",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Ujjain"
+    }
+   ],
+   "capital": "Pataliputra"
+  },
+  "po": {
+   "look": "Samudragupta",
+   "name": "Paurava",
+   "ruler": "Porus",
+   "age": 5,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Taxila",
+     "at": [
+      33.7,
+      72.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ashvapati",
+     "at": "Taxila",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Taxila",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Taxila"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Taxila"
+    }
+   ],
+   "capital": "Taxila",
+   "opinion": {
+    "pe": -10
+   }
+  },
+  "sc": {
+   "look": "Tomyris",
+   "name": "Scythia",
+   "ruler": "Ateas",
+   "age": 5,
+   "gold": 60,
+   "cities": [
+    {
+     "name": "Kamianka",
+     "at": [
+      47.5,
+      34.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Horse Archer",
+     "at": "Kamianka",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Kamianka",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Kamianka"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Kamianka"
+    }
+   ],
+   "capital": "Kamianka"
+  }
+ },
+ "states": [
+  {
+   "name": "Dodona"
+  },
+  {
+   "name": "Argos"
+  },
+  {
+   "name": "Bukhara"
+  }
+ ]
+}

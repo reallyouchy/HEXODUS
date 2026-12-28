@@ -1,0 +1,989 @@
+{
+ "format": 1,
+ "world": "eu1740",
+ "you": "ru",
+ "look": "Catherine",
+ "name": "The empress of the south",
+ "about": "A German princess, a dead husband, and the way to warm water",
+ "brief": "You came to Russia at fourteen, learned the language walking barefoot at night, and took the throne from your husband in a borrowed uniform. You write to Voltaire. He says that you are the star of the north.\n\nThe sultan has locked your ambassador in the Seven Towers, which is how he declares war. Behind him lies the Black Sea. Orlov wants to sail a fleet from the Baltic all the way round Europe to surprise him.",
+ "start": {
+  "year": 1768,
+  "month": 10
+ },
+ "goals": [
+  {
+   "id": "steppe",
+   "kind": "hold",
+   "by": {
+    "year": 1775,
+    "month": 1
+   },
+   "cities": [
+    "Kamianka"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1780,
+    "month": 1
+   },
+   "who": "ot"
+  },
+  {
+   "id": "straits",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Istanbul"
+   ]
+  },
+  {
+   "id": "poland",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Vilna"
+   ]
+  },
+  {
+   "id": "science",
+   "kind": "technology",
+   "by": {
+    "year": 1790,
+    "month": 1
+   },
+   "tech": "Chemistry"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 1796,
+    "month": 1
+   },
+   "amount": 100
+  }
+ ],
+ "events": [
+  {
+   "id": "chesme",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1770,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "ot",
+     "amount": -200
+    },
+    {
+     "kind": "loyalty",
+     "city": "Istanbul",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "Chesme",
+     "text": "Orlov's ships came in by Gibraltar and burned the sultan's whole navy in one night. In Istanbul they had said that there was no way by sea from the Baltic."
+    }
+   ]
+  },
+  {
+   "id": "plague",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1771,
+      "month": 8
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Plague",
+     "at": "Moscow"
+    },
+    {
+     "kind": "message",
+     "title": "The plague in Moscow",
+     "text": "The archbishop took down a holy picture so that the people would stop kissing it. They have killed him."
+    }
+   ]
+  },
+  {
+   "id": "pugachev",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1773,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "revolt",
+     "city": "Smolensk"
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "Peter the Third is alive",
+     "text": "Your late husband, it seems, is a Cossack with a beard. He promises land, freedom and the hanging of landlords, and a great many people believe in him."
+    }
+   ]
+  },
+  {
+   "id": "partition",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1772,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "pr",
+     "with": "ru",
+     "amount": 15
+    },
+    {
+     "kind": "opinion",
+     "who": "at",
+     "with": "ru",
+     "amount": 10
+    },
+    {
+     "kind": "loyalty",
+     "city": "Vilna",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "pr",
+     "title": "A cake with three spoons",
+     "text": "You take the east, Vienna the south and I the middle. It will bring the three religions together, since we shall all be eating of one body."
+    }
+   ]
+  },
+  {
+   "id": "potemkin",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "steppe"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Kiev",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "ru",
+     "amount": 200
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "New Russia",
+     "text": "Prince Potemkin invites you to come and see the villages. They are real, whatever the ambassador of Saxony says. He has had some of them painted."
+    }
+   ]
+  },
+  {
+   "id": "ot-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "chesme",
+     "turns": 8
+    },
+    {
+     "kind": "war",
+     "who": "ot",
+     "with": "ru"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ot"
+    },
+    {
+     "kind": "message",
+     "who": "ot",
+     "title": "A small village on the Danube",
+     "text": "The grand vizier is ready to sign. He asks for a day that is not an unlucky one."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "ru": {
+   "look": "Catherine",
+   "name": "Russia",
+   "ruler": "Catherine II",
+   "age": 9,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Saint Petersburg",
+     "at": [
+      59.9,
+      30.5
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Moscow",
+     "at": [
+      55.8,
+      37.6
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Smolensk",
+     "at": [
+      54.8,
+      32.0
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Riga of the Swedes",
+     "at": [
+      57.0,
+      24.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Kiev",
+     "at": [
+      50.4,
+      30.5
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Saint Petersburg"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Saint Petersburg"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Kiev"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Kiev"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Saint Petersburg"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Saint Petersburg"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Saint Petersburg",
+     "count": 6
+    }
+   ],
+   "capital": "Saint Petersburg",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Classical Physics",
+    "Newspapers"
+   ],
+   "opinion": {
+    "ot": -50,
+    "po": 10,
+    "pr": 25,
+    "at": 0,
+    "sw": -10
+   }
+  },
+  "ot": {
+   "look": "Suleyman",
+   "name": "Ottomans",
+   "ruler": "Mustafa III",
+   "age": 9,
+   "gold": 1100,
+   "cities": [
+    {
+     "name": "Istanbul",
+     "at": [
+      41.1,
+      28.9
+     ],
+     "pop": 21
+    },
+    {
+     "name": "Belgrade",
+     "at": [
+      44.8,
+      20.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Edirne",
+     "at": [
+      41.7,
+      26.5
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Ankara",
+     "at": [
+      39.9,
+      32.9
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Cairo",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Kamianka",
+     "at": [
+      47.5,
+      34.4
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Janissary",
+     "at": "Istanbul",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Istanbul",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Cairo",
+     "count": 2
+    },
+    {
+     "unit": "Janissary",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Edirne"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Belgrade"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Janissary",
+     "at": "Ankara"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Kamianka"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Kamianka"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Istanbul",
+     "count": 6
+    }
+   ],
+   "capital": "Istanbul",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "war": [
+    "ru"
+   ],
+   "opinion": {
+    "at": null,
+    "ru": -60
+   }
+  },
+  "po": {
+   "look": "Casimir",
+   "name": "Poland",
+   "ruler": "Stanislaw August",
+   "age": 9,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Warsaw",
+     "at": [
+      52.2,
+      21.0
+     ],
+     "pop": 9,
+     "loyalty": 45
+    },
+    {
+     "name": "Krakow",
+     "at": [
+      50.1,
+      19.9
+     ],
+     "pop": 8,
+     "loyalty": 45
+    },
+    {
+     "name": "Danzig",
+     "at": [
+      54.1,
+      18.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Vilna",
+     "at": [
+      54.7,
+      25.3
+     ],
+     "pop": 7,
+     "loyalty": 45
+    }
+   ],
+   "units": [
+    {
+     "unit": "Winged hussar",
+     "at": "Warsaw"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Warsaw"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Winged hussar",
+     "at": "Krakow"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Danzig"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Danzig"
+    }
+   ],
+   "capital": "Warsaw",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ru": -15
+   }
+  },
+  "pr": {
+   "look": "Frederick",
+   "name": "Prussia",
+   "ruler": "Frederick II",
+   "age": 9,
+   "gold": 800,
+   "cities": [
+    {
+     "name": "Berlin",
+     "at": [
+      52.5,
+      13.4
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Koenigsberg",
+     "at": [
+      54.6,
+      21.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Magdeburg of the League",
+     "at": [
+      51.6,
+      11.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Breslau",
+     "at": [
+      51.1,
+      17.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Stettin",
+     "at": [
+      53.4,
+      14.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Potsdam Giants",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Breslau"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Breslau",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Breslau"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Koenigsberg"
+    }
+   ],
+   "capital": "Berlin",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Classical Physics"
+   ],
+   "opinion": {
+    "fr": null,
+    "ru": 25,
+    "at": -30,
+    "po": -20
+   },
+   "character": null
+  },
+  "at": {
+   "look": "MariaTheresa",
+   "name": "Austria",
+   "ruler": "Joseph II",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Vienna",
+     "at": [
+      48.2,
+      16.3
+     ],
+     "pop": 17
+    },
+    {
+     "name": "Prague",
+     "at": [
+      50.1,
+      14.4
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Pressburg",
+     "at": [
+      48.3,
+      17.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Buda of Hungary",
+     "at": [
+      47.5,
+      19.1
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Milan",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Brussels",
+     "at": [
+      50.6,
+      4.2
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Grenzer",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Prague"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Prague"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Milan"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Milan"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Pressburg"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Pressburg"
+    }
+   ],
+   "capital": "Vienna",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": {
+    "ba": null,
+    "fr": null,
+    "gb": null,
+    "sa": null,
+    "pr": -30,
+    "ru": 0,
+    "ot": -15
+   },
+   "tech": null
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Great Britain",
+   "ruler": "George III",
+   "age": 9,
+   "gold": 2400,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 28
+    },
+    {
+     "name": "York",
+     "at": [
+      54.0,
+      -1.1
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Edinburgh",
+     "at": [
+      55.8,
+      -3.4
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "York"
+    },
+    {
+     "unit": "Cannon",
+     "at": "York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "London"
+    },
+    {
+     "unit": "Cannon",
+     "at": "London"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "York"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "York"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 7
+    },
+    {
+     "unit": "Frigate",
+     "at": "London",
+     "count": 7
+    }
+   ],
+   "capital": "London",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": null
+  },
+  "sw": {
+   "look": "Gustavus",
+   "name": "Sweden",
+   "ruler": "Adolf Frederick",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Stockholm",
+     "at": [
+      59.4,
+      17.8
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Turku",
+     "at": [
+      60.6,
+      22.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Stockholm",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Turku"
+    },
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Turku",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Turku"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Stockholm",
+     "count": 3
+    }
+   ],
+   "capital": "Stockholm",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ru": -20
+   }
+  }
+ },
+ "won": "The star of the north shines on two seas",
+ "lost": "Voltaire has started writing to somebody else"
+}

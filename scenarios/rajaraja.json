@@ -1,0 +1,197 @@
+{
+ "format": 1,
+ "world": "chola",
+ "you": "ch",
+ "look": "Rajaraja",
+ "name": "The temple and the sea",
+ "about": "Elephants, a navy, and a granite tower without mortar",
+ "brief": "Your family ruled these rivers a thousand years ago and then shrank to a village. Your uncle took the throne out of turn, and you waited politely until he died.\n\nBeat the Pandyas and the island across the strait. Count every field to the width of a finger. Then build a temple for Shiva at Thanjavur whose top stone weighs eighty tons.",
+ "start": {
+  "year": 994,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "madurai",
+   "kind": "hold",
+   "by": {
+    "year": 1006,
+    "month": 1
+   },
+   "cities": [
+    "Madurai"
+   ]
+  },
+  {
+   "id": "island",
+   "kind": "hold",
+   "by": {
+    "year": 1014,
+    "month": 1
+   },
+   "cities": [
+    "Anuradhapura"
+   ]
+  },
+  {
+   "id": "temple",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Meenakshi Temple"
+  },
+  {
+   "id": "sea",
+   "kind": "ally",
+   "optional": true,
+   "who": "sr"
+  },
+  {
+   "id": "rich",
+   "kind": "gold",
+   "optional": true,
+   "amount": 1200
+  }
+ ],
+ "events": [
+  {
+   "id": "kandalur",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 995,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ch",
+     "unit": "Sangara",
+     "count": 2,
+     "at": "Thanjavur"
+    },
+    {
+     "kind": "message",
+     "who": "ch",
+     "title": "The ships at Kandalur",
+     "text": "You burned the fleet of the Cheras in harbor. Your own is looking for something else to do."
+    }
+   ]
+  },
+  {
+   "id": "mahinda",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 997,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Anuradhapura",
+     "amount": -25
+    },
+    {
+     "kind": "message",
+     "who": "sl",
+     "title": "No pay, no rice",
+     "text": "My soldiers have shut me in the palace until I pay them. I left through the drain. How is it with you?"
+    }
+   ]
+  },
+  {
+   "id": "chalukya",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1001,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ck",
+     "with": "ch"
+    },
+    {
+     "kind": "message",
+     "who": "ck",
+     "title": "The south grows tall",
+     "text": "You have reached our river. The mango trees on this bank belong to Kalyani."
+    }
+   ]
+  },
+  {
+   "id": "srivijaya",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1005,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "sr",
+     "with": "ch",
+     "amount": 30
+    },
+    {
+     "kind": "gold",
+     "who": "ch",
+     "amount": 120
+    },
+    {
+     "kind": "message",
+     "who": "sr",
+     "title": "A monastery at Nagapattinam",
+     "text": "We ask for land on your coast to build a house for the Buddha. Our merchants will pay for it, and pass your customs."
+    }
+   ]
+  },
+  {
+   "id": "survey",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1000,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Thanjavur",
+     "amount": 20
+    },
+    {
+     "kind": "gold",
+     "who": "ch",
+     "amount": 100
+    },
+    {
+     "kind": "message",
+     "who": "ch",
+     "title": "Every field",
+     "text": "One thousand years from now they will be able to read, on the walls, which village owed you how much rice."
+    }
+   ]
+  }
+ ],
+ "won": "The shadow of the tower never falls on the ground at noon, or so they tell the children",
+ "lost": "The rivers go on, and other kings count the fields"
+}

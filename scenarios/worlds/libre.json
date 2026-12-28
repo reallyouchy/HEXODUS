@@ -1,0 +1,640 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 1813,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "co": {
+   "look": "Bolivar",
+   "name": "Gran Colombia",
+   "ruler": "Simon Bolivar",
+   "age": 9,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Cartagena",
+     "at": [
+      10.2,
+      -75.3
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Llanero",
+     "at": "Cartagena",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Cartagena",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Cartagena"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Cartagena",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Cartagena"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Cartagena"
+    }
+   ],
+   "capital": "Cartagena",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Classical Physics",
+    "Newspapers"
+   ],
+   "opinion": {
+    "sp": -60,
+    "ha": 20
+   }
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Ferdinand VII",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Bogota",
+     "at": [
+      4.7,
+      -74.0
+     ],
+     "pop": 7,
+     "loyalty": 35
+    },
+    {
+     "name": "Caracas",
+     "at": [
+      10.3,
+      -66.8
+     ],
+     "pop": 7,
+     "loyalty": 35,
+     "anger": 2
+    },
+    {
+     "name": "Angostura",
+     "at": [
+      8.0,
+      -63.6
+     ],
+     "pop": 3,
+     "loyalty": 40
+    },
+    {
+     "name": "Quito",
+     "at": [
+      -0.2,
+      -78.4
+     ],
+     "pop": 6,
+     "loyalty": 45
+    },
+    {
+     "name": "Lima",
+     "at": [
+      -12.0,
+      -76.8
+     ],
+     "pop": 9,
+     "loyalty": 55
+    },
+    {
+     "name": "Madrid",
+     "at": [
+      40.4,
+      -3.7
+     ],
+     "pop": 14
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Bogota",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Bogota",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Madrid",
+     "count": 2
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Madrid",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Lima"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Lima"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Caracas"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Caracas"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Quito"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Quito"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Angostura"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Angostura"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Bogota",
+     "count": 6
+    }
+   ],
+   "capital": "Bogota",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Napoleon",
+   "war": [
+    "co"
+   ],
+   "opinion": {
+    "co": -60
+   }
+  },
+  "rp": {
+   "look": "Washington",
+   "name": "United Provinces",
+   "ruler": "Jose de San Martin",
+   "age": 9,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "Buenos Aires",
+     "at": [
+      -34.7,
+      -58.7
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Continental",
+     "at": "Buenos Aires",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Buenos Aires",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Buenos Aires"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Buenos Aires",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Buenos Aires"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Buenos Aires"
+    }
+   ],
+   "capital": "Buenos Aires",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sp": -50,
+    "co": 20
+   }
+  },
+  "br": {
+   "look": "PedroII",
+   "name": "Brazil",
+   "ruler": "John the regent",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Rio de Janeiro",
+     "at": [
+      -22.6,
+      -43.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Salvador",
+     "at": [
+      -12.8,
+      -38.6
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Recife",
+     "at": [
+      -8.2,
+      -35.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Sao Paulo",
+     "at": [
+      -23.4,
+      -46.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Dragão",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Salvador"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Recife"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Recife"
+    },
+    {
+     "unit": "Dragão",
+     "at": "Sao Paulo"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Sao Paulo"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Rio de Janeiro"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Rio de Janeiro",
+     "count": 5
+    }
+   ],
+   "capital": "Rio de Janeiro",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   }
+  },
+  "mx": {
+   "look": "Moctezuma",
+   "name": "Mexico",
+   "ruler": "Jose Maria Morelos",
+   "age": 9,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Mexico City",
+     "at": [
+      19.4,
+      -99.1
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Veracruz",
+     "at": [
+      18.9,
+      -96.0
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Mexico City",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Veracruz"
+    },
+    {
+     "unit": "Eagle warrior",
+     "at": "Veracruz",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Veracruz"
+    }
+   ],
+   "capital": "Mexico City",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": {
+    "sp": -50
+   }
+  },
+  "ha": {
+   "look": "Shaka",
+   "name": "Haiti",
+   "ruler": "Alexandre Petion",
+   "age": 9,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Port-au-Prince",
+     "at": [
+      18.7,
+      -72.3
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Impi",
+     "at": "Port-au-Prince",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Port-au-Prince",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Port-au-Prince"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Port-au-Prince"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Port-au-Prince"
+    }
+   ],
+   "capital": "Port-au-Prince",
+   "government": "Democracy",
+   "opinion": {
+    "co": 25,
+    "sp": -30
+   }
+  },
+  "us": {
+   "look": "Lincoln",
+   "name": "United States",
+   "ruler": "James Madison",
+   "age": 9,
+   "gold": 900,
+   "cities": [
+    {
+     "name": "Washington",
+     "at": [
+      38.9,
+      -77.3
+     ],
+     "pop": 6
+    },
+    {
+     "name": "New York",
+     "at": [
+      41.0,
+      -74.3
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Boston",
+     "at": [
+      42.4,
+      -71.3
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Charleston",
+     "at": [
+      33.0,
+      -80.2
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Iron Brigade",
+     "at": "Washington"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Washington"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "New York"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "New York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Boston"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Boston"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Charleston"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Charleston"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Washington"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Washington",
+     "count": 5
+    }
+   ],
+   "capital": "Washington",
+   "government": "Democracy",
+   "face": "Washington"
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Great Britain",
+   "ruler": "George III",
+   "age": 9,
+   "gold": 3000,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 32
+    },
+    {
+     "name": "Edinburgh",
+     "at": [
+      55.8,
+      -3.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Montreal",
+     "at": [
+      45.5,
+      -73.6
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Montreal"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Montreal"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "London"
+    },
+    {
+     "unit": "Cannon",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 7
+    },
+    {
+     "unit": "Frigate",
+     "at": "London",
+     "count": 7
+    }
+   ],
+   "capital": "London",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "opinion": {
+    "co": 5
+   }
+  }
+ },
+ "states": [
+  {
+   "name": "Havana"
+  },
+  {
+   "name": "Panama"
+  },
+  {
+   "name": "La Paz"
+  }
+ ]
+}

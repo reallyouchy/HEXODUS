@@ -1,0 +1,244 @@
+{
+ "format": 1,
+ "world": "eu1526",
+ "you": "ot",
+ "look": "Suleyman",
+ "name": "The magnificent",
+ "about": "One battle for Hungary, one siege too far, and a law for everybody",
+ "brief": "You wear a helmet with four crowns, one more than the pope. Your friend Ibrahim is your grand vizier, and a slave girl from Ruthenia has made you laugh and is now your wife. The rest of Europe is arguing about religion.\n\nThe king of Hungary is twenty, and he will not pay. March up the Danube. How far you go after that depends on the rain, which has never lost to anybody.",
+ "start": {
+  "year": 1526,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "hungary",
+   "kind": "hold",
+   "by": {
+    "year": 1541,
+    "month": 1
+   },
+   "cities": [
+    "Buda of Hungary",
+    "Mohacs"
+   ]
+  },
+  {
+   "id": "baghdad",
+   "kind": "hold",
+   "by": {
+    "year": 1545,
+    "month": 1
+   },
+   "cities": [
+    "Baghdad of the Safavids"
+   ]
+  },
+  {
+   "id": "law",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Astronomy"
+  },
+  {
+   "id": "vienna",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Vienna"
+   ]
+  },
+  {
+   "id": "france",
+   "kind": "ally",
+   "by": {
+    "year": 1545,
+    "month": 1
+   },
+   "who": "fr"
+  },
+  {
+   "id": "great",
+   "kind": "population",
+   "by": {
+    "year": 1566,
+    "month": 1
+   },
+   "amount": 175
+  }
+ ],
+ "events": [
+  {
+   "id": "mohacs",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1526,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ot",
+     "with": "hu"
+    },
+    {
+     "kind": "army",
+     "who": "ot",
+     "unit": "Janissary",
+     "count": 2,
+     "at": "Belgrade"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Mohacs",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "hu",
+     "title": "Mohacs field",
+     "text": "We have twenty-five thousand men, a marsh behind us and an archbishop in command. We are told that you have three hundred cannon."
+    }
+   ]
+  },
+  {
+   "id": "francis",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1527,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "fr",
+     "with": "ot",
+     "amount": 35
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "A letter in a boot sole",
+     "text": "I am the emperor's prisoner in Madrid, and my mother writes that you are the only king on Earth who could help. The pope must not hear of it."
+    }
+   ]
+  },
+  {
+   "id": "vienna",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Buda of Hungary",
+     "who": "ot"
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "au",
+     "with": "ot"
+    },
+    {
+     "kind": "message",
+     "who": "au",
+     "title": "Vienna",
+     "text": "My wife was a princess of Hungary, so the crown is mine. The rain has started, and your heavy guns are stuck at Buda."
+    }
+   ]
+  },
+  {
+   "id": "shah",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1532,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "sa",
+     "with": "ot"
+    },
+    {
+     "kind": "message",
+     "who": "sa",
+     "title": "The red hats",
+     "text": "You face west so often that we have grown used to seeing your back."
+    }
+   ]
+  },
+  {
+   "id": "barbarossa",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1533,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ot",
+     "unit": "Galleon",
+     "count": 2,
+     "at": "Istanbul"
+    },
+    {
+     "kind": "ally",
+     "who": "al",
+     "with": "ot"
+    },
+    {
+     "kind": "message",
+     "who": "al",
+     "title": "A red beard at the palace",
+     "text": "I bring you Algiers, eighteen ships and a lion on a chain. I would like to be your admiral."
+    }
+   ]
+  },
+  {
+   "id": "vienna-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "vienna",
+     "turns": 16
+    },
+    {
+     "kind": "war",
+     "who": "au",
+     "with": "ot"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "au"
+    },
+    {
+     "kind": "message",
+     "who": "au",
+     "title": "Thirty thousand ducats",
+     "text": "I shall pay you every year for the part of Hungary that I hold, if we may call it a present."
+    }
+   ]
+  }
+ ],
+ "won": "The people think of wealth and power as the greatest fate, but in this world a spell of health is the best state. He wrote that himself",
+ "lost": "The rain lasted all summer"
+}

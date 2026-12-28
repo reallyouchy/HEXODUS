@@ -2576,6 +2576,8 @@ func terra(e, volcanic, boundary):
   volcanic[i] = geo & 1 != 0
   boundary[i] = 1 if geo & 2 else 6
  Earth.shape(self, e, lakes, share)
+ # Islands too small for this map can be drawn larger than life: [latitude, longitude, radius in tiles].
+ for h in opts.get("isles", []): for j in rings(nearest(from_latlon(h[0], h[1])), int(h[2])): e[j] = maxf(e[j], 0.06)
  for id in homes: if e[id] > 0.0: e[id] = maxf(e[id], 0.05)
  # A people whose homeland the survey shows as a peak lives in the high valleys below it.
  if opts.has("homes"):

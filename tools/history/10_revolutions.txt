@@ -1,0 +1,95 @@
+world nap 1805 1
+fr Napoleon|France|Napoleon|9|1600|21|7|gov=Autocracy;faith=Christianity;tech=Classical Physics,Chemistry,Newspapers;char=Conqueror;war=gb,at,ru;ally=sp;op=gb:-60,at:-40,ru:-30,pr:-10,sp:20 : Paris 26, Rouen 11, Burdigala 11, Massilia 10, Brussels 11, Milan 11
+gb Elizabeth|Great Britain|George III|9|3000|10|18|gov=Oligarchy;faith=Christianity;face=JohnII;tech=Classical Physics,Newspapers;war=fr,sp;ally=ru,at;op=fr:-60 : London 32, York 13, Edinburgh 11
+at MariaTheresa|Austria|Francis II|9|900|15|0|gov=Autocracy;faith=Christianity;face=Otto;war=fr;ally=gb,ru;op=fr:-50 : Vienna 18, Prague 12, Buda of Hungary 11, Venice Lagoon 9
+ru Catherine|Russia|Alexander I|9|1200|18|4|gov=Autocracy;faith=Christianity;face=PedroII;war=fr;ally=gb,at;op=fr:-40,ot:-25 : Saint Petersburg 18, Moscow 17, Smolensk 8, Kiev 9, Vilna 8, Riga of the Swedes 8
+pr Frederick|Prussia|Frederick William III|9|900|14|0|gov=Autocracy;faith=Christianity;tech=Classical Physics;op=fr:-15 : Berlin 14, Koenigsberg 8, Breslau 9, Warsaw 9!45, Danzig 8
+sp Isabella|Spain|Charles IV|9|900|10|8|gov=Autocracy;faith=Christianity;face=William;war=gb;ally=fr;op=gb:-40 : Madrid 15, Seville 10, Barcelona 10
+po JohnII|Portugal|John the regent|9|900|6|5|faith=Christianity;ally=gb : Lisbon 13, Porto 7
+na Dido|Naples|Ferdinand IV|9|460|6|3|faith=Christianity : Naples 15, Palermo 9
+de Cnut|Denmark|Christian VII|9|560|7|4|faith=Christianity : Copenhagen 10, Oslo 6
+sw Gustavus|Sweden|Gustav IV|9|460|8|3|faith=Christianity;op=fr:-30 : Stockholm 10, Turku 6
+ot Suleyman|Ottomans|Selim III|9|900|14|5|gov=Autocracy;faith=Islam;op=ru:-25 : Istanbul 21, Belgrade 8, Edirne 9, Ankara 7, Cairo 12
+states Geneva, Ragusa, Algiers
+
+story Napoleon nap fr 1805.8 1
+name The sun of Austerlitz
+about Two hundred thousand men at Boulogne, looking the wrong way
+brief You are thirty-six. You have been emperor for a year, and you took the crown out of the pope's hands to put it on yourself. Your army is on the Channel, waiting for an hour of fog and no British ships.
+brief The Austrians and the Russians are coming from the other side. Turn the whole army round. Seven rivers of men will march to the Danube in complete secrecy. Then go wherever you like, but think of the winter.
+goal vienna hold Vienna by=1806.8
+goal austria peace at by=1807.8
+goal berlin hold Berlin by=1810.1
+goal russia peace ru by=1811.1
+goal code technology Sociology opt
+goal london hold London opt
+event trafalgar | date 1805.10 | army gb,Ship of the line,2,36.0/-7.4; loyalty Paris,-10; msg gb|Trafalgar|England expects that every man will do his duty. We have lost Nelson. You have lost the navy.
+event austerlitz | date 1805.12 | army fr,Old Guard,3,48.4/12.4; army ru,Line infantry,3,49.4/17.0; msg fr|The sun is coming through|They have left the high ground to get round behind you, just as you hoped. Marshal, how long do you need to reach the top? Twenty minutes, sire. Then let us wait another fifteen.
+event prussia | date 1806.10 | war pr,fr; msg pr|An ultimatum|You have until the eighth of October to take your army back over the Rhine. The officers of the guard have sharpened their swords on the steps of the French embassy.
+event walewska | city Warsaw,fr | loyalty Warsaw,40; army fr,Dragoons,2,Warsaw; msg fr|Poland rides|They have waited in the snow to see you. Eight thousand lancers ask only for a country.
+event tilsit | event prussia,8; war ru,fr | offer ru; msg ru|A raft on the Niemen|I hate the English as much as you do, sire. If that is so, peace is already made.
+event austria-tires | event austerlitz,4; war at,fr | offer at; msg at|At the windmill|The emperor of Austria has come to your campfire in person. You have told him that it is the only palace you have lived in for two months.
+event spain | date 1808.5 | peace gb,sp; war sp,fr; msg sp|The second of May|You have put your brother on our throne. The women of Madrid are going at your cavalry with kitchen knives.
+event winter | city Moscow,fr | disaster Wildfire,Moscow; loyalty Moscow,-40; msg ru|Moscow is burning|We lit it ourselves. The keys were not brought to you, because there was nobody left to bring them. It will snow in three weeks.
+won Glory passes, but the law code stays
+lost There is a small island, and then a much smaller one
+
+world libre 1813 3
+co Bolivar|Gran Colombia|Simon Bolivar|9|260|9|1|gov=Democracy;faith=Christianity;tech=Classical Physics,Newspapers;op=sp:-60,ha:20 : Cartagena 6
+sp Isabella|Spain|Ferdinand VII|9|900|16|6|gov=Autocracy;faith=Christianity;face=Napoleon;war=co;op=co:-60 : Bogota 7!35, Caracas 7!35^2, Angostura 3!40, Quito 6!45, Lima 9!55, Madrid 14
+rp Washington|United Provinces|Jose de San Martin|9|560|9|1|gov=Oligarchy;faith=Christianity;op=sp:-50,co:20 : Buenos Aires 10
+br PedroII|Brazil|John the regent|9|900|9|5|gov=Autocracy;faith=Christianity : Rio de Janeiro 11, Salvador 9, Recife 7, Sao Paulo 5
+mx Moctezuma|Mexico|Jose Maria Morelos|9|360|8|0|faith=Christianity;face=JohnII;op=sp:-50 : Mexico City 12, Veracruz 5
+ha Shaka|Haiti|Alexandre Petion|9|280|7|1|gov=Democracy;op=co:25,sp:-30 : Port-au-Prince 7
+us Lincoln|United States|James Madison|9|900|9|5|gov=Democracy;face=Washington : Washington 6, New York 10, Boston 8, Charleston 7
+gb Elizabeth|Great Britain|George III|9|3000|8|14|gov=Oligarchy;faith=Christianity;face=JohnII;op=co:5 : London 32, Edinburgh 11, Montreal 6
+states Havana, Panama, La Paz
+
+story Bolivar libre co 1813.5 2
+name The liberator
+about An oath on a hill in Rome, and the Andes in the way
+brief On a hill above Rome you swore that you would give your arm no rest until the chains of Spain were broken. You were twenty-two, rich and heartbroken. The first republic lasted a year, and an earthquake finished it.
+brief Now you have a few hundred men at Cartagena and a promise of war to the death. You will lose again and again and be driven into the sea twice. Go to Haiti. Go up the river. Go over the mountains when nobody would.
+goal caracas hold Caracas by=1822.1
+goal bogota hold Bogota by=1823.1
+goal quito hold Quito by=1826.1
+goal lima hold Lima opt
+goal union towns 6 by=1830.12
+event campaign | date 1813.6 | army co,Llanero,2,Cartagena; loyalty Caracas,-15; msg co|The admirable campaign|Spaniards and Canary Islanders, count on death even if you are neutral. Americans, count on life even if you are guilty. You signed it on a table in Trujillo.
+event morillo | date 1815.4 | army sp,Line infantry,3,Caracas; army sp,Frigate,2,11.6/-68.0; msg sp|The pacifier|I have brought sixty ships and ten thousand men who fought Napoleon. I am told that you have horsemen without trousers.
+event petion | date 1816.1 | army co,Musketeers,3,Cartagena; gold co,150; loyalty Angostura,-20; msg ha|One condition|You may have guns, powder and a printing press. When you win, free every slave, wherever your flag flies. That is the whole price.
+event paez | date 1818.2 | army co,Llanero,3,8.6/-67.4; msg co|Horsemen take gunboats|Paez and fifty lancers swam their horses into a river and captured a gunboat with their teeth, more or less. They would like to work for you.
+event andes | date 1819.6 | army co,Musketeers,2,5.6/-72.4; loyalty Bogota,-25; msg co|Over the Pisba|Two thousand men in cotton shirts have come over a pass at thirteen thousand feet in the rain. The women carried the ones who fell. There is nobody on the other side, for who would come this way?
+event guayaquil | date 1822.7 | opinion rp,co,20; loyalty Lima,-25; msg rp|Two men in a room|San Martin came to see you at Guayaquil. You talked with the door shut, and that same night he left by the back stairs. Peru is yours to finish.
+event sp-tires | date 1825.1; war sp,co | offer sp; msg sp|There is no more money|The troops in Cadiz have mutinied rather than get on the ships. We shall not say that we have lost. We shall simply stop writing.
+won Six countries, and one of them has his name. He said that he had plowed the sea
+lost He who serves a revolution plows the sea
+
+world zulu 1816 3
+zu Shaka|Zulu|Shaka|5|60|9|0|gov=Autocracy;tech=-Glassmaking;char=Conqueror;op=nd:-40,mt:35,hl:0;pact=mt : KwaBulawayo 4
+mt Leonidas|Mthethwa|Dingiswayo|5|120|8|0|op=zu:35,nd:-50;pact=zu;face=Nzinga : Dingiswayo 6
+nd Genghis|Ndwandwe|Zwide|5|140|11|0|op=zu:-40,mt:-50;face=Mansa : Ndwandwe 7
+qw Tamar|Qwabe|Phakathwayo|5|80|5|0|op=zu:-10;face=Amanirenas : KwaDlangezwa 4
+bs Hiawatha|Basotho|Moshoeshoe|5|80|6|0|op=zu:-5;face=Ezana : Thaba Bosiu 5
+xh Attila|Xhosa|Ngqika|5|90|7|0|op=gb:-40;face=Askia : Phalo 5
+gb Elizabeth|Cape Colony|Lord Charles Somerset|9|700|8|4|gov=Oligarchy;faith=Christianity;face=JohnII;op=xh:-30 : Cape Town 7
+pt JohnII|Mozambique|The governor of Mozambique|9|300|3|2|faith=Christianity : Delagoa 3
+states Great Zimbabwe, Zanzibar
+
+story Shaka zulu zu 1816 3
+name The short spear
+about A chief's unwanted son, a very small people, and a new way to fight
+brief They laughed at you and your mother and sent you both away. You came back with a regiment. Your father's people number fifteen hundred, and they fight by throwing spears from a safe distance and going home for supper.
+brief You have made a spear for stabbing, taken away the sandals and arranged the men like the horns of a bull. Dingiswayo is your friend, and Zwide of the Ndwandwe wants you both dead.
+goal qwabe hold KwaDlangezwa by=1819.1
+goal ndwandwe hold Ndwandwe by=1822.1
+goal great population 24 by=1828.9
+goal cape peace gb by=1828.9
+goal basotho hold Thaba Bosiu opt
+event iklwa | date 1816.7 | army zu,Impi,2,KwaBulawayo; msg zu|The iklwa|It is named for the sound that it makes coming out.
+event dingiswayo | date 1817.10 | war nd,mt; war nd,zu; loyalty Dingiswayo,-30; opinion mt,zu,20; msg nd|Your friend's head|Dingiswayo came to visit me with too few men. My mother keeps his skull with the others. She has left a place on the shelf.
+event gqokli | date 1818.4 | army zu,Impi,3,KwaBulawayo; msg zu|Gqokli hill|You have hidden the water and your best men behind the top of the hill. They have more men than you, and it is a hot day.
+event farewell | date 1824.7 | opinion gb,zu,25; gold zu,100; msg gb|A doctor and a merchant|We have come about ivory. We have brought you hair oil, a doctor and a picture of King George. You asked why he is so fat.
+event nandi | date 1827.10 | loyalty KwaBulawayo,-40; msg zu|Nandi is dead|Your mother has died. For a year no crops may be planted and no milk may be drunk. Even your friends are frightened, and your brothers have been seen talking.
+won When the king took his seat there were a hundred clans, and when he rose there was one people
+lost He was stabbed by his brothers beside the cattle, and asked them what he had done

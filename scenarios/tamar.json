@@ -1,0 +1,442 @@
+{
+ "format": 1,
+ "world": "crusade",
+ "you": "ge",
+ "look": "Tamar",
+ "name": "King Tamar",
+ "about": "They call her king, because no other word was big enough",
+ "brief": "Your father crowned you while he lived, so that nobody would argue. The nobles argued. They chose you a husband from the north, a drunk who could fight, and you divorced him and sent him to Constantinople.\n\nNow you have a better one, David Soslan, and half the emirs of the Caucasus are coming to see whether a woman can hold the mountains. Hold them. Then let the poets work.",
+ "start": {
+  "year": 1194,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "ani",
+   "kind": "hold",
+   "by": {
+    "year": 1202,
+    "month": 1
+   },
+   "cities": [
+    "Ani"
+   ]
+  },
+  {
+   "id": "tabriz",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "Tabriz"
+   ]
+  },
+  {
+   "id": "rum",
+   "kind": "peace",
+   "by": {
+    "year": 1212,
+    "month": 1
+   },
+   "who": "ru"
+  },
+  {
+   "id": "poem",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Printing Press"
+  },
+  {
+   "id": "golden",
+   "kind": "population",
+   "by": {
+    "year": 1213,
+    "month": 1
+   },
+   "amount": 48
+  }
+ ],
+ "events": [
+  {
+   "id": "husband",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1195,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "revolt",
+     "city": "Kutaisi"
+    },
+    {
+     "kind": "message",
+     "who": "ge",
+     "title": "Yuri is back",
+     "text": "The man you divorced has landed in the west with Greek money, and some of your own dukes have opened their gates to him."
+    }
+   ]
+  },
+  {
+   "id": "shamkor",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1196,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "el",
+     "with": "ge"
+    },
+    {
+     "kind": "message",
+     "who": "el",
+     "title": "The banner of the caliph",
+     "text": "Abu Bakr of Tabriz carries the caliph's own flag against you. It would look well in the monastery at Khakhuli."
+    }
+   ]
+  },
+  {
+   "id": "basian",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1203,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "ru",
+     "with": "ge"
+    },
+    {
+     "kind": "army",
+     "who": "ru",
+     "unit": "Knights",
+     "count": 3,
+     "at": [
+      41.0,
+      41.0
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "To the silly queen of Georgia",
+     "text": "Every woman is a fool. I shall come, and take your army, and leave alive only those who bow. As for you, I shall marry you or keep you, as I please."
+    }
+   ]
+  },
+  {
+   "id": "barefoot",
+   "when": [
+    {
+     "kind": "event",
+     "event": "basian",
+     "turns": 1
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ge",
+     "unit": "Khevsur",
+     "count": 3,
+     "at": "Tbilisi"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Tbilisi",
+     "amount": 25
+    },
+    {
+     "kind": "message",
+     "who": "ge",
+     "title": "Barefoot at Vardzia",
+     "text": "You walked barefoot to the cave church and prayed until the riders came. The sultan has been carried off with a broken leg."
+    }
+   ]
+  },
+  {
+   "id": "trebizond",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1204,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Trebizond",
+     "amount": -40
+    },
+    {
+     "kind": "opinion",
+     "who": "by",
+     "with": "ge",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "ge",
+     "title": "Your cousins by the sea",
+     "text": "Constantinople has fallen to thieves with crosses on their shirts. Your aunt's grandsons ask for a few soldiers and a small empire."
+    }
+   ]
+  }
+ ],
+ "step": 6,
+ "peoples": {
+  "ge": {
+   "look": "Tamar",
+   "name": "Georgia",
+   "ruler": "Tamar",
+   "age": 7,
+   "gold": 400,
+   "cities": [
+    {
+     "name": "Tbilisi",
+     "at": [
+      41.7,
+      44.8
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Kutaisi",
+     "at": [
+      42.3,
+      42.7
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Kutaisi"
+    },
+    {
+     "unit": "Khevsur",
+     "at": "Kutaisi",
+     "count": 2
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Tbilisi",
+     "count": 2
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Kutaisi"
+    }
+   ],
+   "capital": "Tbilisi",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "el": -40,
+    "ru": -30,
+    "by": 10
+   }
+  },
+  "sa": {
+   "look": "Saladin",
+   "name": "Ayyubids",
+   "ruler": "Al-Adil",
+   "age": 7,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Damascus of the caliphs",
+     "at": [
+      33.5,
+      36.3
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Cairo",
+     "at": [
+      30.0,
+      31.2
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Aleppo",
+     "at": [
+      36.2,
+      37.2
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Mecca",
+     "at": [
+      21.4,
+      39.8
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Jerusalem",
+     "at": [
+      31.8,
+      35.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mamluk",
+     "at": "Damascus of the caliphs"
+    },
+    {
+     "unit": "Knights",
+     "at": "Damascus of the caliphs"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Mamluk",
+     "at": "Cairo"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Aleppo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Aleppo"
+    },
+    {
+     "unit": "Mamluk",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Halberdiers",
+     "at": "Jerusalem"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Mecca"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Damascus of the caliphs",
+     "count": 2
+    }
+   ],
+   "capital": "Damascus of the caliphs",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   },
+   "opinion": {
+    "ru": null,
+    "by": null,
+    "je": -20,
+    "ge": -10
+   },
+   "war": null
+  },
+  "je": {
+   "look": "Charlemagne",
+   "name": "Acre",
+   "ruler": "Henry of Champagne",
+   "age": 7,
+   "gold": 360,
+   "cities": [
+    {
+     "name": "Acre",
+     "at": [
+      32.9,
+      35.1
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Tripoli",
+     "at": [
+      34.4,
+      35.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Paladin",
+     "at": "Acre"
+    },
+    {
+     "unit": "Knights",
+     "at": "Acre",
+     "count": 2
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Tripoli"
+    },
+    {
+     "unit": "Paladin",
+     "at": "Tripoli"
+    },
+    {
+     "unit": "Trebuchet",
+     "at": "Acre"
+    },
+    {
+     "unit": "Carrack",
+     "at": "Acre",
+     "count": 2
+    }
+   ],
+   "capital": "Acre",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "war": null,
+   "opinion": null
+  },
+  "en": null,
+  "fr": null,
+  "ho": null
+ },
+ "won": "The man in the panther's skin is still read at every wedding, and her grave has never been found",
+ "lost": "The dukes choose the next husband too"
+}

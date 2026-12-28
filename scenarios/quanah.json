@@ -1,0 +1,564 @@
+{
+ "format": 1,
+ "world": "us1861",
+ "you": "co",
+ "look": "Quanah",
+ "name": "The last of the free",
+ "about": "A shaman's bulletproof paint, seven hundred riders, and thirty million buffalo gone",
+ "brief": "Your mother was taken from a Texas farm when she was nine, and would never go back until they made her. You lead the Quahadi, who have never signed a paper with anyone.\n\nHide hunters with long rifles are killing the buffalo for a dollar a skin. A young holy man says that his yellow paint turns bullets away. Keep your people alive and free as long as you can. When the time comes to walk the other road, walk it better than anyone expected.",
+ "start": {
+  "year": 1874,
+  "month": 6
+ },
+ "goals": [
+  {
+   "id": "camp",
+   "kind": "hold",
+   "until": {
+    "year": 1876,
+    "month": 6
+   },
+   "cities": [
+    "Quahadi Camp"
+   ]
+  },
+  {
+   "id": "sill",
+   "kind": "hold",
+   "by": {
+    "year": 1877,
+    "month": 6
+   },
+   "cities": [
+    "Fort Sill"
+   ]
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1879,
+    "month": 1
+   },
+   "who": "us"
+  },
+  {
+   "id": "herd",
+   "kind": "gold",
+   "optional": true,
+   "amount": 700
+  },
+  {
+   "id": "friend",
+   "kind": "ally",
+   "optional": true,
+   "who": "mx"
+  }
+ ],
+ "events": [
+  {
+   "id": "adobe",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1874,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "co",
+     "unit": "Comanche rider",
+     "count": 2,
+     "at": [
+      35.6,
+      -101.4
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "Adobe Walls",
+     "text": "Twenty-eight hunters behind mud walls, with rifles that kill at a mile. The paint did not work. Isa-tai says that somebody killed a skunk on the way."
+    }
+   ]
+  },
+  {
+   "id": "mackenzie",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1874,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Dragoons",
+     "count": 2,
+     "at": [
+      32.6,
+      -99.6
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "us",
+     "unit": "Riflemen",
+     "count": 2,
+     "at": "Fort Sill"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "Colonel Mackenzie",
+     "text": "You rode through his camp once and took his own gray horse. He has not forgotten it. He is looking for your winter camp in the canyon."
+    }
+   ]
+  },
+  {
+   "id": "canyon",
+   "when": [
+    {
+     "kind": "event",
+     "event": "mackenzie",
+     "turns": 2
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "co",
+     "amount": -60
+    },
+    {
+     "kind": "loyalty",
+     "city": "Quahadi Camp",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "Palo Duro",
+     "text": "He did not catch the people. He caught the horses, fourteen hundred of them, and he had them shot. The sound went on all afternoon."
+    }
+   ]
+  },
+  {
+   "id": "wolf",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1875,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "us"
+    },
+    {
+     "kind": "message",
+     "who": "us",
+     "title": "A wolf and an eagle",
+     "text": "You went up on a mesa to ask. A wolf howled and trotted off toward Fort Sill, and an eagle flew the same way. Dr. Sturm has come to talk, and says that you may keep your hair."
+    }
+   ]
+  },
+  {
+   "id": "star",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "peace"
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "co",
+     "amount": 200
+    },
+    {
+     "kind": "opinion",
+     "who": "us",
+     "with": "co",
+     "amount": 40
+    },
+    {
+     "kind": "loyalty",
+     "city": "Quahadi Camp",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "who": "co",
+     "title": "The star house",
+     "text": "You lease the grass to the cattlemen, ride in the president's parade and have painted fourteen stars on your roof, so as to outrank the generals."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "co": {
+   "look": "Quanah",
+   "name": "Comanche",
+   "ruler": "Quanah Parker",
+   "age": 9,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Quahadi Camp",
+     "at": [
+      34.0,
+      -101.8
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Comanche rider",
+     "at": "Quahadi Camp",
+     "count": 4
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Quahadi Camp",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Quahadi Camp"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Quahadi Camp",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Quahadi Camp"
+    }
+   ],
+   "capital": "Quahadi Camp",
+   "government": "Autocracy",
+   "tech": [
+    "-Electromagnetism",
+    "-Photography",
+    "-Stocks",
+    "-Newspapers"
+   ],
+   "war": [
+    "us"
+   ],
+   "opinion": {
+    "cs": null,
+    "mx": null,
+    "us": -50,
+    "ki": 40
+   },
+   "allies": [
+    "ki"
+   ]
+  },
+  "ki": {
+   "look": "Hiawatha",
+   "name": "Kiowa",
+   "ruler": "Lone Wolf",
+   "age": 9,
+   "gold": 90,
+   "cities": [
+    {
+     "name": "Kiowa Camp",
+     "at": [
+      36.0,
+      -100.0
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mohawk warrior",
+     "at": "Kiowa Camp",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Kiowa Camp",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Kiowa Camp"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Kiowa Camp"
+    }
+   ],
+   "capital": "Kiowa Camp",
+   "tech": [
+    "-Electromagnetism",
+    "-Photography",
+    "-Stocks",
+    "-Newspapers"
+   ],
+   "war": [
+    "us"
+   ],
+   "allies": [
+    "co"
+   ],
+   "opinion": {
+    "us": -50,
+    "co": 40
+   }
+  },
+  "us": {
+   "look": "Lincoln",
+   "name": "United States",
+   "ruler": "Ulysses S. Grant",
+   "age": 10,
+   "gold": 1200,
+   "cities": [
+    {
+     "name": "Washington",
+     "at": [
+      38.9,
+      -77.3
+     ],
+     "pop": 14
+    },
+    {
+     "name": "New York",
+     "at": [
+      41.0,
+      -74.3
+     ],
+     "pop": 26
+    },
+    {
+     "name": "Boston",
+     "at": [
+      42.4,
+      -71.3
+     ],
+     "pop": 16
+    },
+    {
+     "name": "Chicago",
+     "at": [
+      41.8,
+      -87.9
+     ],
+     "pop": 18
+    },
+    {
+     "name": "Saint Louis",
+     "at": [
+      38.6,
+      -90.4
+     ],
+     "pop": 14
+    },
+    {
+     "name": "San Francisco",
+     "at": [
+      37.7,
+      -121.9
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Austin",
+     "at": [
+      30.3,
+      -97.8
+     ],
+     "pop": 5
+    },
+    {
+     "name": "New Orleans",
+     "at": [
+      30.3,
+      -90.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Fort Sill",
+     "at": [
+      34.7,
+      -98.4
+     ],
+     "pop": 3
+    }
+   ],
+   "units": [
+    {
+     "unit": "Iron Brigade",
+     "at": "Washington"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Washington"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "New York"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "New York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Chicago"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Boston"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Boston"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "Saint Louis"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Cannon",
+     "at": "San Francisco"
+    },
+    {
+     "unit": "Iron Brigade",
+     "at": "New Orleans"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Washington",
+     "count": 5
+    }
+   ],
+   "capital": "Washington",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Steel",
+    "Steam Engine"
+   ],
+   "face": "Lincoln",
+   "war": [
+    "co",
+    "ki"
+   ],
+   "opinion": {
+    "cs": null,
+    "gb": null,
+    "co": -30
+   }
+  },
+  "mx": {
+   "look": "Moctezuma",
+   "name": "Mexico",
+   "ruler": "Sebastian Lerdo de Tejada",
+   "age": 10,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Mexico City",
+     "at": [
+      19.4,
+      -99.1
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Veracruz",
+     "at": [
+      18.9,
+      -96.0
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Eagle warrior",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Mexico City",
+     "count": 2
+    },
+    {
+     "unit": "Riflemen",
+     "at": "Veracruz"
+    },
+    {
+     "unit": "Eagle warrior",
+     "at": "Veracruz",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Mexico City"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Veracruz"
+    },
+    {
+     "unit": "Ironclad",
+     "at": "Mexico City"
+    }
+   ],
+   "capital": "Mexico City",
+   "government": "Democracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "us": null,
+    "fr": null,
+    "co": -25
+   }
+  },
+  "cs": null,
+  "ja": null,
+  "br": null,
+  "ru": null,
+  "sp": null
+ },
+ "won": "He never lost a battle to the whites, and he told them so at dinner in his own house",
+ "lost": "The plains are quiet, and white with bones"
+}

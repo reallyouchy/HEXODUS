@@ -1,0 +1,129 @@
+world iron -655 6
+as Ashurbanipal|Assyria|Ashurbanipal|5|220|10|0|gov=Autocracy;op=ba:10,el:-50,eg:0,me:-20 : Nineveh 12, Assur 6, Harran 5, Damascus 5!60, Aleppo 5
+ba Nebuchadnezzar|Babylon|Shamash-shum-ukin|5|160|6|0|gov=Autocracy;op=as:-10,el:30 : Babylon 11, Uruk 5, Ur 4
+el Cyrus|Elam|Ummanigash|5|110|6|0|op=as:-50,ba:30 : Susa 8, Anshan 4
+eg Ramses|Egypt|Psamtik I|5|160|6|2|op=as:10,ku:-30 : Sais 7, Memphis 9, Thebes 8
+me Timur|Media|Phraortes|5|70|6|0|op=as:-35 : Ecbatana 5, Rhagae 3
+ly Dido|Lydia|Gyges|5|180|4|0|op=as:0 : Sardis 6
+ur Tamar|Urartu|Rusa II|5|90|5|0|op=as:-15 : Tushpa 6
+ju David|Judah|Manasseh|5|60|3|0|op=as:5 : Jerusalem 5
+ku Amanirenas|Kush|Tantamani|5|90|5|0|op=eg:-30,as:-30 : Napata 6, Meroe 5
+sc Tomyris|Scythia|Madyes|5|40|6|0|op=as:20 : Kamianka 3
+gr Pericles|Corinth|Periander|5|110|4|3 : Corinth 5, Athens 5
+states Tyre, Byblos, Dodona
+
+story Ashurbanipal iron as -652
+name The king who read
+about Your brother rules Babylon, and he has made friends of all your enemies
+brief You can read tablets from before the flood. You also have the best army in the world and need it, because your elder brother in Babylon has stopped sending letters.
+brief Elam, the Medes and the desert tribes are with him. Put the revolt down, end Elam, and fill the library at Nineveh before the empire tires.
+goal babylon hold Babylon, Uruk by=-640
+goal elam hold Susa by=-630
+goal library technology Paper by=-615
+goal keep hold Nineveh, Assur until=-620
+event brother | date -651 | war ba,as; war el,as; msg ba|The faithful brother|I was given Babylon as a gift, and I have been treated as a servant. The gates are shut, little brother.
+event medes | date -646 | war me,as; msg me|The Medes ride|We paid you in horses. This year we are riding them.
+event fire | city Babylon,as | gold as,120; loyalty Uruk,-20; msg as|The burning palace|Your brother has set his palace alight with himself inside it. The scribes saved the tablets first, as you had ordered.
+event gyges | date -640 | opinion ly,as,-20; opinion eg,as,-25; msg ly|Lydia sends no riders|Egypt has stopped paying you, and I have sent it soldiers. Take it as advice.
+event scythians | date -632 | war sc,me; msg sc|The horse people|The Medes were looking at your walls. We were looking at their backs.
+won Thirty thousand tablets lie in order on the shelves, and nobody is left to burn them
+lost Nineveh is a heap of clay with writing in it
+
+story Nebuchadnezzar iron ba -605 6
+name By the rivers of Babylon
+about Assyria is dying. Egypt and Babylon both mean to inherit
+brief Nineveh has fallen, and what is left of Assyria hides behind an Egyptian army on the Euphrates. Your father is ill, and he has given you the troops.
+brief Win Syria and the road to the sea. Then come home and build a city so splendid that people will argue for ages whether its gardens were real.
+as Ashurbanipal|Assyria|Ashur-uballit II|5|60|4|0|war=ba,me;ally=eg;op=ba:-60 : Harran 5
+ba Nebuchadnezzar|Babylon|Nebuchadnezzar II|5|220|9|0|gov=Autocracy;war=as,eg;op=as:-60,eg:-50,me:30;pact=me : Babylon 12, Uruk 5, Ur 4, Assur 4
+eg Ramses|Egypt|Necho II|5|200|9|3|war=ba;ally=as;op=ba:-50 : Sais 8, Memphis 9, Thebes 7, Aleppo 4, Damascus 5
+me Timur|Media|Cyaxares|5|140|8|0|war=as;pact=ba;op=ba:30 : Ecbatana 8, Rhagae 4, Nineveh 4
+ju David|Judah|Jehoiakim|5|80|4|0|ally=eg;op=ba:-20,eg:20 : Jerusalem 6
+goal syria hold Aleppo, Damascus by=-585
+goal judah hold Jerusalem by=-575
+goal gardens wonder Hanging Gardens by=-562
+goal tower population 60 opt
+event carchemish | date -604 | army ba,Kasir guard,2,Babylon; msg ba|Carchemish|The Egyptians were beaten before breakfast and chased as far as Hamath. Then a rider came. Your father is dead, and you are king.
+event judah-rebels | date -598 | war ju,ba; msg ju|Judah holds back its tribute|The prophet says to serve you. The king has burned his scroll in the brazier, a column at a time.
+event egypt-tires | date -588; war eg,ba | offer eg; msg eg|The brook of Egypt|The king of Egypt will not come again out of his land. Let the brook be the border.
+event amytis | goal syria | gold ba,80; opinion me,ba,30; msg me|A homesick queen|My daughter misses the mountains. You have none. What will you do about it?
+won The bricks bear your name, every one of them, and the gate is blue as the evening
+lost Babylon is one more province of somebody else
+
+world persia -550 6
+pe Cyrus|Persia|Cyrus|5|90|6|0|gov=Autocracy;war=me;op=me:-40,ba:0 : Pasargadae 6, Anshan 4
+me Timur|Media|Astyages|5|200|9|0|gov=Autocracy;war=pe;op=pe:-50,ly:20 : Ecbatana 9!50, Rhagae 5!50, Nineveh 4, Tushpa 3
+ly Dido|Lydia|Croesus|5|500|7|0|gov=Autocracy;op=pe:-15,sp:20,ba:20 : Sardis 8, Ephesus 5
+ba Nebuchadnezzar|Babylon|Nabonidus|5|320|8|0|gov=Autocracy;op=pe:0,ly:20 : Babylon 14!45, Uruk 5, Harran 4, Damascus 5, Jerusalem 3!35, Susa 5
+eg Ramses|Egypt|Amasis II|5|240|6|3|op=pe:-10,ly:15 : Memphis 10, Sais 7, Thebes 7
+ma Tomyris|Massagetae|Tomyris|5|50|8|0|op=pe:-10 : Royal Tents 4, Issyk 3
+bc Tamar|Bactria|Vishtaspa|5|90|4|0|op=pe:20 : Bactra 5, Samarkand 4
+ku Amanirenas|Kush|Amani-nataki-lebte|5|90|4|0 : Meroe 6, Napata 5
+at Pericles|Athens|Peisistratos|5|120|3|3 : Athens 6
+sp Leonidas|Sparta|Anaxandridas II|5|70|5|0 : Sparta 5, Ambracia 3
+sc Attila|Scythia|Idanthyrsus|5|40|6|0 : Kamianka 4
+states Tyre, Argos, Dodona
+
+story Cyrus persia pe -550
+name King of the four corners
+about A small people in the hills rises against its overlord
+brief Your grandfather, the king of the Medes, ordered you killed as a baby and was disobeyed. Now half his army would rather follow you than him.
+brief Take Ecbatana, then look west, where Croesus of Lydia is asking oracles about you, and south, where Babylon has a king its own priests despise. Take cities whole. Send people home. It costs little and is never forgotten.
+goal media hold Ecbatana, Rhagae by=-540
+goal lydia hold Sardis by=-530
+goal babylon hold Babylon by=-520
+goal gentle population 90 opt
+event harpagus | date -549.6 | loyalty Ecbatana,-25; loyalty Rhagae,-25; army pe,Horsemen,2,Pasargadae; msg pe|Harpagus comes over|The general who was told to kill you has brought you his cavalry. The king once served him his own son for dinner, and he has waited.
+event croesus-asks | city Ecbatana,pe | war ly,pe; msg ly|The oracle|I asked at Delphi. If I cross the river, a great empire will fall. I have crossed the river.
+event camels | event croesus-asks,2 | army pe,Camel archer,2,Ecbatana; msg pe|Camels in front|Horses cannot bear the smell of camels. The Lydian cavalry will be going home on foot.
+event priests | city Sardis,pe | loyalty Babylon,-20; opinion ba,pe,-20; msg |The writing on the wall|Nabonidus has spent ten years in the desert with his moon god. The priests of Babylon are counting the days, and they have begun to count yours.
+event babylon-opens | city Babylon,pe | gold pe,200; loyalty Jerusalem,-30; msg pe|I am Cyrus|You walked in over green branches. The gods go back to their cities and the exiles to their homes.
+won King of the world, great king, king of Babylon, king of the four corners. They wrote that, and nobody argued
+lost Media has a new province and an old story about a boy
+
+story Tomyris persia ma -530
+name Blood enough
+about The king of kings wants to marry you, or your country
+brief Cyrus holds everything from the Aegean to Bactria. He sent an offer of marriage. You understood it, so now he is building a bridge of boats.
+brief You have grass, horses and archers, and he has the largest army on Earth. Let him come far enough. Then make him sorry.
+pe Cyrus|Persia|Cyrus|5|420|13|2|gov=Autocracy;war=ma;op=ma:-60 : Pasargadae 8, Babylon 13, Ecbatana 9, Susa 7, Sardis 7, Samarkand 5!50, Bactra 6, Rhagae 5, Damascus 5, Harran 4
+ma Tomyris|Massagetae|Tomyris|5|80|10|0|gov=Autocracy;war=pe;op=pe:-60 : Royal Tents 5, Issyk 4
+-me
+-ly
+-ba
+-bc
+goal samarkand hold Samarkand by=-515
+goal peace peace pe by=-505
+goal stand hold Royal Tents until=-520
+goal bactra hold Bactra opt
+event wine | date -529 | army pe,Immortals,2,42.5/64.5; msg ma|A camp full of wine|They left a feast and a few guards. Your son Spargapises took the camp and drank the wine. He is a prisoner now, and he will not live as one.
+event vow | event wine,1 | army ma,Horse Archer,4,Royal Tents; msg ma|A vow by the sun|Give me back my son and go. If you will not, I swear by the sun that I will give you your fill of blood.
+event leather | city Samarkand,ma | loyalty Bactra,-25; opinion pe,ma,25; msg ma|The wineskin|They found the great king among the dead. You filled a skin with blood and kept your word.
+event darkness | event vow,14; war pe,ma | offer pe; msg pe|The heirs quarrel|There is trouble at home about who is king. The steppe can wait.
+won Nobody builds bridges on that river again in your lifetime
+lost There is a satrap at Issyk, and he complains of the cold
+
+story Darius persia pe -522
+name The liar and the king
+about Nineteen battles, nine kings, one year
+brief Cambyses is dead. A priest who claimed to be his brother sat on the throne until you and six friends climbed the stairs. Now every province has a king who claims to be somebody.
+brief Babylon, Media, Elam and Bactria have all risen. Put the empire together again, bind it with a road, and build a hall where every people brings its gift.
+pe Darius|Persia|Darius|5|260|10|2|gov=Autocracy;war=ba,me,el;op=ba:-50,me:-50,el:-40 : Persepolis 7, Anshan 5, Sardis 8, Damascus 6, Memphis 9!50, Harran 5
+ba Nebuchadnezzar|Babylon|Nidintu-Bel|5|160|7|0|war=pe;op=pe:-60 : Babylon 13!55, Uruk 5
+me Timur|Media|Phraortes|5|120|7|0|war=pe;op=pe:-60 : Ecbatana 9!55, Rhagae 5
+el Cyrus|Elam|Atamaita|5|90|4|0|war=pe;op=pe:-50 : Susa 7!50
+ma Tomyris|Saka|Skunkha|5|60|8|0|op=pe:-30 : Royal Tents 4, Issyk 3
+bc Tamar|Bactria|Dadarshi|5|120|5|0|ally=pe;op=pe:50 : Bactra 6, Samarkand 5
+-ly
+-eg
+goal provinces hold Babylon, Ecbatana, Susa by=-510
+goal hall wonder Fire Temple of Yazd opt
+goal road technology Paper by=-490
+goal large population 100 by=-486
+event chains | date -521.6 | loyalty Susa,-30; msg pe|Bound at the neck|Elam has seen your army on the road and has sent you its king in chains. Elam will do it again next year with another king.
+event egypt-restless | date -519 | loyalty Memphis,-25; msg |The Nile murmurs|A new pharaoh is being talked of in Memphis, and it is not you.
+event saka | date -516 | war ma,pe; msg ma|Pointed caps|You have come to count us. Count these.
+event athens | date -499 | war at,pe; loyalty Sardis,-30; msg at|Twenty ships|Our cousins in Ionia are rising against you, and Athens has sent twenty ships.
+event remember | event athens,1 | msg pe|Master, remember|You have told a servant to say it three times at every dinner. Remember the Athenians.
+won Carved on the cliff, high above the road, so that nobody can reach it to change a word
+lost Nine kings divide the land, and each says the others are lying

@@ -1,0 +1,633 @@
+{
+ "format": 1,
+ "world": "eu1526",
+ "you": "nl",
+ "look": "William",
+ "name": "The silent prince",
+ "about": "Beggars at sea, water at the gates, and the greatest army in Europe",
+ "brief": "The Spanish king condemned the whole population of the Netherlands to death, more or less. You kept quiet, went into exile and sold your silver. Your last invasion failed.\n\nOn the first of April, some of your pirates, short of bread and with nowhere to go, took a small port called Brielle. Town after town is raising the orange flag. If all else fails, there is always the sea. You can let it in.",
+ "start": {
+  "year": 1572,
+  "month": 4
+ },
+ "goals": [
+  {
+   "id": "amsterdam",
+   "kind": "hold",
+   "by": {
+    "year": 1580,
+    "month": 1
+   },
+   "cities": [
+    "Amsterdam"
+   ]
+  },
+  {
+   "id": "antwerp",
+   "kind": "hold",
+   "by": {
+    "year": 1588,
+    "month": 1
+   },
+   "cities": [
+    "Antwerp"
+   ]
+  },
+  {
+   "id": "friend",
+   "kind": "ally",
+   "optional": true,
+   "who": "en"
+  },
+  {
+   "id": "peace",
+   "kind": "peace",
+   "by": {
+    "year": 1600,
+    "month": 1
+   },
+   "who": "sp"
+  },
+  {
+   "id": "trade",
+   "kind": "gold",
+   "optional": true,
+   "amount": 1000
+  }
+ ],
+ "events": [
+  {
+   "id": "beggars",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1572,
+      "month": 7
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "nl",
+     "unit": "Watergeus",
+     "count": 2,
+     "at": "Leiden"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Amsterdam",
+     "amount": -15
+    },
+    {
+     "kind": "message",
+     "who": "nl",
+     "title": "Better Turk than pope",
+     "text": "The sea beggars wear a half moon on their hats. They drink too much, they sing, and they have taken eleven ships this month."
+    }
+   ]
+  },
+  {
+   "id": "leiden",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1574,
+      "month": 8
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sp",
+     "unit": "Pike and shot",
+     "count": 3,
+     "at": "Antwerp"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Leiden",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "nl",
+     "title": "The dikes are cut",
+     "text": "Leiden has eaten its dogs. You have let the sea in over the farms, and your ships are sailing across the fields to the city walls."
+    }
+   ]
+  },
+  {
+   "id": "fury",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1576,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Antwerp",
+     "amount": -30
+    },
+    {
+     "kind": "gold",
+     "who": "sp",
+     "amount": -300
+    },
+    {
+     "kind": "opinion",
+     "who": "fr",
+     "with": "sp",
+     "amount": -10
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "The Spanish fury",
+     "text": "The troops had not been paid for two years. They have paid themselves, for three days, out of Antwerp."
+    }
+   ]
+  },
+  {
+   "id": "union",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1579,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Amsterdam",
+     "amount": -25
+    },
+    {
+     "kind": "opinion",
+     "who": "en",
+     "with": "nl",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "nl",
+     "title": "The union of Utrecht",
+     "text": "Seven small provinces have agreed on one thing, and on that day only."
+    }
+   ]
+  },
+  {
+   "id": "price",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1580,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "Twenty-five thousand crowns",
+     "text": "That is the price on your head, with a title of nobility for the man or for his heirs. Stay away from stairs."
+    }
+   ]
+  },
+  {
+   "id": "truce",
+   "when": [
+    {
+     "kind": "event",
+     "event": "fury",
+     "turns": 60
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "nl"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "sp"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "A truce, not a peace",
+     "text": "Our soldiers say that your country is two parts water. We shall stop for twelve years and see."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "nl": {
+   "look": "William",
+   "name": "Netherlands",
+   "ruler": "William of Orange",
+   "age": 8,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Leiden",
+     "at": [
+      52.0,
+      5.2
+     ],
+     "pop": 5
+    },
+    {
+     "name": "Groningen",
+     "at": [
+      53.1,
+      6.6
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "Leiden",
+     "count": 3
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Groningen",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Groningen"
+    },
+    {
+     "unit": "Knights",
+     "at": "Leiden"
+    },
+    {
+     "unit": "Watergeus",
+     "at": "Leiden",
+     "count": 3
+    },
+    {
+     "unit": "Galleon",
+     "at": "Leiden",
+     "count": 2
+    }
+   ],
+   "capital": "Leiden",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "war": [
+    "sp"
+   ],
+   "opinion": {
+    "sp": -60,
+    "en": 20,
+    "fr": 10
+   }
+  },
+  "sp": {
+   "look": "Isabella",
+   "name": "Spain",
+   "ruler": "Philip II",
+   "age": 8,
+   "gold": 1800,
+   "cities": [
+    {
+     "name": "Madrid",
+     "at": [
+      40.4,
+      -3.7
+     ],
+     "pop": 12
+    },
+    {
+     "name": "Seville",
+     "at": [
+      37.6,
+      -5.6
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Barcelona",
+     "at": [
+      41.6,
+      2.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Naples",
+     "at": [
+      40.9,
+      14.5
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Milan",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Antwerp",
+     "at": [
+      51.0,
+      4.4
+     ],
+     "pop": 12,
+     "loyalty": 30,
+     "anger": 4
+    },
+    {
+     "name": "Amsterdam",
+     "at": [
+      52.4,
+      5.6
+     ],
+     "pop": 8,
+     "loyalty": 30,
+     "anger": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Conquistador",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Seville"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Seville"
+    },
+    {
+     "unit": "Knights",
+     "at": "Naples"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Naples"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Antwerp"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Antwerp"
+    },
+    {
+     "unit": "Knights",
+     "at": "Milan"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Milan"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Barcelona"
+    },
+    {
+     "unit": "Conquistador",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Amsterdam"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Madrid"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Madrid",
+     "count": 6
+    }
+   ],
+   "capital": "Madrid",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "Frederick",
+   "war": [
+    "nl"
+   ],
+   "opinion": {
+    "au": null,
+    "nl": -60,
+    "ot": -50,
+    "en": -20,
+    "fr": -15
+   },
+   "allies": null
+  },
+  "en": {
+   "look": "Elizabeth",
+   "name": "England",
+   "ruler": "Elizabeth I",
+   "age": 8,
+   "gold": 560,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 13
+    },
+    {
+     "name": "York",
+     "at": [
+      54.0,
+      -1.1
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Plymouth",
+     "at": [
+      50.7,
+      -3.9
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Pike and shot",
+     "at": "London",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "York"
+    },
+    {
+     "unit": "Cannon",
+     "at": "York"
+    },
+    {
+     "unit": "Knights",
+     "at": "Plymouth"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Plymouth"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "London"
+    },
+    {
+     "unit": "Cannon",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Galleon",
+     "at": "London",
+     "count": 3
+    }
+   ],
+   "capital": "London",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "sp": -20,
+    "nl": 20
+   }
+  },
+  "fr": {
+   "look": "Napoleon",
+   "name": "France",
+   "ruler": "Charles IX",
+   "age": 8,
+   "gold": 800,
+   "cities": [
+    {
+     "name": "Paris",
+     "at": [
+      48.9,
+      2.3
+     ],
+     "pop": 17,
+     "loyalty": 50
+    },
+    {
+     "name": "Rouen",
+     "at": [
+      49.4,
+      1.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Burdigala",
+     "at": [
+      44.8,
+      -0.4
+     ],
+     "pop": 8,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Old Guard",
+     "at": "Paris",
+     "count": 2
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Paris"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Old Guard",
+     "at": "Rouen",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Pike and shot",
+     "at": "Burdigala"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Paris"
+    },
+    {
+     "unit": "Knights",
+     "at": "Rouen"
+    },
+    {
+     "unit": "Galleon",
+     "at": "Paris"
+    }
+   ],
+   "capital": "Paris",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "ot": null,
+    "sp": -15
+   }
+  },
+  "hu": null,
+  "al": null
+ },
+ "won": "He who will not take a step back into the sea has built the richest country in the world on the bottom of it",
+ "lost": "He was shot on the stairs, and asked God to have pity on this poor people"
+}

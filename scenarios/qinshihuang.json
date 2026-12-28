@@ -1,0 +1,578 @@
+{
+ "format": 1,
+ "world": "maurya",
+ "you": "qi",
+ "look": "QinShiHuang",
+ "name": "All under heaven",
+ "about": "Six kingdoms, one king who will not share",
+ "brief": "Two hundred years of war have left seven kingdoms, and yours is the hardest of them. Its law is strict, its harvests are counted and its crossbows all take the same bolt.\n\nSwallow the others one by one, as a silkworm eats a leaf. Then make one script, one width of axle and one long wall. Be careful of guests who bring maps.",
+ "start": {
+  "year": -230,
+  "month": 1
+ },
+ "goals": [
+  {
+   "id": "zhao",
+   "kind": "hold",
+   "by": {
+    "year": -222,
+    "month": 1
+   },
+   "cities": [
+    "Handan"
+   ]
+  },
+  {
+   "id": "center",
+   "kind": "hold",
+   "by": {
+    "year": -214,
+    "month": 1
+   },
+   "cities": [
+    "Daliang",
+    "Shouchun"
+   ]
+  },
+  {
+   "id": "all",
+   "kind": "hold",
+   "by": {
+    "year": -209,
+    "month": 1
+   },
+   "cities": [
+    "Ji",
+    "Linzi"
+   ]
+  },
+  {
+   "id": "wall",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Great Wall"
+  },
+  {
+   "id": "army",
+   "kind": "wonder",
+   "optional": true,
+   "wonder": "Terracotta Army"
+  }
+ ],
+ "events": [
+  {
+   "id": "bribes",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -228,
+      "month": 6
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Handan",
+     "amount": -20
+    },
+    {
+     "kind": "message",
+     "who": "qi",
+     "title": "A thousand catties of gold",
+     "text": "Their best general would have beaten you. Your gold told their king that he was a traitor, and the king believed it."
+    }
+   ]
+  },
+  {
+   "id": "assassin",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -227,
+      "month": 3
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "yn",
+     "with": "qi"
+    },
+    {
+     "kind": "message",
+     "who": "yn",
+     "title": "The dagger in the map",
+     "text": "The envoy of Yan unrolled the map slowly. At its end there was a knife. You ran round a pillar, and your doctor threw his medicine bag."
+    }
+   ]
+  },
+  {
+   "id": "sixty",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Handan",
+     "who": "qi"
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "cu",
+     "with": "qi"
+    },
+    {
+     "kind": "message",
+     "who": "cu",
+     "title": "Six hundred thousand",
+     "text": "Your old general says he needs six hundred thousand men for Chu. Your young one says two. We hope that you like the young."
+    }
+   ]
+  },
+  {
+   "id": "xiongnu",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": -215,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "xi",
+     "with": "qi"
+    },
+    {
+     "kind": "message",
+     "who": "xi",
+     "title": "Horses at the bend of the river",
+     "text": "You are busy with your cousins. The grass by the great river is good this year."
+    }
+   ]
+  },
+  {
+   "id": "books",
+   "when": [
+    {
+     "kind": "goal",
+     "goal": "center"
+    }
+   ],
+   "then": [
+    {
+     "kind": "opinion",
+     "who": "cc",
+     "with": "qi",
+     "amount": -30
+    },
+    {
+     "kind": "message",
+     "who": "qi",
+     "title": "One script",
+     "text": "Weights, coins, axles and letters are to be the same in every province. The scholars object. They object in seven different scripts."
+    }
+   ]
+  }
+ ],
+ "step": 3,
+ "peoples": {
+  "qi": {
+   "look": "QinShiHuang",
+   "name": "Qin",
+   "ruler": "Ying Zheng",
+   "age": 5,
+   "gold": 420,
+   "cities": [
+    {
+     "name": "Xianyang",
+     "at": [
+      34.4,
+      108.7
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Luoyang",
+     "at": [
+      34.7,
+      112.4
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Terracotta guard",
+     "at": "Xianyang",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Xianyang"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Terracotta guard",
+     "at": "Chengdu",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Archers",
+     "at": "Xianyang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Archers",
+     "at": "Luoyang"
+    }
+   ],
+   "capital": "Xianyang",
+   "government": "Autocracy",
+   "tech": [
+    "Paper"
+   ],
+   "character": "Conqueror",
+   "war": [
+    "zh"
+   ],
+   "opinion": {
+    "ch2": null,
+    "zh": -60,
+    "cu": -20,
+    "yn": -20
+   }
+  },
+  "zh": {
+   "look": "WuZetian",
+   "name": "Zhao",
+   "ruler": "King Qian",
+   "age": 5,
+   "gold": 180,
+   "cities": [
+    {
+     "name": "Handan",
+     "at": [
+      36.6,
+      114.5
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Handan",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Handan",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Handan"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Handan"
+    },
+    {
+     "unit": "Archers",
+     "at": "Handan"
+    }
+   ],
+   "capital": "Handan",
+   "war": [
+    "qi"
+   ],
+   "opinion": {
+    "qi": -60
+   }
+  },
+  "we": {
+   "look": "Sejong",
+   "name": "Wei",
+   "ruler": "King Jia",
+   "age": 5,
+   "gold": 160,
+   "cities": [
+    {
+     "name": "Daliang",
+     "at": [
+      34.8,
+      114.3
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Daliang",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Daliang"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Daliang"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Daliang"
+    }
+   ],
+   "capital": "Daliang",
+   "opinion": {
+    "qi": -30
+   }
+  },
+  "cu": {
+   "look": "Ram",
+   "name": "Chu",
+   "ruler": "King Fuchu",
+   "age": 5,
+   "gold": 300,
+   "cities": [
+    {
+     "name": "Shouchun",
+     "at": [
+      32.5,
+      116.8
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Jiankang",
+     "at": [
+      32.1,
+      118.8
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Chang suek",
+     "at": "Shouchun",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Shouchun",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Jiankang",
+     "count": 2
+    },
+    {
+     "unit": "Chang suek",
+     "at": "Jiankang",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Shouchun",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Jiankang"
+    },
+    {
+     "unit": "War galley",
+     "at": "Shouchun"
+    }
+   ],
+   "capital": "Shouchun",
+   "opinion": {
+    "qi": -30
+   }
+  },
+  "yn": {
+   "look": "Tamar",
+   "name": "Yan",
+   "ruler": "King Xi",
+   "age": 5,
+   "gold": 140,
+   "cities": [
+    {
+     "name": "Ji",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Khevsur",
+     "at": "Ji",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ji"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Ji"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ji"
+    }
+   ],
+   "capital": "Ji",
+   "opinion": {
+    "qi": -40
+   }
+  },
+  "cc": {
+   "look": "Akbar",
+   "name": "Qi",
+   "ruler": "King Jian",
+   "age": 5,
+   "gold": 260,
+   "cities": [
+    {
+     "name": "Linzi",
+     "at": [
+      36.8,
+      118.3
+     ],
+     "pop": 10
+    }
+   ],
+   "units": [
+    {
+     "unit": "Mansabdar",
+     "at": "Linzi",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Linzi"
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Linzi"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Linzi"
+    },
+    {
+     "unit": "War galley",
+     "at": "Linzi"
+    }
+   ],
+   "capital": "Linzi",
+   "opinion": {
+    "qi": 10
+   }
+  },
+  "xi": {
+   "look": "Genghis",
+   "name": "Xiongnu",
+   "ruler": "Touman",
+   "age": 5,
+   "gold": 70,
+   "cities": [
+    {
+     "name": "Longcheng",
+     "at": [
+      47.0,
+      105.0
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Longcheng",
+     "count": 3
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Longcheng",
+     "count": 2
+    },
+    {
+     "unit": "Horsemen",
+     "at": "Longcheng"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Longcheng",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Longcheng"
+    }
+   ],
+   "capital": "Longcheng",
+   "opinion": {
+    "qi": -30
+   }
+  },
+  "ma": null,
+  "ka": null,
+  "ch": null,
+  "se": null,
+  "bc": null,
+  "pt": null,
+  "ro": null,
+  "ca": null
+ },
+ "states": [
+  {
+   "name": "Lhasa"
+  }
+ ],
+ "calm": 60,
+ "won": "The first emperor. There will be a second, and a third, and so on for ten thousand generations, he says",
+ "lost": "Seven kingdoms, and an eighth on the way"
+}

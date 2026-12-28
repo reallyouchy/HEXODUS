@@ -1,0 +1,225 @@
+world late 330 6
+ro Augustus|Rome|Constantine|5|700|12|3|gov=Autocracy;tech=Paper,Theology;faith=Christianity;op=sa:-30,go:-10 : Constantinople 14, Roma 14, Trier 7, Mediolanum 7, Carthage 8, Alexandria 12, Antioch 10, Corduba 5
+sa Cyrus|Persia|Shapur II|5|480|11|1|gov=Autocracy;tech=Theology,Stirrup;op=ro:-40 : Ctesiphon 14, Istakhr 8, Ecbatana 7, Merv 5
+ax Ezana|Aksum|Ezana|5|220|6|2|gov=Autocracy;tech=Theology;op=ku:-20,ro:20,hi:-10 : Aksum 8, Adulis 5
+ku Amanirenas|Kush|The last qore|5|120|5|0|op=ax:-25,no:-20 : Meroe 7!45
+no Shaka|Noba|The Noba chiefs|5|40|6|0|op=ku:-30,ax:-10 : Napata 4
+hi Tamar|Himyar|Tha'ran Yuhanim|5|220|5|1|op=ax:-15 : Zafar 7
+gu Samudragupta|Gupta|Chandragupta I|5|320|6|0|tech=Paper : Pataliputra 10, Ayodhya 6
+go Boudicca|Goths|Ermanaric|5|70|7|0|op=ro:-15 : Kamianka 4
+ji QinShiHuang|Jin|Emperor Cheng|6|420|7|1 : Jiankang 12, Chengdu 7
+states Petra, Palmyra, Muscat, Bukhara
+
+story Ezana late ax 330
+name The throne at Aksum
+about Ivory, gold, a new god, and a queen's city in the way
+brief The ships of Egypt and India meet in your harbor at Adulis. You raise the tallest carved stones ever set upright, and you strike your own coins in gold.
+brief Beyond the Takkaze the Noba break their oaths, and old Meroe is failing. The slave boy who taught you to read is now your bishop, and he has an idea for the coins.
+goal meroe hold Meroe by=355
+goal stones wonder Lalibela opt
+goal friend ally ro by=370
+goal trade gold 900 by=375
+event frumentius | date 331 | opinion ro,ax,20; tech ax,Philosophy; msg ax|The boy from Tyre|Frumentius was shipwrecked on your coast as a child. He has gone to Alexandria to ask for a bishop, and they have sent him back as one.
+event noba | date 333.6 | war no,ax; msg no|Twice and three times|We have broken our oath twice, and we shall break it again. The Takkaze is wide, and you will not cross it.
+event cross | event frumentius,12 | loyalty Aksum,25; opinion ro,ax,15; msg ax|A cross on the gold|The crescent has gone from your coins. Aksum is among the first realms in the world to change it for a cross.
+event himyar | date 345 | opinion hi,ax,-25; msg hi|Across the strait|You put my country in the list of your titles. Take it out again.
+event persia | date 338 | war sa,ro; msg sa|The king from birth|They set the crown on my mother's belly. I have been king longer than I have been alive, and I want Nisibis back.
+won By the might of the Lord of Heaven, king of Aksum, of Himyar, of Kush. He set up a throne of stone and had it written down
+lost Adulis silts up, and the tall stones fall one by one
+
+story Samudragupta late gu 350
+name The horse goes where it likes
+about Set a horse free, follow it with an army, and play the lute at night
+brief Your father chose you over your brothers and wept as he did it. India is a hundred small kingdoms, and each of them remembers that the Maurya once ruled them all.
+brief Uproot the kings of the north. In the south, beat them and give them back their thrones. When no one dares stop the horse, the sacrifice may be made.
+gu Samudragupta|Gupta|Samudragupta|5|320|9|1|gov=Autocracy;tech=Paper;char=Conqueror;war=na;op=na:-40,va:10 : Pataliputra 11, Ayodhya 6
+na Ashoka|Nagas of the north|Ganapati Naga|5|180|6|0|war=gu;op=gu:-50 : Mathura 7, Ujjain 6
+va Akbar|Vakatakas|Rudrasena I|5|200|6|0|op=gu:-5 : Nandivardhana 7
+pa Rajaraja|Pallavas|Vishnugopa|5|180|6|1|op=gu:-15 : Kanchipuram 7, Thanjavur 5
+ks Timur|Kushans|Kidara|5|220|7|0|op=gu:-20,sa:-20 : Taxila 7, Bactra 6
+ka Ram|Kalinga|Mahendra of Kosala|5|120|5|0|op=gu:-20 : Tosali 6
+-no
+-ku
+-hi
+-go
+goal north hold Mathura, Ujjain by=364
+goal south hold Kanchipuram opt
+goal coast hold Tosali by=372
+goal zero technology Zero opt
+goal vakataka peace va by=376
+event lute | date 352 | loyalty Pataliputra,20; msg gu|The king of poets|Your coins show you on a couch with a lute. The court musicians say that you are good, and they are not only being careful.
+event horse | goal north | opinion pa,gu,-20; opinion ka,gu,-20; msg gu|The horse is loose|It is white, and it is grazing its way south with ten thousand men behind it.
+event twelve | event horse,2 | war pa,gu; war ka,gu; msg pa|Twelve kings of the south|We have joined our standards. Your horse will be a fine gift for our stables.
+event kushan | date 365 | gold gu,80; opinion ks,gu,25; msg ks|The son of heaven sends his respects|The last of the Kushans offers daughters, tribute and a request for your seal.
+won The pillar at Allahabad has his victories on one side and Ashoka's sorrow on the other
+lost The horse is somebody else's now
+
+story Attila late hu 447 3
+name The scourge of God
+about Two empires, both rich, both afraid of you
+brief Your people came out of the east with nothing but horses. Now the emperor in Constantinople pays you seven hundred pounds of gold a year to leave him alone.
+brief He is late. Break the cities of the Danube, collect what you are owed, then see about the West. A Roman princess has sent you her ring.
+hu Attila|Huns|Attila|5|200|13|0|gov=Autocracy;tech=Stirrup;char=Conqueror;war=by;op=by:-50,ro:-15,go:-30 : Etzelburg 7
+by Justinian|Eastern Rome|Theodosius II|6|1100|9|3|gov=Autocracy;faith=Christianity;war=hu;op=hu:-60,ro:30,sa:-20 : Constantinople 17, Naissus 5!50, Marcianople 5, Thessalonica 8, Antioch 11, Alexandria 13, Ephesus 9
+ro Augustus|Western Rome|Valentinian III|5|420|8|2|gov=Autocracy;tech=Paper,Theology;faith=Christianity;op=hu:-10,by:30,va:-40,go:-10 : Ravenna 8, Roma 12!55, Mediolanum 7, Aquileia 6, Lutetia 5, Mogontiacum 5
+go Boudicca|Visigoths|Theodoric I|5|180|8|0|op=hu:-30,ro:-5,va:-30 : Burdigala 7, Toledo 5
+va Dido|Vandals|Gaiseric|5|320|6|4|op=ro:-30,go:-40,hu:20 : Carthage 10, Hippo 5
+sa Cyrus|Persia|Yazdegerd II|6|480|10|0|gov=Autocracy;op=by:-20 : Ctesiphon 14, Istakhr 8, Ecbatana 7, Merv 6
+-ax
+-ku
+-no
+-hi
+-gu
+-ji
+states Petra, Palmyra, Dodona
+goal danube hold Naissus, Marcianople by=452
+goal treasure gold 1200 by=455
+goal west hold Mediolanum, Aquileia opt
+goal tribute peace by by=458
+event walls | date 447.4 | disaster Earthquake,Constantinople; msg |The walls are down|Fifty-seven towers fell in the earthquake. The people of the city are rebuilding them day and night, because they know how fast you ride.
+event ring | date 450.4 | opinion ro,hu,-25; msg |A ring from Honoria|The emperor's sister would rather marry you than a senator. You will be needing half of the West as a dowry.
+event fields | event ring,3 | war ro,hu; war go,hu; ally go,ro; msg ro|The Catalaunian Fields|I grew up a hostage among your people, Attila. I know how you fight. The Goths are coming with me.
+event tribute | event walls,14; war by,hu | gold hu,300; offer by; msg by|Six thousand pounds|Here is what we owed, and here is what we owe for having owed it. Please go away.
+event leo | city Mediolanum,hu | offer ro; msg ro|An old man on a mule|The bishop of Rome has come out to meet you by the river, with no army and a great deal to say.
+won When he died they buried him in gold, silver and iron, and nobody has ever found the place
+lost It was a nosebleed, they say, on his wedding night
+
+world justin 533 6
+by Justinian|Byzantium|Justinian and Theodora|6|900|10|5|gov=Autocracy;faith=Christianity;war=va;op=va:-40,os:-15,sa:-15,ax:30 : Constantinople 18!60^3, Thessalonica 8, Corinth 5, Ephesus 9, Antioch 11, Alexandria 13, Jerusalem 6
+va Dido|Vandals|Gelimer|6|360|7|4|gov=Autocracy;war=by;op=by:-50,os:-20 : Carthage 11!50, Hippo 5!50
+os Otto|Ostrogoths|Amalasuntha|6|420|9|1|gov=Autocracy;op=by:0,fr:-20,va:-20 : Ravenna 8, Roma 12!55, Mediolanum 7, Syracuse 6!50
+fr Charlemagne|Franks|Theudebert|6|220|8|0|gov=Autocracy;op=os:-20 : Lutetia 6, Trier 6, Mogontiacum 4
+vi Isabella|Visigoths|Theudis|6|240|7|0|gov=Autocracy : Toledo 7, Corduba 6!50
+sa Cyrus|Persia|Khosrow I|6|600|12|1|gov=Autocracy;op=by:-10 : Ctesiphon 15, Istakhr 8, Ecbatana 7, Merv 6
+ax Ezana|Aksum|Kaleb|6|260|5|2|faith=Christianity;op=by:30 : Aksum 8, Adulis 6
+la Attila|Kutrigur Huns|Zabergan|6|60|7|0|op=by:-20 : Kamianka 4
+states Petra, Bukhara, Ragusa, Valletta
+
+story Justinian justin by 533
+name One empire again
+about A burnt capital, a stubborn empress, and half a lost empire
+brief A year ago the crowd set the city on fire and crowned someone else. You had packed. Theodora said that purple makes a fine shroud, and you stayed.
+brief Now send Belisarius to Africa with five hundred ships, then to Italy. Build the great church on the ashes. Keep Persia quiet with gold, since you cannot fight everyone.
+goal africa hold Carthage by=540
+goal italy hold Roma, Ravenna by=560
+goal church wonder Hagia Sophia by=565
+goal persia peace sa by=565
+goal law technology Algebra opt
+event belisarius | date 533.6 | army by,Bucellarii,3,37.2/10.4; msg by|Belisarius lands|Three months at sea on bad biscuit, and the Vandal king is hunting. The road to Carthage has good springs.
+event amalasuntha | date 535 | war os,by; msg os|Murder on the lake|The queen who was your friend has been strangled in her bath. Her cousin is king. You had been hoping for a reason.
+event solomon | goal church | loyalty Constantinople,40; msg by|Solomon, I have outdone you|The dome seems to hang from heaven by a golden chain.
+event khosrow | date 540 | war sa,by; msg sa|The eternal peace|It was to last for ever, and it lasted eight years. Antioch looks warm at this time of year.
+event plague | date 541.6 | disaster Plague,Constantinople; disaster Plague,Alexandria; msg |The plague from Pelusium|It comes with the grain ships. They have stopped counting the dead, and you are ill yourself.
+event persia-tires | event khosrow,10; war sa,by | offer sa; msg sa|Four hundred pounds a year|We have an epidemic as well. Shall we say gold, and five years?
+won The sea is a Roman lake again, and the lawyers will be reading his book for fifteen hundred years
+lost The dome fell in the earthquake, and there was no money for another
+
+world maya 615 6
+bk Pakal|Lakamha'|Pakal|6|120|5|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=ka:-50,to:-20,ti:20 : Lakamha 6!50
+ka WuZetian|Kaanul|Scroll Serpent|6|220|8|0|gov=Autocracy;tech=-Stirrup,-Iron,-Horseriding;op=bk:-40,ti:-50 : Kaanul 9, Coba 5
+ti Moctezuma|Mutul|Animal Skull|6|200|6|0|tech=-Stirrup,-Iron,-Horseriding;op=ka:-50,bk:20 : Tikal 9
+to Pachacuti|Popo'|K'inich Bahlam Chapaat|6|120|5|0|tech=-Stirrup,-Iron,-Horseriding;op=bk:-25 : Tonina 5
+yo Quanah|Pa' Chan|Bird Jaguar III|6|120|4|0|tech=-Stirrup,-Iron,-Horseriding;op=pn:-25 : Yaxchilan 5
+pn Hiawatha|Yokib|K'inich Yo'nal Ahk I|6|120|4|0|tech=-Stirrup,-Iron,-Horseriding;op=bk:-15,yo:-25 : Piedras Negras 5
+co Akbar|Xukpi|Smoke Imix|6|160|4|0|tech=-Stirrup,-Iron,-Horseriding : Copan 7
+mo Kupe|Monte Alban|The lords of the Zapotecs|6|160|4|0|tech=-Stirrup,-Iron,-Horseriding : Monte Alban 7, Teotihuacan 7!45
+states Caral, Cahokia, Nan Madol
+
+story Pakal maya bk 615
+name The boy with the shield
+about Twelve years old, and king of a city that has been burned twice
+brief The Snake Kings of Kaanul have sacked your home two times in your life. The gods are lost, the kings are lost, the scribes wrote. Your mother has given you the crown herself.
+brief You will reign for sixty-eight years. Make friends of the enemies of the Snake, let the city grow, and build a house for your own bones that nobody will open for a thousand years.
+goal great population 34 by=670
+goal mutul ally ti by=660
+goal temple wonder Tikal opt
+goal star technology Zero by=683
+goal hold hold Lakamha until=683
+event mother | date 615.6 | loyalty Lakamha,25; msg bk|The drum major headdress|Lady Sak K'uk' puts the crown in your hands. She will sit beside you for as long as you need her.
+event snake | date 624 | war ka,bk; msg ka|The Snake has teeth|We have thrown down your city before. It was not much trouble.
+event refugee | date 659 | opinion ti,bk,40; msg ti|A king in need|Nuun Ujol of Mutul has been driven from his home, and he has come to yours. Remember this day.
+event tonina | date 640 | war to,bk; msg to|Prisoners for the ball court|We are short of captives this year, and you live nearby.
+event snake-tires | event snake,30; war ka,bk | offer ka; msg ka|Other prey|We have Mutul to deal with. Stay in your forest.
+won The stone lid weighs five tons, and on it a young man falls forever into the jaws of the earth, or climbs out of them
+lost The gods are lost, the kings are lost
+
+world tang 690 3
+ta WuZetian|Zhou|Wu Zetian|6|700|10|1|gov=Autocracy;faith=Buddhism;op=ti:-30,tu:-20,kh:-10,si:30 : Luoyang 16!55, Chang'an 16!50, Yangzhou 9, Guangzhou 6, Chengdu 8, Ji 6!50
+ti Genghis|Second Turkic Khaganate|Qapaghan|6|120|10|0|gov=Autocracy;op=ta:-30 : Otuken 5
+tu Gajah|Tibet|Tridu Songtsen|6|200|10|0|gov=Autocracy;op=ta:-35 : Lhasa 8, Kocho 4!40
+si Sejong|Silla|Sinmun|6|280|6|1|gov=Autocracy;faith=Buddhism;op=ta:15 : Gyeongju 9
+ba Timur|Balhae|Dae Joyeong|6|80|5|0|op=ta:-30,si:-5 : Dongmo 4
+ya Nobunaga|Japan|Empress Jito|6|240|5|1|faith=Shinto;op=ta:15,si:-5 : Nara 8
+um Harun|Umayyads|Abd al-Malik|6|700|10|2|gov=Autocracy;faith=Islam : Damascus 13, Balkh 6, Baghdad 6, Merv 6
+in Ashoka|Chalukyas|Vinayaditya|6|320|6|1 : Ujjain 8, Kanchipuram 7
+states Kathmandu, Bukhara, Nan Madol
+
+story WuZetian tang ta 690
+name Emperor
+about The only woman in China who ever took the title for herself
+brief You came to the palace at fourteen as a lady of the fifth rank. Now there is an earthquake, an omen and a petition with sixty thousand names, and you have accepted the throne.
+brief The old families hate you, so hire new ones by examination. Win back the western road from Tibet, hold the Turks at the wall, and put up a stone about your reign with nothing written on it.
+goal west hold Kocho by=700
+goal capital hold Luoyang, Chang'an until=705
+goal people population 95 by=705
+goal pagoda technology Architecture opt
+goal turks peace ti by=704
+event exam | date 690.6 | loyalty Luoyang,20; tech ta,Zero; msg ta|The palace examination|You read the papers yourself. A farmer's son came first. The great houses are choking on their tea.
+event khotan | date 692.4 | army ta,Knights,3,Chang'an; msg ta|The four garrisons|General Wang Xiaojie, once a prisoner in Tibet, knows the way. He asks only for horses.
+event qapaghan | date 696.6 | war ti,ta; msg ti|A bride for my daughter|You sent me a man of your own family. My daughter was promised a prince of the house of Li. I am coming to look for one.
+event khitan | event qapaghan,2 | loyalty Ji,-30; msg |The north east rises|The Khitan have killed the governor. They say that he let them starve.
+event successor | date 698.6 | loyalty Chang'an,30; loyalty Luoyang,15; msg ta|A parrot with broken wings|You dreamed of a parrot that could not fly. Minister Di says that the wings are your two sons, and that you should call one of them home.
+event turk-tires | event qapaghan,12; war ti,ta | offer ti; msg ti|Silk will do|We are fond of your silk and tired of your crossbows.
+won The stone stands by the road with nothing on it, and everyone who passes writes something
+lost The house of Li comes back, and the histories are written by men
+
+world carol 772 6
+fr Charlemagne|Franks|Charles|6|360|11|0|gov=Autocracy;faith=Christianity;war=sa;op=sa:-40,lo:-20,pa:25,ba:-5 : Aachen 7, Paris 7, Tours 6, Mogontiacum 6, Regensburg 5!50
+sa Harald|Saxons|Widukind|5|60|8|0|tech=Stirrup;war=fr;op=fr:-60 : Eresburg 4, Bremen 3
+lo Dido|Lombards|Desiderius|6|260|7|0|faith=Christianity;op=fr:-30,pa:-40 : Pavia 8, Aquileia 5
+pa Augustus|Papal States|Hadrian I|6|320|3|0|faith=Christianity;op=fr:30,lo:-40 : Rome 9
+av Attila|Avars|The khagan|6|700|7|0|op=fr:-20 : The Ring 5
+um Mansur|Cordoba|Abd al-Rahman|6|420|8|2|faith=Islam;op=fr:-20,ab:-40 : Cordoba 11, Zaragoza 6!50, Toledo 6
+me Elizabeth|Mercia|Offa|6|180|6|1|faith=Christianity;op=fr:10 : London 5, Lincoln 4, York 4!50
+by Justinian|Byzantium|Constantine V|6|700|9|4|faith=Christianity;op=ab:-40,fr:-5 : Constantinople 15, Thessalonica 6, Amorium 6, Palermo 6
+ab Harun|Abbasids|Al-Mansur|6|900|11|2|faith=Islam;op=by:-40,um:-40 : Baghdad 14, Kufa 7, Fustat 9, Ray 7, Balkh 6, Mecca 5, Kairouan 6, Raqqa 5
+states Ragusa, Armagh, Petra, Bukhara
+
+story Charlemagne carol fr 772
+name Father of Europe
+about He never learned to write, though he kept a tablet under his pillow
+brief Your brother is dead and the kingdom is whole. To the north the Saxons burn churches, and to the south a Lombard king is besieging the pope.
+brief You will be on campaign almost every summer for thirty years. Come home in the winters to Aachen, to the hot baths, and to an English schoolmaster who is trying to teach you grammar.
+goal saxony hold Eresburg, Bremen by=804
+goal lombardy hold Pavia by=790
+goal pope ally pa by=800
+goal ring hold The Ring opt
+goal school technology Architecture opt
+event pillar | city Eresburg,fr | loyalty Eresburg,-15; msg sa|The great pillar|You cut down the tree that holds up the sky. The sky has stayed up. We are still going to kill you.
+event desiderius | date 773 | war lo,fr; war lo,pa; msg pa|From the bishop of Rome|The Lombards are at the gates. Your father promised us help. We have kept the letter.
+event roland | date 778.6 | opinion um,fr,-25; msg fr|The horn at Roncevaux|The rear guard was cut off in the pass. They say that Roland blew his horn until his temples burst, and that you heard it.
+event alcuin | date 782 | loyalty Aachen,20; tech fr,Zero; msg fr|Alcuin of York|He has brought books, small clear letters, and riddles for your daughters.
+event widukind | date 785; war sa,fr | offer sa; msg sa|Widukind comes to the water|My gods have not helped me. Stand beside me at the font, and we will see what yours can do.
+event christmas | goal pope; date 800.10 | loyalty Aachen,30; loyalty Pavia,20; gold fr,150; opinion by,fr,-30; msg pa|Christmas Day|You were kneeling in prayer, and when you looked up there was a crown on your head.
+won The empire falls apart as soon as he is buried, and everybody spends a thousand years trying to put it back
+lost The mayors of the palace send their regrets
+
+story Harun carol ab 786
+name A thousand nights and one
+about The round city, the paper mills, and a caliph who walks out at night in disguise
+brief Baghdad is the largest city in the world outside China. You can send a letter by paid post from the Oxus to the Nile, and there is a hospital, and the streets are lit.
+brief Byzantium will not pay. Your generals pull one way and your Persian ministers another. Keep it all together, and let the scholars have as much paper as they want.
+ab Harun|Abbasids|Harun al-Rashid|6|1300|11|3|gov=Autocracy;faith=Islam;op=by:-30,um:-40,fr:10 : Baghdad 18, Kufa 7, Raqqa 7, Fustat 10, Ray 8!55, Balkh 7!50, Mecca 6, Kairouan 6!45
+by Justinian|Byzantium|Irene|6|700|9|4|faith=Christianity;op=ab:-40 : Constantinople 15, Thessalonica 6, Amorium 6, Heraclea 4, Palermo 6
+goal wisdom technology Algebra by=800
+goal stars technology Astronomy opt
+goal heraclea hold Heraclea by=808
+goal great population 110 by=809
+goal friend peace fr by=809
+event elephant | date 798 | opinion fr,ab,40; msg fr|From Charles, king of the Franks|You have sent us a clock that strikes the hours, and an elephant named Abul-Abbas. We are speechless. We enclose some hunting dogs.
+event nikephoros | date 802.10 | war by,ab; msg by|From the emperor of the Romans|The woman who ruled before me sent you what you should have sent her. Give it back, or the sword will decide.
+event answer | event nikephoros,1 | army ab,Ghulam,2,Raqqa; msg ab|Written on the back|From Harun, commander of the faithful, to Nikephoros, the Roman dog. I have read your letter. You will not hear my answer. You will see it.
+event barmakids | date 803 | loyalty Ray,-20; loyalty Balkh,-20; gold ab,200; msg ab|The night of the Barmakids|Jafar was your closest friend for seventeen years. By morning his head was on the bridge, and you never spoke of it.
+event kairouan | date 800 | loyalty Kairouan,-25; msg |The west wants its own emir|Ibrahim ibn al-Aghlab offers forty thousand dinars a year to be left alone in Africa.
+won They told stories about him for a thousand nights, and then for a thousand years
+lost Two brothers share the caliphate, and then there is only one, and a ruined city

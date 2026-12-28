@@ -1,0 +1,523 @@
+{
+ "map": {
+  "type": "terra",
+  "freq": 48,
+  "seed": 1775
+ },
+ "start": {
+  "year": 690,
+  "month": 1
+ },
+ "step": 3,
+ "peoples": {
+  "ta": {
+   "look": "WuZetian",
+   "name": "Zhou",
+   "ruler": "Wu Zetian",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Luoyang",
+     "at": [
+      34.7,
+      112.4
+     ],
+     "pop": 16,
+     "loyalty": 55
+    },
+    {
+     "name": "Chang'an",
+     "at": [
+      34.3,
+      108.9
+     ],
+     "pop": 16,
+     "loyalty": 50
+    },
+    {
+     "name": "Yangzhou",
+     "at": [
+      32.4,
+      119.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Guangzhou",
+     "at": [
+      23.2,
+      113.3
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Chengdu",
+     "at": [
+      30.7,
+      104.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Ji",
+     "at": [
+      39.9,
+      116.4
+     ],
+     "pop": 6,
+     "loyalty": 50
+    }
+   ],
+   "units": [
+    {
+     "unit": "Crossbowmen",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Luoyang"
+    },
+    {
+     "unit": "Knights",
+     "at": "Chang'an"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chang'an"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Yangzhou"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Yangzhou"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Archers",
+     "at": "Chengdu"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "Crossbowmen",
+     "at": "Guangzhou"
+    },
+    {
+     "unit": "War galley",
+     "at": "Luoyang"
+    }
+   ],
+   "capital": "Luoyang",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "ti": -30,
+    "tu": -20,
+    "kh": -10,
+    "si": 30
+   }
+  },
+  "ti": {
+   "look": "Genghis",
+   "name": "Second Turkic Khaganate",
+   "ruler": "Qapaghan",
+   "age": 6,
+   "gold": 120,
+   "cities": [
+    {
+     "name": "Otuken",
+     "at": [
+      47.4,
+      102.7
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Keshig",
+     "at": "Otuken",
+     "count": 4
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Otuken",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Otuken"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Otuken",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Otuken"
+    }
+   ],
+   "capital": "Otuken",
+   "government": "Autocracy",
+   "opinion": {
+    "ta": -30
+   }
+  },
+  "tu": {
+   "look": "Gajah",
+   "name": "Tibet",
+   "ruler": "Tridu Songtsen",
+   "age": 6,
+   "gold": 200,
+   "cities": [
+    {
+     "name": "Lhasa",
+     "at": [
+      29.7,
+      91.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Kocho",
+     "at": [
+      42.9,
+      89.5
+     ],
+     "pop": 4,
+     "loyalty": 40
+    }
+   ],
+   "units": [
+    {
+     "unit": "Swordsmen",
+     "at": "Lhasa",
+     "count": 4
+    },
+    {
+     "unit": "Knights",
+     "at": "Kocho",
+     "count": 2
+    },
+    {
+     "unit": "Archers",
+     "at": "Kocho",
+     "count": 2
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Lhasa",
+     "count": 2
+    }
+   ],
+   "capital": "Lhasa",
+   "government": "Autocracy",
+   "opinion": {
+    "ta": -35
+   }
+  },
+  "si": {
+   "look": "Sejong",
+   "name": "Silla",
+   "ruler": "Sinmun",
+   "age": 6,
+   "gold": 280,
+   "cities": [
+    {
+     "name": "Gyeongju",
+     "at": [
+      35.8,
+      129.2
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hwacha",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Gyeongju",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Gyeongju"
+    },
+    {
+     "unit": "War galley",
+     "at": "Gyeongju"
+    }
+   ],
+   "capital": "Gyeongju",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Buddhism"
+   },
+   "opinion": {
+    "ta": 15
+   }
+  },
+  "ba": {
+   "look": "Timur",
+   "name": "Balhae",
+   "ruler": "Dae Joyeong",
+   "age": 6,
+   "gold": 80,
+   "cities": [
+    {
+     "name": "Dongmo",
+     "at": [
+      43.4,
+      128.2
+     ],
+     "pop": 4
+    }
+   ],
+   "units": [
+    {
+     "unit": "Qauchin",
+     "at": "Dongmo",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Dongmo"
+    },
+    {
+     "unit": "Knights",
+     "at": "Dongmo"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Dongmo"
+    }
+   ],
+   "capital": "Dongmo",
+   "opinion": {
+    "ta": -30,
+    "si": -5
+   }
+  },
+  "ya": {
+   "look": "Nobunaga",
+   "name": "Japan",
+   "ruler": "Empress Jito",
+   "age": 6,
+   "gold": 240,
+   "cities": [
+    {
+     "name": "Nara",
+     "at": [
+      34.7,
+      135.8
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Samurai",
+     "at": "Nara",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Nara"
+    },
+    {
+     "unit": "Knights",
+     "at": "Nara"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Nara"
+    },
+    {
+     "unit": "War galley",
+     "at": "Nara"
+    }
+   ],
+   "capital": "Nara",
+   "faith": {
+    "name": "Shinto"
+   },
+   "opinion": {
+    "ta": 15,
+    "si": -5
+   }
+  },
+  "um": {
+   "look": "Harun",
+   "name": "Umayyads",
+   "ruler": "Abd al-Malik",
+   "age": 6,
+   "gold": 700,
+   "cities": [
+    {
+     "name": "Damascus",
+     "at": [
+      33.5,
+      36.4
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Balkh",
+     "at": [
+      36.7,
+      66.9
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Baghdad",
+     "at": [
+      33.3,
+      44.4
+     ],
+     "pop": 6
+    },
+    {
+     "name": "Merv",
+     "at": [
+      37.7,
+      62.2
+     ],
+     "pop": 6
+    }
+   ],
+   "units": [
+    {
+     "unit": "Ghulam",
+     "at": "Damascus",
+     "count": 2
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Damascus"
+    },
+    {
+     "unit": "Knights",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Balkh"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Baghdad"
+    },
+    {
+     "unit": "Ghulam",
+     "at": "Merv"
+    },
+    {
+     "unit": "Archers",
+     "at": "Merv"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Damascus"
+    },
+    {
+     "unit": "War galley",
+     "at": "Damascus",
+     "count": 2
+    }
+   ],
+   "capital": "Damascus",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Islam"
+   }
+  },
+  "in": {
+   "look": "Ashoka",
+   "name": "Chalukyas",
+   "ruler": "Vinayaditya",
+   "age": 6,
+   "gold": 320,
+   "cities": [
+    {
+     "name": "Ujjain",
+     "at": [
+      23.2,
+      75.8
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Kanchipuram",
+     "at": [
+      12.8,
+      79.6
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "War elephant",
+     "at": "Ujjain"
+    },
+    {
+     "unit": "Swordsmen",
+     "at": "Ujjain",
+     "count": 2
+    },
+    {
+     "unit": "Knights",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "War elephant",
+     "at": "Kanchipuram"
+    },
+    {
+     "unit": "Spearmen",
+     "at": "Ujjain"
+    },
+    {
+     "unit": "War galley",
+     "at": "Ujjain"
+    }
+   ],
+   "capital": "Ujjain"
+  }
+ },
+ "states": [
+  {
+   "name": "Kathmandu"
+  },
+  {
+   "name": "Bukhara"
+  },
+  {
+   "name": "Nan Madol"
+  }
+ ]
+}

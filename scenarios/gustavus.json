@@ -1,0 +1,243 @@
+{
+ "format": 1,
+ "world": "war30",
+ "you": "sw",
+ "look": "Gustavus",
+ "name": "The lion of the north",
+ "about": "Thirteen thousand men get out of boats in a thunderstorm",
+ "brief": "The war in Germany is twelve years old. The emperor has beaten everyone who stood up to him, and his general has given himself the title of admiral of the Baltic, which is your sea. You are thirty-five, fat, short-sighted and always in the front rank.\n\nYou tripped as you came ashore, and said a prayer to make it look meant. Your guns are lighter than anyone's and your men are paid on time. Bring the German princes over, and do not ride into any fog.",
+ "start": {
+  "year": 1630,
+  "month": 7
+ },
+ "goals": [
+  {
+   "id": "foothold",
+   "kind": "hold",
+   "by": {
+    "year": 1632,
+    "month": 7
+   },
+   "cities": [
+    "Stettin"
+   ]
+  },
+  {
+   "id": "magdeburg",
+   "kind": "hold",
+   "by": {
+    "year": 1634,
+    "month": 1
+   },
+   "cities": [
+    "Magdeburg of the League"
+   ]
+  },
+  {
+   "id": "saxony",
+   "kind": "ally",
+   "optional": true,
+   "who": "sa"
+  },
+  {
+   "id": "munich",
+   "kind": "hold",
+   "by": {
+    "year": 1636,
+    "month": 7
+   },
+   "cities": [
+    "Munich"
+   ]
+  },
+  {
+   "id": "riga",
+   "kind": "hold",
+   "until": {
+    "year": 1635,
+    "month": 1
+   },
+   "cities": [
+    "Stockholm"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "france",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1631,
+      "month": 1
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "gold",
+     "who": "sw",
+     "amount": 300
+    },
+    {
+     "kind": "opinion",
+     "who": "fr",
+     "with": "sw",
+     "amount": 20
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "A cardinal's money",
+     "text": "A million livres a year, if you keep thirty-six thousand men in Germany. That one of us is a cardinal and the other a Lutheran need not trouble either."
+    }
+   ]
+  },
+  {
+   "id": "magdeburg",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1631,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Magdeburg of the League",
+     "amount": -20
+    },
+    {
+     "kind": "opinion",
+     "who": "sa",
+     "with": "ka",
+     "amount": -40
+    },
+    {
+     "kind": "opinion",
+     "who": "br",
+     "with": "ka",
+     "amount": -30
+    },
+    {
+     "kind": "opinion",
+     "who": "sa",
+     "with": "sw",
+     "amount": 30
+    },
+    {
+     "kind": "opinion",
+     "who": "br",
+     "with": "sw",
+     "amount": 30
+    },
+    {
+     "kind": "message",
+     "title": "Magdeburg",
+     "text": "Twenty thousand people died there in a day. Tilly's men are calling it a wedding. All over Germany the Protestants have stopped asking whether they should join you."
+    }
+   ]
+  },
+  {
+   "id": "breitenfeld",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1631,
+      "month": 9
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "sw",
+     "unit": "Hakkapeliitta",
+     "count": 3,
+     "at": [
+      51.8,
+      14.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ka",
+     "unit": "Pike and shot",
+     "count": 3,
+     "at": "Magdeburg of the League"
+    },
+    {
+     "kind": "ally",
+     "who": "sa",
+     "with": "sw"
+    },
+    {
+     "kind": "message",
+     "who": "sw",
+     "title": "God with us",
+     "text": "Tilly stands in squares fifty men deep. You stand six deep, with a cannon at every gap. The Saxons are beside you, for as long as they stay."
+    }
+   ]
+  },
+  {
+   "id": "wallenstein",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1632,
+      "month": 4
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ka",
+     "unit": "Pike and shot",
+     "count": 3,
+     "at": "Prague"
+    },
+    {
+     "kind": "gold",
+     "who": "ka",
+     "amount": 300
+    },
+    {
+     "kind": "message",
+     "who": "ka",
+     "title": "I have called him back",
+     "text": "Wallenstein raises armies as others raise wheat. He hates noise, he believes in the stars, and he does not lose his temper."
+    }
+   ]
+  },
+  {
+   "id": "fog",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1632,
+      "month": 11
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "message",
+     "who": "sw",
+     "title": "Fog at Lutzen",
+     "text": "It lifts at eleven. You have left your breastplate behind, because it hurts an old wound. Think again."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "won": "He came home by ship from the war, alive, and that changed everything",
+ "lost": "Your horse comes out of the fog with an empty saddle"
+}

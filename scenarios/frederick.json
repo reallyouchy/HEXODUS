@@ -1,0 +1,891 @@
+{
+ "format": 1,
+ "world": "eu1740",
+ "you": "pr",
+ "look": "Frederick",
+ "name": "Seven years against everyone",
+ "about": "Three empresses, one flute, and four and a half million Prussians",
+ "brief": "Austria wants Silesia back. Its clever chancellor has brought France and Russia over to its side, and you have been rude about all the ladies concerned. You have read their letters, because you paid a clerk in Dresden.\n\nDo not wait for them. March into Saxony first. You will have to be everywhere, always outnumbered, always quicker. Hold out long enough and somebody has to die.",
+ "start": {
+  "year": 1756,
+  "month": 8
+ },
+ "goals": [
+  {
+   "id": "saxony",
+   "kind": "hold",
+   "by": {
+    "year": 1759,
+    "month": 1
+   },
+   "cities": [
+    "Dresden",
+    "Leipzig"
+   ]
+  },
+  {
+   "id": "silesia",
+   "kind": "hold",
+   "until": {
+    "year": 1763,
+    "month": 2
+   },
+   "cities": [
+    "Breslau"
+   ]
+  },
+  {
+   "id": "berlin",
+   "kind": "hold",
+   "until": {
+    "year": 1763,
+    "month": 2
+   },
+   "cities": [
+    "Berlin"
+   ]
+  },
+  {
+   "id": "austria",
+   "kind": "peace",
+   "by": {
+    "year": 1763,
+    "month": 6
+   },
+   "who": "at"
+  },
+  {
+   "id": "concert",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Chemistry"
+  }
+ ],
+ "events": [
+  {
+   "id": "coalition",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1756,
+      "month": 12
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "at",
+     "with": "pr"
+    },
+    {
+     "kind": "war",
+     "who": "ru",
+     "with": "pr"
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "That wicked man",
+     "text": "I would sell my last petticoat to get Silesia back. The empress of Russia feels the same, and she has more petticoats."
+    }
+   ]
+  },
+  {
+   "id": "france",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1757,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "pr"
+    },
+    {
+     "kind": "war",
+     "who": "gb",
+     "with": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "A walk to Berlin",
+     "text": "Madame de Pompadour has marked the way on our map with beauty spots."
+    }
+   ]
+  },
+  {
+   "id": "leuthen",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1757,
+      "month": 11
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "pr",
+     "unit": "Potsdam Giants",
+     "count": 3,
+     "at": "Breslau"
+    },
+    {
+     "kind": "message",
+     "who": "pr",
+     "title": "Before Leuthen",
+     "text": "You told your officers that whoever was afraid could go home tonight, without reproach. A major said that this would make a good joke. Nobody left."
+    }
+   ]
+  },
+  {
+   "id": "kunersdorf",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1759,
+      "month": 8
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "ru",
+     "unit": "Line infantry",
+     "count": 3,
+     "at": [
+      52.7,
+      16.2
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ru",
+     "unit": "Cossack",
+     "count": 2,
+     "at": [
+      52.4,
+      16.8
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "Kunersdorf",
+     "text": "Of forty-eight thousand men you have three thousand left. You have written that all is lost. We are only waiting for the Austrians, and they are waiting for us."
+    }
+   ]
+  },
+  {
+   "id": "miracle",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1762,
+      "month": 1
+     }
+    },
+    {
+     "kind": "war",
+     "who": "ru",
+     "with": "pr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "peace",
+     "who": "ru",
+     "with": "pr"
+    },
+    {
+     "kind": "opinion",
+     "who": "ru",
+     "with": "pr",
+     "amount": 50
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "The miracle of the house of Brandenburg",
+     "text": "The empress Elizabeth has died, and her nephew Peter wears a Prussian uniform to dinner. He asks for your autograph and the honor of an alliance."
+    }
+   ]
+  },
+  {
+   "id": "tired",
+   "when": [
+    {
+     "kind": "event",
+     "event": "miracle",
+     "turns": 6
+    },
+    {
+     "kind": "war",
+     "who": "at",
+     "with": "pr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "at"
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "I cannot pay them any more",
+     "text": "My soldiers have no shoes, and neither have yours. Keep it, and be quiet."
+    }
+   ]
+  },
+  {
+   "id": "france-tired",
+   "when": [
+    {
+     "kind": "event",
+     "event": "miracle",
+     "turns": 6
+    },
+    {
+     "kind": "war",
+     "who": "fr",
+     "with": "pr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "Canada is gone",
+     "text": "And India as well. We should like to stop now."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "peoples": {
+  "pr": {
+   "look": "Frederick",
+   "name": "Prussia",
+   "ruler": "Frederick II",
+   "age": 9,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Berlin",
+     "at": [
+      52.5,
+      13.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Koenigsberg",
+     "at": [
+      54.6,
+      21.2
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Magdeburg of the League",
+     "at": [
+      51.6,
+      11.8
+     ],
+     "pop": 7
+    },
+    {
+     "name": "Breslau",
+     "at": [
+      51.1,
+      17.1
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Stettin",
+     "at": [
+      53.4,
+      14.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Potsdam Giants",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Breslau"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Breslau",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Stettin"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Berlin"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Breslau"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Potsdam Giants",
+     "at": "Koenigsberg"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Magdeburg of the League"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Magdeburg of the League"
+    }
+   ],
+   "capital": "Berlin",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Classical Physics",
+    "Newspapers"
+   ],
+   "character": "Conqueror",
+   "allies": [
+    "gb"
+   ],
+   "opinion": {
+    "at": -50,
+    "sa": -30,
+    "fr": -30,
+    "ru": -40,
+    "gb": 35
+   }
+  },
+  "at": {
+   "look": "MariaTheresa",
+   "name": "Austria",
+   "ruler": "Maria Theresa",
+   "age": 9,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Vienna",
+     "at": [
+      48.2,
+      16.3
+     ],
+     "pop": 15
+    },
+    {
+     "name": "Prague",
+     "at": [
+      50.1,
+      14.4
+     ],
+     "pop": 11
+    },
+    {
+     "name": "Pressburg",
+     "at": [
+      48.3,
+      17.6
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Buda of Hungary",
+     "at": [
+      47.5,
+      19.1
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Milan",
+     "at": [
+      45.5,
+      9.2
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Brussels",
+     "at": [
+      50.6,
+      4.2
+     ],
+     "pop": 9
+    }
+   ],
+   "units": [
+    {
+     "unit": "Grenzer",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Vienna",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Prague",
+     "count": 2
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Prague",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Buda of Hungary"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Milan"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Milan"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Grenzer",
+     "at": "Brussels"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Pressburg"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Pressburg"
+    }
+   ],
+   "capital": "Vienna",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "tech": [
+    "Newspapers"
+   ],
+   "allies": [
+    "fr"
+   ],
+   "opinion": {
+    "ba": null,
+    "gb": null,
+    "sa": null,
+    "pr": -60,
+    "fr": 30,
+    "ru": 30
+   }
+  },
+  "sa": {
+   "look": "Stephen",
+   "name": "Saxony",
+   "ruler": "Augustus III",
+   "age": 9,
+   "gold": 600,
+   "cities": [
+    {
+     "name": "Dresden",
+     "at": [
+      51.0,
+      13.8
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Leipzig",
+     "at": [
+      51.3,
+      12.4
+     ],
+     "pop": 8
+    }
+   ],
+   "units": [
+    {
+     "unit": "Íjász",
+     "at": "Dresden"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Dresden",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Leipzig"
+    },
+    {
+     "unit": "Íjász",
+     "at": "Leipzig"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Dresden"
+    }
+   ],
+   "capital": "Dresden",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "pr": -40,
+    "at": 30
+   }
+  },
+  "ru": {
+   "look": "Catherine",
+   "name": "Russia",
+   "ruler": "Empress Elizabeth",
+   "age": 9,
+   "gold": 1000,
+   "cities": [
+    {
+     "name": "Saint Petersburg",
+     "at": [
+      59.9,
+      30.5
+     ],
+     "pop": 13
+    },
+    {
+     "name": "Moscow",
+     "at": [
+      55.8,
+      37.6
+     ],
+     "pop": 14
+    },
+    {
+     "name": "Smolensk",
+     "at": [
+      54.8,
+      32.0
+     ],
+     "pop": 8
+    },
+    {
+     "name": "Riga of the Swedes",
+     "at": [
+      57.0,
+      24.6
+     ],
+     "pop": 7
+    }
+   ],
+   "units": [
+    {
+     "unit": "Cossack",
+     "at": "Saint Petersburg",
+     "count": 2
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Saint Petersburg"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Moscow",
+     "count": 2
+    },
+    {
+     "unit": "Cossack",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Smolensk",
+     "count": 2
+    },
+    {
+     "unit": "Cossack",
+     "at": "Riga of the Swedes",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Saint Petersburg",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "Moscow"
+    },
+    {
+     "unit": "Cossack",
+     "at": "Smolensk"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Riga of the Swedes"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Saint Petersburg",
+     "count": 3
+    }
+   ],
+   "capital": "Saint Petersburg",
+   "government": "Autocracy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "MariaTheresa",
+   "opinion": {
+    "ot": null,
+    "sw": null,
+    "at": 30,
+    "pr": -50
+   }
+  },
+  "gb": {
+   "look": "Elizabeth",
+   "name": "Great Britain",
+   "ruler": "George II",
+   "age": 9,
+   "gold": 2200,
+   "cities": [
+    {
+     "name": "London",
+     "at": [
+      51.5,
+      -0.1
+     ],
+     "pop": 25
+    },
+    {
+     "name": "York",
+     "at": [
+      54.0,
+      -1.1
+     ],
+     "pop": 10
+    },
+    {
+     "name": "Edinburgh",
+     "at": [
+      55.8,
+      -3.4
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Hanover",
+     "at": [
+      52.9,
+      8.6
+     ],
+     "pop": 7,
+     "colony": true
+    }
+   ],
+   "units": [
+    {
+     "unit": "Musketeers",
+     "at": "London",
+     "count": 3
+    },
+    {
+     "unit": "Line infantry",
+     "at": "York",
+     "count": 2
+    },
+    {
+     "unit": "Cannon",
+     "at": "York"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Edinburgh"
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Hanover"
+    },
+    {
+     "unit": "Cannon",
+     "at": "Hanover"
+    },
+    {
+     "unit": "Dragoons",
+     "at": "London"
+    },
+    {
+     "unit": "Ship of the line",
+     "at": "London",
+     "count": 7
+    },
+    {
+     "unit": "Frigate",
+     "at": "London",
+     "count": 6
+    }
+   ],
+   "capital": "London",
+   "government": "Oligarchy",
+   "faith": {
+    "name": "Christianity"
+   },
+   "face": "JohnII",
+   "allies": [
+    "pr"
+   ],
+   "opinion": {
+    "at": null,
+    "fr": -50,
+    "pr": 35
+   }
+  },
+  "sw": {
+   "look": "Gustavus",
+   "name": "Sweden",
+   "ruler": "Adolf Frederick",
+   "age": 9,
+   "gold": 460,
+   "cities": [
+    {
+     "name": "Stockholm",
+     "at": [
+      59.4,
+      17.8
+     ],
+     "pop": 9
+    },
+    {
+     "name": "Turku",
+     "at": [
+      60.6,
+      22.6
+     ],
+     "pop": 5
+    }
+   ],
+   "units": [
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Musketeers",
+     "at": "Stockholm",
+     "count": 2
+    },
+    {
+     "unit": "Line infantry",
+     "at": "Turku"
+    },
+    {
+     "unit": "Hakkapeliitta",
+     "at": "Turku",
+     "count": 2
+    },
+    {
+     "unit": "Dragoons",
+     "at": "Stockholm"
+    },
+    {
+     "unit": "Frigate",
+     "at": "Stockholm",
+     "count": 3
+    }
+   ],
+   "capital": "Stockholm",
+   "faith": {
+    "name": "Christianity"
+   },
+   "opinion": {
+    "pr": -20,
+    "ru": -15
+   }
+  }
+ },
+ "won": "The potato, the flute and the smallest great power in Europe",
+ "lost": "Berlin pays a ransom, and Silesia is on the Austrian maps again"
+}

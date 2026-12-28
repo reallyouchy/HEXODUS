@@ -1,0 +1,156 @@
+# From 1438 to 1871
+town Cusco -13.5 -72.0
+town Hatunqolla -15.4 -70.4
+town Andahuaylas -13.6 -73.8
+town Chan Chan -8.1 -78.6
+town Hatun Xauxa -11.8 -75.4
+town Tomebamba -2.9 -79.0
+town Arequipa -16.4 -71.2
+town Toledo of Castile 39.9 -4.0
+town Seville 37.6 -5.6
+town Zaragoza of Aragon 41.6 -0.9
+town Barcelona 41.6 2.0
+town Granada 37.3 -3.4
+town Lisbon 38.9 -8.9
+town Porto 41.1 -8.3
+town Ceuta 35.7 -5.4
+town Tenochtitlan 19.4 -99.1
+town Tlaxcala 20.0 -97.4
+town Tzintzuntzan 19.6 -101.6
+town Mayapan 20.6 -89.4
+town Vera Cruz 18.9 -95.9
+town Santo Domingo 18.6 -70.2
+town Hispaniola 18.9 -71.0
+town Elmina 5.4 -1.2
+town Mbanza Kongo -6.3 14.3
+town Calicut 11.3 75.9
+town Goa 15.5 74.1
+town Djenne 14.0 -4.6
+town Agadez 17.0 8.0
+town Marrakesh 31.6 -8.0
+town Istanbul 41.1 28.9
+town Edirne 41.7 26.5
+town Belgrade 44.8 20.6
+town Mohacs 46.0 18.7
+town Buda of Hungary 47.5 19.1
+town Vienna 48.2 16.3
+town Pressburg 48.3 17.6
+town Isfahan 32.7 51.7
+town Baghdad of the Safavids 33.3 44.4
+town Naples 40.9 14.5
+town Milan 45.5 9.2
+town Madrid 40.4 -3.7
+town Antwerp 51.0 4.4
+town Brussels 50.6 4.2
+town Amsterdam 52.4 5.6
+town Leiden 52.0 5.2
+town Groningen 53.1 6.6
+town Dillenburg 50.7 8.3
+town Edinburgh 55.8 -3.4
+town Plymouth 50.7 -3.9
+town Stockholm 59.4 17.8
+town Copenhagen 55.6 12.2
+town Tlemcen 35.0 -1.4
+town Agra 27.2 78.0
+town Lahore 31.5 74.3
+town Kabul 34.5 69.2
+town Chittor 24.9 74.6
+town Ahmedabad 23.0 72.6
+town Gaur 24.9 88.1
+town Vijayanagara 15.3 76.5
+town Bijapur 16.8 75.7
+town Kandahar 31.6 65.7
+town Kiyosu 35.3 137.0
+town Sunpu 35.0 138.4
+town Kofu 36.8 138.0
+town Kyoto of the Shogun 35.0 135.7
+town Yamaguchi 34.5 132.0
+town Kagoshima 32.2 130.8
+town Odawara 36.0 140.0
+town Sendai 38.3 140.7
+town Seoul 37.5 127.2
+town Turku 60.6 22.6
+town Riga of the Swedes 57.0 24.6
+town Stettin 53.4 14.6
+town Berlin 52.5 13.4
+town Leipzig 51.3 12.4
+town Munich 48.2 11.6
+town Magdeburg of the League 51.6 11.8
+town Wittenberg 51.9 12.9
+town Warsaw 52.2 21.0
+town Danzig 54.1 18.6
+town Kabasa -9.3 15.2
+town Matamba -8.2 16.8
+town Luanda -8.8 13.5
+town Benguela -12.5 13.7
+town Kasanje -9.6 18.0
+town Koenigsberg 54.6 21.2
+town Breslau 51.1 17.1
+town Dresden 51.0 13.8
+town Hanover 52.9 8.6
+town Ajaccio 41.9 8.9
+town Hamburg 53.6 10.0
+town Warsaw of the Duchy 52.2 21.0
+town Saint Petersburg 59.9 30.5
+town Smolensk 54.8 32.0
+town Caracas 10.3 -66.8
+town Angostura 8.0 -63.6
+town Bogota 4.7 -74.0
+town Quito -0.2 -78.4
+town Lima -12.0 -76.8
+town Cartagena 10.2 -75.3
+town Buenos Aires -34.7 -58.7
+town Rio de Janeiro -22.6 -43.4
+town Port-au-Prince 18.7 -72.3
+town KwaBulawayo -28.8 31.4
+town KwaDlangezwa -27.8 31.6
+town Ndwandwe -27.0 31.2
+town Dingiswayo -28.5 32.0
+town Thaba Bosiu -29.4 28.0
+town Cape Town -33.7 18.9
+town Phalo -32.3 27.8
+town Delagoa -25.8 32.4
+town Kailua 19.2 -155.6
+town Hilo 18.6 -153.6
+town Lahaina 22.2 -156.9
+town Waikiki 25.0 -161.2
+town Waimea 28.0 -165.0
+town Washington 38.9 -77.3
+town New York 41.0 -74.3
+town Boston 42.4 -71.3
+town Chicago 41.8 -87.9
+town Saint Louis 38.6 -90.4
+town Richmond 37.5 -78.0
+town Charleston 33.0 -80.2
+town Atlanta 33.7 -84.4
+town New Orleans 30.3 -90.4
+town Vicksburg 32.4 -90.8
+town Nashville 36.2 -86.8
+town San Francisco 37.7 -121.9
+town Austin 30.3 -97.8
+town Santa Fe 35.6 -105.9
+town Fort Sill 34.7 -98.4
+town Quahadi Camp 34.0 -101.8
+town Mexico City 19.4 -99.1
+town Veracruz 18.9 -96.0
+town Montreal 45.5 -73.6
+town Salvador -12.8 -38.6
+town Recife -8.2 -35.2
+town Sao Paulo -23.4 -46.8
+town Porto Alegre -29.8 -51.4
+town Asuncion -25.3 -57.4
+town Humaita -27.0 -58.2
+town Montevideo -34.5 -56.2
+town Hawaiki -16.7 -151.0
+town Rarotonga -21.2 -159.8
+town Onondaga 43.0 -76.1
+town Tiononderoge 43.0 -74.0
+town Oneida 43.4 -75.2
+town Goiogouen 42.4 -76.9
+town Ganondagan 42.6 -78.0
+town Ossossane 44.4 -79.8
+town Hochelaga 45.5 -73.6
+town Conestoga 40.2 -76.4
+town Cahokia 38.7 -90.1
+town Venice Lagoon 45.5 11.8
+town Kiowa Camp 36.0 -100.0

@@ -1,0 +1,316 @@
+{
+ "format": 1,
+ "world": "nap",
+ "you": "fr",
+ "look": "Napoleon",
+ "name": "The sun of Austerlitz",
+ "about": "Two hundred thousand men at Boulogne, looking the wrong way",
+ "brief": "You are thirty-six. You have been emperor for a year, and you took the crown out of the pope's hands to put it on yourself. Your army is on the Channel, waiting for an hour of fog and no British ships.\n\nThe Austrians and the Russians are coming from the other side. Turn the whole army round. Seven rivers of men will march to the Danube in complete secrecy. Then go wherever you like, but think of the winter.",
+ "start": {
+  "year": 1805,
+  "month": 8
+ },
+ "goals": [
+  {
+   "id": "vienna",
+   "kind": "hold",
+   "by": {
+    "year": 1806,
+    "month": 8
+   },
+   "cities": [
+    "Vienna"
+   ]
+  },
+  {
+   "id": "austria",
+   "kind": "peace",
+   "by": {
+    "year": 1807,
+    "month": 8
+   },
+   "who": "at"
+  },
+  {
+   "id": "berlin",
+   "kind": "hold",
+   "by": {
+    "year": 1810,
+    "month": 1
+   },
+   "cities": [
+    "Berlin"
+   ]
+  },
+  {
+   "id": "russia",
+   "kind": "peace",
+   "by": {
+    "year": 1811,
+    "month": 1
+   },
+   "who": "ru"
+  },
+  {
+   "id": "code",
+   "kind": "technology",
+   "optional": true,
+   "tech": "Sociology"
+  },
+  {
+   "id": "london",
+   "kind": "hold",
+   "optional": true,
+   "cities": [
+    "London"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "trafalgar",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1805,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "gb",
+     "unit": "Ship of the line",
+     "count": 2,
+     "at": [
+      36.0,
+      -7.4
+     ]
+    },
+    {
+     "kind": "loyalty",
+     "city": "Paris",
+     "amount": -10
+    },
+    {
+     "kind": "message",
+     "who": "gb",
+     "title": "Trafalgar",
+     "text": "England expects that every man will do his duty. We have lost Nelson. You have lost the navy."
+    }
+   ]
+  },
+  {
+   "id": "austerlitz",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1805,
+      "month": 12
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "army",
+     "who": "fr",
+     "unit": "Old Guard",
+     "count": 3,
+     "at": [
+      48.4,
+      12.4
+     ]
+    },
+    {
+     "kind": "army",
+     "who": "ru",
+     "unit": "Line infantry",
+     "count": 3,
+     "at": [
+      49.4,
+      17.0
+     ]
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "The sun is coming through",
+     "text": "They have left the high ground to get round behind you, just as you hoped. Marshal, how long do you need to reach the top? Twenty minutes, sire. Then let us wait another fifteen."
+    }
+   ]
+  },
+  {
+   "id": "prussia",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1806,
+      "month": 10
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "war",
+     "who": "pr",
+     "with": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "pr",
+     "title": "An ultimatum",
+     "text": "You have until the eighth of October to take your army back over the Rhine. The officers of the guard have sharpened their swords on the steps of the French embassy."
+    }
+   ]
+  },
+  {
+   "id": "walewska",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Warsaw",
+     "who": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "loyalty",
+     "city": "Warsaw",
+     "amount": 40
+    },
+    {
+     "kind": "army",
+     "who": "fr",
+     "unit": "Dragoons",
+     "count": 2,
+     "at": "Warsaw"
+    },
+    {
+     "kind": "message",
+     "who": "fr",
+     "title": "Poland rides",
+     "text": "They have waited in the snow to see you. Eight thousand lancers ask only for a country."
+    }
+   ]
+  },
+  {
+   "id": "tilsit",
+   "when": [
+    {
+     "kind": "event",
+     "event": "prussia",
+     "turns": 8
+    },
+    {
+     "kind": "war",
+     "who": "ru",
+     "with": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "ru"
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "A raft on the Niemen",
+     "text": "I hate the English as much as you do, sire. If that is so, peace is already made."
+    }
+   ]
+  },
+  {
+   "id": "austria-tires",
+   "when": [
+    {
+     "kind": "event",
+     "event": "austerlitz",
+     "turns": 4
+    },
+    {
+     "kind": "war",
+     "who": "at",
+     "with": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "offer",
+     "who": "at"
+    },
+    {
+     "kind": "message",
+     "who": "at",
+     "title": "At the windmill",
+     "text": "The emperor of Austria has come to your campfire in person. You have told him that it is the only palace you have lived in for two months."
+    }
+   ]
+  },
+  {
+   "id": "spain",
+   "when": [
+    {
+     "kind": "date",
+     "date": {
+      "year": 1808,
+      "month": 5
+     }
+    }
+   ],
+   "then": [
+    {
+     "kind": "peace",
+     "who": "gb",
+     "with": "sp"
+    },
+    {
+     "kind": "war",
+     "who": "sp",
+     "with": "fr"
+    },
+    {
+     "kind": "message",
+     "who": "sp",
+     "title": "The second of May",
+     "text": "You have put your brother on our throne. The women of Madrid are going at your cavalry with kitchen knives."
+    }
+   ]
+  },
+  {
+   "id": "winter",
+   "when": [
+    {
+     "kind": "city",
+     "city": "Moscow",
+     "who": "fr"
+    }
+   ],
+   "then": [
+    {
+     "kind": "disaster",
+     "disaster": "Wildfire",
+     "at": "Moscow"
+    },
+    {
+     "kind": "loyalty",
+     "city": "Moscow",
+     "amount": -40
+    },
+    {
+     "kind": "message",
+     "who": "ru",
+     "title": "Moscow is burning",
+     "text": "We lit it ourselves. The keys were not brought to you, because there was nobody left to bring them. It will snow in three weeks."
+    }
+   ]
+  }
+ ],
+ "step": 1,
+ "won": "Glory passes, but the law code stays",
+ "lost": "There is a small island, and then a much smaller one"
+}
