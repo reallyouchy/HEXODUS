@@ -616,15 +616,18 @@ static func prosper(sim, post):
  var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
  # An oasis never becomes a capital. In a scenario a town grows to the size its weight at that date allows.
  top *= post.get("weight", 1.0)
- # Births and deaths as everywhere. What its land and its age can feed decides how much food there is to spare.
+ # Births and deaths as everywhere. What its land and its age can feed decides how much food there is to spare, and strangers
+ # settle where there is room.
  var Life = sim.Life
  var has = func(k): return int(k in c.built)
+ var held = (Life.LEARNING.keys() + Life.CARE.keys()).filter(func(k): return sim.lore.nodes[k].age < age)
  var q = {"pop": c.pop, "net": clampf((top - c.people) * 0.5, -2.0 * c.pop, 2.0 * c.pop), "health": clampf(58 + 10 * int(Life.fresh(sim, c)) + 12 * has.call("Aqueduct") + 10 * has.call("Bathhouse") + 15 * has.call("Hospital") - 1.2 * maxi(0, c.pop - 6), 5, 100),
-  "water": Life.fresh(sim, c), "happy": 55, "learned": Life.LEARNING.keys().reduce(func(n, k): return n + (Life.LEARNING[k] if sim.lore.nodes[k].age < age else 0.0), 0.0), "schools": Life.schools(sim, c), "medicine": 0.5 * int(age >= 6) + 0.5 * int(age >= 5), "idle": 0, "room": 16 + 6 * has.call("Aqueduct"), "weary": 0.0, "taxes": 0.0, "plague": c.get("plague", 0) > sim.turn, "siege": false}
+  "water": Life.fresh(sim, c), "happy": 55, "idle": 0, "room": 16 + 6 * has.call("Aqueduct"), "weary": 0.0, "taxes": 0.0, "plague": c.get("plague", 0) > sim.turn, "siege": false}.merged(Life.works(sim, c)).merged(Life.learning(held))
  var v = Life.parts(q).map(Life.total)
  c.births = v[0]
  c.deaths = v[1]
- Life.count(c, minf(top, Life.folk(c) + c.pop * (v[0] - v[1]) / 100.0))
+ c.flow = 0.02 * maxf(0.0, 0.95 * top - c.people)
+ Life.count(c, minf(top, Life.folk(c) + c.pop * (v[0] - v[1]) / 100.0 + c.flow))
  if (sim.turn + post.id) % 9 == 0:
   for r in RAISED:
    if r[1] > age or r[0] in c.built or post.has("tech") and sim.BUILD.has(r[0]) and not knows(sim, post, sim.BUILD[r[0]][0]): continue

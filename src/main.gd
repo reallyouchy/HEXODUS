@@ -4487,7 +4487,8 @@ func tree_note(name):
  var rows = [["%s Age   ·   %d science%s" % [sim.AGES[n.age], lore.price(name), "   ·   known" if known else "   ·   %d turn%s" % [turns, "" if turns == 1 else "s"]], ui.SEA], [n.opens, ui.TEXT]]
  var opens = lore.unlocks(sim, name)
  if opens: rows.append(["Unlocks  " + ", ".join(opens), ui.GOLD])
- if sim.Life.LEARNING.has(name): rows.append(["Births fall by %.2f%% a turn in all your settlements" % sim.Life.LEARNING[name], ui.GOLD])
+ var toll = sim.Life.effect(sim, name)
+ if toll: rows.append(["In all your settlements " + toll, ui.GOLD])
  if n.needs: rows.append(["Requires  " + ", ".join(n.needs), Color("f0c464")])
  var next = lore.leads_to(name)
  if next: rows.append(["Leads to  " + ", ".join(next), TREE_NEXT])

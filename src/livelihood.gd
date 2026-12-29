@@ -28,32 +28,47 @@ static func spring(sim, c):
 
 ## How the people of every settlement come and go: camps, villages, cities, colonies and city states alike. Births less deaths is
 ## the growth of a place; whoever moves in or out is counted apart, in society.gd. All of it in percent of its people a turn.
+## The numbers are set so that the demographic transition comes about by itself. At first many are born and many die. Clean water, medicine and better farming bring
+## deaths down while births stay high, and the place booms. City life, factories, schools and learning then bring births down too,
+## until both are low, and in the end a very learned and ageing people has fewer children than it buries.
 const LIFE = {
- "birth": 4.6, "fed": 0.5, "lean": 0.9, "care": 0.3, "water": 0.2, "glad": 0.008, "idle": 1.5, "crowd": 1.0, "weary": 0.012,
- "death": 4.1, "want": 0.7, "hunger": 9.0, "health": 1.1, "medicine": 2.1, "clean": 0.4, "plague": 2.5, "siege": 1.0,
- "least_births": 0.6, "least_deaths": 0.4
+ "birth": 5.1, "fed": 0.5, "lean": 0.9, "care": 0.3, "water": 0.2, "glad": 0.008, "idle": 1.5, "city": 1.2, "weary": 0.012,
+ "death": 4.6, "want": 0.7, "hunger": 9.0, "health": 1.1, "clean": 0.4, "plague": 2.5, "siege": 1.0, "old": 0.4, "young": 2.0,
+ "least_births": 0.4, "least_deaths": 0.4
 }
 ## A few families on open land with plenty to eat have many children: what that adds to births, by residents.
 const OPEN_LAND = [0.0, 15.8, 1.0, 0.5]
-## The more a people learns, the later its young marry and the fewer children they have. What each of these technologies takes off
-## births in every settlement, and each house of learning in the city that has it, in percent of the people a turn.
-const LEARNING = {"Writing": 0.08, "Literature": 0.06, "Philosophy": 0.06, "Paper": 0.06, "Algebra": 0.05, "Scholasticism": 0.08, "Printing Press": 0.12, "Newspapers": 0.08, "Scientific Method": 0.1, "Sociology": 0.1, "Pharmacology": 0.1,
- "Telecommunications": 0.05, "Television": 0.08, "Computers": 0.12, "Internet": 0.1, "Transhumanism": 0.1, "Superintelligent Systems": 0.1, "Universal Consciousness": 0.1}
-const SCHOOLS = {"Library": 0.08, "School": 0.12, "University": 0.15, "Observatory": 0.05, "Laboratory": 0.1, "Research lab": 0.12, "Quantum lab": 0.1}
+## What each technology takes off births or deaths in every settlement of a people, and each building in its own city, in percent of
+## the people a turn. None of them comes before the Bronze Age.
+const LEARNING = {"Writing": 0.05, "Literature": 0.05, "Philosophy": 0.05, "Paper": 0.05, "Algebra": 0.05, "Scholasticism": 0.1, "Printing Press": 0.2, "Newspapers": 0.2, "Scientific Method": 0.2, "Sociology": 0.3, "Pharmacology": 0.3,
+ "Telecommunications": 0.1, "Television": 0.15, "Computers": 0.2, "Internet": 0.15, "Transhumanism": 0.2, "Superintelligent Systems": 0.1, "Universal Consciousness": 0.1}
+const SCHOOLS = {"Library": 0.1, "School": 0.15, "University": 0.2, "Observatory": 0.05, "Laboratory": 0.15, "Research lab": 0.15, "Quantum lab": 0.1}
+const FACTORIES = {"Factory": 0.2, "Foundry": 0.15, "Refinery": 0.1, "Electronics plant": 0.1}
+const CARE = {"Engineering": 0.15, "Medicine": 0.2, "Machines": 0.1, "Anatomy": 0.2, "Botany": 0.1, "Chemistry": 0.25, "Biology": 0.2, "Mechanization": 0.2, "Pharmacology": 0.35, "Genetic Engineering": 0.15, "Regenerative Medicine": 0.2}
+const CLEAN = {"Aqueduct": 0.25, "Bathhouse": 0.1, "Hospital": 0.3}
 ## Any other building that makes science counts a little. One that stands for a common one is counted as that.
 static func schooling(sim, k):
  if SCHOOLS.has(k): return SCHOOLS[k]
  return 0.05 if sim.BUILD.has(k) and k not in sim.WONDERS and not sim.Instead.WORKS.has(k) and "science" in sim.BUILD[k][2] else 0.0
-static func schools(sim, c): return c.built.reduce(func(n, k): return n + schooling(sim, k), 0.0)
-static func learned(tech): return LEARNING.keys().reduce(func(n, k): return n + (LEARNING[k] if k in tech else 0.0), 0.0)
+static func sum_of(table, held): return table.keys().reduce(func(n, k): return n + (table[k] if k in held else 0.0), 0.0)
+## What a city's own buildings do to births and deaths.
+static func works(sim, c): return {"schools": c.built.reduce(func(n, k): return n + schooling(sim, k), 0.0), "factories": sum_of(FACTORIES, c.built), "clean": sum_of(CLEAN, c.built)}
+static func learning(held): return {"learned": sum_of(LEARNING, held), "care": sum_of(CARE, held)}
+static func effect(sim, k):
+ var out = []
+ var fewer = LEARNING.get(k, 0.0) + schooling(sim, k) + FACTORIES.get(k, 0.0)
+ var saved = CARE.get(k, 0.0) + CLEAN.get(k, 0.0)
+ if fewer > 0.0: out.append("births fall by %.2f%% a turn" % fewer)
+ if saved > 0.0: out.append("deaths fall by %.2f%% a turn" % saved)
+ return " and ".join(out)
 
 ## Everything about a place that bears on births and deaths.
 static func facts(sim, c, net):
  var f = sim.players[c.owner]
  var has = func(k): return int(k in c.built)
- return {"pop": c.pop, "net": net, "health": sim.health(c), "water": fresh(sim, c), "happy": sim.society.happiness(sim, c), "learned": learned(f.tech), "schools": schools(sim, c),
-  "medicine": 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech), "idle": sim.society.unemployed(sim, c), "room": 16 + 6 * has.call("Aqueduct") + 3 * has.call("Bathhouse") + 3 * has.call("Park"),
-  "weary": f.get("weariness", 0.0), "taxes": sim.Taxes.births(sim, c), "plague": c.get("plague", 0) > sim.turn, "siege": sim.Siege.besieged(sim, c)}
+ return {"pop": c.pop, "net": net, "health": sim.health(c), "water": fresh(sim, c), "happy": sim.society.happiness(sim, c), "idle": sim.society.unemployed(sim, c),
+  "room": 16 + 6 * has.call("Aqueduct") + 3 * has.call("Bathhouse") + 3 * has.call("Park"),
+  "weary": f.get("weariness", 0.0), "taxes": sim.Taxes.births(sim, c), "plague": c.get("plague", 0) > sim.turn, "siege": sim.Siege.besieged(sim, c)}.merged(works(sim, c)).merged(learning(f.tech))
 
 ## [births, deaths], each a list of [what, percent of the people a turn]. The lists are the rule itself, so they always add up.
 static func parts(q):
@@ -63,14 +78,19 @@ static func parts(q):
  var fed = diet * LIFE.fed - (1.0 - plenty) * LIFE.lean
  var born = [["Usual births", LIFE.birth], ["Hunger" if q.net < 0 else ("Food to spare" if fed > 0.0 else "Little food to spare"), fed],
   ["Few people on open land", OPEN_LAND[q.pop] * plenty if q.pop < OPEN_LAND.size() else 0.0], ["Health", q.health * 0.01 * LIFE.care], ["Fresh water", LIFE.water * int(q.water)],
-  ["Happiness" if q.happy >= 50 else "Unhappiness", (q.happy - 50) * LIFE.glad], ["No work", -LIFE.idle * q.idle / maxf(1.0, q.pop)], ["Crowded homes", -LIFE.crowd * minf(1.0, q.pop / float(q.room))],
-  ["Learning technologies", -q.learned], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
+  ["Happiness" if q.happy >= 50 else "Unhappiness", (q.happy - 50) * LIFE.glad], ["No work", -LIFE.idle * q.idle / maxf(1.0, q.pop)], ["City life", -LIFE.city * minf(1.0, q.pop / float(q.room))],
+  ["Factory work", -q.factories], ["Learning technologies", -q.learned], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
+ floor_at(born, LIFE.least_births)
  var dead = [["Usual deaths", LIFE.death], ["Hunger" if q.net < 0 else "Little food to spare", (1.0 - plenty) * LIFE.want + hunger * LIFE.hunger], ["Health", -q.health * 0.01 * LIFE.health],
-  ["Medicine and engineering", -q.medicine * LIFE.medicine], ["Fresh water", -LIFE.clean * int(q.water)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]
- for e in [[born, LIFE.least_births], [dead, LIFE.least_deaths]]:
-  var sum = total(e[0])
-  if sum < e[1]: e[0].append(["Never fewer than this", e[1] - sum])
+  ["Medicine and better farming", -q.care], ["Clean water and hospitals", -q.clean], ["Fresh water", -LIFE.clean * int(q.water)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]
+ floor_at(dead, LIFE.least_deaths)
+ # Where few are born the people grow old.
+ dead.append(["An ageing people", LIFE.old * maxf(0.0, LIFE.young - total(born))])
  return [born, dead]
+static func floor_at(rows, least):
+ var sum = total(rows)
+ if sum < least: rows.append(["Never fewer than this", least - sum])
+
 static func total(rows): return rows.reduce(func(n, r): return n + r[1], 0.0)
 static func rates(sim, c, net): return parts(facts(sim, c, net)).map(total)
 

@@ -1581,8 +1581,8 @@ func about(k, f = null):
  if f == null: f = p
  if k in Faiths.UNITS: return Faiths.UNITS[k][0]
  if k == "Sacred site" and f.get("site", ""): return "%s. Spreads faith and holds one work" % Faiths.SITES[f.site][0]
- var slows = Life.schooling(self, k)
- return BUILD[k][2] + (". Births here fall by %.2f%% a turn, as people learn longer" % slows if slows > 0.0 else "") + (". Opens one more job here in each %s" % " and ".join(opens_jobs(k).map(func(o): return o.to_lower())) if opens_jobs(k) else "") + (". " + Boons.text(k) if Boons.DATA.has(k) else (". " + Gifts.words("BUILD", k) if Gifts.Data.BUILD.has(k) else "")) if k in BUILD else ""
+ var slows = Life.effect(self, k)
+ return BUILD[k][2] + (". In this city " + slows if slows else "") + (". Opens one more job here in each %s" % " and ".join(opens_jobs(k).map(func(o): return o.to_lower())) if opens_jobs(k) else "") + (". " + Boons.text(k) if Boons.DATA.has(k) else (". " + Gifts.words("BUILD", k) if Gifts.Data.BUILD.has(k) else "")) if k in BUILD else ""
 
 ## A lake city stands on ground its people made: stakes, reeds and mud heaped up until the water gave way.
 func raise_bed(i):
