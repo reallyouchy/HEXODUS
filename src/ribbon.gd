@@ -105,7 +105,7 @@ func borders(areas):
  var at = curve(edges)
  if not still:
   still = Shader.new()
-  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=exp(-y*3.6)*.4;fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.16").replace("*step(y,1.)*ghost", "*.86*step(y,1.)*ghost").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)").replace("min(reach,", "mix(.15,1.,COLOR.r)*min(reach,").replace("*ghost*", "*ghost*COLOR.a*")
+  still.code = preload("res://art/reach.gdshader").code
   laid = Shader.new()
   laid.code = preload("res://art/border.gdshader").code
  for e in late:
@@ -124,6 +124,7 @@ func borders(areas):
    m.shader = [laid, still][j]
    m.render_priority = 2 + j
    m.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
+   m.set_shader_parameter("still", float(j))
    m.set_shader_parameter("second", inner)
    m.set_shader_parameter("glow", lit)
    m.set_shader_parameter("born", 1.0)
@@ -133,6 +134,7 @@ func borders(areas):
    m.next_pass.shader = faint(m.shader)
    m.next_pass.render_priority = 2 + j
    m.next_pass.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
+   m.next_pass.set_shader_parameter("still", float(j))
    m.next_pass.set_shader_parameter("second", inner)
    m.next_pass.set_shader_parameter("glow", lit)
    m.next_pass.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
@@ -288,38 +290,34 @@ func realm_mesh(rim, at):
     up.add_vertex(q[0][1 + q[1]])
  return [ground.commit(), up.commit()]
 
-## The chosen tile: the same rounded outline in glowing gold.
+## The chosen tile: the same rounded outline as a worn gilt line on the ground.
 var chosen = null
+## How wide that line is with its dark edges, in tiles, and how far before the land it is drawn.
+const GILT = 0.08
+const NEAR = 0.3
 func select(id):
  if chosen: chosen.queue_free()
  chosen = null
  if id < 0: return
- chosen = curtain({id: true}, preload("res://art/reach.gdshader"), Color("ffc53d"), 0.32, 0.05)
- for m in [chosen.material_override, chosen.material_override.next_pass]:
-  m.set_shader_parameter("born", 1.0)
-  m.set_shader_parameter("glow", 1.0)
- add_child(chosen)
-
-func curtain(area, light, tint, height, inset):
- var node = MeshInstance3D.new()
- node.mesh = enclose(area, height, inset)
- node.cast_shadow = 0
+ chosen = MeshInstance3D.new()
+ chosen.mesh = enclose({id: true}, 0.0, 0.05, GILT)
+ chosen.cast_shadow = 0
  var m = ShaderMaterial.new()
- m.shader = light
+ m.shader = preload("res://art/ring.gdshader")
  m.render_priority = 3
- m.set_shader_parameter("tint", tint)
  m.next_pass = ShaderMaterial.new()
- m.next_pass.shader = Shader.new()
- m.next_pass.shader.code = light.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3")
+ m.next_pass.shader = faint(m.shader)
  m.next_pass.render_priority = 3
- m.next_pass.set_shader_parameter("tint", tint)
- for l in [m, m.next_pass]: l.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
- node.material_override = m
- return node
+ for l in [m, m.next_pass]:
+  l.set_shader_parameter("reach", NEAR * g.w.spacing * g.R)
+  l.set_shader_parameter("wide", GILT * g.w.spacing * g.R)
+ chosen.material_override = m
+ add_child(chosen)
 
 const CUTS = 6
 ## One unbroken curtain round the outside of an area, its corners rounded off. Tiles nobody has seen carry none.
-func enclose(area, height = 0.2, inset = 0.0):
+## With `flat` it lies on the ground instead, that many tiles wide.
+func enclose(area, height = 0.2, inset = 0.0, flat = 0.0):
  fresh()
  var w = g.w
  var size = g.cell_scale()
@@ -364,7 +362,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var v = line[j].normalized()
    var h = g.R + tops[j] + 0.012 * size
    var side = v.cross(line[(j + 1) % n] - line[j - 1]).normalized() * turn
-   row.append([v * h, (v + side * 0.02 * w.spacing).normalized() * (h + height * size)])
+   row.append([v * h, (v + side * (flat if flat else 0.02) * w.spacing).normalized() * (h + height * size), side])
   for j in n:
    if not g.title and not g.full_sight and g.sim and not g.sim.p.seen.has(loop[j][1]): continue
    var a = row[j]
@@ -373,6 +371,7 @@ func enclose(area, height = 0.2, inset = 0.0):
    var z = u + 1.0 / CUTS
    for q in [[a, 0, u], [a, 1, u], [b, 1, z], [a, 0, u], [b, 1, z], [b, 0, z]]:
     st.set_uv(Vector2(q[2], q[1]))
+    st.set_normal(q[0][2])
     st.add_vertex(q[0][q[1]])
  return st.commit()
 

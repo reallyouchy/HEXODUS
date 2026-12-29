@@ -1228,7 +1228,9 @@ func draw_route(path):
    var txt = str(turns[k])
    var w = ui.BODY.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
    draw_string(ui.BODY, pt + Vector2(-w / 2.0, 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tone)
-  else: draw_circle(pt, 4, tone)
+  else:
+   draw_circle(pt, 4.2, Color(ui.INK, 0.75))
+   draw_circle(pt, 2.6, tone.lerp(ui.PALE, 0.45))
 
 func flash_trade(id):
  flash_owner = game.active
