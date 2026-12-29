@@ -27,6 +27,24 @@ static func swell(g, x, z):
   share += k
  return sum / maxf(1e-9, share) + 0.07 * g.width * (1.0 - smoothstep(0.0, 0.45, sqrt(x * x + z * z)))
 
+## Where a mound is heaped: the middle of the tile, or the nearest dry ground beside a river, a pool or a shore. Where there is
+## little room it is a small one.
+const MOUND = 0.22
+static func dry_seat(s, i, e):
+ var best = -INF
+ for ring in 7: for k in (1 if ring == 0 else 12):
+  var a = k * TAU / 12.0
+  var v = s.offset(i, sin(a) * ring * 0.05, cos(a) * ring * 0.05)
+  var room = MOUND
+  for p in s.stream(i): room = minf(room, v.distance_to(p[0]) / s.g.w.spacing - p[1] * 1.15)
+  if s.g.w.tiles[i].get("oasis", false): room = minf(room, ring * 0.05 - 0.19)
+  if room > 0.0: for j in 6: if s.level(s.offset(i, sin(a) * ring * 0.05 + sin(j * TAU / 6.0) * room * 0.8, cos(a) * ring * 0.05 + cos(j * TAU / 6.0) * room * 0.8), i) < 0.012: room -= 0.06
+  if room - 0.12 * ring * 0.05 > best:
+   best = room - 0.12 * ring * 0.05
+   e.at = v
+   e.fit = clampf(room / MOUND, 0.3, 1.0)
+  if best >= MOUND: return
+
 static func shape(w, g, v, c, s):
  s = work(w, g, v, c, s)
  return preload("res://src/waters.gd").wade(w, g, v, s, depth(w.tiles[c], v)) if g.has("runs") else s
@@ -63,12 +81,10 @@ static func work(w, g, v, c, s):
  var n2 = w.detail.get_noise_3dv(v * 19.0)
  match g.kind:
   "Earth mound":
-   # The land itself, heaped up: a steep round hill with a trodden crown, inside the ditch its earth came from.
-   var r = sqrt(x * x + z * z) * (1.0 + 0.07 * n1)
-   var heap = 1.0 - smoothstep(0.02, 0.19, r)
-   y = h + W * (0.075 * heap - 0.008 * exp(-pow((r - 0.21) / 0.025, 2.0)) + 0.003 * n2 * heap)
-   var worn = maxf(1.0 - smoothstep(0.015, 0.045, r), 0.6 * exp(-pow((r - 0.21) / 0.026, 2.0)))
-   s[1] = s[1].lerp(Color("7c9a4c"), 0.55 * smoothstep(0.02, 0.3, heap)).lerp(Color("8a7350"), 0.7 * worn)
+   # The land itself, heaped up: a round hill in the colours of its country that rises out of the ground without an edge.
+   var r = sqrt(x * x + z * z) / g.get("fit", 1.0) * (1.0 + 0.06 * n1)
+   s[0] = h + W * g.get("fit", 1.0) * 0.07 * (1.0 - smoothstep(0.0, 0.24, r)) * hold
+   return s
   "Quarry", "Mine":
    # Benches wind round the pit as one continuous haul road, and bite deepest into the uphill side.
    var deep = g.kind == "Quarry"

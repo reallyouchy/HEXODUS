@@ -137,6 +137,11 @@ func assemble(rows, parent):
   parts.append([inst, groups[k]])
  return {"node": node, "parts": parts}
 
+## Where a hull floats: on the sea, on the level of a lake, or on the river under it. Drawn up on land, it lies on the ground.
+func float_at(v, id):
+ var top = g.water_top(v, id)
+ return g.R + 0.006 + (top if top > -INF else maxf(0.0, g.scape.level(v, id)))
+
 ## How high above the ground each kind keeps.
 func height_of(kind): return 0.2 if kind in LONG else (0.12 if kind in ["Drone swarm", "Helicopter", "Recon drones"] else (0.03 if kind in ["Hoverbikes", "Grav skimmers", "Phase riders", "Grav cutter"] else 0.0))
 
@@ -173,7 +178,7 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    if s.get("sea", false): tr = g.scape.afloat(at, 0.0, r[3])
    else: tr = g.scape.spot(at, where, 0.0, r[3], -lift, 0.5 if r[3] < 1.0 and lift == 0.0 else 0.0)
    if s.get("sea", false) or not g.w.tiles[where].water:
-    if s.get("sea", false): tr.origin = at * maxf(tr.origin.length(), g.R + (g.scape.level(at, where) if not g.w.tiles[where].water else 0.0))
+    if s.get("sea", false): tr.origin = at * float_at(at, where)
    else: tr.origin = at * maxf(g.R + 0.02 + lift * g.scape.width(), tr.origin.length())
    if foot: tr.origin = at * (g.R + g.scape.ways.walk(at, where, tr.origin.length() - g.R))
    # Everyone faces along the company's heading rather than their own north.

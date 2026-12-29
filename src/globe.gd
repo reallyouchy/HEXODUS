@@ -2089,9 +2089,10 @@ func river_lines(id, incoming):
  for f in marks:
   var at = w.river_at(id, f)
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
-  if not incoming.has(id): width *= 0.45 + 0.55 * smoothstep(0.0, 0.5, f)
+  if w.rises(id) and not incoming.has(id): width *= 0.15 + 0.85 * smoothstep(0.0, 0.4, f)
+  elif not incoming.has(id): width *= 0.45 + 0.55 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
-  elif ends and outlet != "Wetland" and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
+  elif ends and outlet not in ["Wetland", "Delta"] and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
   var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   h = scape.Waters.sunk(w, id, at[0], h)
@@ -2103,6 +2104,8 @@ func river_lines(id, incoming):
    sheer = smoothstep(0.7, 1.6, (out[-1][2] - h) / seg) if t.get("falls", false) else 0.0
   var strength = 1.0 - smoothstep(0.5, 0.98, f) if ends else 1.0
   if q.kind == "Lake": strength = 1.0 - smoothstep(0.55, 0.98, f)
+  # At its spring it seeps out of the ground.
+  if w.rises(id) and not incoming.has(id): strength *= smoothstep(0.05, 0.24, f)
   # A stream that ends in a marsh is lost among the reeds.
   if outlet == "Wetland": strength = 1.0 - smoothstep(0.5, 0.9, f)
   # The Okavango runs whole and full into the head of its fan.
@@ -2143,6 +2146,23 @@ func river_segs(c, led = true):
   out.append_array(stream_lines[id])
  # Water that people have led aside: ponds, ditches, mill weirs and the reach before a quay.
  if led: for a in [c] + Array(w.tiles[c].adj): for line in scape.waters(a): out.append_array(river_reaches(line))
+ return out
+
+## How high the water stands over a spot, tile by tile: the sea, the level of a lake, or the river that runs there.
+## -INF on dry land.
+func water_top(v, id):
+ var t = w.tiles[id]
+ if t.water: return maxf(0.0, vis_h(t.level)) if t.kind == "Lake" else 0.0
+ var best = 1.15
+ var out = -INF
+ for s in river_segs(id):
+  if v.distance_to(s[5]) > s[6]: continue
+  var u = clampf((v - s[0]).dot(s[1]) * s[4], 0.0, 1.0)
+  var d = v.distance_to(s[0] + s[1] * u) / lerpf(s[2][1], s[3][1], u)
+  if d >= best: continue
+  best = d
+  # A river is drawn a little nearer to the eye than it lies: see river.gdshader.
+  out = lerpf(s[2][2], s[3][2], u) + 0.012
  return out
 
 func river_reaches(line):
@@ -2992,6 +3012,10 @@ func adorn():
   if horizon and t.get("falls", false) and t.river >= 0 and t.heat > 0.12 and t.get("natural_id", -1) not in Planet.FALLS:
    var breadth = R * w.spacing * t.width
    haze(w.river_at(i, 0.5)[0], Vector2(breadth * 4.2, breadth * 1.66), i)
+   # Low spray rolls off the pool on either side.
+   for side in [-0.8, 0.8]:
+    var foot = w.river_at(i, 0.525)
+    haze((foot[0] + foot[1] * w.spacing * t.width * side).normalized(), Vector2(breadth * 2.6, breadth * 1.3), i, 0.3)
    lesser_fall(i, t)
   if horizon and t.get("natural_id", -1) > 0 and t.get("wonder_center", i) == i:
    var before = maps.get_child_count()
@@ -3051,9 +3075,10 @@ func lesser_fall(i, t):
  for n in 6:
   var x = n / 5.0
   var row = []
+  # The foam spreads from the foot of the fall in a rough fan and breaks up as it runs off.
   for k in 9:
    var c = k / 4.0 - 1.0
-   row.append([at_facet(ax, 0.045 + 0.14 * x, c * half * (1.0 + 0.1 * x)) * (R + low + 0.002), ahead, absf(c) * 0.8, 0.95 * (1.0 - x) * (1.0 - 0.3 * absf(c)), 1.0 - smoothstep(0.5, 1.0, x)])
+   row.append([at_facet(ax, 0.045 + (0.2 - 0.05 * absf(c) + 0.02 * sin(k * 2.7 + i)) * x, c * half * (1.0 + 0.12 * sin(PI * minf(x * 1.4, 1.0)))) * (R + low + 0.003), ahead, absf(c) * 0.8, (1.0 - x) * (1.0 - 0.3 * absf(c)), 1.0 - smoothstep(0.45, 1.0, x)])
   if last: for k in 8: water_quad(st, i, last[k], last[k + 1], row[k + 1], row[k])
   last = row
  lay_water(st)
