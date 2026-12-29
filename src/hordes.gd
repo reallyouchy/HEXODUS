@@ -354,9 +354,9 @@ static func storm(sim, b, c, rng, age):
  var guard = sim.Siege.garrison(sim, c)
  var hit = k[0] * b.force * rng.randf_range(0.8, 1.3) * (0.4 + 0.6 * b.hp / k[1])
  b.hp -= int(sim.Siege.strength(sim, c) * rng.randf_range(0.35, 0.6)) + (int(sim.power(guard) * 0.8) if guard else 0)
- if guard: guard.hp = maxi(1, guard.hp - int(hit * 0.5))
  var share = sim.Siege.batter(sim, c, int(hit), b.get("unit", ""))
  sim.Siege.breach(sim, c, share[0])
+ # The attack falls on the settlement. Troops in it turn part of the blow aside, but take none of it themselves.
  var through = int(share[1] * (0.45 if guard else 1.0))
  c.hp -= through
  if b.hp <= 0:
@@ -365,7 +365,7 @@ static func storm(sim, b, c, rng, age):
   sim.log_event(f.id, "%s threw back the %s" % [c.name, b.tribe], c.at)
   c.hp = maxi(1, c.hp)
   return
- if c.hp > 0 or guard:
+ if c.hp > 0:
   c.hp = maxi(1, c.hp)
   sim.blight(c, 1)
   sim.log_event(f.id, "The %s are attacking %s   ·   %d damage" % [b.tribe, c.name, int(hit)], c.at)

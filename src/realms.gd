@@ -951,7 +951,7 @@ static func land(sim, f, s):
  return ""
 
 static func speed(sim, s): return maxi(4, sim.Armada.spec(sim, s.unit.kind)[4])
-static func power(sim, s): return sim.Armada.spec(sim, s.unit.kind)[2] * s.unit.hp / 100.0
+static func power(sim, s): return sim.Armada.spec(sim, s.unit.kind)[2] * s.unit.hp / 100.0 * sim.Siege.weight(s.unit)
 
 static func trip(sim, f, s, place):
  var path = sim.Armada.way(sim, f, s, place)

@@ -81,11 +81,8 @@ func apply_units(sim, f):
  for u in sim.troops(f.id):
   var front = covering(sim.world, u.at)
   if front == null: continue
-  match front.kind:
-   "Storm", "Snow": u.mp = max(1, u.mp - 1) if u.mp > 0 else 0
-   "Cyclone":
-    if sim.world.tiles[u.at].water: u.hp = u.hp - 15
-    u.mp = max(1, u.mp - 1) if u.mp > 0 else 0
+  # Bad weather spoils a fight, see combat_mods. It takes no moves away: every unit begins its turn with all of them.
+  if front.kind == "Cyclone" and sim.world.tiles[u.at].water: u.hp = u.hp - 15
 
 ## Shader data: up to MAX fronts as (direction, radius) and kind codes.
 func packed():

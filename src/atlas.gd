@@ -370,6 +370,11 @@ func badge(b, idx):
   draw_arc(pos + Vector2(12, 11), 8.5, 0, TAU, 20, col, 1.4, true)
   draw_string(ui.BODY, pos + Vector2(3, 15.5), str(b[1].size()), HORIZONTAL_ALIGNMENT_CENTER, 18, 12, ui.PALE)
 
+## The people a badge stands for, whoever they belong to.
+func crowd_at(pos):
+ for b in badges: if b[0].distance_to(pos) < BADGE + 2.0: return b[1]
+ return []
+
 func badge_at(pos):
  for b in badges: if b[0].distance_to(pos) < BADGE + 4.0: return b[1][0]
  return null
@@ -596,8 +601,9 @@ func _draw():
     if k in game.WONDERS and k in c.built and bare(c.sites[k]): named(globe.screen(c.sites[k], 0.5), k, c.owner, game.Emblems.of(k))
  camp_boxes.clear()
  for b in game.beasts:
-  if not show.units or b.at not in game.p.vision or globe.height() > 9.0 or not globe.laid(b.at): continue
+  if not show.units or b.at not in game.p.vision or not globe.laid(b.at): continue
   var pos = globe.screen(b.at, 0.24)
+  if pos.x < -900: continue
   var tone = ENEMY if not b.has("tribe") else Arms.RED.lightened(0.12)
   # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
@@ -607,7 +613,7 @@ func _draw():
   if b.kind == "Barbarian camp":
    picture("../production/rebel", pos, 20, Color("ffb09a"))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
-   if show.names: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]], null if calm else Arms.RED, Color("120c0dee"))
+   if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]], null if calm else Arms.RED, Color("120c0dee"))
    if camp_boxes.get(b.uid): taken.append(camp_boxes[b.uid])
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
@@ -667,7 +673,18 @@ func _draw():
    # What the ground holds, or what sky and water give, for the building being placed.
    var tells = game.Works.tells(game, hovered, placing)
    if tells: rows.append(["Placement", tells[0], ui.GOLD if tells[1] else ui.MUTED])
-  if not fight: told = {"title": title, "rows": rows}
+  if not fight:
+   told = {"title": title, "rows": rows}
+   # On a badge the box tells of the unit, on the ground of the tile. Either way it says what joining up would make.
+   var crowd = crowd_at(last_mouse)
+   var here_ = crowd if crowd else game.units.filter(func(u): return u.at == hovered and u.owner == game.active and u != mover)
+   if crowd: told = game.Bands.card(game, crowd, mover)
+   if here_:
+    for u in here_:
+     var joint = game.Bands.merger(game, mover, u)
+     if joint:
+      told.rows.push_front(joint)
+      break
  if path: draw_route(path)
  if aim: draw_aim()
  if people_marks:

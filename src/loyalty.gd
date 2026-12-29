@@ -83,7 +83,7 @@ static func play_round(sim, rng):
   var last = sim.towns(c.owner).size() < 2
   if l < UNREST and c.pop >= 3 and rebels(sim, c) == null and rng.randf() < 0.05 + (UNREST - l) * 0.004: rise(sim, c, rng)
   var gang = rebels(sim, c)
-  var held = sim.troops(c.owner).any(func(u): return u.at == c.at and sim.UNITS[u.kind][2] > 0)
+  var held = sim.troops(c.owner).any(func(u): return u.at == c.at and sim.UNITS[u.kind][2] > 0 and not sim.civilian(u))
   if (l <= 0.0 or gang and not held and l < REVOLT and rng.randf() < 0.2) and not last and not sim.is_capital(c): secede(sim, c)
  for q in sim.posts.duplicate():
   if q.type == "Free" and not q.get("fallen", false): free_turn(sim, q)
@@ -128,9 +128,9 @@ static func rebel_turn(sim, q, rng):
   end(sim, q)
   return
  if rng.randf() > 0.4: return
- var guards = sim.troops(c.owner).filter(func(u): return sim.UNITS[u.kind][2] > 0 and u.at == c.at)
+ var guards = sim.troops(c.owner).filter(func(u): return sim.UNITS[u.kind][2] > 0 and not sim.civilian(u) and u.at == c.at)
  if guards:
-  guards[0].hp = maxi(8, guards[0].hp - 12)
+  c.hp = maxi(15, c.hp - 4)
   q.hp -= 15
   if q.hp <= 0:
    sim.log_event(c.owner, "The garrison of %s put down the rebels" % c.name)

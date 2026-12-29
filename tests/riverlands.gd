@@ -71,12 +71,11 @@ func run():
 	q.bio="Jungle"
 	q.water=false
 	assert(sim.move_cost(u,u.at,n)==4)
-	assert(sim.path_turns(u,[n,u.at])==[1,3])
+	assert(sim.path_turns(u,[n,u.at])==[1,2])
 	var start=u.at
-	assert(sim.step(u,n)=="" and u.travel_debt==2 and u.mp==0)
+	assert(sim.step(u,n)=="" and u.mp==0)
 	u.at=start
 	u.mp=2
-	u.travel_debt=0
 	q.bio="Grassland"
 	q.kind="Plains"
 	assert(sim.move_cost(u,u.at,n)==2)

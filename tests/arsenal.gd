@@ -89,6 +89,8 @@ func run():
 			d.hp=60
 			d.armor=0
 			d.pop=10
+			# Bands hunt animals and attack nobody.
+			if k in sim.CIVIL:continue
 			var far=clampi(spec[3],1,4)
 			var u=null
 			for from in sim.world.patch(d.at,far):

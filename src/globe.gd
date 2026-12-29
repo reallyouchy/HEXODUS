@@ -85,6 +85,7 @@ var hour_now = 0.0
 var clock = -1.0
 var motion = true
 var quick = false
+var quick_fight = false
 
 const Pace = preload("res://src/pace.gd")
 ## What each preset, Low to Ultra, sets. Browsers go without multisampling below Ultra.

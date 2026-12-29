@@ -43,22 +43,11 @@ static func aim(sim, f):
   if best: return best
  return ""
 
-## A people that lost its last fire to hunger, beasts or weather, and to nobody's army, has kin who walk back to the old ground.
+## On the first turn a people is given the guards its level of difficulty grants.
 static func survive(sim, f):
- if not f.has("primed"):
-  f.primed = true
-  if sim.turn < 5: for i in level(sim).guards: sim.spawn(f.id, "Stone warrior", sim.Siege.berth(sim, f.id, "Stone warrior", f.home))
- if sim.towns(f.id) or sim.founders(f.id) or f.get("overrun", false) or f.age > 5 or f.has("dormant"): return
- f.lost = f.get("lost", 0) + 1
- if f.lost < 4: return
- f.lost = 0
- for id in [f.home] + Array(sim.world.patch(f.home, 5)):
-  if sim.settle_why(id, f.id) != "" or sim.unit_at(id) or sim.beast_at(id): continue
-  if sim.beasts.any(func(b): return sim.world.near(b.at, id) < 2.5): continue
-  var band = sim.spawn(f.id, "Settler" if sim.has("Agriculture", f) else "Hunter-gatherer", id)
-  band.hp = 100
-  f.home = id
-  return
+ if f.has("primed"): return
+ f.primed = true
+ if sim.turn < 5: for i in level(sim).guards: sim.spawn(f.id, "Stone warrior", sim.Siege.berth(sim, f.id, "Stone warrior", f.home))
 
 ## Gold is for use: first what lies broken or stands open, then units that are out of date, then whatever is being built.
 static func spend(sim, f):

@@ -7,7 +7,8 @@ static func settings(app):
  var opts = ["Sound", "Day and night", "Weather", "First turns guide", "Reduce motion", "Quick moves"]
  var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
  for i in opts.size():
-  ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units travel and fight at once, with no animation"][i], 16)
+  ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288 if i < 5 else 142, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units arrive at once, with no walk to watch"][i], 16 if i < 5 else 14)
+ ui.btn(d, "Quick combat   ·   " + ("On" if app.quick_fight else "Off"), 490, 196, 142, 44, app.toggle.bind(7), 3 if app.quick_fight else 0, "Fights are settled at once, and attacks on you are not shown one by one", 14)
  ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 48, 248, 142, 44, app.cycle_quality, 2, "Next preset: detail, plants, shadows, sharpness and effects", 14)
  ui.btn(d, "Advanced visuals", 196, 248, 142, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 14)
  ui.btn(d, "Camera shake   ·   " + ("On" if app.camera_shake else "Off"), 344, 248, 142, 44, app.toggle.bind(6), 3 if app.camera_shake else 0, "Whether quakes, storms and explosions shake the view", 14)

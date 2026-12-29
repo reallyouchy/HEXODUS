@@ -139,7 +139,7 @@ func stand_at(id): return g.troops.post(id).normalized() * g.place(id).length()
 func shoot(from, to, kind, landed = Callable()):
  var s = row(g.sim, kind)
  var k = s[1] if s[1] else ("arrow" if g.sim.UNITS.has(kind) and g.sim.UNITS[kind][3] > 1 else "")
- if k == "" or not g.motion or g.quick:
+ if k == "" or not g.motion or g.quick_fight:
   if landed.is_valid(): landed.call()
   return
  var a = stand_at(from)
@@ -189,5 +189,5 @@ func fight(uid, from, to, kind, landed = Callable()):
  var s = row(g.sim, kind)
  if s[1]: shoot(from, to, kind, landed)
  elif landed.is_valid():
-  if g.motion and not g.quick and is_inside_tree(): get_tree().create_timer(s[3] * 0.32).timeout.connect(landed)
+  if g.motion and not g.quick_fight and is_inside_tree(): get_tree().create_timer(s[3] * 0.32).timeout.connect(landed)
   else: landed.call()
