@@ -184,6 +184,90 @@ def hat_on(s, x, t, z, hat, c, sk, hair):
             a = (i - 3) * .3; L = .3 - .03 * abs(i - 3); d = (sin(a), cos(a)); p = [(x + d[0] * (.05 + L * q), t + .075 + d[1] * L * q, z - .07 - .06 * q) for q in (0, .35, .75, 1)]
             s.loft(p, [(.012, .004), (.026, .005), (.022, .005), (.003, .002)], ['c23b2a', '2f7f6a', 'd9a632', 'e8e0d0'][i % 4], FUR, 5); s.loft([p[0], p[2]], [.003, .002], 'e8e0cc', PLAIN, 4)
 
+    elif hat in MORE: MORE[hat](s, x, t, z, c, sk, hair)
+
+# ---- Headgear of single peoples. t is the middle of the head, its crown .125 above, its brow .105 before z. ----
+def bork(s, x, t, z, c, sk, hair):
+    """The janissary's felt: a tall sleeve that stands up and folds down behind."""
+    cap_hair(s, x, t, z, hair, thick=.008)
+    s.loft([(x, t + .05, z), (x, t + .14, z - .002), (x, t + .25, z - .012), (x, t + .315, z - .055), (x, t + .305, z - .125), (x, t + .2, z - .172), (x, t + .02, z - .178), (x, t - .17, z - .19)], [(.113, .122), (.114, .118), (.112, .1), (.112, .062), (.114, .042), (.118, .026), (.124, .02), (.128, .012)], c, CLOTH, 14, fine=2, up=(0, 0, 1))
+    s.lathe(x, t + .045, z, [(.114, 0), (.121, .006), (.121, .044), (.114, .05)], 'd9b04a', METAL, 18, sz=1.08); s.loft([(x, t + .07, z + .13), (x, t + .17, z + .128), (x, t + .27, z + .11)], [(.022, .008), (.017, .012), (.012, .006)], 'd9b04a', METAL, 7); s.loft([(x, t + .25, z + .115), (x + .015, t + .36, z + .1), (x + .03, t + .42, z + .06)], [(.006, .006), (.022, .012), (.004, .004)], 'e9e2d0', FUR, 6, fine=2)
+def eagle(s, x, t, z, c, sk, hair):
+    """The eagle knight looks out between the halves of the beak."""
+    d = mix(c, '1a0f08', .45); pale = 'e9dfc6'
+    v = []; f = []; na, ne = 18, 8
+    for j in range(ne + 1):
+        el = -.95 + 2.5 * j / ne
+        for i in range(na):
+            a = tau * i / na; az = a if a <= pi else a - tau; m = ss(.62, .95, abs(az) + max(0, el - .35) * 2.6); k = .9 + .42 * m
+            v.append((x + sin(az) * cos(el) * .089 * k, t + .012 + sin(el) * .128 * (.9 + .26 * m), z - .004 + cos(az) * cos(el) * .108 * k))
+    for j in range(ne):
+        for i in range(na): k = (i + 1) % na; f.append((j * na + i, j * na + k, j * na + na + k, j * na + na + i))
+    f += [tuple(range(na))[::-1], tuple(range(ne * na, ne * na + na))]; s.add(v, f, c, FUR, True, jitter=.1)
+    s.loft([(x, t + .125, z + .05), (x, t + .13, z + .13), (x, t + .105, z + .205), (x, t + .045, z + .245), (x, t + .01, z + .238)], [(.075, .045), (.055, .04), (.034, .034), (.016, .022), (.003, .006)], 'e2a92c', HIDE_, 9, fine=2)
+    s.loft([(x - .078, t - .06, z + .06), (x, t - .135, z + .135), (x + .078, t - .06, z + .06)], [(.012, .02), (.02, .032), (.012, .02)], 'c98f22', HIDE_, 7, fine=2)
+    for q in (-1, 1):
+        ell(s, x + q * .068, t + .125, z + .085, .021, .021, .019, 'f3ecd6', PLAIN, 8, 5); ell(s, x + q * .079, t + .127, z + .097, .012, .012, .01, '15100c', PLAIN, 6, 4)
+        s.loft([(x + q * .03, t + .16, z + .13), (x + q * .085, t + .155, z + .07), (x + q * .1, t + .14, z + .0)], [(.012, .01), (.014, .012), (.004, .004)], d, FUR, 5)
+        for i in range(5): s.loft([(x + q * .105, t + .08 - i * .05, z - .01 - i * .012), (x + q * (.145 - i * .004), t + .01 - i * .055, z - .055 - i * .012), (x + q * (.13 - i * .006), t - .07 - i * .055, z - .085 - i * .012)], [(.012, .03), (.012, .036), (.003, .006)], [c, d, pale][i % 3], FUR, 5)
+    for i in range(9):
+        a = (i - 4) * .27; L = .26 - .018 * abs(i - 4); s.loft([(x + sin(a) * .06, t + .12 + cos(a) * .02, z - .05), (x + sin(a) * (.06 + L * .6), t + .12 + cos(a) * L * .6, z - .12), (x + sin(a) * (.06 + L), t + .12 + cos(a) * L, z - .2)], [(.01, .005), (.027, .006), (.004, .003)], [c, pale, '2f8a6a'][i % 3], FUR, 5, fine=2)
+def roach(s, x, t, z, c, sk, hair):
+    """A shaven head with a standing crest from brow to nape, and one eagle feather."""
+    P = [(x, t + .015 + .118 * sin(a), z - .004 + .112 * cos(a)) for a in [.62 + 2.35 * i / 8 for i in range(9)]]
+    s.loft([(p[0], p[1] + .022, p[2]) for p in P], [(.014, .012)] + [(.02, .042)] * 7 + [(.012, .012)], '17100d', FUR, 6, jitter=.12, up=(1, 0, 0)) if 0 else None
+    for i in range(22):
+        a = .62 + 2.4 * i / 21; d = (sin(a), cos(a)); h = .055 + .03 * sin((a - .5) * 1.2); s.loft([(x, t + .118 * d[0], z - .004 + .108 * d[1]), (x + .006 * (-1) ** i, t + (.125 + h) * d[0], z - .004 + (.115 + h) * d[1])], [(.02, .014), (.009, .012)], ['17100d', '2a1712', 'a5302a'][i % 3 if i % 6 == 2 else i % 2], FUR, 5)
+    s.loft([(x + .03, t + .12, z - .08), (x + .07, t + .24, z - .14), (x + .1, t + .37, z - .2)], [(.005, .005), (.018, .005), (.003, .003)], 'f0ece0', FUR, 5, fine=2); s.loft([(x + .085, t + .3, z - .17), (x + .1, t + .37, z - .2)], [(.017, .006), (.004, .003)], '1d1612', FUR, 5)
+    for q in (-1, 1): s.loft([(x + q * .045, t - .035, z + .103), (x + q * .083, t - .045, z + .06)], [(.004, .008)] * 2, 'a5302a', PLAIN, 4)
+def topknot(s, x, t, z, c, sk, hair):
+    """Hair drawn up and knotted a little to the right, as the clay soldiers of Xi'an wear it."""
+    cap_hair(s, x, t, z, hair, line=.7, thick=.013); s.loft([(x - .02, t + .11, z - .03), (x - .026, t + .16, z - .036), (x - .03, t + .2, z - .036), (x - .03, t + .225, z - .034)], [.03, .036, .03, .008], hair, FUR, 9, fine=2); s.lathe(x - .023, t + .128, z - .033, [(.036, 0), (.039, .007), (.036, .015)], '8a3a2a', CLOTH, 10)
+    for q in (-1, 1): s.loft([(x + q * .09, t + .03, z - .01), (x + q * .05, t - .0, z - .1), (x, t + .05, z - .118)], [(.007, .007)] * 3, hair, FUR, 5, fine=2)
+def bearskin(s, x, t, z, c, sk, hair):
+    cap_hair(s, x, t, z, hair, thick=.008); s.loft([(x, t + .045, z), (x, t + .1, z + .004), (x, t + .2, z + .004), (x, t + .3, z - .004), (x, t + .365, z - .014), (x, t + .395, z - .02)], [(.116, .13), (.13, .146), (.14, .15), (.136, .142), (.1, .105), (.02, .02)], c, FUR, 16, fine=2, up=(0, 0, 1), jitter=.14)
+    s.loft([(x, t + .075, z + .143), (x, t + .15, z + .152), (x, t + .2, z + .15)], [(.075, .008), (.062, .01), (.02, .008)], 'c9973a', METAL, 9); s.loft([(x + .13, t + .12, z + .02), (x + .15, t + .27, z + .015), (x + .145, t + .43, z + .0), (x + .14, t + .48, z - .005)], [.013, .024, .026, .006], 'c23a34', FUR, 7, fine=2)
+    for q in (-1, 1): s.loft([(x + q * .112, t + .05, z + .03), (x + q * .092, t - .06, z + .055), (x, t - .127, z + .085)], [(.007, .005)] * 3, 'c9a24a', METAL, 4)
+def mitre(s, x, t, z, c, sk, hair):
+    """A grenadier's cap: a tall brass plate before a cloth bag."""
+    cap_hair(s, x, t, z, hair, thick=.008); s.loft([(x, t + .045, z), (x, t + .13, z - .005), (x, t + .28, z + .012), (x, t + .4, z + .03)], [(.114, .124), (.11, .115), (.06, .055), (.008, .008)], c, CLOTH, 14, fine=2, up=(0, 0, 1)); s.lathe(x, t + .042, z, [(.115, 0), (.121, .006), (.121, .05), (.114, .056)], mix(c, '1f3f73', .8), CLOTH, 18, sz=1.08)
+    s.loft([(x, t + .055, z + .128), (x, t + .15, z + .122), (x, t + .28, z + .094), (x, t + .41, z + .05)], [(.088, .008), (.094, .009), (.056, .008), (.008, .006)], 'd9b04a', METAL, 10, fine=2); s.loft([(x, t + .11, z + .137), (x, t + .19, z + .126)], [(.03, .008), (.02, .008)], 'a97e2c', METAL, 7); s.blob(x, t + .42, z + .045, .022, 'f0ece0', FUR, 1, 7)
+def mane(s, x, t, z, c, sk, hair):
+    """A band of lion's mane, worn by the picked men of Aksum."""
+    cap_hair(s, x, t, z, hair, thick=.01)
+    for j in range(3):
+        n = 17 - j * 3
+        for i in range(n):
+            a = tau * (i + .5 * j) / n; el = .32 + j * .42; r = .1 * cos(el * .7); L = .1 + .02 * ((i * 7) % 3); s.loft([(x + sin(a) * r, t + .05 + j * .034, z + cos(a) * r * 1.12), (x + sin(a) * (r + L * .7 * cos(el)), t + .06 + j * .034 + L * sin(el), z + cos(a) * (r * 1.12 + L * .7 * cos(el)))], [(.018, .013), (.003, .003)], [c, mix(c, 'a8743a', .45), mix(c, '000000', .25)][(i + j) % 3], FUR, 5)
+    s.lathe(x, t + .045, z, [(.108, 0), (.116, .005), (.116, .026), (.108, .032)], 'c23a2e', CLOTH, 16, sz=1.12); s.blob(x, t + .1, z, .1, mix(c, '000000', .2), FUR, .7, 10)
+def slouch(s, x, t, z, c, sk, hair):
+    """A black felt hat, brim pinned up on the left, with a cord and a feather."""
+    cap_hair(s, x, t, z, hair, thick=.01); s.lathe(x, t + .055, z, [(.112, 0), (.114, .06), (.108, .13), (.09, .15), (.001, .145)], c, CLOTH, 16, sz=1.1); s.lathe(x, t + .058, z, [(.1155, 0), (.1165, .018)], '6f8fc0', CLOTH, 16, sz=1.1)
+    v = []; f = []; n = 20
+    for i in range(n):
+        a = tau * i / n; up = .085 * max(0, sin(a)) ** 2.5 - .018 * abs(cos(a)); r = .198 - .05 * max(0, sin(a)) ** 2.5; v += [(x + .109 * sin(a), t + .064, z + .12 * cos(a)), (x + r * sin(a), t + .062 + up, z + r * 1.08 * cos(a)), (x + r * sin(a), t + .052 + up, z + r * 1.08 * cos(a)), (x + .109 * sin(a), t + .05, z + .12 * cos(a))]
+    for i in range(n):
+        k = (i + 1) % n
+        for q in range(4): f.append((i * 4 + q, i * 4 + (q + 1) % 4, k * 4 + (q + 1) % 4, k * 4 + q))
+    s.add(v, f, c, CLOTH, True, jitter=.02); s.dot(x + .02, t + .11, z + .122, .02, 'd9b04a', METAL); s.loft([(x - .1, t + .09, z + .04), (x - .13, t + .2, z - .03), (x - .11, t + .25, z - .13)], [(.006, .01), (.018, .03), (.004, .006)], '1c1c20', FUR, 6, fine=2)
+def straw(s, x, t, z, c, sk, hair):
+    cap_hair(s, x, t, z, hair, thick=.01); s.lathe(x, t + .05, z, [(.118, -.004), (.3, -.022), (.305, -.012), (.285, -.002), (.12, .014), (.112, .09), (.09, .12), (.001, .115)], c, THATCH, 22, sz=1.06); s.lathe(x, t + .062, z, [(.12, 0), (.119, .022)], '7a2a24', CLOTH, 18, sz=1.06)
+def papakha(s, x, t, z, c, sk, hair):
+    cap_hair(s, x, t, z, hair, thick=.01); s.lathe(x, t + .035, z, [(.112, 0), (.134, .01), (.146, .07), (.142, .13), (.115, .155), (.001, .15)], c, FUR, 18, sz=1.08, jitter=.14); s.lathe(x, t + .186, z, [(.1, -.006), (.06, .008), (.001, .014)], 'a8302a', CLOTH, 14)
+def brim(s, x, t, z, c, sk, hair):
+    """A wide felt hat of the Thirty Years War."""
+    cap_hair(s, x, t, z, hair, long=.09); s.lathe(x, t + .052, z, [(.112, -.004), (.225, -.012), (.23, -.004), (.118, .012), (.112, .1), (.096, .125), (.001, .125)], c, CLOTH, 20, sz=1.06); s.lathe(x, t + .064, z, [(.119, 0), (.118, .022)], 'c9a24a', CLOTH, 18, sz=1.06); s.loft([(x + .09, t + .09, z), (x + .19, t + .17, z - .1), (x + .2, t + .1, z - .24)], [(.012, .016), (.03, .045), (.006, .01)], 'f0d048', FUR, 6, fine=3)
+MORE = dict(bork=bork, eagle=eagle, roach=roach, topknot=topknot, bear=bearskin, mitre=mitre, mane=mane, slouch=slouch, straw=straw, papakha=papakha, brim=brim)
+def wear(s, a, part):
+    """What was made since `a` goes with this part of the last figure."""
+    m = s.men[-1]
+    for i in range(a, len(s.v)): s.u[i] = (s.u[i][0], part); s.u2[i] = (m['style'], m['carry']); s.bone[i] = (0, 0, 0, 0., *m['root'], m['flag'])
+def fan(s, x, y, z, q, cols, n=7, L=.62, spread=1.25, first=.2):
+    """A wing's worth of long feathers from one shoulder."""
+    for i in range(n):
+        a = first + spread * i / (n - 1); l = L * (1 - .3 * abs(i / (n - 1) - .35)); d = (q * sin(a), -cos(a) if a < 0 else cos(a)); p = lambda k, b=0: (x + d[0] * l * k, y + d[1] * l * k - .1 * k * k, z - .06 * k - .012 * i)
+        s.loft([p(0), p(.35), p(.8), p(1)], [(.018, .006), (.042, .007), (.036, .006), (.006, .003)], cols[i % len(cols)], FUR, 6, up=(0, 0, 1)); s.loft([p(.8), p(1.01)], [(.037, .0065), (.006, .004)], '221812', FUR, 5, up=(0, 0, 1))
+
 # ---- Bodies ----
 SUITS = {'Legionary': 'bands', 'Legio X Equestris': 'bands', 'Praetorian': 'muscle', 'Hoplite': 'muscle', 'Spartiate': 'muscle', 'Sacred Band': 'muscle', 'Companion': 'muscle', 'Gibborim': 'scale', 'Argive hoplite': 'muscle',
          'Samurai': 'lames', 'Knight': 'plate', 'Conquistador': 'plate', 'Winged hussar': 'plate', 'Pikeman': 'plate', 'Halberdier': 'plate', 'Handgunner': 'plate', 'Hakkapeliitta': 'plate', 'Eagle knight': 'quilt', 'Maya holkan': 'quilt',
@@ -360,8 +444,8 @@ def spear(s, x, y, z, L=2.3, tip=STEEL, lean=0):
     if s.men and s.men[-1]['root'][1] - .3 < y + L:
         m = s.men[-1]; e = m['arms'][0][0]; both = m['arms'][1][0][0] < m['x'] - .02 and L > 2
         if abs(e[0] - x) < .15: held(s, a, 'R', POLE if both else THRUST)
-def sword(s, a, b, c=STEEL):
-    t = start(s); a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L; side = np.cross(d, (1, 0, 0)); side /= max(1e-6, np.linalg.norm(side)); at = lambda k: tuple(a + d * k); g = min(.17, L * .24)
+def sword(s, a, b, c=STEEL, grip=None):
+    t = start(s); a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L; side = np.cross(d, (1, 0, 0)); side /= max(1e-6, np.linalg.norm(side)); at = lambda k: tuple(a + d * k); g = grip or min(.17, L * .24)
     s.loft([at(-.02), at(g)], [.0135, .0125], '3a2618', HIDE_, 6); s.dot(*at(-.03), .024, BRONZE, METAL); s.loft([tuple(np.array(at(g)) - side * .085), at(g), tuple(np.array(at(g)) + side * .085)], [(.011, .009), (.015, .014), (.011, .009)], BRONZE, METAL, 6)
     s.loft([at(g), at(g + .04), at(L * .8), at(L * .93), at(L)], [(.007, .03), (.0065, .03), (.005, .024), (.004, .015), (.001, .001)], c, METAL, 6, up=tuple(np.cross(side, d)), jitter=0)
     if near(s, tuple(a + d * g * .5)): m = s.men[-1]; two = math.dist(m['arms'][0][0], m['arms'][1][0]) < .3; held(s, t, 'B' if two else 'R', CUT)
@@ -593,7 +677,12 @@ def settle(s):
 def finish(shapes, K=.029, ao=.34, rays=12, low=.9, high=.2):
     """Shade, bind and shrink a pack, ready to write."""
     for s in shapes: settle(s) if hasattr(s, 'men') else None
+    raw = [np.array(s.c) for s in shapes]
     if ao: bake(shapes, rays, reach=.13, deep=ao)
+    # Skin takes little of the baked shade, so that faces under a brim match the hands.
+    for s, r in zip(shapes, raw):
+        for i in range(len(s.v)):
+            if s.u[i][0] == FLESH: s.c[i] = s.c[i] * .35 + r[i] * .65 if s.u[i][1] == HEADP else (s.c[i] * .7 + r[i] * .3) * .94
     for s in shapes:
         v = np.array(s.v); lo = min(0, v[:, 1].min()); top = v[:, 1].max(); rig = getattr(s, 'bone', None)
         for i in range(len(v)): s.c[i] = s.c[i] * (low + high * min(1, max(0, v[i, 1] - lo) / (min(top, 2.4) - lo)))

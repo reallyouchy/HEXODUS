@@ -98,9 +98,9 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 			if(part==31){
 				float w=smoothstep(0.,.5,joint.w),up=smoothstep(.85,1.2,joint.w);
 				float dip=smoothstep(.55,.95,sin(t*.33+s*2.))*still*(1.-min(1.,act));
-				float a=dip*.7+.035*sin(t*1.1+s)*still-walk*(1.-run)*.06*sin(ph*2.+1.)-run*(.12*sin(ph-.4)-.22)-rear*.25;
+				float a=dip*.7+.035*sin(t*1.1+s)*still-walk*(1.-run)*.06*sin(ph*2.+1.)-run*(.09*sin(ph-.4)-.04)-rear*.25;
 				vec3 poll=vec3(joint.x,1.84*METRE,joint.z+.42*METRE);
-				swing(p,n,poll,-up*(dip*.35-run*.18+.03*sin(t*.9+s*4.)+.25*rear));
+				swing(p,n,poll,-up*(dip*.35+run*.3+.03*sin(t*.9+s*4.)+.25*rear));
 				twist(p,n,joint.xyz,w*.22*still*sin(t*.27+s*5.));
 				swing(p,n,joint.xyz,-a*w);
 			}else if(part==33){
@@ -473,8 +473,8 @@ void fragment(){
 			u.x+=.5*mod(floor(u.y),2.);vec2 f=fract(u)-.5;float link=smoothstep(.05,.22,abs(length(f)-.3));
 			col*=mix(.8,.45+.75*(1.-link),fine);rough=.45;metal=.3;
 		}else if(code==17.){
-			u.x+=.5*mod(floor(u.y),2.);vec2 f=fract(u);float edge_=smoothstep(.0,.35,f.y)*(1.-smoothstep(.36,.5,abs(f.x-.5)));
-			col*=mix(.88,.5+.65*edge_,fine);rough=.4;metal=.25;
+			u.x+=.5*mod(floor(u.y),2.);vec2 f=fract(u);float edge_=1.-smoothstep(.72,1.06,length(vec2((f.x-.5)*1.75,1.-f.y)));
+			col*=mix(.88,(.45+.72*edge_)*(.8+.35*(1.-f.y)),fine);rough=.4;metal=.25;
 		}else if(code==18.){
 			float fold_=vnoise(vec3(local_pos.x*330.,local_pos.y*70.,local_pos.z*330.));
 			col*=(.8+.36*fold_)*(person<0.?1.:.93+.14*fract(person*29.));

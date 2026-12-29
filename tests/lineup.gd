@@ -103,6 +103,25 @@ func run():
 	cam.size = maxf(rows * tall * 1.02, cols * cell * 1.02 * float(size[1]) / float(size[0]))
 	var up = float(env("PITCH", "0.3"))
 	cam.look_at_from_position(Vector3(0, sin(up), cos(up)) * 2.0, Vector3.ZERO)
+	# FILM=36 draws that many pictures of everyone going through ACTS in turn, such as walk,run,1,4.
+	if env("FILM", "") != "":
+		var acts = env("ACTS", "walk,1").split(",")
+		var film = int(env("FILM", "36"))
+		for i in 3: await process_frame
+		for i in film:
+			var q = float(i) / film * acts.size()
+			var a = acts[mini(int(q), acts.size() - 1)]
+			var f = fmod(q, 1.0)
+			var j = 0
+			for m in vp.get_children():
+				if not m is MultiMeshInstance3D: continue
+				var c = m.multimesh.get_instance_custom_data(0)
+				m.multimesh.set_instance_custom_data(0, Color(0.0, f * 2.0, c.b, 1.0 if a == "walk" else 2.0) if a in ["walk", "run"] else Color(float(a), f, c.b, 0.0))
+				j += 1
+			await process_frame
+			await RenderingServer.frame_post_draw
+			vp.get_texture().get_image().save_jpg(env("OUT", "/tmp/film") + "%03d.jpg" % i, 0.93)
+		OS.kill(OS.get_process_id())
 	for i in int(env("WAIT", "4")): await process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(env("OUT", "/tmp/lineup.png"))
