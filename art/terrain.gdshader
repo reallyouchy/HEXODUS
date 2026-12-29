@@ -220,31 +220,34 @@ void fragment(){
 	float turf=smoothstep(.05,.1,alt)*(1.-smoothstep(.36,.52,alt))*(1.-facies.x)*(1.-smoothstep(.3,.7,max(chalk,redrock)));
 	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
+	// Only the height above the sea makes a beach. A damp desert tile is sand or turf by its own dryness.
+	if(base==2.)base=0.;
+	if(adjacent==2.)adjacent=0.;
 	if(rocky>.85)base=rock_id;
 	else if(alt<.026 && facies.y<.68 && soak<.02 && mere<.5 && facies.w>-.3)base=2.;
 	float boundary=.5*(1.-smoothstep(.0,.44,edge));
 	float secondary=base,share=0.;
 	// Grass, forest floor and sand give way to stony ground in places of its own, never everywhere a little.
 	float stony=smoothstep(.60,.80,vnoise(place*2.3+13.)*.72+vnoise(place*8.1)*.28);
-	if(rocky>.01){secondary=rock_id;share=max(rocky,.17*step(.86,rocky));}
 	bool soil_=base==0.||base==1.||base==3.||base==6.;
+	bool beyond=adjacent==0.||adjacent==1.||adjacent==3.||adjacent==6.;
+	// Rock, snow or beach comes over the top as a third ground, so sand and turf still meet softly at its foot.
+	float third=rock_id,cap_=rocky;
+	if(rocky<=.01&&boundary>.0&&soil_!=beyond){third=soil_?adjacent:base;cap_=soil_?boundary:1.-boundary;soil_=true;}
 	if(soil_){
 		// What lies underfoot follows the country itself, which is blended already, and not the tile.
 		float fray=.30*(warp-.5)+.22*(vnoise(place*13.)-.5);
 		float sandy=smoothstep(.30,.74,facies.x+fray);
-		float leafy=clamp(mix(step(.5,base)*step(base,1.5),step(.5,adjacent)*step(adjacent,1.5),boundary)+fray*(boundary>.01?1.:0.),0.,1.)*(1.-step(.5,sandy));
+		float leafy=clamp(mix(step(.5,base)*step(base,1.5),step(.5,adjacent)*step(adjacent,1.5),boundary)+fray*(boundary>.01?1.:0.),0.,1.);
 		float heap=mix(step(5.5,base),step(5.5,adjacent)*step(adjacent,6.5),boundary);
 		// By a lake the sand is that of a beach, without the ripples of open dunes.
 		float sand_=mere>.5?2.:3.;
 		base=sandy>.5?sand_:(leafy>.5?1.:0.);
-		if(rocky<.02&&boundary>.04&&!(adjacent==0.||adjacent==1.||adjacent==3.||adjacent==6.)){secondary=adjacent;share=boundary;}
-		else if(rocky<=.01){
-			float s0=min(sandy,1.-sandy),s1=min(leafy,1.-leafy),s2=min(.5,.42*stony+.20*heap*smoothstep(.4,.7,vnoise(place*5.3)))*(1.-smoothstep(0.,.3,max(s0,s1)));
-			if(s0>=s1&&s0>=s2){secondary=sandy>.5?0.:sand_;share=s0-max(s1,s2);}
-			else if(s1>=s2){secondary=leafy>.5?0.:1.;share=s1-max(s0,s2);}
-			else{secondary=6.;share=s2-max(s0,s1);}
-		}
-	}else if(boundary>.04&&rocky<.02){secondary=adjacent==1.||adjacent==3.?adjacent:(adjacent==6.?0.:adjacent);share=boundary;}
+		float s0=min(sandy,1.-sandy),s1=min(leafy,1.-leafy)*(1.-smoothstep(0.,.3,sandy)),s2=min(.5,.42*stony+.20*heap*smoothstep(.4,.7,vnoise(place*5.3)))*(1.-smoothstep(0.,.3,max(s0,s1)));
+		if(s0>=s1&&s0>=s2){secondary=sandy>.5?(leafy>.5?1.:0.):sand_;share=s0-max(s1,s2);}
+		else if(s1>=s2){secondary=leafy>.5?0.:1.;share=s1-max(s0,s2);}
+		else{secondary=6.;share=s2-max(s0,s1);}
+	}else if(boundary>.04){secondary=adjacent;share=boundary;}
 	bool twice=detail_level>=1.;
 	vec3 lay_p=place*1.3,lay_x=dFdx(lay_p),lay_y=dFdy(lay_p);
 	vec3 a_tex,b_tex,a_detail,b_detail;
@@ -260,6 +263,15 @@ void fragment(){
 	usual=mix(usual,MEANS[int(secondary)],blend);
 	float stones_=secondary==6.?blend:0.;
 	vec3 detail=mix(a_detail,b_detail,blend);
+	if(cap_>.01){
+		vec3 c_tex,c_detail;
+		lay_ground(third,lay_p,lay_x,lay_y,side,drift,false,c_tex,c_detail);
+		float over=smoothstep(.06,.94,cap_+(c_detail.b-detail.b)*.7*smoothstep(0.,.2,cap_)*smoothstep(1.,.8,cap_));
+		mineral=mix(mineral,c_tex,over);
+		usual=mix(usual,MEANS[int(third)],over);
+		detail=mix(detail,c_detail,over);
+		stones_*=1.-over;
+	}
 	// Steep faces: project rock from the side as well as from above, so cliffs carry real texture
 	// instead of a stretched smear, with a finer layer that appears as the camera comes close.
 	float near_f=1.-smoothstep(1.4,4.2,length(VERTEX));
