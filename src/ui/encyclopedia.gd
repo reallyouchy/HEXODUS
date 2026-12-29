@@ -32,7 +32,7 @@ static func book(app):
   if u[2] > 0: facts += [["Strength", str(u[2])], ["Range", str(u[3]) if u[3] > 1 else "Melee"]]
   if str(u[5]) != "" and sim.Works.RES.has(u[5]): facts.append(["Needs", u[5]])
   if own.has(k): facts.append(["Belongs to", own[k]])
-  var body = sim.Faiths.UNITS[k][0] if holy else ("Soldiers hold the hexes around them. They cannot share a hex with other soldiers, but one civilian may travel with them." if u[2] > 0 and k not in sim.CIVIL else "A civilian. It may share a hex with one combat unit, and can be linked to it so that both move together.")
+  var body = sim.Faiths.UNITS[k][0] if holy else ("Soldiers hold the hexes around them. They cannot share a hex with other soldiers, but one civilian may travel with them. Two of a kind join into a larger unit, up to three times." if u[2] > 0 and k not in sim.CIVIL else "A civilian. It may share a hex with one combat unit, and can be linked to it so that both move together. It never shares one with another civilian." + (" It hunts animals, but attacks nobody. As long as one is left who can found a settlement, a people is not lost." if k == "Hunter-gatherer" else ""))
   if G.Data.UNITS.has(k): body = "%s: %s.\n%s" % [G.title(G.Data.UNITS[k]), G.words("UNITS", k), body]
   if sim.Warfare.ARMS.has(k) and u[2] > 0: facts += [["Arm", sim.Warfare.arm(k)], ["Armor", "%d%%" % sim.Warfare.ARMS[k][1]]]
   if sim.successor(k)[1] != "" and k not in sim.CIVIL: facts.append(["Retrains as", sim.successor(k)[1]])

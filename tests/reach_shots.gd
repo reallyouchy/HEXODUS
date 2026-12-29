@@ -55,7 +55,6 @@ func run():
 		assert((why == "") == area.has(i) or sim.beast_at(i), "%s: %s" % [sim.world.tiles[i].kind, why])
 		u.at = stood[0]
 		u.mp = stood[1]
-		u.travel_debt = 0
 	u.path = way
 	for n in 24: await process_frame
 	assert(app.g.ribbons.fence != null and app.g.ribbons.live.has("walk"))

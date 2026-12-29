@@ -768,10 +768,12 @@ static func raid(sim, post, hired = false):
    best = c
  if best == null: return
  var f = sim.players[best.owner]
- var guards = sim.troops(best.owner).filter(func(u): return sim.UNITS[u.kind][2] > 0 and (u.at == best.at or best.at in sim.world.tiles[u.at].adj))
+ var guards = sim.troops(best.owner).filter(func(u): return not sim.civilian(u) and sim.UNITS[u.kind][2] > 0 and (u.at == best.at or best.at in sim.world.tiles[u.at].adj))
  if guards or "City walls" in best.built:
   if guards:
-   guards[0].hp = maxi(12, guards[0].hp - (22 if r[1] == "Ambushers" else 14))
+   var harm = 22 if r[1] == "Ambushers" else 14
+   if guards[0].at == best.at: best.hp = mini(best.hp, maxi(20, best.hp - harm / 2))
+   else: guards[0].hp = maxi(12, guards[0].hp - harm)
    guards[0].xp += 1
   post.hp = maxi(20, post.hp - (8 if r[1] == "Ambushers" else 20))
   sim.log_event(best.owner, "Your garrison at %s drove off the %s" % [best.name, post.label])
@@ -856,7 +858,7 @@ static func defend(sim, post):
  if post.has("star"): return
  for u in sim.units:
   var f = sim.players[u.owner]
-  if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44: continue
+  if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44 or sim.city_at(u.at): continue
   var c = seat(sim, post)
   var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
   u.hp -= hurt

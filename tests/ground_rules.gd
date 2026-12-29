@@ -39,8 +39,7 @@ func _init():
 				u.path = path.duplicate()
 				for turn_ in 60:
 					if not u.has("path"): break
-					u.mp = maxi(0, sim.pace(u) - u.get("travel_debt", 0))
-					u.travel_debt = 0
+					u.mp = sim.pace(u)
 					sim.refresh_vision(p)
 					sim.follow(u)
 				check(u.at == goal, "%s stopped at %d on the way from %d to %d: %s" % [kind, u.at, from, goal, sim.halted])

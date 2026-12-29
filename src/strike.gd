@@ -49,7 +49,8 @@ static func platform(sim, u):
 static func enemy_at(sim, u, id):
  var f = sim.players[u.owner]
  var c = sim.city_at(id)
- if c and c.owner in f.war: return c
+ # A blow against a settlement falls on the settlement, never on whoever stands in it.
+ if c and c.owner != u.owner: return c if c.owner in f.war else null
  if id in f.vision:
   for v in sim.units: if v.at == id and v.owner in f.war: return v
  var q = sim.post_at(id)
@@ -96,7 +97,7 @@ static func targets(sim, u):
  var posts = {}
  for q in sim.posts: if not posts.has(q.at): posts[q.at] = q.id in f.war or free
  var foes = {}
- for v in sim.units: if v.owner in f.war: foes[v.at] = true
+ for v in sim.units: if v.owner in f.war and not towns.has(v.at): foes[v.at] = true
  var out = []
  for i: int in sim.world.patch(p.at, p.range + 1):
   if (not free and not f.seen.has(i)) or sim.world.near(p.at, i) > far: continue

@@ -387,7 +387,7 @@ func walk(uid, origin):
 const Clash = preload("res://src/clash.gd")
 ## A company goes at a tile in the way of its kind, and comes back to wherever it stands now.
 func fight(uid, origin, target, kind):
- if not squads.has(uid) or not g.motion or g.quick: return
+ if not squads.has(uid) or not g.motion or g.quick_fight: return
  var s = squads[uid]
  var row = Clash.row(g.sim, kind)
  s.erase("time")
