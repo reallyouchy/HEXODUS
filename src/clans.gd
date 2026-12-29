@@ -376,16 +376,18 @@ static func choices(sim, f, post):
  elif post.type == "Envoy" and f.opinion[id] < 5: why = "Needs 5 relations"
  out.append(["Hire mercenaries", "%d gold   ·   %s" % [cost, soldier(sim, f, post)], why])
  if post.type == "Free":
-  why = "Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % court_price(f) if gold < court_price(f) else ("They remember your rule" if post.from == id_of(f) and sim.turn - post.since < 12 else ""))
+  why = "Needs Currency" if not sim.has("Currency", f) else ("Needs %d gold" % court_price(f) if gold < court_price(f) else sim.gift_bar(post.id, f) if sim.gift_bar(post.id, f) else ("They remember your rule" if post.from == id_of(f) and sim.turn - post.since < 12 else ""))
   out.append(["Win hearts", "%d gold   ·   your influence here grows" % court_price(f), why])
  elif post.has("rebel"): out.clear()
  elif post.type == "Envoy":
   why = ""
-  if post.get("overlord", -1) == f.id: why = "You are their suzerain"
+  var ours = post.get("overlord", -1) == f.id
+  if ours and not post.has("star"): out.append([JOIN, "%d of %d turns under you   ·   It becomes a city of yours, with its troops. Its own gift is lost" % [mini(JOINS, served(sim, post)), JOINS], join_bar(sim, f, post)])
+  if ours: why = "You are their suzerain"
   elif f.opinion[id] < bar(sim, f): why = "Needs %d relations" % bar(sim, f)
   elif gold < 40: why = "Needs 40 gold"
   elif post.get("overlord", -1) >= 0 and sim.players[post.overlord].opinion[id] >= f.opinion[id]: why = sim.label(post.overlord) + " is their suzerain"
-  out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
+  if out[-1][0] != JOIN: out.append(["Become suzerain", "40 gold   ·   Ally, sight and " + unique(post), why])
  else:
   var truce = post.truce.get(f.id, -1) - sim.turn
   var coin = sim.has("Currency", f)
@@ -419,6 +421,7 @@ static func act(sim, f, post, k):
  match k:
   "Win hearts":
    f.stock.Gold -= court_price(f)
+   sim.gifted(f, post.id)
    post.gift[f.id] = minf(3.0, post.gift.get(f.id, 0.0) + 0.9)
    f.opinion[post.id] += 6
    sim.log_event(f.id, "Your gifts were shared out in the squares of %s" % post.label)
@@ -441,6 +444,7 @@ static func act(sim, f, post, k):
    post.hired = sim.turn
    f.opinion[post.id] += 3
    sim.log_event(f.id, "%s from %s march under your banner" % [kind, post.label])
+  JOIN: return join(sim, f, post)
   "Become suzerain":
    f.stock.Gold -= 40
    swear(sim, f, post)
@@ -482,6 +486,7 @@ static func settle(sim, f, post):
  post.trait = open[0] if open else 3
  post.label = STATES[post.trait][0] if open else old + " hall"
  post.overlord = f.id
+ post.sworn = sim.turn
  f.war.erase(post.id)
  sim.log_event(f.id, "The %s have built a city, %s, under your protection" % [old, post.label])
 
@@ -492,6 +497,7 @@ static func swear(sim, f, post):
   release(sim, post)
   sim.log_event(old, "%s now looks to %s as suzerain" % [post.label, sim.label(f.id)])
  post.overlord = f.id
+ post.sworn = sim.turn
  if post.id not in f.allies: f.allies.append(post.id)
  sim.log_event(f.id, "You are suzerain of %s   ·   %s: %s   ·   %s" % [post.label, unique(post), row(post)[7], row(post)[2] if post.has("star") else Gifts.words("STATES", STATES[post.trait][0])])
  Gifts.forget()
@@ -501,6 +507,32 @@ static func release(sim, post):
  var old = post.get("overlord", -1)
  if old >= 0: sim.players[old].allies.erase(post.id)
  post.overlord = -1
+ post.erase("sworn")
+
+## A city state that has long lived under its suzerain can become a city of the empire.
+const JOIN = "Join the empire"
+const JOINS = 20
+static func served(sim, post): return maxi(0, sim.turn - int(post.get("sworn", sim.turn)))
+static func join_bar(sim, f, post):
+ if post.get("overlord", -1) != f.id: return "Only its suzerain can ask"
+ if served(sim, post) < JOINS: return "In %d turns   ·   %d of %d served" % [JOINS - served(sim, post), served(sim, post), JOINS]
+ return "" if f.opinion[post.id] >= 30 else "Needs 30 relations"
+
+static func join(sim, f, post):
+ var why = join_bar(sim, f, post)
+ if why: return why
+ var kind = soldier(sim, f, post)
+ var c = hand_over(sim, f, post, 1.0)
+ c.hp = 100
+ c.loyalty = 80.0
+ c.culture[f.id] = maxi(1, int(c.pop / 2.0))
+ c.erase("armor")
+ for n in 2: sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, c.at))
+ for other in sim.players: sim.log_event(other.id, "%s became part of %s" % [c.name, sim.label(f.id)] if other.id != f.id else "%s is a city of your empire now   ·   its troops serve you, its gift %s is lost" % [c.name, unique(post)], c.at)
+ sim.claim_land()
+ sim.see_town(f, c)
+ sim.refresh_vision(f)
+ return ""
 
 ## Their walls and spears, which grow with the age of the attacker.
 static func guard(f, post): return 80.0 + 0.4 * post.hp if post.has("star") else (16.0 + 7.0 * int(post.get("age", f.age)) if post.type in ["Envoy", "Free"] else 10.0 + 4.0 * f.age) + 0.1 * post.hp
@@ -621,9 +653,24 @@ static func disperse(sim, f, post):
 ## The city joins its conqueror, but what it taught its suzerain is lost to everyone.
 static func conquer(sim, f, post):
  if post.type == "Free":
+  var taken = post.at
   sim.Loyalty.join(sim, post, f.id, true)
+  if sim.city_at(taken) and sim.city_at(taken).owner == f.id: sim.city_at(taken).fell = -1
   f.captures = f.get("captures", 0) + 1
   return
+ for other in sim.players:
+  if other.id != f.id: sim.remember(other, f.id, 6.0, "%s conquered %s" % [sim.label(f.id), post.label])
+  sim.log_event(other.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), post.label, unique(post)])
+ for u in sim.units: if u.has("trade") and u.trade.get("to", -1) == post.at: sim.Trade.cancel(sim, u, "the city fell")
+ var c = hand_over(sim, f, post, 0.6)
+ # Its new ruler decides whether it is annexed, becomes a puppet or burns.
+ c.fell = -1
+ f.captures = f.get("captures", 0) + 1
+ sim.claim_land()
+ sim.see_town(f, c)
+
+## The city itself changes hands: its people or as many as stay, its land and most of what it built. The city state is no more.
+static func hand_over(sim, f, post, stay):
  var at = post.at
  release(sim, post)
  post.fallen = true
@@ -632,16 +679,12 @@ static func conquer(sim, f, post):
   other.war.erase(post.id)
   other.allies.erase(post.id)
   other.routes.erase(post.id)
-  if other.id != f.id: sim.remember(other, f.id, 6.0, "%s conquered %s" % [sim.label(f.id), post.label])
-  sim.log_event(other.id, "%s conquered %s   ·   its gift, %s, is lost" % [sim.label(f.id), post.label, unique(post)])
- for u in sim.units: if u.has("trade") and u.trade.get("to", -1) == at: sim.Trade.cancel(sim, u, "the city fell")
  var had = post.get("city", {})
  post.at = -1
  var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
  sim.world.tiles[at].improvement = ""
- # What it was before stays: its people, those who did not flee, its land and most of what it built.
  if had:
-  c.pop = maxi(1, int(had.pop * 0.6))
+  c.pop = maxi(1, int(had.pop * stay))
   c.people = float(c.pop)
   c.census = c.pop
   c.built = had.built.duplicate()
@@ -650,9 +693,7 @@ static func conquer(sim, f, post):
   c.land = had.land.duplicate()
   post.erase("city")
  sim.cities.append(c)
- f.captures = f.get("captures", 0) + 1
- sim.claim_land()
- sim.see_town(f, c)
+ return c
 
 static func wander(sim, post, reach):
  var rng = RandomNumberGenerator.new()
@@ -797,6 +838,7 @@ static func play_round(sim, rng):
   if post.type == "Envoy":
    var lord = post.get("overlord", -1)
    if lord >= 0:
+    if not post.has("sworn"): post.sworn = sim.turn
     sim.players[lord].opinion[post.id] -= int(sim.turn % 6 == 0)
     if sim.players[lord].opinion[post.id] < 15:
      sim.log_event(lord, "%s no longer calls you suzerain" % post.label)
@@ -952,7 +994,7 @@ static func ai(sim, f):
  if post.type == "Warden" and not post.has("star") and f.opinion[post.id] < 5 and post.truce.get(f.id, -1) < sim.turn and f.war.is_empty() and sim.towns(f.id).any(func(c): return sim.world.near(c.at, post.at) < 6.0) and sim.troops(f.id).filter(func(u): return u.kind not in sim.CIVIL).size() >= 4:
   sim.diplomacy(post.id, "Declare war")
   return
- for k in ["Win hearts", "Become suzerain", "Pay tribute" if f.stock.Gold < 90 else "Hire mercenaries"]:
+ for k in ["Win hearts", "Become suzerain", JOIN, "Pay tribute" if f.stock.Gold < 90 else "Hire mercenaries"]:
   if choices(sim, f, post).any(func(c): return c[0] == k and c[2] == "") and (k != "Become suzerain" or f.stock.Gold >= 60):
    act(sim, f, post, k)
    return

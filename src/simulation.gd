@@ -39,6 +39,8 @@ const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
 const Boons = preload("res://src/boons.gd")
 const Gifts = preload("res://src/gifts.gd")
+const Stewards = preload("res://src/stewards.gd")
+const Standing = preload("res://src/standing.gd")
 const Highways = preload("res://src/highways.gd")
 const Greats = preload("res://src/greats.gd")
 const Sparks = preload("res://src/sparks.gd")
@@ -345,7 +347,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
+const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -1002,7 +1004,7 @@ func call_rolls():
   rolls_for = [cities, n, cities[n - 1]]
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Hunting & Gathering", "Sheep": "Hunting & Gathering", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Hunting & Gathering", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Hunting & Gathering", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Domestication", "Sheep": "Domestication", "Furs": "Domestication", "Deer": "Domestication", "Bison": "Domestication", "Boar": "Domestication", "Gazelle": "Domestication", "Reindeer": "Domestication", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Domestication", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Domestication", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -1877,7 +1879,8 @@ func ground_food(t):
  var n = sound_food(t)
  return n if t.get("ill", -1) < turn or t.water else int(n * Perils.bounty(t, turn) + 0.4)
 
-func sound_food(t): return world.tile_food(t, shown_res(t))
+## Game feeds whoever hunts there, long before anyone thinks of the herds as something to keep.
+func sound_food(t): return world.tile_food(t, t.res if t.res in Planet.ANIMALS else shown_res(t))
 
 func material_tile(t, f):
  var key = shown_res(t, f)
@@ -2317,13 +2320,13 @@ const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium", "Hussars": "Hunga
 func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
 var own_orders = {}
 func allowed(k, c):
+ # Nobody leaves for new land from a city that runs itself.
+ if c and k in Stewards.LEAVERS and Stewards.run(c): return false
  # Nothing is mended where the water stands or the fire burns.
  if c and Instead.repairs(self, c, k) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return false
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
- # Of the roads only the newest is offered, unless its materials are lacking.
- if k in Highways.GRADES:
-  var top = Highways.best(self, players[c.owner])
-  if k != top and has(Works.INFRA[k].tech) and lacking(c, top).is_empty(): return false
+ # Of the roads only the newest is offered.
+ if k in Highways.GRADES and k != Highways.best(self, players[c.owner]): return false
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
@@ -2507,6 +2510,7 @@ func complete_item(c, k):
   var fresh = spawn(p.id, k, Siege.berth(self, p.id, k, shore(c) if UNITS[k][7] == "Sea" else c.at))
   if UNITS[k][2] > 0: fresh.xp += 6 * int("Barracks" in c.built) + Governors.sum(self, c, "xp")
   Civics.trained(self, c, fresh)
+  if Stewards.run(c): fresh.steward = c.at
   act("train")
   if UNITS[k][7] == "Sea": act("ships")
   if Warfare.arm(k) != "": act("arm " + Warfare.arm(k))
@@ -2621,6 +2625,7 @@ func tick_city(c):
  elif not cut and c.get("cut", false): log_event(p.id, "The siege of %s is broken" % c.name, c.at)
  c.cut = cut
  if Siege.puppet(c): Siege.steward(self, c)
+ elif Stewards.run(c): Stewards.tend(self, c)
  settle_work(c)
  if c.get("drought", 0) > 0:
   c.drought -= 1
@@ -2642,10 +2647,12 @@ func tick_city(c):
   if made and made != key:
    gain(p, made, 1, c)
    if tile.improvement in ["Mine", "Quarry", "Oil well"]: act("dig " + made)
+  # Every worked hill gives a load of stone, whatever else is done there.
+  if tile.kind == "Hills": gain(p, "Stone", 1, c)
   # One tile, one resource: a deposit that is being worked takes the place of loose stone and firewood.
   var offered = Planet.sources(tile) if key == "" and tile.improvement not in ["Farm", "Pasture"] else []
-  for k in offered: if k not in [key, made] and (k != "Stone" or not has(Works.INFRA.Quarry.tech)): gain(p, k, 1, c)  # loose stone from the hills, until quarries cut it
-  if key in Planet.ANIMALS: act("hunt")
+  for k in offered: if k not in [key, made] and k != "Stone": gain(p, k, 1, c)
+  if tile.res in Planet.ANIMALS: act("hunt")
   elif key or offered: act("gather")
  grow_border(c, border_rate(c))
  Life.demographics(self, c, v[0])
@@ -2917,6 +2924,12 @@ func provoke(id):
  if id not in p.war: p.war.append(id)
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
+## Why no gift can go to this people, clan or city state now: each takes one a turn.
+func gift_bar(id, f = p): return "They had your gift this turn. The next can go out next turn" if f.get("gifted", {}).get(id, -1) == turn else ""
+func gifted(f, id):
+ if not f.has("gifted"): f.gifted = {}
+ f.gifted[id] = turn
+
 func diplomacy(id, choice, approved = false):
  if id >= statecraft.FAR: return Starfolk.treat(self, p, galaxy.polities[id - statecraft.FAR].name, choice)
  if choice in ["Offer gift", "Embassy", "Recruit guide", "Peace with reparations", "Ultimatum"] and not has("Currency"): return "Requires Currency"
@@ -2939,10 +2952,12 @@ func diplomacy(id, choice, approved = false):
    if turn - p.get("asked", {}).get("%d %s" % [id, choice], -99) < (8 if choice == "Make peace" else 20): return "They were asked not long ago"
   if not offers.any(func(o): return o.from == p.id and o.to == id and o.kind == choice): send(id, choice)
   return "Your proposal awaits a reply."
- if not f and choice in ["Hire mercenaries", "Become suzerain", "Pay tribute", "Incite raid", "Settle the clan"]: return Clans.act(self, p, posts[id - players.size()], choice)
+ if not f and choice in ["Hire mercenaries", "Become suzerain", "Pay tribute", "Incite raid", "Settle the clan", Clans.JOIN]: return Clans.act(self, p, posts[id - players.size()], choice)
  match choice:
   "Offer gift":
+   if gift_bar(id): return gift_bar(id)
    if p.stock.Gold < 8: return "You need 8 gold"
+   gifted(p, id)
    p.stock.Gold -= 8
    if f and has("Currency", f): f.stock.Gold += 8
    p.opinion[id] += 15
@@ -3591,6 +3606,7 @@ func march():
   if u.has("path"): follow(u)
 
 func step(u, id):
+ Stewards.touch(u)
  if u.mp <= 0: return "Rest until next turn"
  var c = city_at(id)
  var target = unit_at(id)
@@ -3758,6 +3774,7 @@ func fallout(at):
  log_event(p.id, "The world recoils from the nuclear strike")
 
 func fortify(u):
+ Stewards.touch(u)
  if UNITS[u.kind][2] == 0: return "Civilians cannot fortify"
  u.fortified = true
  u.erase("guard")
@@ -3954,6 +3971,7 @@ func clashed(victim, from, to, uid, kind, text):
 var dooms = []
 var flying = false
 func attack(u, target, is_city):
+ Stewards.touch(u)
  var post = target if target.has("label") else null
  if is_city and Intrigue.hired(u) and target.owner not in p.war: return "Hired men will not storm a city without a declared war"
  if not (target.id in p.war if post else (target.owner in p.war if is_city else Intrigue.fair(self, u, target))): return "Declare war in diplomacy first"
@@ -4994,6 +5012,7 @@ func finish_player():
  shifts.clear()
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
  if p.has("dormant"): return
+ Stewards.act(self, p)
  var tax = Gifts.rule(self, p, "tribute")
  var levy = Gifts.rule(self, p, "levy")
  if (tax or levy) and towns(p.id):
@@ -5054,6 +5073,8 @@ func finish_player():
  bury()
  great_people()
  break_camps()
+ Standing.adopt(self, p)
+ Stewards.settle(self, p)
  seat()
  Clans.income(self, p)
  pave()

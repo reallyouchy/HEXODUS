@@ -39,7 +39,7 @@ static func show(app):
   var wide = minf(188, ui.ROMAN.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
   ui.txt(d, c.name, 60, 5, 190, 31, 21, ui.PALE, true)
   if c.owner == sim.active: ui.glyph(d, "Rename", 64 + wide, 8, 26, 26, func(): app.renaming = -2 - c.at; app.rebuild(), "Rename this city", 2, 15)
- ui.txt(d, ("Colony" if sim.Colonies.young(c) else sim.CITIES[sim.stage(c)]) + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") and not sim.Colonies.young(c) else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
+ ui.txt(d, ("Colony" if sim.Stewards.colony(sim, c) else sim.CITIES[sim.stage(c)]) + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") and not sim.Colonies.young(c) else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
@@ -55,6 +55,9 @@ static func show(app):
  elif sim.Siege.besieged(sim, c) or sim.Siege.revolting(sim, c) or sim.Siege.puppet(c) or c.has("razing"):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
+ elif sim.Stewards.run(c):
+  var who = ui.txt(d, "Runs itself" if sim.Stewards.run(c) == "Colony" else sim.Stewards.title(sim, c), 160, 34, 168, 24, 14, ui.SEA, false, 2)
+  ui.fit(who, 168)
  elif c.has("holy"): 
   var holy = ui.icon(d, "../production/holycity", 306, 36, 24)
   holy.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -171,7 +174,7 @@ static func population(app, d, c, v):
  for i in sim.FOCUS.size():
   var k = sim.FOCUS[i]
   var open = not (k == "Gold" and not sim.has("Currency"))
-  ui.glyph(d, FOCUS_ICONS[k], 14 + i * 53, 146, 48, 34, app.set_focus.bind(k) if open else Callable(), k + "   ·   residents who are not pinned follow this", 3 if c.focus == k else 0, 20)
+  ui.glyph(d, FOCUS_ICONS[k], 14 + i * 53, 146, 48, 34, app.set_focus.bind(k) if open and not sim.Stewards.run(c) else Callable(), k + ("   ·   %s decide%s this   ·   change the aim under Production" % [sim.Stewards.title(sim, c), "" if sim.Stewards.run(c) == "Colony" else "s"] if sim.Stewards.run(c) else "   ·   residents who are not pinned follow this"), 3 if c.focus == k else 0, 20)
  var roles = sim.assign(c)
  ui.txt(d, "%d residents   ·   %d pinned   ·   %s" % [c.pop, sim.pins(c), c.focus.to_lower()], 14, 182, 230, 24, 13, ui.MUTED)
  if sim.pins(c): ui.btn(d, "Release all", 244, 184, 82, 24, app.unpin_all, 0, "Let every resident follow the focus", 12)
@@ -223,9 +226,9 @@ static func figures(app, c, roles, staffed):
  var chief = sim.Governors.of(sim, c)
  var craft = []
  if chief:
-  craft = [["Level %d" % sim.Governors.level(chief), "In office" if sim.Governors.seated(sim, chief) else "Arrives in %d" % (chief.ready - sim.turn), ui.SEA]]
+  craft = [["Level %d" % sim.Governors.level(chief), "In office" if sim.Governors.seated(sim, chief) else "Arrives in %d" % (chief.ready - sim.turn), ui.SEA], ["Runs the city" if sim.Stewards.run(c) == chief.name else "You run the city", "", ui.SEA]]
   for t in chief.traits: craft.append([sim.Governors.trait_row(t)[0], sim.Governors.trait_row(t)[1], ui.TEXT])
- add.call("Governor", chief.name if chief else "None posted", craft if craft else [["Nobody governs here", ""]])
+ add.call("Governor", chief.name if chief else (sim.Stewards.run(c) + "   ·   from their seat" if sim.Stewards.chief(sim, c) else "None posted"), craft if craft else [["Nobody governs here", ""]])
  var left = maxf(0.0, sim.border_cost(c) - c.get("border", 0.0))
  add.call("Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c)), [["Saved for the next tile", "%d of %d" % [c.get("border", 0.0), sim.border_cost(c)], ui.TEXT], ["GROWTH EACH TURN"]] + parts.call(Reasons.border(sim, c), 1.0, "%+.1f"))
  add.call("Upkeep", "%.1f gold" % (c.get("wages", 0.0) + c.get("maintenance", 0.0)), [["Wages of those who staff buildings", "%.1f" % c.get("wages", 0.0), ui.TEXT], ["Care of %d buildings" % c.built.size(), "%.1f" % c.get("maintenance", 0.0), ui.TEXT]])

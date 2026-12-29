@@ -75,7 +75,9 @@ static func advance(sim, f):
    c.erase("colony")
    sim.act("colony")
    sim.honor(f, 10)
-   sim.log_event(f.id, "The colony of %s is a town now and stays for good   ·   +10 culture" % c.name, c.at)
+   # It goes on running itself until its people say otherwise.
+   if f.id < sim.humans: c.charter = true
+   sim.log_event(f.id, "The colony of %s stands for good now   ·   +10 culture%s" % [c.name, "   ·   it runs itself until you make it a full city" if f.id < sim.humans else ""], c.at)
    continue
   var n = left(sim, c)
   if n <= 0:
@@ -93,6 +95,7 @@ static func abandon(sim, f, c, want):
  var gang = sim.Loyalty.rebels(sim, c)
  if gang: sim.Loyalty.end(sim, gang)
  sim.carry_off(c)
+ for k in c.built.duplicate(): sim.Standing.orphan(sim, c, k)
  f.works.append_array(c.works)
  sim.Strata.town_fell(sim, c, "abandoned when the colony failed")
  sim.cities.erase(c)

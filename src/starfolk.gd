@@ -314,7 +314,7 @@ static func acts(sim, f, name):
  if e == null or e.get("fallen", false) or e.kind != "empire": return out
  var gold = f.stock.get("Gold", 0)
  var radio = sim.Aliens.radio(sim, sim.galaxy.polity(name))
- out.append(["Offer gift", "Gift", "" if gold >= 8 else "Needs 8 gold", "8 gold   ·   +15 relations"])
+ out.append(["Offer gift", "Gift", sim.gift_bar(id_of(sim, name)) if sim.gift_bar(id_of(sim, name)) else ("" if gold >= 8 else "Needs 8 gold"), "8 gold   ·   +15 relations"])
  if sim.statecraft.ops(f).any(func(o): return o.kind == sim.Shadows.HELD and o.target == id_of(sim, name)): out.append(["Free our agent", "Free our agent", "" if gold >= sim.Shadows.price(sim, f) else "Needs %d gold" % sim.Shadows.price(sim, f), "%d gold, or wait until they let them go" % sim.Shadows.price(sim, f)])
  if name in f.get("realm", {}).get("captives", []):
   out.append(["Return their spy", "Return their spy", "", "+12 relations"])
@@ -345,6 +345,7 @@ static func treat(sim, f, name, k):
  match k:
   "Offer gift":
    f.stock.Gold -= 8
+   sim.gifted(f, id_of(sim, name))
    shift(sim, f, name, 15)
   "Free our agent": sim.Shadows.ransom(sim, f, name)
   "Return their spy":

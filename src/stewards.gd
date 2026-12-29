@@ -1,0 +1,294 @@
+extends RefCounted
+## Cities that run themselves. A governor in office commands the city they sit in and, one more with every level, other cities
+## joined to it by road, rail or a trade route. A colony runs itself for as long as it stays a colony. All of them belong to
+## their people as before and send home everything they make. They choose their own work and lead their own troops, and they
+## never send out settlers, colonists or hunter-gatherers. Computer peoples rule every city themselves.
+
+## What a governor can be told to aim for: [icon, how the land is worked, what is raised first, in plain words].
+const FOCI = {
+"Balanced": ["Government", "Balanced", [], "A little of everything, as the city needs it"],
+"Growth": ["Food", "Food", ["Granary", "Watermill", "Aqueduct", "Garden", "Harbor", "Hospital"], "Farms, water and health, for more people"],
+"Industry": ["Mine", "Production", ["Workshop", "Smelter", "Watermill", "Sawmill", "Stable", "Foundry", "Factory", "Refinery"], "Mines, workshops and factories"],
+"Gold": ["Gold", "Gold", ["Market", "Harbor", "Bank", "Manor", "Stock exchange"], "Markets, banks and trade routes"],
+"Science": ["Knowledge", "Science", ["Library", "School", "Observatory", "University", "Laboratory", "Research lab"], "Libraries, schools and laboratories"],
+"Culture": ["Culture", "Culture", ["Monument", "Temple", "Amphitheater", "Theater", "Museum", "Garden", "Broadcast tower"], "Monuments, temples and theaters"],
+"Military": ["Military", "Production", ["Barracks", "City walls", "Upgrade walls", "Stable", "Workshop", "Foundry", "Factory"], "Walls, barracks and a strong garrison"]}
+## What every city wants sooner or later, whatever it aims for.
+const COMMON = ["Monument", "Granary", "Library", "Workshop", "City walls", "Market", "Temple", "Aqueduct", "Garden", "Smelter", "Barracks", "Harbor", "School", "Watermill", "Theater", "Amphitheater", "Courthouse", "Bank", "University", "Upgrade walls", "Hospital", "Museum", "Factory", "Stock exchange", "Laboratory", "Broadcast tower", "Research lab"]
+const LEAVERS = ["Settler", "Colonist", "Hunter-gatherer"]
+const STEADY = {"Science": "Fund research", "Culture": "Patronage"}
+## A governor spends no more than this share of the treasury on one purchase, and leaves the last coins alone.
+const PURSE = 10
+const SPARE = 60
+
+## Set while governors give the orders, so that an order of the player can be told from theirs.
+static var acting = false
+
+## ---- who runs what
+static func colony(sim, c): return sim.Colonies.young(c) or c.has("charter") and sim.Colonies.overseas(c)
+## Who runs this city: the name of its governor, "Colony", or nobody.
+static func run(c):
+ var r = c.get("run", [])
+ return r[1] if r and r[0] == c.owner else ""
+static func chief(sim, c):
+ for g in sim.players[c.owner].get("governors", []): if g.name == run(c): return g
+ return null
+## "Governor Ada" or "The colonists".
+static func title(sim, c): return "The colonists" if run(c) == "Colony" else ("Governor " + run(c) if run(c) else "")
+
+static func focus(sim, c):
+ var g = chief(sim, c)
+ var k = g.get("focus", "Balanced") if g else c.get("aim", "Balanced")
+ return k if FOCI.has(k) else "Balanced"
+static func set_focus(sim, c, k):
+ var g = chief(sim, c)
+ if g: g.focus = k
+ else: c.aim = k
+ for o in sim.towns(c.owner): if run(o): land(sim, o)
+
+## How many cities a governor can hold: their seat, and one more with every level.
+static func reach(sim, g): return sim.Governors.level(g)
+
+static func fit(sim, c): return not sim.Siege.puppet(c) and not c.has("razing") and not c.has("fell") and sim.stage(c) > 0
+
+## The cities that can be ruled from this one: joined to it by roads of any kind, by a merchant on the way between them, or
+## from harbor to harbor.
+static func joined(sim, f, seat):
+ var mine = sim.towns(f.id)
+ var links = {}
+ for net in sim.Highways.nets(sim, f, "Path"):
+  for a in net: links[a.at] = net.map(func(b): return b.at)
+ for u in sim.troops(f.id):
+  if not u.has("trade") or not links.has(u.trade.from) or not links.has(u.trade.to): continue
+  links[u.trade.from].append(u.trade.to)
+  links[u.trade.to].append(u.trade.from)
+ var ports = mine.filter(func(c): return "Harbor" in c.built).map(func(c): return c.at)
+ for at in ports: links[at].append_array(ports)
+ var seen = {seat.at: true}
+ var todo = [seat.at]
+ while todo:
+  for at in links.get(todo.pop_front(), []):
+   if seen.has(at): continue
+   seen[at] = true
+   todo.append(at)
+ return mine.filter(func(c): return seen.has(c.at))
+
+## Settles who runs what. Called when a turn ends and whenever something about it changes.
+static func settle(sim, f):
+ var before = {}
+ var mine = sim.towns(f.id)
+ for c in mine:
+  before[c.at] = run(c)
+  c.erase("run")
+  # The court rules its own city unless a governor sits right there, and what stopped being a colony is a town.
+  if c.has("charter") and (not sim.Colonies.overseas(c) or sim.is_capital(c)): c.erase("charter")
+ if f.id >= sim.humans: return
+ for c in mine: if colony(sim, c) and fit(sim, c): c.run = [f.id, "Colony"]
+ var seats = f.get("governors", []).filter(func(g): return g.city >= 0 and sim.Governors.seated(sim, g) and sim.city_at(g.city) != null and sim.city_at(g.city).owner == f.id)
+ var held = {}
+ for g in seats:
+  var c = sim.city_at(g.city)
+  held[c.at] = true
+  if fit(sim, c) and not c.has("own_hand"): c.run = [f.id, g.name]
+ for g in seats:
+  var n = reach(sim, g) - 1
+  if n <= 0: continue
+  var seat = sim.city_at(g.city)
+  var near = joined(sim, f, seat).filter(func(c): return not held.has(c.at) and not run(c) and not c.has("own_hand") and not sim.is_capital(c) and fit(sim, c))
+  # Whoever they already ran stays with them, then the nearest.
+  near.sort_custom(func(a, b): return [int(before[a.at] != g.name), sim.world.near(a.at, seat.at), a.at] < [int(before[b.at] != g.name), sim.world.near(b.at, seat.at), b.at])
+  for c in near.slice(0, n): c.run = [f.id, g.name]
+ for c in mine:
+  if run(c) == before[c.at]: continue
+  if run(c): land(sim, c)
+  sim.log_event(f.id, "%s runs %s now   ·   it still belongs to you with all it makes" % [title(sim, c), c.name] if run(c) else "%s takes its orders from you again" % c.name, c.at)
+ for u in sim.troops(f.id): if u.has("steward") and sim.city_at(u.steward) == null or u.has("steward") and not run(sim.city_at(u.steward)): u.erase("steward")
+
+## The cities a governor runs now, their seat first.
+static func cities(sim, f, g):
+ var out = sim.towns(f.id).filter(func(c): return run(c) == g.name)
+ out.sort_custom(func(a, b): return int(a.at != g.city) < int(b.at != g.city))
+ return out
+
+## The player takes a city back into their own hands, or leaves it to its governor again.
+static func recall(sim, c):
+ c.own_hand = true
+ settle(sim, sim.players[c.owner])
+static func hand_over(sim, c):
+ c.erase("own_hand")
+ settle(sim, sim.players[c.owner])
+## A colony that stands on its own feet can become an ordinary city, and a city far away can go back to being a colony.
+static func charter_bar(sim, c):
+ var want = sim.Colonies.lacks(sim, c) if sim.Colonies.young(c) else []
+ return "It still needs %s" % " and ".join(want) if want else ""
+static func ripen(sim, c):
+ if charter_bar(sim, c): return charter_bar(sim, c)
+ c.erase("colony")
+ c.erase("charter")
+ settle(sim, sim.players[c.owner])
+ return ""
+static func charter(sim, c):
+ if not sim.Colonies.overseas(c) or sim.is_capital(c): return "Only a city that began as your colony can become one again"
+ c.charter = true
+ settle(sim, sim.players[c.owner])
+ return ""
+
+## ---- the work of a city
+## People work the land for what the city aims at.
+static func land(sim, c):
+ var k = FOCI[focus(sim, c)][1]
+ if sim.at_hand(c, "Wood") + sim.at_hand(c, "Stone") < 4 and c.pop > 1 and k == "Balanced": k = "Production"
+ if c.get("focus", "") == k: return
+ c.focus = k
+ sim.work_cache.clear()
+ sim.shifts.clear()
+
+## One turn of a city that runs itself, before its industry is spent.
+static func tend(sim, c):
+ land(sim, c)
+ # Steady work goes on only while there is nothing better to do.
+ var idle = c.job in sim.Projects.STEADY
+ if c.job and not idle: return shop(sim, c)
+ var k = choose(sim, c)
+ if k:
+  if idle: c.job = ""
+  # A site is chosen before the order is written down, as a player would.
+  if k in sim.Works.PAIRS and k not in sim.Instead.broken(c):
+   var spots = sim.Works.building_sites(sim, c, k)
+   if spots: sim.set_site(c, k, spots[0])
+  if not sim.enqueue(k, c) and idle: c.job = ""
+ if not c.job:
+  var steady = STEADY.get(focus(sim, c), "Coin wealth")
+  for j in [steady, "Coin wealth", "Fund research", "Patronage"]:
+   if sim.allowed(j, c) and sim.enqueue(j, c): return
+  return
+ shop(sim, c)
+
+## A governor may pay for work that would take long, within reason.
+static func shop(sim, c):
+ var f = sim.players[c.owner]
+ if f.get("thrift", false) or not c.job or c.job in sim.Projects.STEADY or run(c) == "Colony" and not c.has("charter"): return
+ var cost = sim.gold_cost(c.job, c)
+ if f.stock.Gold - cost < SPARE or cost * PURSE > f.stock.Gold or f.get("shopped", -1) == sim.turn: return
+ if sim.city_cost(c, c.job) - sim.progress(c) < 3 * maxi(1, sim.income(c)[1]): return
+ var k = c.job
+ if sim.buy_check(c, k) == "" and sim.buy(c, k):
+  f.shopped = sim.turn
+  sim.log_event(f.id, "%s bought %s for %s   ·   %d gold" % [title(sim, c), sim.title(sim.order_name(k)).to_lower(), c.name, cost], c.at)
+
+static func open(sim, c, k): return (k in sim.BUILD or k in sim.UNITS or "@" in k) and k not in sim.WONDERS and k not in LEAVERS and sim.can_queue(k, c)
+
+static func guards(sim, c): return sim.troops(c.owner).filter(func(u): return u.get("steward", -1) == c.at and sim.Muster.fighter(sim, u.kind))
+static func want_guards(sim, c):
+ var f = sim.players[c.owner]
+ return 1 + (2 if focus(sim, c) == "Military" else 0) + int(not f.war.is_empty()) + int(near_foe(sim, c) != null)
+
+## The next piece of work, or nothing when only steady work is left.
+static func choose(sim, c):
+ var f = sim.players[c.owner]
+ var aim = focus(sim, c)
+ if sim.nomadic(c):
+  var fields = sim.improve_sites(c, "Farm") if sim.has("Agriculture") else []
+  if fields and open(sim, c, "Farm@%d" % fields[0]): return "Farm@%d" % fields[0]
+ # A young colony lives by its route home.
+ if sim.Colonies.young(c) and not sim.Colonies.supplied(sim, c) and open(sim, c, "Merchant") and not sim.troops(f.id).any(func(u): return u.kind == "Merchant" and not u.has("trade")): return "Merchant"
+ for k in sim.Instead.broken(c): if open(sim, c, k): return k
+ for i in sim.territory(c):
+  var k = "%s@%d" % [sim.world.tiles[i].get("broken", ""), i]
+  if k[0] != "@" and open(sim, c, k): return k
+ var army = guards(sim, c)
+ if army.size() < want_guards(sim, c) and (c.built.size() > 1 or near_foe(sim, c) != null):
+  var best = sim.Muster.pick(sim, f, c, army, ["Land", "Siege"])
+  if best and open(sim, c, best): return best
+ if c.pop >= 2 and (sim.turn + c.at) % 2 == 0:
+  var way = sim.ai_improvement(c)
+  if way and open(sim, c, way): return way
+ for k in FOCI[aim][2]: if open(sim, c, k): return k
+ if aim == "Gold" and open(sim, c, "Merchant") and sim.Trade.running(sim, f).size() < sim.Trade.capacity(sim, f) and not sim.troops(f.id).any(func(u): return u.kind == "Merchant" and not u.has("trade")): return "Merchant"
+ for k in COMMON: if open(sim, c, k): return k
+ var rest = sim.ai_improvement(c)
+ return rest if rest and open(sim, c, rest) else ""
+
+## ---- its troops
+## Whether this unit serves a city that runs itself, and an order of the player that takes it back.
+static func serves(u): return u.has("steward")
+static func touch(u):
+ if acting or not u.has("steward"): return
+ u.erase("steward")
+ u.own_hand = true
+static func enlist(sim, u, c):
+ u.steward = c.at
+ u.erase("own_hand")
+ u.erase("path")
+## Where a unit of the player's could be handed over: the self-run city it stands in, or whose land it stands on.
+static func lord(sim, u):
+ for c in sim.towns(u.owner): if run(c) and (c.at == u.at or u.at in sim.territory(c)): return c
+ return null
+static func can_enlist(sim, u): return sim.Muster.fighter(sim, u.kind) and sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege", "Sea"] and lord(sim, u) != null
+
+## The nearest danger to a city: beasts and barbarians by its land, or troops of a people it is at war with.
+static func near_foe(sim, c):
+ var f = sim.players[c.owner]
+ var best = null
+ var top = 4.6
+ for b in sim.beasts:
+  if not f.vision.has(b.at) or not sim.Hordes.ours(b) and (sim.Wildlife.KINDS[b.kind][5] == "flee" or sim.world.near(c.at, b.at) > 2.5): continue
+  if sim.world.near(c.at, b.at) < top:
+   top = sim.world.near(c.at, b.at)
+   best = b
+ for v in sim.units:
+  if v.owner in f.war and f.vision.has(v.at) and sim.world.near(c.at, v.at) < top:
+   top = sim.world.near(c.at, v.at)
+   best = v
+ return best
+
+## Called as the turn of a people ends, while its troops still have their moves.
+static func act(sim, f):
+ if f.id >= sim.humans: return
+ settle(sim, f)
+ acting = true
+ for c in sim.towns(f.id):
+  if not run(c): continue
+  # Whoever was left to hold such a city goes on holding it under its governor.
+  for u in sim.troops(f.id): if u.at == c.at and u.get("fortified", false) and not u.has("steward") and not u.has("own_hand") and can_enlist(sim, u): enlist(sim, u, c)
+  var marks = sim.bombard_targets(c)
+  if marks: sim.bombard(c, marks[0])
+  var foe = near_foe(sim, c)
+  var men = guards(sim, c)
+  # One always stays within the walls. The best hurt takes that place.
+  men.sort_custom(func(a, b): return [int(a.at != c.at), a.hp, a.uid] < [int(b.at != c.at), b.hp, b.uid])
+  for j in men.size():
+   if men[j] in sim.units and men[j].mp > 0: command(sim, f, c, men[j], foe if foe != null and (foe in sim.units or foe in sim.beasts) else null, j == 0)
+ for u in sim.troops(f.id): if u.kind == "Merchant" and u.has("steward") and not u.has("trade") and u.mp > 0: sim.Trade.ai_route(sim, u)
+ acting = false
+
+static func strike(sim, u, foe):
+ if foe in sim.beasts:
+  if sim.world.near(u.at, foe.at) > sim.UNITS[u.kind][3] + 0.44: return false
+  return sim.Wildlife.strike(sim, u, foe) == ""
+ var mark = sim.prey(u, foe.at)
+ return mark != null and not mark.has("pop") and not mark.has("label") and sim.attack(u, mark, false) == ""
+
+static func command(sim, f, c, u, foe, keeper):
+ if sim.Warfare.ready(sim, u) and (foe == null or u.hp < 75):
+  sim.Warfare.promote(sim, u, sim.Warfare.offers(sim, u)[0])
+  return
+ var sea = sim.UNITS[u.kind][7] == "Sea"
+ if foe != null and u.hp >= 50:
+  if strike(sim, u, foe): return
+  if not keeper and not sea:
+   var hop = sim.approach(u, foe.at)
+   if hop >= 0 and hop != foe.at and sim.beast_at(hop) == null and sim.unit_at(hop) == null:
+    sim.step(u, hop)
+    if u in sim.units and u.mp > 0 and (foe in sim.units or foe in sim.beasts): strike(sim, u, foe)
+    return
+ # The keeper, the hurt and whoever strayed go home. The others walk the borders.
+ if keeper or u.hp < 70 or not sim.territory(c).has(u.at):
+  if u.at != c.at:
+   var hop = sim.approach(u, c.at) if not sea else -1
+   if hop >= 0 and sim.beast_at(hop) == null and (sim.unit_at(hop) == null or hop == c.at and sim.unit_at(hop).owner != f.id): sim.step(u, hop)
+   if u in sim.units and u.at != c.at and u.hp < 70 and u.mp > 0: sim.fortify(u)
+  elif not u.get("fortified", false): sim.fortify(u)
+  return
+ var ways = sim.world.tiles[u.at].adj.filter(func(i): return sim.can_move(u, i) and sim.unit_at(i) == null and sim.city_at(i) == null and sim.beast_at(i) == null and sim.world.tiles[i].owner == f.id and sim.world.near(i, c.at) < 3.5)
+ if ways: sim.step(u, ways[(u.uid * 7 + sim.turn) % ways.size()])

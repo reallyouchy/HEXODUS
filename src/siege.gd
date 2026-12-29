@@ -195,6 +195,7 @@ static func revolting(sim, c): return c.get("revolt", 0) > sim.turn
 
 static func seized(sim, c, loser):
  c.fell = loser
+ for k in ["run", "own_hand", "charter"]: c.erase(k)
  c.erase("puppet")
  c.erase("razing")
  c.erase("governor")
@@ -313,6 +314,8 @@ static func burn(sim, c):
 static func strip(sim, f, c, k):
  c.built.erase(k)
  var at = c.get("sites", {}).get(k, -1)
+ # A wonder is no loot. It stands where it stands, for whoever comes to hold the land.
+ if sim.Standing.orphan(sim, c, k): return 0
  if at >= 0:
   sim.Strata.blame(sim, at, "burned with the city")
   sim.world.tiles[at].erase("building")
@@ -339,6 +342,7 @@ static func raze(sim, c):
  sim.work_cache.clear()
  sim.reset_routes()
  sim.claim_land()
+ if c.owner < sim.players.size(): sim.Standing.adopt(sim, sim.players[c.owner])
  sim.update_lanes()
 
 ## Start of a city's turn under siege, occupation or fire. Returns whether it does anything else this turn.

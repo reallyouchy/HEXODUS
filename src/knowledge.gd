@@ -358,8 +358,37 @@ func layout():
   # Branches part halfway to the next column.
   var x = from.x + (COLUMN - CARD) * 0.5
   paths[name] = PackedVector2Array([from, to]) if is_equal_approx(from.y, to.y) else PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
- chart = {"pos": pos, "lanes": lanes, "paths": paths, "size": Vector2(wide * COLUMN, TOP + ends * ROW)}
+ chart = {"pos": pos, "lanes": lanes, "paths": paths, "size": Vector2(wide * COLUMN, TOP + ends * ROW), "sides": {}}
+ for name in order: for src in nodes[name].needs.slice(1): chart.sides[[name, src]] = dots(side_way(src, name, column, pos))
  return chart
+
+## The way of a further requirement: out of its card, along a strip that no card or name stands in, and into the other card.
+## It keeps beside the solid lines, which part in the middle between two columns.
+func side_way(src, name, column, pos):
+ var from = pos[src] + Vector2(CARD, CARD * 0.5)
+ var to = pos[name] + Vector2(0, CARD * 0.5)
+ var mid = (COLUMN - CARD) * 0.5
+ var out = from.x + mid + 12.0
+ var into = to.x - mid - 12.0
+ if column[name] - column[src] < 2: return [from, Vector2(out, from.y), Vector2(out, to.y), to]
+ var between = order.filter(func(k): return column[k] > column[src] and column[k] < column[name]).map(func(k): return [pos[k].y - 3.0, pos[k].y + bottom(k)])
+ var best = -1.0
+ var y = 9.0
+ while y < TOP + order.size() * ROW:
+  if between.all(func(b): return y < b[0] or y > b[1]) and (best < 0.0 or absf(y - from.y) + 1.1 * absf(y - to.y) < absf(best - from.y) + 1.1 * absf(best - to.y)): best = y
+  y += 3.0
+ return [from, Vector2(out, from.y), Vector2(out, best), Vector2(into, best), Vector2(into, to.y), to]
+
+## A bent line as short dashes, two points for each.
+func dots(way):
+ var out = PackedVector2Array()
+ for i in way.size() - 1:
+  var far = way[i].distance_to(way[i + 1])
+  var n = roundi(far / 9.0)
+  for j in n:
+   out.append(way[i].lerp(way[i + 1], float(j) / n))
+   out.append(way[i].lerp(way[i + 1], (j + 0.45) / n))
+ return out
 
 ## Gives "name" and all that grows from it their rows, from "next" on. Returns the first row that is still free.
 func rows(name, row, next):

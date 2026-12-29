@@ -144,7 +144,7 @@ func play_round(sim):
   var calm = fed and f and sim.Climate.running(sim, f, "shield")
   if calm and rng.randf() < 0.75: continue
   var sev = roll(sim, kind, rng) - int(f != null and KINDS[kind].guard in f.tech) - int(calm)
-  if kind in ["Flood", "Tsunami"] and sim.Climate.walled(sim, i): sev -= 1
+  if kind == "Tsunami" and sim.Climate.walled(sim, i): sev -= 1
   sev = maxi(0, sev)
   # A hurricane is born out at sea, and takes some turns to come ashore.
   if kind == "Hurricane" and Perils.spawn_at_sea(sim, i, sev, rng): continue

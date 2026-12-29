@@ -111,6 +111,14 @@ static func show(app):
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
   else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
+ var S = sim.Stewards
+ if S.serves(u) and sim.city_at(u.steward):
+  status = "Serves " + sim.city_at(u.steward).name
+  hint = "%s leads this unit. Any order you give takes it back." % S.title(sim, sim.city_at(u.steward))
+  actions.append(["Government", "Take command", func(): S.touch(u); app.rebuild(), 1, "You lead this unit yourself again."])
+ elif S.can_enlist(sim, u):
+  var lord = S.lord(sim, u)
+  actions.append(["Government", "Leave to " + (S.title(sim, lord) if S.run(lord) != "Colony" else lord.name), func(): S.enlist(sim, u, lord); app.rebuild(), 0, "Guards and patrols %s without asking you. It stays yours." % lord.name])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)

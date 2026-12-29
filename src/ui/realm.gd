@@ -5,7 +5,7 @@ extends RefCounted
 const FATE_TEXT = {
 "annex": "Yours to rule directly. Its people revolt for %d turns, during which it makes nothing.",
 "puppet": "It governs itself as an allied state. You take half its income, and it votes with you in the council.",
-"raze": "Burned down over %d turns. Its buildings are stripped for gold and materials and its treasures carried home. A wonder lost here can never be rebuilt."}
+"raze": "Burned down over %d turns. Its buildings are stripped for gold and materials and its treasures carried home. Wonders stay standing, for whoever holds the land they are on."}
 const FATE_COST = {"annex": "Weariness and distrust, and some of its people flee", "puppet": "Little weariness, little distrust", "raze": "Heavy weariness, refugees, crime and lasting hatred"}
 static func verdict(app):
  var sim = app.sim
@@ -73,7 +73,7 @@ static func governors(app, d):
  var G = sim.Governors
  var list = G.list(p)
  var free = G.vacant(sim, p)
- ui.txt(d, "%d of %d governors   ·   newer governments keep more of them" % [list.size(), G.seats(sim, p)] if G.seats(sim, p) else "Your first government will bring your first governor", 38, 126, 700, 30, 17, ui.MUTED)
+ ui.txt(d, "%d of %d governors   ·   newer governments keep more of them" % [list.size(), G.seats(sim, p)] if G.seats(sim, p) else sim.Governors.none(sim, p), 38, 126, 700, 30, 17, ui.MUTED)
  ui.btn(d, "Appoint a governor", 800, 122, 284, 38, recruit.bind(app) if free else Callable(), 1 if free else 0, "%d more can serve" % free if free else "No open office", 16)
  if app.governor_pick < 0 or app.governor_pick >= list.size(): app.governor_pick = 0
  var body = ui.scroll(d, 30, 172, 372, 552, maxi(1, list.size()) * 98)
@@ -115,9 +115,14 @@ static func governors(app, d):
  var seat = G.post_name(sim, g)
  ui.txt(edge, g.name, 356, 12, 290, 42, 30, ui.PALE, true)
  ui.txt(edge, G.POOL[g.name][1], 356, 52, 296, 22, 14, ui.GOLD)
- ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 74, 296, 56, 12, ui.TEXT, false, 0, true)
+ ui.txt(edge, sim.Gifts.words("GOVERNORS", g.name), 356, 74, 296, 38, 12, ui.TEXT, false, 0, true)
  ui.txt(edge, (("At work in " if G.seated(sim, g) else "On the road to ") + seat) if seat else "Waiting for a post", 356, 130, 296, 22, 14, ui.SEA if seat else Color("ff9783"))
  if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 190, 296, 44, 13, ui.TEXT, false, 0, true)
+ var S = sim.Stewards
+ # What they are told to aim for, and which cities they run. Worlds and stars are looked after by their crafts alone.
+ if not g.has("place"):
+  var runs = S.cities(sim, p, g).map(func(c): return c.name)
+  ui.fit(ui.txt(edge, "Runs %d of %d   ·   %s" % [runs.size(), S.reach(sim, g), ", ".join(runs)] if runs else ("Runs no city yet" if not seat or not G.seated(sim, g) else "You run this city yourself"), 356, 112, 296, 20, 13, ui.PALE), 296)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
  ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 324, 296, 24, 14, ui.GOLD)
  if goal: ui.meter(d, x + 356, 350, 280, float(g.xp) / goal)
@@ -143,8 +148,18 @@ static func governors(app, d):
    ui.txt(e, row[0], 44, 4, 164, 24, 14, ui.PALE, true)
    ui.txt(e, row[1], 44, 26, 164, 26, 12, ui.TEXT, false, 0, true)
   y += 160
+ if not g.has("place"):
+  var aim = g.get("focus", "Balanced")
+  ui.txt(d, "Aim   ·   " + aim, x, y, 170, 34, 15, ui.GOLD)
+  preload("res://src/ui/steward.gd").aims(app, d, x + 170, y, 330, aim, func(k):
+   g.focus = k
+   for c in S.cities(sim, p, g): S.land(sim, c)
+   app.sfx("select")
+   app.rebuild())
+  ui.btn(d, "May buy" if not p.get("thrift", false) else "May not buy", x + 510, y, 140, 34, func(): p.thrift = not p.get("thrift", false); app.rebuild(), 3 if not p.get("thrift", false) else 0, "Whether governors may pay to finish work, at most a tenth of the treasury and one purchase a turn", 14)
+  y += 44
  # Cities are chosen on the map itself. Worlds, which the map does not show, are listed here.
- ui.txt(d, "Takes %d turns to settle in" % G.SETTLE, x + 330, y, 330, 42, 14, ui.MUTED)
+ ui.txt(d, "Takes %d turns to settle in, then runs the city. Each level adds one more city joined to it by road or trade" % G.SETTLE, x + 330, y, 330, 42, 13, ui.MUTED, false, 0, true)
  var towns = app.seat_towns(g)
  var pick = ui.btn(d, "Choose a city on the map", x, y, 310, 42, app.pick_seat.bind(g) if towns else Callable(), 1 if towns and not seat else 0, "" if towns else "No city can take a governor", 17)
  pick.name = "PickCity"

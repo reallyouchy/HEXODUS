@@ -72,12 +72,12 @@ static func draw(app, d, w, h):
   ui.icon(card, "Legends", 12, 5, 27)
   ui.txt(card, "Favor   ·   " + favor.text, 50, 6, 780, 26, 17, ui.PALE)
   ui.txt(card, "+%d relations%s   ·   %d turns left" % [sim.Clans.love(sim, me, favor), "   ·   " + sim.Gifts.gift_words(sim.Clans.pay(me, favor)) if sim.Clans.pay(me, favor) else "", maxi(0, favor.until - sim.turn)], 850, 7, 462, 24, 15, ui.GOLD, false, 2)
- var icons = {"Offer gift": "Gold", "Exchange maps": "Atlas", "Hire mercenaries": "Military", "Become suzerain": "Government", "Pay tribute": "Gold", "Incite raid": "Pillage", "Settle the clan": "Home", "Declare war": "Combine", "Make peace": "Diplomacy"}
+ var icons = {"Offer gift": "Gold", "Exchange maps": "Atlas", "Hire mercenaries": "Military", "Become suzerain": "Government", sim.Clans.JOIN: "Government", "Pay tribute": "Gold", "Incite raid": "Pillage", "Settle the clan": "Home", "Declare war": "Combine", "Make peace": "Diplomacy"}
  var gold = me.stock.Gold
  var asks = []
  if war: asks.append(["Make peace", "12 gold", "" if not sim.has("Currency") or gold >= 12 else "Needs 12 gold", "The fighting ends and their gates open again"])
  else:
-  asks.append(["Offer gift", "8 gold   ·   +15 relations", "Needs Currency" if not sim.has("Currency") else ("" if gold >= 8 else "Needs 8 gold"), "Every gift brings the suzerainty closer"])
+  asks.append(["Offer gift", "8 gold   ·   +15 relations", "Needs Currency" if not sim.has("Currency") else (sim.gift_bar(id) if sim.gift_bar(id) else ("" if gold >= 8 else "Needs 8 gold")), "Every gift brings the suzerainty closer"])
   asks.append(["Exchange maps", "Free", "" if bond >= 10 else "Needs 10 relations", "See the lands they know"])
   for a in sim.Clans.choices(sim, me, post):
    var bits = a[1].split("   ·   ")
@@ -87,7 +87,7 @@ static func draw(app, d, w, h):
  for i in asks.size():
   var a = asks[i]
   var open = a[2] == ""
-  var style = 5 if a[0] == "Declare war" else (1 if a[0] == "Become suzerain" and open else 0)
+  var style = 5 if a[0] == "Declare war" else (1 if a[0] in ["Become suzerain", sim.Clans.JOIN] and open else 0)
   var b = ui.btn(d, "", 56 + i * each, h - 168, each - 10, 106, app.negotiate.bind(a[0]) if open else Callable(), style, a[3] if open else a[2])
   b.disabled = not open
   b.modulate.a = 1.0 if open else 0.72

@@ -177,7 +177,8 @@ static func stage(meshes, people):
  meshes["Stone circle"] = st.commit()
  st = open()
  for j in 3:
-  for row in 3: stone(st, Vector3((j - 1) * 0.023 + 0.008 * (row % 2), -0.03 + row * 0.028, -0.004 * row), Vector3(0.0135, 0.031, 0.021 - 0.003 * row), 0.05 * (j - 1), 80.0 + j * 3 + row, LICHEN.lightened(0.12), 0.0, 0.92, 0.0)
+  # Poured concrete: a broad foot, a smooth face and a parapet on top.
+  for row in 3: stone(st, Vector3((j - 1) * 0.024, [-0.03, 0.004, 0.05][row], [0.0, -0.003, 0.004][row]), Vector3(0.0128, [0.034, 0.05, 0.012][row], [0.024, 0.013, 0.017][row]), 0.0, 80.0, Color("b4b8b6").darkened(0.06 * int(row == 0)), 0.0, 0.985, 0.0)
  meshes["Sea wall"] = st.commit()
  st = open()
  hill(st, 0.24, 0.33, 0.1, TURF, 4.0, 0.8)
