@@ -272,6 +272,97 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 		p.y+=METRE*fall*.1;
 	}
 }
+// ---- Engines, hulls, wings and great beasts ----
+// Their moving parts are described in tools/engines.py. `gone` counts strides of the company, about three metres each.
+void machine(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,float kick,vec4 doing,float t,float own){
+	float act=floor(doing.r+.5),f=doing.g,go=doing.a;
+	float s=own*6.2831,rolling=min(go,1.),still=1.-rolling;
+	float strike=act==1.?1.:0.,gone=act<.5?f:0.;
+	float boom=strike*step(.32,f)*exp(-pow(max(0.,f-.34)/.13,1.3));
+	if(part==35){
+		swing(p,n,joint.xyz,-gone*3.1/max(.05,way.x));
+	}else if(part==44){
+		p+=joint.xyz*fract(gone*3.1/max(.02,way.x));
+	}else if(part==36){
+		// A throwing arm flies up, stops hard, shakes and is wound down again.
+		float up=strike*smoothstep(.2,.36,f)*(1.-smoothstep(.62,1.,f));
+		up=pow(up,1.6)+strike*.07*sin((f-.36)*70.)*step(.36,f)*exp(-(f-.36)*14.);
+		if(joint.w>.5){vec3 pin=rootf.xyz,m=n;swing(pin,m,joint.xyz,-way.y*up);p+=pin-rootf.xyz;}
+		else swing(p,n,joint.xyz,-way.y*up);
+	}else if(part==49){
+		// A ram on its ropes: drawn back, then home.
+		float back_=strike*(bump(.0,.26,.3,.4,f)*.5-bump(.3,.42,.46,.8,f)*.62)+.05*sin(gone*9.+s)*rolling;
+		p.z-=METRE*way.x*back_;p.y+=METRE*.12*way.x*back_*back_;
+	}else if(part==37){
+		p-=joint.xyz*boom;
+		if(way.y>.5)twist(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
+	}else if(part==43){
+		twist(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
+	}else if(part==38){
+		// Oars reach forward, bite, and come out dripping; at rest they trail.
+		float ph=gone*5.2-way.y*1.5;
+		float sweep=.5*sin(ph)*rolling-.22*still+.04*sin(t*.8+s+way.y*9.)*still;
+		float lift=(.13+.19*cos(ph))*rolling+.07*still;
+		twist(p,n,joint.xyz,-way.x*sweep);tilt(p,n,joint.xyz,way.x*lift);
+	}else if(part==39){
+		float w=joint.w,wind=.18*sin(t*.9+s+p.y*14.)+.05*sin(t*5.3+p.y*160.+p.x*90.)-.12*still+.22*rolling;
+		p+=joint.xyz*w*wind;
+	}else if(part==40){
+		float w=joint.w,a=t*5.5-w*5.5+s;
+		p+=joint.xyz*METRE*w*(.16*sin(a)+.05*sin(a*2.3+1.));
+		p.y-=METRE*w*(.10*still+.05*sin(a*.7));
+		n=normalize(n+vec3(0.,.35*cos(a),0.));
+	}else if(part==42){
+		float a=t*way.y+s;
+		if(way.x<.5)twist(p,n,joint.xyz,a);else if(way.x<1.5)tilt(p,n,joint.xyz,a);else swing(p,n,joint.xyz,a);
+	}else if(part==46){
+		float ph=(act<.5?f*6.2831:t*6.)+way.x,run=clamp(go-1.,0.,1.),walk=act<.5?rolling:0.;
+		float a=sin(ph)*way.y*walk*(1.+.45*run),fold_=pow(max(0.,cos(ph+.45)),1.4)*way.y*2.1*walk*(1.+.5*run);
+		a+=fold_*.3;
+		float low=joint.w,shin=smoothstep(.8,1.2,low),foot=smoothstep(1.8,2.2,low);
+		vec3 ankle=vec3(joint.x,.14*METRE,joint.z);
+		swing(p,n,ankle,-(a-fold_)*.8*foot);swing(p,n,joint.xyz,-fold_*shin);swing(p,n,rootf.xyz,a);
+	}else if(part==47){
+		// An elephant's head: slow nods, a trunk that never keeps still, thrown up in anger.
+		float w=joint.w,rage=strike*bump(.05,.28,.5,.9,f),nod=.05*sin(t*.5+s)*still+.05*sin(gone*6.28*2.)*rolling-.32*rage;
+		if(w>0.){
+			p.x+=METRE*w*w*(.16*sin(t*.7+s)+.10*sin(gone*6.28+1.)*rolling);
+			float curl=(.22*sin(t*.43+s*2.)*still+.10*sin(gone*12.5)*rolling+1.5*rage)*smoothstep(0.,.8,w);
+			swing(p,n,joint.xyz,curl);
+		}
+		swing(p,n,rootf.xyz,-nod);
+	}else if(part==48){
+		float rage=strike*bump(.05,.2,.6,.9,f);
+		twist(p,n,joint.xyz,way.x*(.16*sin(t*1.25+s)+.12*sin(t*.4+s*3.)-.12*rolling-.45*rage));
+		swing(p,n,rootf.xyz,-(.05*sin(t*.5+s)*still+.05*sin(gone*6.28*2.)*rolling-.32*rage));
+	}
+	if(kick>0.&&boom>0.){p.z-=METRE*kick*boom;p.y+=METRE*kick*.22*boom*smoothstep(0.,.6,p.z/METRE+1.2);}
+}
+// How the whole of it rides: 0 on wheels, 1 afloat, 2 in the air, 3 on great legs.
+void ride(inout vec3 p,inout vec3 n,float how,vec4 doing,float t,float own){
+	float act=floor(doing.r+.5),f=doing.g,go=min(doing.a,1.),s=own*6.2831,fall=act==4.?smoothstep(.05,1.,f):0.;
+	float boom=act==1.?step(.32,f)*exp(-max(0.,f-.34)/.12):0.;
+	if(how<.5){
+		p.y+=METRE*.014*go*(sin(f*44.+s)+sin(f*27.));
+		if(act<.5)swing(p,n,vec3(0.),.006*go*sin(f*23.+s));
+		if(fall>0.){tilt(p,n,vec3(0.),.3*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),-.12*fall);p.y-=METRE*.25*fall;}
+	}else if(how<1.5){
+		tilt(p,n,vec3(0.),.035*sin(t*.8+s)+.05*boom*sin(f*30.));
+		swing(p,n,vec3(0.),.018*sin(t*.63+s*2.)+.028*go*(.6+.4*sin(f*7.)));
+		p.y+=METRE*.06*sin(t*.93+s*3.);
+		if(fall>0.){tilt(p,n,vec3(0.),.95*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),.35*fall);p.y-=METRE*2.2*fall*fall;}
+	}else if(how<2.5){
+		tilt(p,n,vec3(0.),.07*sin(t*.7+s)+.10*go*sin(f*3.+s));
+		swing(p,n,vec3(0.),.03*sin(t*.53+s*2.)-.10*go);
+		p.y+=METRE*.18*sin(t*.9+s*3.);
+		if(fall>0.){tilt(p,n,vec3(0.),fall*fall*4.);swing(p,n,vec3(0.),-.8*fall);p.y-=METRE*4.5*fall*fall;}
+	}else{
+		float ph=f*6.2831;
+		if(act<.5){p.y+=METRE*.045*go*sin(ph*2.);tilt(p,n,vec3(0.),.028*go*sin(ph));}
+		p.y+=METRE*.008*sin(t*1.2+s)*smoothstep(.5,1.5,p.y/METRE);
+		if(fall>0.){float k=smoothstep(.3,1.,fall);tilt(p,n,vec3(0.),1.3*k*k*(own>.5?1.:-1.));p.y+=METRE*(.5*k-.25*fall*(1.-k));}
+	}
+}
 void vertex(){
 	code=floor(UV.x+.5);
 	float motion=floor(UV.y+.5);
@@ -331,7 +422,10 @@ void vertex(){
 		vec4 doing=site?vec4(0.,t*1.1+seed,seed*.83+fract(float(id)*.618),step_):INSTANCE_CUSTOM;
 		if(!site)doing.a=max(doing.a,gait);
 		person=fract(doing.b);
-		figure(VERTEX,NORMAL,int(motion),UV2,CUSTOM0,CUSTOM1,doing,t,person);
+		vec4 seat=CUSTOM1;
+		float how=floor(seat.w*.1+.01);seat.w-=how*10.;
+		if(motion<35.){if(how>.5&&doing.r>3.5&&doing.r<4.5)doing.r=0.;figure(VERTEX,NORMAL,int(motion),UV2,CUSTOM0,seat,doing,t,person);if(how>.5)ride(VERTEX,NORMAL,how,site?doing:INSTANCE_CUSTOM,t,person);}
+		else{machine(VERTEX,NORMAL,int(motion),UV2,CUSTOM0,seat,seat.w,doing,t,person);ride(VERTEX,NORMAL,how,doing,t,person);}
 	}
 	if(motion==7.)VERTEX.x+=UV2.x*sin(t*5.+UV2.y+seed*30.-VERTEX.z/max(.0001,UV2.x)*.45)*clamp(.35-VERTEX.z*12.,.1,1.);
 	else if(motion==8.)VERTEX.y+=.5*(abs(VERTEX.x)-UV2.x)*step(UV2.x,abs(VERTEX.x))*sin(t*2.1+UV2.y+seed*20.);
@@ -434,7 +528,8 @@ void fragment(){
 		float lit=step(powered>.5?.6:.8,fract(id*7.31+seed))*night;
 		glow=mix(vec3(1.,.58,.22),mix(vec3(1.,.8,.5),vec3(.8,.9,1.),step(.85,id)),powered)*pane*lit*(.22+.5*id*id);
 	}else if(code==6.){
-		rough=.42;
+		// Painted plate on engines is duller than the polished work of a town.
+		rough=person<0.?.42:.6;
 		metal=.35;
 		col*=.92+.16*grain;
 	}else if(code==7.){

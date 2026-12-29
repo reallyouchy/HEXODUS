@@ -46,6 +46,12 @@ func run():
 	# Open ground near home, ring after ring.
 	var home = sim.troops(0)[0].at
 	var land = w.patch(home, 9).filter(func(i): var t = w.tiles[i]; return not t.water and t.kind in ["Plains", "Hills"] and t.bio not in ["Forest", "Jungle", "Taiga"] and t.get("river", -1) < 0 and not sim.city_at(i))
+	var sea = env("SEA", "") != ""
+	if sea:
+		# Fleets gather in the nearest wide water.
+		for r in range(3, 26):
+			land = w.patch(home, r).filter(func(i): return w.tiles[i].water and w.tiles[i].adj.all(func(j): return w.tiles[j].water))
+			if land.size() > 24: break
 	var at = home
 	var most = -1
 	for i in land:
@@ -94,7 +100,7 @@ func run():
 		if free.is_empty(): continue
 		g.focus(a.at)
 		await rest(40)
-		var foe = sim.spawn(1, env("FOE", "Spearmen"), free[0])
+		var foe = sim.spawn(1, env("FOE", "Galley" if sea else "Spearmen"), free[0])
 		sim.refresh_vision(sim.p)
 		g.refresh_units()
 		await rest(3)

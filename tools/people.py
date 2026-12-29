@@ -3,6 +3,8 @@ Run: python3 tools/people.py   (writes art/people.glb), then tools/portraits.gd 
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
+import body as BD
+from body import CLOTH, FLESH
 P = []
 G, STEEL, IRON, OAK, WHITE, INK, SKINBAG = 'd9b04a', 'b4bcc2', '6f767c', '6b4a2e', 'eee8da', '1b1716', '7a5636'
 A, B, C = .102, .148, .122      # half width, height and depth of a head
@@ -41,29 +43,37 @@ def ell(s, x, y, z, rx, ry, rz, col, code=PLAIN, n=8, m=5, jitter=0):
 def person(name, skin, coat, legs='3a3028', sleeve=None, robe=0, hair='2a1c14', line=.72, thick=.018, long=0, bun=None, curl=0, side=-.5, beard=None, blen=0, mous=None,
            eye='4a3020', lady=False, right=(-.06, -.42, .16), left=(.06, -.42, .16), boot='2b211a', cape=None, sash=None, collar=None, belt='5d4029', brow=None, bare=False, gown=None, old=False, glove=None):
     s = Shape(name, len(P) + 70); P.append(s); sleeve = sleeve or coat; hip = .92; k = .9 if lady else 1; lip = mix(skin, 'a83a3a', .55 if lady else .3)
-    for q, ph in ((-1, 0), (1, pi)):
-        s.moving(LEG, hip, ph); s.loft([(q * .1, hip + .04, 0), (q * .112, .5, .025), (q * .112, .1, 0), (q * .112, .02, .035)], [(.1, .115), (.075, .085), (.055, .06), (.06, .11)], legs, PLAIN, 8, cols=[legs, legs, boot, boot]); s.still()
-    if robe: s.lathe(0, hip - robe, 0, [(.2 + robe * .16, 0), (.19 + robe * .1, robe * .4), (.185, robe * .8), (.158 * k, robe + .12)], gown or coat, PLAIN, 14, sz=.88)
+    BD.start(s); s.solo = True; root = (0, hip, 0); m_ = {'root': root, 'flag': 0, 'hip': hip, 'x': 0, 'z': 0, 'hy': HY - .05, 'style': BD.FREE, 'carry': 0., 'arms': [], 'from': 0}; s.men.append(m_)
+    tie = lambda a, part, w=0., hand=(0, 0, 0): BD.mark(s, a, part, (0, 0), hand, w, root, 0)
+    for q in (-1, 1):
+        a = len(s.v); top_, kn, an = (q * (.07 if robe else .1), hip + (0 if robe else .04), 0), (q * .112, hip - .45, .024), (q * .112, .1, 0)
+        s.loft([top_, (q * .108, .7, .012), kn, (q * .114, .3, -.004), an, (q * .112, .04, .0)], [(.07, .075) if robe else (.1, .115), (.07, .078) if robe else (.092, .1), (.066, .074), (.066, .074), (.048, .054), (.045, .055)], legs, CLOTH, 11, cols=[(gown or coat) if robe else legs] * 2 + [(gown or coat) if robe > .5 else legs, boot, boot, boot]); BD.shoe(s, q * .114, 0, 0, boot, q * .12); tie(a, BD.LEG_R if q < 0 else BD.LEG_L, BD.along([(q * .1, hip, 0), kn, (q * .112, hip - .835, 0), (q * .112, 0, .05)]))
+    a = len(s.v)
+    if robe: s.lathe(0, hip - robe, 0, [(.2 + robe * .16, 0), (.19 + robe * .1, robe * .4), (.185, robe * .8), (.158 * k, robe + .12)], gown or coat, CLOTH, 20, sz=.88)
+    tie(a, BD.SKIRT); a = len(s.v)
     # Chest and shoulders
     s.loft([(0, hip - .02, 0), (0, hip + .18, 0), (0, hip + .36, .012), (0, hip + .47, .008), (0, hip + .55, 0), (0, hip + .6, -.005)],
-           [(.162, .125), (.142 * k, .112), (.19 * k, .138), (.215 * k, .13), (.15 * k, .1), (.07, .068)], skin if bare else coat, PLAIN, 14)
+           [(.162, .125), (.142 * k, .112), (.19 * k, .138), (.215 * k, .13), (.15 * k, .1), (.07, .068)], skin if bare else coat, FLESH if bare else CLOTH, 16)
     if lady:
         for q in (-1, 1): ell(s, q * .07, hip + .37, .095, .068, .062, .055, coat)
     if belt: s.lathe(0, hip + .04, 0, [(.172 * k, 0), (.168 * k, .055)], belt, PLAIN, 14, sz=.8)
-    s.loft([(0, hip + .52, -.012), (0, hip + .62, 0), (0, HY - .07, .012)], [(.075, .07), (.056, .058), (.056, .06)], skin, PLAIN, 10, jitter=0)
+    s.loft([(0, hip + .52, -.012), (0, hip + .62, 0), (0, HY - .07, .012)], [(.075, .07), (.056, .058), (.056, .06)], skin, FLESH, 10, jitter=0)
+    tie(a, BD.TORSO)
     sh = hip + .49
     for q, h in ((-1, right), (1, left)):
-        p = (q * .19 * k, sh, 0); e = tuple(i + j for i, j in zip(p, h)); d = sum(i * i for i in h) ** .5
+        a = len(s.v); p = (q * .19 * k, sh, 0); e = tuple(i + j for i, j in zip(p, h)); d = sum(i * i for i in h) ** .5
         m = ((p[0] + e[0]) / 2 + q * .09 * max(.15, 1 - d / .6), (p[1] + e[1]) / 2 - .15 * max(.1, 1 - d / .6), (p[2] + e[2]) / 2 - .05)
         w = tuple(m[i] + (e[i] - m[i]) * .84 for i in range(3)); slim = .88 if lady else 1
-        s.loft([(p[0] - q * .05, sh + .035, 0), (p[0] + q * .01, sh - .02, 0), m, w], [.05, .068 * slim, .06 * slim, .055 * slim if sleeve != skin else .036], sleeve, PLAIN, 9, fine=2)
-        s.loft([w, e], [.034, .032], glove or skin, PLAIN, 7, jitter=0); ell(s, *e, .037, .045, .04, glove or skin, n=7, m=4); ell(s, e[0] - q * .03, e[1] + .02, e[2] + .02, .014, .028, .014, glove or skin, n=5, m=3)
-    if cape: s.loft([(0, hip + .56, -.07), (0, hip + .42, -.15), (0, hip, -.2), (0, hip - .6, -.3)], [(.16, .03), (.25, .03), (.27, .025), (.34, .02)], cape, PLAIN, 10)
+        s.loft([(p[0] - q * .05, sh + .035, 0), (p[0] + q * .01, sh - .02, 0), m, w], [.05, .068 * slim, .06 * slim, .055 * slim if sleeve != skin else .036], sleeve, FLESH if sleeve == skin else CLOTH, 10, fine=2)
+        BD.hand(s, w, e, q, glove or skin, CLOTH if glove else FLESH); m_['arms'].append((e, h)); al = BD.along([p, m, e]); tie(a, BD.ARM_R if q < 0 else BD.ARM_L, lambda v, al=al: al(v) * .5, tuple(e[i] - root[i] for i in range(3)))
+    a = len(s.v)
+    if cape: s.loft([(0, hip + .56, -.07), (0, hip + .42, -.15), (0, hip, -.2), (0, hip - .6, -.3)], [(.16, .03), (.25, .03), (.27, .025), (.34, .02)], cape, CLOTH, 14, fine=2); tie(a, BD.CAPE, lambda v: max(0., min(1., (hip + .56 - v[1]) / 1.15))); a = len(s.v)
     if collar: s.lathe(0, hip + .5, 0, [(.135 * k, 0), (.085, .09), (.075, .11)], collar, PLAIN, 14, sz=.78)
     if sash: s.loft([(-.16 * k, hip + .55, .06), (-.09, hip + .4, .145), (.05, hip + .2, .125), (.15, hip + .03, .08)], [(.02, .045)] * 4, sash, PLAIN, 6, fine=2)
+    tie(a, BD.TORSO); a = len(s.v)
     # Head and face
     s.push(0, HY, .01)
-    shell(s, head, skin)
+    shell(s, head, skin, code=FLESH)
     dark = mix(skin, '3a1a10', .3); white = 'e9e4da'; bc = brow or (hair if hair else '3a2a20')
     s.loft([(0, .026, .108), (0, -.004, .126), (0, -.03, .144), (0, -.043, .128)], [(.008, .012), (.010, .014), (.0165, .013), (.017, .006)], skin, PLAIN, 8, fine=2, jitter=0)
     for q in (-1, 1):
@@ -91,7 +101,7 @@ def person(name, skin, coat, legs='3a3028', sleeve=None, robe=0, hair='2a1c14', 
             for q in (-1, 1): s.loft([(q * .085, .06, -.02), (q * .11, -.08, -.03), (q * .115, -.1 - long * .6, -.01), (q * .1, -.1 - long, .02)], [(.03, .05), (.035, .055), (.034, .04), (.012, .012)], hair, FUR, 8, fine=2)
             s.loft([(0, .05, -.1), (0, -.1, -.11), (0, -.12 - long, -.13)], [(.095, .04), (.115, .04), (.09, .018)], hair, FUR, 10, fine=2)
         if bun: ell(s, 0, bun[0], bun[1], bun[2], bun[2] * .9, bun[2], hair, FUR, 10, 6, .05)
-    s.stack.pop(); s.hc = (hip, sh); return s
+    s.stack.pop(); tie(a, BD.HEADP); m_['to'] = len(s.v); s.hc = (hip, sh); return s
 
 # Things to wear, placed on the head (y from its middle) or the chest
 def ring(s, y, r, h, col, code=PLAIN, r2=None, z=0): s.lathe(0, HY + y, .005 + z, [(r, 0), ((r + (r2 or r)) / 2 + .003, h * .5), (r2 or r, h)], col, code, 16, sz=1.1)
@@ -241,13 +251,10 @@ s = cosmo("Neil Armstrong", 'ecc6aa', 'eeeeea', 'b83a30', hair='b8925a', line=.8
 s = cosmo("Mae Jemison", '7a4a30', 'e8752a', '2a4a8a', hair='17110e', lady=True, curl=.014, thick=.03, eye='2a1a10', right=(-.04, -.16, .28), left=(-.05, -.18, .27)); s.box(.0, 1.16, .33, .2, .14, .012, '2a2e34', METAL); s.box(.0, 1.17, .338, .17, .11, .004, '7adfe8', GLOW); ell(s, .1, 1.4, .148, .028, .028, .006, '2a4a8a')
 
 if __name__ == "__main__":
-    K = .029
     for s in P:
         # Heads a little larger than life read better on the map and in the frame.
         for i, p in enumerate(s.v):
             if p[1] > 1.55 and abs(p[0]) < .25 and p[2] < .22:
                 k = 1 + .2 * step(1.55, 1.66, p[1]); s.v[i] = np.array([p[0] * k, 1.55 + (p[1] - 1.55) * k - .045 * step(1.55, 1.66, p[1]), p[2] * k])
-        v = np.array(s.v); top = 1.95
-        for i in range(len(v)): s.c[i] = s.c[i] * (.78 + .24 * min(1, max(0, v[i, 1]) / top))
-        s.v = [p * K for p in v]; s.u2 = [(a * K, b) for a, b in s.u2]
+    BD.finish(P, ao=.24, low=.88, high=.18)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/people.glb"), P); print(len(P), 'people', sum(s.tris() for s in P))

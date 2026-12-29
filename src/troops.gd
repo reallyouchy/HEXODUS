@@ -508,7 +508,7 @@ func act_out(uid, s, delta):
   var mm = part[0].multimesh
   for j in part[1].size():
    var o = own(part[3], j)
-   var blow = Clash.blow(e.style, e.f, j, e.beat, e.shots) if part[2] or part[3] in DRIVEN else -1.0
+   var blow = Clash.blow(e.style, e.f, j, e.beat, e.shots) if part[2] else -1.0
    mm.set_instance_custom_data(j, Color(STRIKE, blow, o, 0.0) if blow >= 0.0 and blow < 1.0 else Color(IDLE, e.gone + o * 0.35, o, e.pace))
  if e.f < 1.0: return
  var won = fallen.any(func(x): return x.at == e.target and x.keep.is_empty())
@@ -519,8 +519,6 @@ func act_out(uid, s, delta):
 
 ## How many strides a figure takes to cross a tile, by the size it is drawn at.
 const STRIDES = 2.3
-## Engines whose arms, barrels and wheels answer to a blow.
-const DRIVEN = []
 var tick = 0.0
 func advance(delta):
  visible = g.height() < 16.0

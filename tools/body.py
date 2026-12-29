@@ -383,7 +383,7 @@ def man(s, coat, legs='4a3b2e', x=0, z=0, y=0, seat=False, skin=0, sleeve=None, 
         a = len(s.v); [s.dot(x + q * .13, hip + .5, z + .1, .024, BRONZE, METAL) for q in (-1, 1)]; s.loft([(x - .14, hip + .53, z + .05), (x, hip + .5, z + .125), (x + .14, hip + .53, z + .05)], [(.02, .03)] * 3, cape, CLOTH, 6, fine=2); tie(a, TORSO)
     man_['to'] = len(s.v); return hip, sh
 
-CREWED = ('Canoe', 'War canoe', 'Boarding galley', 'Landing craft', 'Chang suek', 'War elephant', 'Ballista elephant')
+CREWED = ['Canoe', 'War canoe', 'Boarding galley', 'Landing craft', 'Chang suek', 'War elephant', 'Ballista elephant']
 def crewman(s, coat, legs, x, z, y, seat, skin, sleeve, skirt, hat, hatc, right, left, boot, armor):
     """One of many aboard: the same joints, far fewer faces."""
     t0 = start(s); k = zlib.crc32(('%s%d' % (s.name, len(s.men))).encode()); tone = TONE[skin % 4]; sleeve = sleeve or coat; sl = tone if sleeve in SKIN else sleeve; coat = tone if coat in SKIN else coat; legs = tone if legs in SKIN else legs
@@ -676,7 +676,9 @@ def settle(s):
 
 def finish(shapes, K=.029, ao=.34, rays=12, low=.9, high=.2):
     """Shade, bind and shrink a pack, ready to write."""
-    for s in shapes: settle(s) if hasattr(s, 'men') else None
+    for s in shapes:
+        if hasattr(s, 'men'): settle(s)
+        if hasattr(s, 'ride'): import engines; engines.rideout(s)
     raw = [np.array(s.c) for s in shapes]
     if ao: bake(shapes, rays, reach=.13, deep=ao)
     # Skin takes little of the baked shade, so that faces under a brim match the hands.
