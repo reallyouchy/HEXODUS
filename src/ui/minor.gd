@@ -23,14 +23,14 @@ static func draw(app, d, w, h):
  var kind = app.Arms.Archetypes.of(post) if city else ""
  if city: ui.badge(side, app.Arms.Archetypes.sign(kind), app.Arms.main(sim, id), app.Arms.second(sim, id), 20, 12, 50)
  ui.fit(ui.txt(side, sim.label(id).to_upper(), 82 if city else 22, 6 if city else 12, 366 if city else 426, 40 if city else 46, 29 if city else 33, ui.PALE, true, 0), 366 if city else 426)
- if city: ui.txt(side, kind.to_upper(), 82, 42, 366, 18, 12, app.Arms.main(sim, id).lightened(0.35), false, 0)
+ if city: ui.txt(side, (kind + " city state").to_upper(), 82, 42, 366, 18, 12, app.Arms.main(sim, id).lightened(0.6), false, 0)
  var rank = sim.Clans.standing(sim, me, post) if city else 0
  var tie = ["At war", Color("f0a48c")] if war else (["You are suzerain", ui.GOLD] if rank == 2 else (["Friend", ui.SEA] if rank == 1 else ["Neutral", ui.MUTED]))
  var land = "" if post.has("star") else sim.Clans.LANDS.get(row[0], [""])[0]
  ui.fit(ui.txt(side, row[1] + ("   ·   " + land if land else ""), 24, 62, 296, 24, 16, ui.GOLD), 296)
  ui.txt(side, tie[0], 250, 62, 198, 24, 16, tie[1], false, 2)
- ui.rule(side, 22, 88, 426)
- var y = 98
+ ui.rule(side, 22, 92, 426)
+ var y = 101
  var at = [side, y]
  if city:
   _row(app, at, "Gold", row[2], "All of it for the suzerain, half for a friend at 20 relations" if rank < 2 else "All of it comes to you", ui.GOLD)

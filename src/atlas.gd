@@ -125,6 +125,10 @@ func point(mouse = get_global_mouse_position()):
 var plates = {}
 ## A name plate like the panels of the interface: slightly rounded, a thin bright rim over a deep ground.
 func plate(rect, rim, ground, wide = 1):
+ # Three stops instead of one colour make a gradient, as on the crests.
+ if ground is Array:
+  draw_style_box(ui.skin(ground, rect.size.x, rect.size.y, 0.0, rim), rect)
+  return
  var key = [rim, ground, wide]
  if not plates.has(key):
   var st = ui.box(Color(ground, 0.94), rim, 6, wide)
@@ -599,7 +603,7 @@ func _draw():
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
    var tail = [[Arms.STATE, hue.lightened(0.25)]] + ([[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else [])
-   var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, Color("111217ee"), tail)
+   var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, ui.field(Arms.BLACK), tail)
    if plate_ == null: continue
    taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(36, 0)))
    people_ring(Vector2(plate_.position.x - 19, plate_.get_center().y), q.city, hue)

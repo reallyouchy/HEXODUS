@@ -55,6 +55,7 @@ func screens():
 		await process_frame
 		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
 	app.arrive()
+	root.warp_mouse(Vector2(700, 20))
 	var sim = app.sim
 	var p = sim.p
 	for k in ["Currency", "Writing", "Bronze", "Agriculture", "Fire", "Language", "Hierarchy"]: if k not in p.tech: p.tech.append(k)
@@ -71,15 +72,18 @@ func screens():
 		var d = sim.world.near(a.at, b.at)
 		if d < best[0]: best = [d, a, b]
 	print("near ", best[0], " ", best[1].label, " ", best[2].label)
+	for i in sim.world.tiles.size(): p.seen[i] = true
 	app.g.full_sight = true
 	app.update_map(true)
 	app.g.focus(best[1].at, true)
 	app.g.distance = 12.0
 	app.g.range_now = 12.0
 	app.rebuild()
+	app.g.focus(sim.world.tiles[best[1].at].adj[0], true)
 	await shot("map", 40)
-	app.g.set_lens(1) if app.g.has_method("set_lens") else app.g.set("lens", 1)
+	app.g.lens = 1
 	app.g.distance = 40.0
+	app.g.range_now = 40.0
 	app.update_map(true)
 	await shot("lens", 40)
 	app.open("Culture")

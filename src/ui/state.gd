@@ -159,11 +159,11 @@ static func traditions(app, d):
   var k = kinds[j]
   var mine = held and sim.trad_kind(held) == k
   var can = open and k in offer
-  var b = card(app, d, 28 + j * 135, 426, 128, 256, A.sign(k), sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 48)
-  mark(ui, b, A, k, 128, 256, can or mine)
-  ui.txt(b, k.to_upper(), 4, 212, 120, 20, 11, A.hue(k).lightened(0.35), false, 1)
+  var b = card(app, d, 28 + j * 135, 426, 128, 278, A.sign(k), sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 46)
+  mark(ui, b, A, k, 128, 278, can or mine)
+  ui.txt(b, k.to_upper(), 4, 234, 120, 20, 11, A.hue(k).lightened(0.35), false, 1)
   var n = sim.trad_count(p, k)
-  if n: ui.txt(b, "%d held" % n, 4, 230, 120, 20, 12, ui.SEA, false, 1)
+  if n: ui.txt(b, "%d held" % n, 4, 252, 120, 20, 12, ui.SEA, false, 1)
   if can: ui.carry(b, ["trad", k], sim.TRAD_NAMES[k][app.page])
   # Either of the two deeds is enough.
   var asks = sim.trad_needs(p)[k]
