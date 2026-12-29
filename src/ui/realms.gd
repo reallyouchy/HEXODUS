@@ -219,7 +219,7 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
  if near:
   var c_ = R.counts(sim, f)
   var count = {"planetary": "%d planet%s" % [c_.planets, "" if c_.planets == 1 else "s"], "stellar": "%d star system%s" % [c_.systems, "" if c_.systems == 1 else "s"], "galactic": "%d galax%s" % [c_.galaxies, "y" if c_.galaxies == 1 else "ies"]}[scale]
-  var folk_ = sim.towns(f.id).reduce(func(a_, c): return a_ + c.pop, 0)
+  var folk_ = sim.population(f.id)
   ui.txt(d, "%d residents   ·   %s settled" % [folk_, count], 4, y0, 332, 24, 13, ui.TEXT, false, 1)
   ui.txt(d, "Its cities grow on the ground", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
  elif live:
@@ -800,6 +800,8 @@ static func fleet(app, scale):
  if doors and app.gate_open:
   var g = ui.panel(app.hud, 732, 606 - 38 * mini(8, doors.size()), 290, 8 + 38 * mini(8, doors.size()), ui.INK, ui.GOLD, 4)
   for j in mini(8, doors.size()): ui.fit(ui.btn(g, doors[j] + ("   ·   " + sim.galaxy.place_of(doors[j]) if scale == "stellar" and sim.galaxy.place_of(doors[j]) != sim.galaxy.place_of(s.at) else ""), 6, 6 + 38 * j, 278, 34, app.gate_to.bind(doors[j]), 0, "", 13), 278)
+ var consort = sim.Bands.consort(sim, f, s) if app.mode != "surface" else null
+ if consort: acts.append(["Combine", "Combine into " + sim.Siege.grown(s.unit), app.fleet_combine, 1, "Joins the other %s here. Strength %d%% of one ship." % [sim.unit_name(consort.unit).to_lower(), roundi(sim.Siege.WEIGHT[int(s.unit.get("force", 1))] * 100)]])
  if app.mode != "surface" and scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])

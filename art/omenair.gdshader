@@ -7,6 +7,13 @@ uniform float age=0.;
 uniform float night=0.;
 uniform float seed=0.;
 uniform vec3 tone : source_color=vec3(.6,.5,.4);
+uniform float focus=5.;
+uniform float clear=0.;
+// Thins whatever stands between the eye and the land on screen, as the other clouds do.
+float standing(vec3 v,vec2 s,vec2 size){
+	float r=length((s-.5)*vec2(size.x/size.y,1.))*2.;
+	return 1.-(1.-smoothstep(.95,1.3,length(v)/max(focus,.01)))*(1.-smoothstep(.7,1.9,r))*clear;
+}
 global uniform sampler3D lattice : repeat_enable, filter_linear;
 // A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
 vec3 dir(vec3 v,vec3 other){v=clamp(v,vec3(-1e6),vec3(1e6));float big=max(abs(v.x),max(abs(v.y),abs(v.z)));if(!(big>1e-20))return other;v/=big;return v*inversesqrt(dot(v,v));}
@@ -97,5 +104,5 @@ void fragment(){
 	EMISSION=part==4?col:fire+(part==3?vec3(0.):col*.14*(1.-.8*night));
 	ROUGHNESS=rough;
 	SPECULAR=part==3?.6:0.;
-	ALPHA=clamp(a*env,0.,1.);
+	ALPHA=clamp(a*env,0.,1.)*(part==3?1.:standing(VERTEX,SCREEN_UV,VIEWPORT_SIZE));
 }

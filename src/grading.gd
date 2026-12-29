@@ -129,13 +129,18 @@ func read(map: PackedFloat32Array, x: float, z: float, part: int) -> float:
 # What stands on the ground ---------------------------------------------------------------------
 
 const SOFT = ["Stone", "Blocks", "Logs", "Stump", "Spoil", "Haystack", "Cart", "Lamp", "Torch", "Fence", "Hedge", "Kitchen garden", "Paddy", "Quarry pit", "Seep", "Solar", "Pylon", "City wall", "City tower", "Glazed wall",
- "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Weir", "Tin dredge", "Canal garden", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
+ "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Floodwall", "Weir", "Tin dredge", "Canal garden", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
  "Fish", "Whales", "Pearls", "Reef islet", "Pearl bank", "Well", "Statue", "Dog", "Olive", "Shade tree", "Dates", "Bananas", "Cypress tree", "Palm", "Orchard", "Cloud forest", "Cardon", "Black pine", "Savannah palm", "Kapok", "Lotus", "Victoria lily", "Greens",
  "Tin dredge", "Scaffold", "Crane", "Prayer flags", "Tortoise", "Geyser", "Pillar rock", "Turbine", "Machu Picchu", "Petra", "Plinth", "Steps", "Town gate", "Buttress", "Varanasi ghats", "Remains stones", "Remains columns", "Remains walls", "Remains slabs", "Remains ribs", "Gems", "Stone bridge", "Timber bridge", "Iron bridge", "Modern bridge", "Watermill", "Ishtar Gate"]
 const SOFT_START = ["Yard_", "Gear_", "Timber", "Bulwark_", "Turret_", "Gateway_", "~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
 func hard(k):
  if feet.has(k): return feet[k] != null
  feet[k] = null
+ # A damaged building keeps the floor it was built on.
+ if "!" in k:
+  var sound = hard(k.get_slice("!", 0))
+  feet[k] = feet[k.get_slice("!", 0)]
+  return sound
  if s.plain(k) in SOFT or SOFT_START.any(func(a): return k.begins_with(a)) or s.Works.RES.has(k) or not s.meshes.has(k): return false
  # Where the walls meet the floor. Roofs and awnings reach further, and trees in a court do not count.
  var lo = Vector2(9, 9)

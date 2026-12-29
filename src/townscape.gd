@@ -5,6 +5,7 @@ extends Node3D
 const Works = preload("res://src/works.gd")
 const Wildlife = preload("res://src/wildlife.gd")
 const Almanac = preload("res://src/almanac.gd")
+const Dykes = preload("res://src/dykes.gd")
 const Geology = preload("res://src/planet.gd").Geology
 const GOLDEN = 2.399963
 
@@ -240,7 +241,21 @@ func dry(v: Vector3, id: int, margin: float) -> bool:
 var sure_v = Vector3.ZERO
 var sure_id = -1
 var sure_h: float = 0.0
+## Ground on the tile now being laid out that something older already holds, as [place, room].
+const Fields = preload("res://src/fields.gd")
+const Wrecks = preload("res://src/wrecks.gd")
+var holds = []
+var holding = -1
+func hold(v, id, r):
+ if id != holding: holds = []
+ holding = id
+ holds.append([v, r * g.w.spacing])
+func taken_up(v: Vector3, id: int) -> bool:
+ if id != holding: return false
+ for h: Array in holds: if v.distance_to(h[0]) < h[1]: return true
+ return false
 func ground_ok(v: Vector3, id: int, margin: float = 0.04, steep: float = 0.55) -> bool:
+ if taken_up(v, id): return false
  # Water is the cheapest thing to look for, and the lie of the land the dearest.
  if not dry(v, id, margin): return false
  var h: float = level(v, id)
@@ -298,7 +313,9 @@ var dressing = ""
 ## Public buildings and works go with their age: huts and awnings first, then brick and copper, iron and glass, and shells of light.
 static func dress(age): return "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age >= 12 else "")))
 ## The name of a model without the letter of its age.
-static func plain(k): return k.left(-2) if k.length() > 2 and k[-2] == "_" and k[-1] in "acde" else k
+static func plain(k):
+ k = Wrecks.base(k)
+ return k.left(-2) if k.length() > 2 and k[-2] == "_" and k[-1] in "acde" else k
 func put(out, k, tr, near = 0):
  if dressing and meshes.has(k + dressing): k += dressing
  var kind = plain(k)
@@ -357,6 +374,8 @@ func carving(id, t):
  var w = g.w
  var kind = ""
  var k = t.get("wonder", "")
+ # Terraces and pits stay cut into the land when the works on them are struck down.
+ var made = t.improvement if t.improvement else t.get("broken", "")
  if t.get("natural_id", 0) > 0 or t.water and not Estates.DATA.get(k, {}).has("i"): return null
  # A town can hold a hill of its own under a wonder, as Athens holds the Acropolis.
  if k == "" and (t.has("urban") or g.sim.city_at(id)):
@@ -375,10 +394,11 @@ func carving(id, t):
   if w.carve.has(id) and w.carve[id].kind == k: return w.carve[id]
   w.carve.erase(id)
   return Estates.seat(self, id, k)
- elif t.improvement in ["Quarry", "Earth mound", "Hydro dam", "Tin dredge", "Canal garden"]: kind = t.improvement
- elif t.improvement == "Mine" and t.kind == "Hills": kind = "Mine"
- elif t.improvement in ["Farm", "Plantation"] and t.kind == "Hills":
-  kind = "Paddy" if g.sim.shown_res(t) == "Rice" or t.heat > 0.72 and t.wet > 0.5 and t.improvement == "Farm" else "Terrace"
+ elif made in ["Quarry", "Earth mound", "Hydro dam", "Tin dredge", "Canal garden"]: kind = made
+ elif made == "Mine" and t.kind == "Hills": kind = "Mine"
+ elif made in ["Farm", "Plantation"] and t.kind == "Hills":
+  kind = "Paddy" if Fields.flooded(t, g.sim.shown_res(t)) else "Terrace"
+ if (kind == "" or kind in ["Terrace", "Paddy"]) and Wrecks.mounded(t): kind = "Earth mound"
  if kind == "" or kind in ["Quarry", "Mine"] and stream(id).size(): return null
  if w.carve.has(id) and w.carve[id].kind == kind: return w.carve[id]
  w.carve.erase(id)
@@ -386,6 +406,7 @@ func carving(id, t):
  var yaw = uphill(id)
  var e = {"kind": kind, "width": W, "at": t.p, "seed": rand(id, 8) * TAU, "base": w.landscape(t.p, id)[0]}
  match kind:
+  "Earth mound": Earthworks.dry_seat(self, id, e)
   "Quarry", "Mine":
    # The face is worked back into the hill, so the pit sits a little below the high ground.
    if kind == "Mine": e.at = offset(id, sin(yaw) * 0.05, cos(yaw) * 0.05)
@@ -639,13 +660,18 @@ func refresh(from = 0):
   var res = sim.shown_res(t) if not t.cooldown else ""
   var site = t.get("wonder", "") + t.get("building", "")
   if t.get("natural_id", 0) > 0: site += t.natural
-  if not t.water and not hosts.has(i): site += Strata.look(t) + Strata.under(t, meshes) + t.get("broken", "") + ("ruined" if t.get("ruined", false) else "")
+  if not hosts.has(i):
+   var past = Wrecks.beneath(self, t)
+   if past: site += "%s!%d" % past.slice(0, 2)
+   site += t.get("broken", "") + ("ruined" if t.get("ruined", false) else "") + ("mound" if t.has("strata") and Wrecks.mounded(t) else "") + Fields.idle(sim, i, t, res)
   var season = Almanac.season(sim.turn, t.p.y) if t.improvement in ["Farm", "Plantation"] else 0
-  var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
+  var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or Dykes.rank(t) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
   if res: sig += "|%.1f" % g.density
+  if "Farm" in [t.improvement, t.get("broken", "")]: sig += "|" + t.bio
   var arms = arms_of(i, hosts)
   for k in ["cable", "pipe"]: if t.get(k, false): sig += "|%s%s" % [k, strung(i, k, hosts)]
+  if Dykes.rank(t): sig += "|dyke%d" % Dykes.rank(t)
   if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
   if c and "City walls" in c.built + c.get("broken", []): sig += "|w%d" % sim.wall_era(c)
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()) + str(c.get("broken", [])), str(c.get("planetary", false))]
@@ -668,6 +694,7 @@ func refresh(from = 0):
   for i in dirty:
    grading.drop(i)
    grading.drop("road %d" % i)
+   grading.drop(Dykes.mark(i))
    ways.course.erase(i)
    ways.decks.erase(i)
    ways.hubs.erase(i)
@@ -678,7 +705,14 @@ func refresh(from = 0):
    built[i] = []
    compose(i, built[i], hosts, sprawl)
    grading.survey(i, i, built[i])
-  for i in dirty: if cache[i][0] != "": pave(i, hosts, built)
+  for i in dirty: if cache[i][0] != "":
+   pave(i, hosts, built)
+   # Banks and walls along a river leave gaps for the roads just laid.
+   var held = Dykes.draw(self, i)
+   if held:
+    if not built.has(i): built[i] = []
+    built[i].append_array(held)
+    if not hosts.has(i): for e in held: grading.lists[i][0].append([e, i, null, e[1].origin])
   for i in dirty:
    if cache[i][0] == "" or i not in hosts: continue
    var out = built.get(i, [])
@@ -722,58 +756,55 @@ func compose(i, out, hosts, sprawl):
   wonder(i, t.wonder, out)
   return
  for k in ["cable", "pipe"]: if t.get(k, false): string_up(i, k, hosts, out)
+ holding = i
+ holds = []
+ if w_mound(i): hold(t.p, i, 0.23)
  var broken = t.get("broken", "") if not t.improvement else ""
+ var past = Wrecks.beneath(self, t)
+ var idle = Fields.idle(sim, i, t, res)
+ # Fields are laid out around what is already there. Anything else is raised first, and the past keeps to its edge.
+ var first = t.improvement in Fields.SPREAD or broken in Fields.SPREAD or t.improvement + broken + res == ""
+ if first:
+  if past: Wrecks.leave(self, i, t, past, out)
+  if idle: Fields.strew(self, i, t, idle, out)
+ var from = out.size()
  if t.improvement: infrastructure(i, t, res, out)
  elif broken:
-  # What was struck down stays where it stood, askew and half gone, until somebody mends it.
-  var from = out.size()
+  # What was struck down stays where it stood, burnt and half gone, until somebody mends it.
   t.improvement = broken
-  infrastructure(i, t, res, out)
+  infrastructure(i, t, "" if t.water else res, out)
   t.improvement = ""
-  wreckage(i, out, from)
+  Wrecks.ravage(self, out, from, i, Wrecks.HURT)
+  bare[i] = maxf(bare.get(i, 0.0), 0.7)
  elif res: deposit(i, t, res, out)
  if t.get("building", ""):
   var v = offset(i, 0.0, 0.0) if t.improvement not in ["Farm", "Plantation", "Pasture"] else offset(i, 0.2, 0.12, rand(i, 4) * TAU)
-  var from = out.size()
+  from = out.size()
   put(out, model_for(t.building, t.owner), spot(v, i, rand(i, 9) * TAU, 1.5))
-  if t.get("ruined", false): wreckage(i, out, from)
- var still = Strata.under(t, meshes) if not t.water and t.get("natural_id", 0) <= 0 else ""
- if still:
-  for n in 8:
-   var v = offset(i, 0.36, 0.0, rand(i, 5 + n) * TAU)
-   if not ground_ok(v, i, 0.02, 0.9): continue
-   put(out, still, spot(v, i, rand(i, 6) * TAU, 0.75, 0.0, 0.5))
-   break
- # What stood here before still shows: in the middle of empty ground, or at the edge of whatever was built since.
- var old = Strata.look(t) if not t.water else ""
- if old and still == "" and t.get("natural_id", 0) <= 0:
-  var free = not (t.improvement or res or t.get("building", ""))
-  var v = offset(i, 0.0, 0.0) if free else offset(i, 0.33, 0.05, rand(i, 5) * TAU)
-  if free: bare[i] = maxf(bare.get(i, 0.0), 0.55)
-  if free or ground_ok(v, i, 0.02, 0.9): put(out, old, spot(v, i, rand(i, 6) * TAU, 1.35 if free else 0.7, 0.0, 0.5))
+  ashore_all(i, out, from)
+  if t.get("ruined", false): Wrecks.ravage(self, out, from, i, Wrecks.HURT)
+ if not first:
+  if past: Wrecks.leave(self, i, t, past, out)
+  if idle: Fields.strew(self, i, t, idle, out)
+ holding = -1
 
-## Knock about whatever was added to a tile since `from`: a third of it is gone, the rest leans and has sunk, and broken
-## walls lie between.
-func wreckage(i, out, from):
- bare[i] = maxf(bare.get(i, 0.0), 0.8)
- shatter(out, from, i)
- for j in 4:
-  var v = offset(i, 0.2 + 0.06 * j, 0.05, (rand(i, 31) + j * 0.27) * TAU)
-  if ground_ok(v, i, 0.02, 0.9): put(out, ["Remains walls", "Remains stones"][j % 2], spot(v, i, rand(i, 40 + j) * TAU, 0.42, 0.0, 0.5))
+func w_mound(i): return g.w.carve.has(i) and g.w.carve[i].kind == "Earth mound"
 
-func shatter(out, from, i):
- var many = out.size() - from
- var n = 0
- for k in range(out.size() - 1, from - 1, -1):
-  n += 1
-  if many > 3 and (n + i) % 3 == 0:
-   out.remove_at(k)
-   continue
-  var tr = out[k][1]
-  var lean = 0.2 + 0.3 * rand(i, n + 20)
-  tr.basis = tr.basis * Basis(Vector3(cos(n * 2.1 + i), 0, sin(n * 2.1 + i)).normalized(), lean)
-  tr.basis.y *= 0.72 if many <= 3 else 0.85
-  out[k] = [out[k][0], tr, out[k][2]]
+## Whatever was added to a tile since `from` steps out of the river, by as much as its own foot needs.
+func ashore_all(i, out, from):
+ if stream(i).is_empty(): return
+ for n in range(from, out.size()):
+  var e = out[n]
+  if e[2] == 1 or not meshes.has(e[0]): continue
+  var box: AABB = meshes[e[0]].get_aabb()
+  var at: Vector3 = e[1].origin.normalized()
+  var v = ashore(at, i, minf(0.2, 0.5 * maxf(box.size.x, box.size.z) * e[1].basis.x.length() / width() + 0.012))
+  if v.distance_to(at) < 0.002 * g.w.spacing: continue
+  var tr = e[1]
+  tr.origin = v * (e[1].origin.length() + level(v, i) - level(at, i))
+  out[n] = [e[0], tr, e[2]]
+
+func shatter(out, from, i): Wrecks.ravage(self, out, from, i, Wrecks.HURT)
 
 ## Natural wonders whose overhangs, towers and falling water no height field can hold.
 func landmark(i, t, out):
@@ -1318,19 +1349,11 @@ func long_wall(c, out):
    out.append(["Great Wall", spot(line[k][0], line[k][1], yaw_to(line[k - 1][0], line[(k + 1) % m][0]), 0.85), 0, {"at": line[k]}])
 
 ## Crop choice follows the deposit, then climate, then varies by field.
-func crop_for(t, res, n):
- if meshes.has(res) and res in ["Wheat", "Rice", "Corn", "Barley", "Potatoes", "Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]: return res
- var bag = ["Wheat", "Greens", "Barley", "Wheat", "Corn"]
- if t.heat < 0.36: bag = ["Barley", "Potatoes", "Greens", "Barley"]
- elif t.heat > 0.72 and t.wet > 0.5: bag = ["Rice", "Rice", "Greens", "Corn"]
- elif t.heat > 0.66: bag = ["Corn", "Greens", "Wheat"]
- return bag[n % bag.size()]
-
 ## Hillside fields: short rows laid along each bench, a village on the broadest one.
 func terraces(i, t, res, out, crops):
  bare[i] = 0.93
  var season = Almanac.season(g.sim.turn, t.p.y)
- var short = 0.35 if season == 3 and t.heat < 0.6 else (0.62 if season == 0 and t.heat < 0.6 else 1.0)
+ var short = Fields.grown(t, res, season)
  var wet = g.w.carve[i].kind == "Paddy"
  var homes = 0
  for a in range(-9, 10):
@@ -1339,7 +1362,7 @@ func terraces(i, t, res, out, crops):
    var z = b * 0.043
    var v = offset(i, x, z)
    if depth(v, i) < 0.1: continue
-   if g.w.landscape(v, i)[4].w < 0.93 or not dry(v, i, 0.04): continue
+   if taken_up(v, i) or g.w.landscape(v, i)[4].w < 0.93 or not dry(v, i, 0.04): continue
    # Rows run across the slope, so aim them by the lie of the hill rather than of the bench.
    var e = g.w.carve[i]
    var p = Vector2(v.dot(e.ex), v.dot(e.ez)) / g.w.spacing - Vector2(e.at.dot(e.ex), e.at.dot(e.ez)) / g.w.spacing
@@ -1350,18 +1373,18 @@ func terraces(i, t, res, out, crops):
     homes += 1
     put(out, farmhouse(t, homes) if homes < 5 else "Barn", spot(v, i, yaw + PI, 0.95), 1)
     continue
-   var k = crop_for(t, res, int(rand(i, b + 20) * 17.0)) if not wet else "Rice"
+   var k = Fields.crop(self, t, res, int(rand(i, b + 20) * 17.0)) if not wet else "Rice"
    var tr = spot(v, i, yaw, 1.0)
    tr.basis = tr.basis.scaled_local(Vector3(0.52, 1.1 * (1.0 if crops else short), 0.36))
    put(out, k, tr, 1)
 
 func farm(i, t, res, out, crops):
- if g.w.carve.has(i):
+ if g.w.carve.has(i) and g.w.carve[i].kind in ["Terrace", "Paddy"]:
   terraces(i, t, res, out, crops)
   return
  var turn = rand(i, 1) * PI
  var season = Almanac.season(g.sim.turn, t.p.y)
- var short = 0.35 if season == 3 and t.heat < 0.6 else (0.62 if season == 0 and t.heat < 0.6 else 1.0)
+ var short = Fields.grown(t, res, season)
  var yard = Vector2(0.245, 0.0).rotated(rand(i, 2) * TAU)
  bare[i] = 0.88
  for a in range(-3, 4):
@@ -1374,14 +1397,14 @@ func farm(i, t, res, out, crops):
    if not ground_ok(v, i, 0.045, 0.62): continue
    var lot = int(floor((a + 3) / 3.0)) * 4 + int(floor((b + 5) / 3.0))
    if not crops and rand(i, lot + 40) < 0.12: continue
-   var k = crop_for(t, res, int(rand(i, lot) * 17.0))
+   var k = Fields.crop(self, t, res, int(rand(i, lot) * 17.0))
    var tr = spot(v, i, turn, 1.0, 0.0, 1.0)
    if not crops: tr.basis = tr.basis.scaled_local(Vector3(1.0, 1.35 * short, 1.0))
    else: tr.basis = tr.basis.scaled_local(Vector3(1.0, 1.25, 1.0))
    if k == "Rice": put(out, "Paddy", spot(v, i, turn, 1.0, 0.0, 1.0), 1)
    put(out, k, tr, 1)
    # Hedges and fences part the fields.
-   if (b + 5) % 3 == 0 and a % 2 == 0: put(out, "Hedge" if t.wet > 0.4 else "Fence", spot(offset(i, x + 0.03, z - 0.041, turn), i, turn, 1.0, 0.0, 1.0), 1)
+   if (b + 5) % 3 == 0 and a % 2 == 0: Fields.part(self, t, offset(i, x + 0.03, z - 0.041, turn), i, turn, out)
  var centre = offset(i, yard.x, yard.y, turn)
  var style = climate(t)
  if level(centre, i) < 0.014 or not dry(centre, i, 0.05): centre = offset(i, -yard.x, -yard.y, turn)
@@ -1448,9 +1471,12 @@ func infrastructure(i, t, res, out):
  dressing = dress(age)
  lay_works(i, t, res, out)
  dressing = ""
+ if t.improvement in LANDED: ashore_all(i, out, from)
  if t.improvement in GEARED: gear(i, "Gear_%d" % clampi(age, 0, 14), out, from)
 
 const GEARED = ["Farm", "Plantation", "Pasture", "Mine", "Quarry", "Lumber mill", "Camp", "Windmill", "Fort", "Sky dome", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Hydro dam", "Tin dredge", "Mulberry grove"]
+## Works that belong on solid ground, wherever a river crosses their tile.
+const LANDED = ["Mine", "Quarry", "Lumber mill", "Camp", "Fort", "Airport", "Launch pad", "Missile silo", "Mulberry grove", "Platform mound", "Moai", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Windmill", "Sky dome", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm"]
 ## The tools of the trade, which change with every age, stand on open ground beside the works.
 func gear(i, k, out, from):
  var W: float = width()
@@ -1569,9 +1595,9 @@ func lay_works(i, t, res, out):
   "Fishing boats":
    for j in 3:
     var a = yaw + j * 2.2
-    put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", afloat(offset(i, sin(a) * 0.17, cos(a) * 0.17), a + 1.2, 1.7))
-    put(out, "Net buoys", afloat(offset(i, sin(a + 0.6) * 0.23, cos(a + 0.6) * 0.23), a, 1.4))
-   sea_life(res, [afloat(t.p, yaw, 1.0), afloat(offset(i, sin(yaw + 1.1) * 0.3, cos(yaw + 1.1) * 0.3), yaw + 2.0, 1.0)], out)
+    put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", afloat(offset(i, sin(a) * 0.17, cos(a) * 0.17), a + 1.2, 1.7, i))
+    put(out, "Net buoys", afloat(offset(i, sin(a + 0.6) * 0.23, cos(a + 0.6) * 0.23), a, 1.4, i))
+   sea_life(res, [afloat(t.p, yaw, 1.0, i), afloat(offset(i, sin(yaw + 1.1) * 0.3, cos(yaw + 1.1) * 0.3), yaw + 2.0, 1.0, i)], out)
   "Windmill":
    bare[i] = 0.4
    var a = uphill(i)
@@ -1693,8 +1719,8 @@ func adrift(i, along, across, yaw, size):
  var v = (at[0] + side * at[1] * across).normalized()
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + at[2] + 0.004))
 
-func afloat(v, yaw, size):
- return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
+func afloat(v, yaw, size, id = -1):
+ return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004 + (maxf(0.0, g.water_top(v, id)) if id >= 0 else 0.0)))
 
 const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12, "Bananas": 26, "Silk": 20, "Incense": 18}
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
@@ -1708,7 +1734,7 @@ func deposit(i, t, res, out):
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
    var q = 0.06 + 0.3 * sqrt(float(j) / schools)
-   spots.append(afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, 1.0))
+   spots.append(afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, 1.0, i))
   sea_life(res, spots, out)
   return
  if res == "Fish":
@@ -2074,7 +2100,7 @@ func waterfront(cores, out, age):
  for j in 5:
   var u = (v + (dir * (0.05 + 0.05 * (j % 2)) + side * (j - 2) * 0.075) * g.w.spacing).normalized()
   var here = g.w.locate(u, id)
-  if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1), 1])
+  if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1, here), 1])
 
 ## Open ground beside the middle of a settlement: the camp fire burns here and garrisons muster on it.
 var greens = {}
@@ -2593,7 +2619,7 @@ func cleared(i, at, k):
  var v = at.normalized()
  if g.w.carve.has(i):
   var e = g.w.carve[i]
-  if e.kind == "Earth mound": return depth(v, i) > 0.31
+  if e.kind == "Earth mound": return v.distance_to(e.at) < 0.2 * e.get("fit", 1.0) * g.w.spacing
   if e.lots:
    var p = Estates.local(g.w, e, v)
    for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true

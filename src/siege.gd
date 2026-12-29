@@ -3,7 +3,8 @@ extends RefCounted
 ##
 ## A tile holds one fighting unit and one civilian. The two can be linked and then travel together. A city can also base
 ## one group of aircraft and store any number of weapons. Two groups of the same kind and size join into the next size
-## up: two units make a division, two divisions a corps and two corps an army.
+## up: two units make a division, two divisions a corps and two corps an army. Ships, aircraft and spacecraft have names of
+## their own for the same three sizes.
 ## Fighting units control their own tile and those beside it, soldiers on land and ships at sea.
 ## A city whose surroundings are all held by the enemy is besieged: it cannot mend, its fields are
 ## cut off and its people despair. A fallen city is annexed, made a puppet or razed.
@@ -17,10 +18,18 @@ static func slot(sim, u):
  return "civil" if sim.civilian(u) else "combat"
 
 const SIZES = ["", "division", "corps", "army"]
+## The same three steps at sea, in the air and between the worlds.
+const NAMES = {"Sea": ["", "squadron", "flotilla", "fleet"], "Air": ["", "flight", "wing", "air group"], "Space": ["", "detachment", "task force", "armada"]}
+const KINDS = preload("res://src/rules.gd").UNITS
+static func sizes(kind): return NAMES.get(KINDS[kind][7] if KINDS.has(kind) else "Space", SIZES)
+## What a group would be called with one more of its size: "a division", "an army".
+static func grown(u):
+ var word = sizes(u.kind)[clampi(int(u.get("force", 1)), 1, 3)]
+ return ("an " if word[0] == "a" else "a ") + word
 ## What a group strikes with, against one unit of its kind.
 const WEIGHT = [1.0, 1.7, 2.8, 4.5]
 static func weight(u): return WEIGHT[clampi(int(u.get("force", 1)) - 1, 0, 3)]
-static func size_word(u): return SIZES[clampi(int(u.get("force", 1)) - 1, 0, 3)]
+static func size_word(u): return sizes(u.kind)[clampi(int(u.get("force", 1)) - 1, 0, 3)]
 static func fits_with(sim, u, v):
  return v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
 
@@ -119,7 +128,7 @@ static func link(sim, u):
  return ""
 
 ## ---------------------------------------------------------------- control of the ground
-static func grips(sim, u): return sim.Warfare.fights(sim, u) and sim.UNITS[u.kind][7] not in FAR and u.get("aboard", -1) < 0
+static func grips(sim, u): return sim.Warfare.fights(sim, u) and not sim.civilian(u) and sim.UNITS[u.kind][7] not in FAR and u.get("aboard", -1) < 0
 
 ## Whether enemies of a people control a tile. Its own soldiers standing there break that hold.
 static func gripped(sim, f, id, foes = null):
@@ -195,6 +204,7 @@ static func revolting(sim, c): return c.get("revolt", 0) > sim.turn
 
 static func seized(sim, c, loser):
  c.fell = loser
+ for k in ["run", "own_hand", "charter"]: c.erase(k)
  c.erase("puppet")
  c.erase("razing")
  c.erase("governor")
@@ -313,6 +323,8 @@ static func burn(sim, c):
 static func strip(sim, f, c, k):
  c.built.erase(k)
  var at = c.get("sites", {}).get(k, -1)
+ # A wonder is no loot. It stands where it stands, for whoever comes to hold the land.
+ if sim.Standing.orphan(sim, c, k): return 0
  if at >= 0:
   sim.Strata.blame(sim, at, "burned with the city")
   sim.world.tiles[at].erase("building")
@@ -339,6 +351,7 @@ static func raze(sim, c):
  sim.work_cache.clear()
  sim.reset_routes()
  sim.claim_land()
+ if c.owner < sim.players.size(): sim.Standing.adopt(sim, sim.players[c.owner])
  sim.update_lanes()
 
 ## Start of a city's turn under siege, occupation or fire. Returns whether it does anything else this turn.

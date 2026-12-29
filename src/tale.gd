@@ -346,7 +346,7 @@ func refuses(i, k):
  if towns_at.has(i) and not Paint.Works.INFRA.get(k, {}).get("link", false): return "The city covers this tile"
  return ""
 
-func slot(k): return {"Power lines": "cable", "Water main": "pipe"}.get(k, "road" if Paint.Works.INFRA[k].get("link", false) else "field")
+func slot(k): return {"Power lines": "cable", "Water main": "pipe", "Levee": "dyke", "Floodwall": "dyke"}.get(k, "road" if Paint.Works.INFRA[k].get("link", false) else "field")
 func lay(i):
  var here = works_at.get(i, [])
  if not give:
@@ -388,7 +388,7 @@ func colour(id):
  if f.get("color", ""): return Color(f.color)
  return Color(app.sim.RULERS.filter(func(r): return r[6] == f.look)[0][7])
 
-const ROADS = {"Path": Color("8a6a45"), "Stone road": Color("a89f8f"), "Road": Color("d9c9a4"), "Highway": Color("2b2d33"), "Railroad": Color("7a2f22"), "cable": Color("ffd24a"), "pipe": Color("58b7e6")}
+const ROADS = {"Path": Color("8a6a45"), "Stone road": Color("a89f8f"), "Road": Color("d9c9a4"), "Highway": Color("2b2d33"), "Railroad": Color("7a2f22"), "cable": Color("ffd24a"), "pipe": Color("58b7e6"), "Levee": Color("8a7a4a"), "Floodwall": Color("b4b1a8")}
 func emblem(k): return app.sim.Emblems.of(k)
 func draw(m):
  if not open: return
@@ -404,7 +404,7 @@ func draw(m):
   for k in works_at[i]:
    var way = slot(k)
    if way == "field": continue
-   var off = Vector2(0, px * {"road": 0.0, "cable": -0.16, "pipe": 0.16}[way])
+   var off = Vector2(0, px * {"road": 0.0, "cable": -0.16, "pipe": 0.16, "dyke": 0.08}[way])
    var col = ROADS.get(k, ROADS.get(way))
    var joined = false
    for j in m.w.tiles[i].adj:

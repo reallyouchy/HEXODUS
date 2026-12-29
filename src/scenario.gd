@@ -797,6 +797,7 @@ static func works(sim, s):
    if t.water != W.INFRA[k].get("water", false) and not t.get("navigable", false) or t.kind in ["Mountains", "Volcano"]: continue
    if sim.Highways.link(k):
     if sim.Highways.slot(k) == "road": t.road = k
+    elif k in sim.Highways.Dykes.KINDS: sim.Highways.Dykes.raise(t, k)
     else: t[sim.Highways.slot(k)] = true
     continue
    if sim.city_at(i) or t.has("urban") or t.get("wonder", "") or sim.world.hallowed(i): continue
@@ -908,7 +909,7 @@ static func settle(sim, f, row):
   var open = sim.trad_options(f)
   if open: f.trad[a] = open[0]
  for u in row.get("units", []): troops(sim, f, u.unit, int(u.get("count", 1)), u.get("at", row.get("capital", "")), u)
- if mine.is_empty() and row.get("units", []).is_empty(): sim.spawn(f.id, "Settler" if f.age > 1 else "Hunter-gatherer", f.home)
+ if mine.is_empty() and not sim.founders(f.id): sim.spawn(f.id, "Settler" if f.age > 1 else "Hunter-gatherer", f.home)
  sim.p = was
  sim.active = seat
 
@@ -1229,7 +1230,7 @@ static func standing(sim, g):
    words = say(s, g.until)
    if sim.turn >= turn_of(s, g.until): state = "met"
   "population":
-   var n = sim.towns(0).reduce(func(a, c): return a + c.pop, 0)
+   var n = sim.population(0)
    words = "%d of %d" % [n, int(g.amount)]
    if n >= int(g.amount): state = "met"
   "towns":

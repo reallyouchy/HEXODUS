@@ -120,6 +120,7 @@ var minors = 12
 var aliens = true
 var true_time = false
 var quick = false
+var quick_fight = false
 var turn_limit = 480
 var disasters = 1
 var reveal = false
@@ -333,6 +334,7 @@ func soundscape(delta):
  g.motion = not calm
  g.steady = calm or not camera_shake
  g.quick = quick
+ g.quick_fight = quick_fight
  if not is_instance_valid(presence):
   presence = preload("res://src/presence.gd").new()
   g.land.add_child(presence)
@@ -379,7 +381,7 @@ func _process(delta):
    if node.has_meta("bar"): node.size.y = 60.0 * k
    if node.has_meta("bar_bottom"): node.position.y = 810.0 - node.size.y
   var text = cine.get_node_or_null("Words")
-  if text: text.modulate.a = smoothstep(0.8 + cine_pre, 1.8 + cine_pre, cine_t) * (1.0 - smoothstep(4.6, 5.4, q))
+  if text: text.modulate.a = smoothstep(0.8, 1.8, cine_t) * (1.0 - smoothstep(4.6, 5.4, q))
   var hall = cine.get_node_or_null("Gallery")
   if hall: hall.modulate.a = smoothstep(0.3, 1.4, cine_t) * (1.0 - smoothstep(4.8, 5.6, q))
   if hall: get_viewport().disable_3d = hall.modulate.a > 0.98
@@ -441,6 +443,8 @@ func show_title(back = false):
  modal = ""
  clock = 0
  clear_ui()
+ # The title keeps the common teal, whatever menu or ending came before it.
+ ui.wear("")
  atlas.visible = false
  film.visible = false
  skip.visible = false
@@ -1438,6 +1442,7 @@ func show_title_back():
  var last = modal
  show_title(last != "")
  modal = last
+ ui.wear(last)
 
 func select(i, refresh = true):
  ui.trace.call("select " + str(i))
@@ -1474,6 +1479,30 @@ func select(i, refresh = true):
  if refresh:
   sfx("select")
   rebuild()
+
+## A click on the tile that is already selected brings up whatever else of yours is there, one after another: the
+## settlement, then each unit. When all have had their turn, or there is nothing, the tile is let go.
+var rounds = [-1, []]
+func pick_again(i):
+ if i != chosen or i < 0:
+  rounds = [i, []]
+  return select(i)
+ var city = sim.city_at(i)
+ var post = sim.post_at(i)
+ var den = sim.beast_at(i) if i in sim.p.vision else null
+ # What stands here belongs to others and answers when it is spoken to.
+ if city and city.owner != sim.active or post or den and den.kind == sim.Hordes.CAMP: return select(i)
+ if rounds[0] != i: rounds = [i, []]
+ var all = ([city] if city else []) + sim.troops(sim.active).filter(func(u): return u.at == i and u.get("aboard", -1) < 0)
+ var now = actor if actor else settle
+ if now and now not in rounds[1]: rounds[1].append(now)
+ for x in all:
+  if x in rounds[1]: continue
+  if x.has("pop"): focus_city(x)
+  else: focus_unit(x)
+  return
+ rounds = [-1, []]
+ select(-1)
 
 func point_at(i):
  g.focus(i)
@@ -1595,7 +1624,6 @@ func end_cinematic():
  cine_len = 5.8
  cine_dist = 1.9
  cine_mode = ""
- cine_pre = 0.0
  g.heading = 0.0
  g.shake = 0.0
  g.night_override = -1.0
@@ -1700,9 +1728,6 @@ const WAR_LINES = ["Words have failed us. Let iron speak.", "Your borders end wh
 var war_hold = 0.0
 var meet_due = 0.0
 var court_wish = "Angry"
-## Seconds given to the land and the two banners before a ruler appears.
-const PRELUDE = 4.2
-var cine_pre = 0.0
 const MEET_LINES = ["We saw your smoke from the hills. Sit, and tell me who you are.", "Strangers at my border, and no spears in their hands. A good beginning.", "Every road ends at someone's door. Today it ended at mine.", "My people say you count the same stars. Then we have something to talk about."]
 
 ## Peoples this player has met since they were last introduced. Whoever was known before introductions were kept needs none.
@@ -1719,8 +1744,7 @@ func meet_news():
  return fresh.slice(0, 2).map(func(id): return ["meet", id, "", "", "", ""])
 
 ## The ruler who has declared war, sworn peace or been met for the first time appears in their own court to say so.
-## A first meeting is the leader screen itself, and goes on into talking with them. A war opens on the land, with the arms
-## of both peoples over it.
+## A first meeting is the leader screen itself, and goes on into talking with them.
 func war_scene(id, what = "war"):
  var peace = what == "peace"
  var meet = what == "meet"
@@ -1735,8 +1759,7 @@ func war_scene(id, what = "war"):
  cinematic(row[1], line, "trade" if peace else ("discover" if meet else "battle"))
  cine_mode = "war"
  court_wish = "Pleased" if peace or meet else "Angry"
- cine_len = 9.0 if peace or meet else 9.0 + PRELUDE
- cine_pre = 0.0 if peace or meet else PRELUDE
+ cine_len = 9.0
  war_hold = 0.0
  court = null
  var words = cine.get_node("Words")
@@ -1751,55 +1774,6 @@ func war_scene(id, what = "war"):
  var shade = ui.put(cine, TextureRect.new(), 0, 430, 1440, 380)
  shade.texture = low
  cine.move_child(shade, 1)
- if peace or meet: return
- stage_host.modulate.a = 0.0
- shade.modulate.a = 0.35
- shade.name = "Shade"
- prelude(id)
-
-## Two banners over the country where it happens: theirs, and yours.
-func prelude(id):
- var f = sim.players[id]
- var spots = sim.towns(id).filter(func(c): return c.at in sim.p.seen)
- var at = spots[0].at if spots else home()
- # A war opens where their troops stand nearest to home, when any are in sight.
- var hosts = sim.troops(id).filter(func(u): return u.at in sim.p.vision and sim.UNITS[u.kind][2] > 0)
- if hosts and home() >= 0:
-  hosts.sort_custom(func(a, b): return sim.world.near(a.at, home()) < sim.world.near(b.at, home()))
-  at = hosts[0].at
- if at >= 0: g.focus(at)
- g.glide = 3.0
- var tint = ui.block(cine, 0, 0, 1440, 810, Color(0.22, 0.01, 0.0, 0.5))
- tint.name = "Dusk"
- cine.move_child(tint, 0)
- var board = Control.new()
- board.name = "Prelude"
- board.mouse_filter = Control.MOUSE_FILTER_IGNORE
- board.modulate.a = 0.0
- cine.add_child(board)
- # A band of shade keeps the arms and the words clear of snow and cloud.
- var dim = GradientTexture2D.new()
- dim.fill = GradientTexture2D.FILL_RADIAL
- dim.fill_from = Vector2(0.5, 0.5)
- dim.fill_to = Vector2(1.0, 0.5)
- dim.gradient = Gradient.new()
- dim.gradient.colors = PackedColorArray([Color(0.08, 0.0, 0.0, 0.88), Color(0, 0, 0, 0)])
- var band = ui.put(board, TextureRect.new(), 60, 90, 1320, 470)
- band.texture = dim
- band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
- band.mouse_filter = Control.MOUSE_FILTER_IGNORE
- var two = [sim.p, f]
- for j in 2:
-  var row = sim.CIVS[two[j].civ]
-  var hold = Control.new()
-  hold.name = "Arms%d" % j
-  hold.set_meta("side", -1.0 if j == 0 else 1.0)
-  board.add_child(hold)
-  var x = 470 if j == 0 else 860
-  ui.badge(hold, "../civilizations/" + row[6], sim.hue(two[j]), sim.Heraldry.second(sim, two[j].id), x, 300, 110)
-  ui.txt(hold, row[0], x - 95, 420, 300, 34, 24, ui.PALE, true, 1)
- ui.txt(board, "War", 420, 186, 600, 70, 50, Color("ff8a6a"), true, 1)
- ui.txt(board, "against", 670, 338, 100, 34, 22, ui.GOLD, false, 1)
 
 ## Put the ruler's court away before the scene that borrowed it is freed.
 func leave_war():
@@ -1813,25 +1787,10 @@ func scene_step():
  var f = clamp(cine_t / cine_len, 0.0, 1.0)
  match cine_mode:
   "war":
-   if cine_pre > 0.0:
-    # First the land and the banners, then the hall fades in over them.
-    var into = smoothstep(cine_pre - 0.7, cine_pre + 0.3, cine_t)
-    var board = cine.get_node_or_null("Prelude")
-    if board:
-     board.modulate.a = smoothstep(0.5, 1.2, cine_t) * (1.0 - into)
-     for j in 2:
-      var hold = board.get_node("Arms%d" % j)
-      hold.position.x = hold.get_meta("side") * 260.0 * (1.0 - smoothstep(0.4, 1.7, cine_t))
-    if is_instance_valid(stage_host): stage_host.modulate.a = into
-    if cine.has_node("Shade"): cine.get_node("Shade").modulate.a = lerpf(0.35, 1.0, into)
-    if cine.has_node("Dusk"): cine.get_node("Dusk").modulate.a = smoothstep(0.0, 1.0, cine_t) * (1.0 - into)
-    g.distance = lerpf(cine_keep, 3.4, smoothstep(0.0, 2.2, cine_t))
-    g.tilt_override = lerpf(0.75, 1.05, smoothstep(0.0, cine_pre, cine_t))
-    g.heading = lerpf(-0.3, 0.2, smoothstep(0.0, cine_pre, cine_t))
    # A court that is still loading holds the scene until its ruler has arrived.
    if not is_instance_valid(court) and war_hold < 25.0:
     war_hold += get_process_delta_time()
-    cine_t = minf(cine_t, maxf(1.8, cine_pre - 0.8))
+    cine_t = minf(cine_t, 1.8)
    elif is_instance_valid(court) and court_mood == "": court_mood = court_wish
   "wonder":
    # Days rush past while it goes up, then the camera circles the finished work from dawn, through noon and dusk, to dawn.
@@ -2083,7 +2042,7 @@ func set_control(k, v):
 func command(at, i):
  if i < 0: return true
  if i == actor.at:
-  select(i if sim.city_at(i) else -1)
+  pick_again(i)
   return true
  var town = atlas.plate_at(at)
  if town >= 0 and Controls.order == "Left":
@@ -2240,6 +2199,11 @@ func _unhandled_input(e):
      if mine and mine.owner == sim.active:
       # Several units can share a badge: each click brings up the next.
       var stack = atlas.stack_of(mine)
+      # After the last of them the badge, like a tile, is let go.
+      if actor and actor in stack and stack.back() == actor:
+       if stack.all(func(v): return v.at == actor.at): pick_again(actor.at)
+       else: select(-1)
+       return
       focus_unit(stack[(stack.find(actor) + 1) % stack.size()])
       return
      var market = atlas.route_at(e.position)
@@ -2265,7 +2229,7 @@ func _unhandled_input(e):
       if settle and actor == null and settle.owner == sim.active and i in sim.bombard_targets(settle): fire_city(i)
       elif actor and actor.owner == sim.active and actor.mp and not sim.Strike.flies(sim, actor) and sim.prey(actor, i): order(i)
       elif actor and actor.owner == sim.active and peaceful_target(i) >= 0: order(i)
-      else: select(i)
+      else: pick_again(i)
   if e.button_index == MOUSE_BUTTON_RIGHT:
    if e.pressed:
     other_from = e.position
@@ -2278,7 +2242,7 @@ func _unhandled_input(e):
     else:
      var den = sim.beast_at(i) if i in sim.p.vision else null
      if den and den.kind == sim.Hordes.CAMP: meet_warlord(den)
-     else: select(i)
+     else: pick_again(i)
  if e is InputEventMouseMotion and dragging:
   if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): dragging = false; return
   if drag_start.distance_to(e.position) > 5: dragged = true
@@ -2388,6 +2352,7 @@ func aim_at(i):
 
 ## A shot in an arc: arrows, stones and shells.
 func volley(from, to, kind):
+ if g.quick_fight: return atlas.battle(to)
  g.sorties.fly({"from": from, "to": to, "kind": kind, "nuke": false, "back": false, "bomb": "", "stopped": false}, func(): atlas.battle(to))
 
 func fire_city(i):
@@ -2441,7 +2406,7 @@ func load_missile():
 ## The people or city state a soldier would strike on a tile without being at war with it, or -1.
 var war_on = []
 func peaceful_target(i):
- if actor == null or actor.mp <= 0 or sim.UNITS[actor.kind][2] <= 0 or i not in sim.p.vision or sim.Strike.flies(sim, actor): return -1
+ if actor == null or actor.mp <= 0 or sim.UNITS[actor.kind][2] <= 0 or sim.civilian(actor) or i not in sim.p.vision or sim.Strike.flies(sim, actor): return -1
  if sim.world.near(actor.at, i) > sim.Warfare.reach(sim, actor) + 0.44: return -1
  # Hired men need no declaration, and neither does striking back at them.
  if sim.city_at(i) == null and sim.prey(actor, i): return -1
@@ -2704,7 +2669,7 @@ var raid_run = 0
 var raid_go = false
 func play_raids(list, queue):
  end_raids()
- if list.is_empty() or DisplayServer.get_name() == "headless" or not g.motion or g.quick or cine: return play_scenes(queue)
+ if list.is_empty() or DisplayServer.get_name() == "headless" or not g.motion or g.quick_fight or cine: return play_scenes(queue)
  # One blow after another on the same place reads best together.
  list = list.slice(0, 14)
  raid_run += 1
@@ -2787,7 +2752,7 @@ func cycle_unit():
 ## Units still waiting for orders this turn: moves left, not fortified, not skipped, not yet moved.
 func idle_units():
  return sim.troops(sim.active).filter(func(u):
-  return u.mp > 0 and u.mp >= sim.moves(u.owner, u.kind) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
+  return u.mp > 0 and not u.has("steward") and u.mp >= sim.moves(u.owner, u.kind) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
 
 var seen_todo = {}
 ## Everything the player should look at before ending the turn, in order.
@@ -2799,7 +2764,7 @@ func pending():
  if sim.winner >= 0 or modal == "Pass": return out
  if sim.Siege.awaiting(sim, p) and not seen_todo.has(key + "fell"): out.append(["Decide a city's fate", key + "fell", open.bind("Verdict")])
  for c in sim.towns(sim.active):
-  if not c.job and not sim.Siege.puppet(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
+  if not c.job and not sim.Siege.puppet(c) and not sim.Stewards.run(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
  var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
  if can_rule and (not p.gov or new_govs()) and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",to_government])
  if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.policy_open(k)):out.append(["Review policies",key+"pol",to_government])
@@ -2813,6 +2778,8 @@ func pending():
  if sim.Money.ready(sim, p) and not seen_todo.has(key + "coin"): out.append(["Issue a currency", key + "coin", open.bind("Currency")])
  if not seen_todo.has(key + "tech") and not sim.studying(p) and not ready_techs().is_empty(): out.append(["Choose tech", key + "tech", open.bind("Knowledge")])
  if sim.Governors.waiting(sim, p) and p.gov and sim.towns(p.id) and not seen_todo.has(key + "governor"): out.append(["Governor waiting", key + "governor", to_government.bind("Governors")])
+ if p.war or p.has("wronged"):
+  for c in sim.towns(sim.active): if not sim.Stewards.run(c) and not seen_todo.has(key + "fire" + c.name) and sim.bombard_targets(c): out.append(["%s can bombard" % c.name if c.name.length() < 12 else "City can bombard", key + "fire" + c.name, ready_fire.bind(c)])
  var idle = idle_units()
  if idle: out.append(["Unit needs orders", "", cycle_unit])
  return out
@@ -2907,8 +2874,16 @@ func enter_history():
  # The camera circles during the scene, then comes back to the people's first camp.
  if cine: cine_then = func(): g.focus(home(), true)
 
+## A city whose guns are loaded, with every tile it can fire on marked.
+func ready_fire(c):
+ focus_city(c)
+ aiming = "bombard"
+ g.distance = clampf(g.distance, 3.6, 9.0)
+ rebuild()
+
 func act_next():
  if watching(): return watch_once()
+ if aiming == "bombard": aiming = ""
  var todo = pending()
  if not todo:
   next_turn()
@@ -3030,7 +3005,7 @@ var realm_sum = []
 func realm_bar(bar):
  var p = sim.p
  var mine = sim.towns(p.id)
- var key = str([sim.turn, p.id, mode, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()])])
+ var key = str([sim.turn, p.id, mode, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()]), sim.population(p.id)])
  if key != realm_key:
   realm_key = key
   realm_sum = [0, 0, 0, 0]
@@ -3038,11 +3013,11 @@ func realm_bar(bar):
    var v = sim.income(c)
    realm_sum[0] += v[3]
    realm_sum[1] += v[2]
-   realm_sum[2] += c.pop
    realm_sum[3] += sim.city_influence(c, v)
   realm_sum[0] += sim.Money.flow(sim, p)
   realm_sum[0] -= sim.Economy.Bank.due(p, realm_sum[0])
   realm_sum[1] = sim.science()
+  realm_sum[2] = sim.population(p.id)
  var coin = sim.Money.issued(p)
  var rows = []
  if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], ""])
@@ -3065,7 +3040,9 @@ Nothing is being researched"], "Knowledge"])
   if sim.Realms.open(sim, p, "galactic"):
    var dk = sim.Realms.dark(sim, p)
    rows.append(["Star", "Dark energy", "%+d" % (dk[0] - dk[1]), "a turn", "Dark energy %d a turn from void wells, quasar taps and charted galaxies joined to home, %d drawn by the works it powers. It is made and used each turn, never stored" % [dk[0], dk[1]], ""])
- else: rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents" % [mine.size(), realm_sum[2]], ""])
+ else:
+  var afoot = sim.troops(p.id).filter(sim.Bands.founder).size()
+  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents and %d on the move   ·   every band of hunter-gatherers, settlers or colonists counts as one" % [mine.size(), realm_sum[2] - afoot, afoot], ""])
  var step = 872.0 / rows.size()
  for i in rows.size():
   var r = rows[i]
@@ -3283,7 +3260,7 @@ func heads_up():
  elif placing == "City centre" and settle:
   for i in sim.Works.core_tiles(sim, settle): atlas.site_marks[i] = placing
  elif placing in sim.Works.INFRA and settle:
-  for i in sim.improve_sites(settle, placing): atlas.site_marks[i] = placing
+  for i in sim.improve_sites(settle, placing): if sim.world.tiles[i].get("broken", "") != placing: atlas.site_marks[i] = placing
   # What the ground holds, or what sky and water give, at each place it could stand.
   for i in atlas.site_marks:
    var told = sim.Works.tells(sim, i, placing)
@@ -3292,7 +3269,7 @@ func heads_up():
    atlas.site_dim[i] = not told[1]
   if sim.Highways.link(placing): for i in atlas.site_marks:
    var tiles = sim.Highways.missing(sim, settle, placing, i).size()
-   atlas.site_notes[i] = "%s   ·   %d tile%s   ·   %s" % [sim.city_at(i).name, tiles, "" if tiles == 1 else "s", turns_left(sim.city_cost(settle, "%s@%d" % [placing, i]), max(1, sim.income(settle)[1]))]
+   atlas.site_notes[i] = "%s   ·   %d tile%s   ·   %s" % [sim.city_at(i).name if sim.city_at(i) and placing not in sim.Highways.Dykes.KINDS else "The river", tiles, "" if tiles == 1 else "s", turns_left(sim.city_cost(settle, "%s@%d" % [placing, i]), max(1, sim.income(settle)[1]))]
  elif placing and settle:
   var spots = sim.Works.wonder_sites(sim, settle, placing) if placing in sim.WONDERS else sim.Works.building_sites(sim, settle, placing)
   for i in spots: atlas.site_marks[i] = placing
@@ -3466,7 +3443,8 @@ func sited(k): return rural(k) or k in sim.WONDERS or k in sim.Works.PAIRS and (
 func begin_site(k):
  shaping = []
  placing = "" if placing == k else k
- if placing and sim.Highways.link(k): toast("Click the city this %s should reach. Each tile takes %d industry" % [k.to_lower(), sim.item_cost(k)])
+ if placing and k in sim.Highways.Dykes.KINDS: toast("Click a river tile. Every tile of that river in your land gets a %s, for %d industry each" % [k.to_lower(), sim.item_cost(k)])
+ elif placing and sim.Highways.link(k): toast("Click the city this %s should reach. Each tile takes %d industry" % [k.to_lower(), sim.item_cost(k)])
  elif placing: toast("Click a marked tile for the %s%s" % [sim.title(k).to_lower(), "   ·   " + sim.Works.demand(k) if k in sim.WONDERS else ""])
  rebuild()
 
@@ -3664,12 +3642,18 @@ func production_groups(c):
  var broken = []
  for g in groups:
   for k in g[1].duplicate():
-   if not (sim.Instead.repairs(sim, c, k) or rural(k) and sim.improve_sites(c, k).any(func(i): return sim.world.tiles[i].get("broken", "") == k)): continue
-   g[1].erase(k)
-   broken.append(k)
+   if rural(k):
+    var spots = sim.improve_sites(c, k)
+    var fallen = spots.filter(func(i): return sim.world.tiles[i].get("broken", "") == k)
+    if fallen: broken.append("%s@%d" % [k, fallen[0]])
+    if fallen.size() == spots.size(): g[1].erase(k)
+   elif sim.Instead.repairs(sim, c, k):
+    g[1].erase(k)
+    broken.append(k)
  if broken: groups.push_front(["Repairs   ·   half price", broken])
  return groups
 
+## A repair of something on the land is an order of its own, for the place where it lies in ruins.
 func rural(k): return k in sim.Works.INFRA and k not in sim.BUILD
 
 func about(k):
@@ -3694,7 +3678,7 @@ func groundless(c):
  return sim.WONDERS.filter(func(k): return not sim.wonders.has(k) and k not in c.built and sim.has(sim.BUILD[k][0]) and sim.Works.wonder_sites(sim, c, k).is_empty())
 
 func purchase(k):
- if sited(k):
+ if sited(k) and not sim.Instead.repairs(sim, settle, k):
   begin_site(k)
   return
  var why = sim.buy_check(settle, k)
@@ -3709,6 +3693,7 @@ func purchase_land(id):
  update_map(true)
  play_scenes(natural_scenes())
 
+const StewardUI = preload("res://src/ui/steward.gd")
 func city_production(d, c, v):
  if sim.Siege.puppet(c) or c.has("razing") or c.has("fell"):
   ui.icon(d, "Pillage" if c.has("razing") else "Diplomacy", 140, 160, 60, ui.GOLD)
@@ -3720,6 +3705,7 @@ func city_production(d, c, v):
    ui.btn(d, "Annex", 50, 330, 240, 42, func(): sim.Siege.decide(sim, c, "annex"); update_map(true), 1, "Rule it directly after a brief revolt")
    ui.btn(d, "Raze", 50, 380, 240, 42, func(): sim.Siege.decide(sim, c, "raze"); update_map(true), 5, "Burn it down over several turns")
   return
+ if sim.Stewards.run(c): return StewardUI.show(self, d, c, v)
  var queue = c.get("queue", [])
  var rate = sim.city_means(c)
  var minted = sim.has("Currency")
@@ -3733,11 +3719,12 @@ func city_production(d, c, v):
   var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
   for id in choices: atlas.land_marks[id] = [sim.land_price(c, id), eta if id == choices[0] else 0]
  var y = 178 if minted else 146
+ y += StewardUI.offer(self, d, c, y)
  if c.job:
   var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA)
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
-  var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and sim.city_at(sim.order_site(c.job)) else ""
+  var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and doing not in sim.Highways.Dykes.KINDS and sim.city_at(sim.order_site(c.job)) else ""
   emblem(now, doing, 8, 3, 28)
   ui.fit(ui.txt(now, sim.title(doing), 42, 3, 140, 26, 17, ui.PALE, true), 140)
   ui.meter(now, 10, 36, 292, float(sim.progress(c)) / maxf(1.0, sim.city_cost(c, c.job)))
@@ -3787,32 +3774,37 @@ func city_production(d, c, v):
   if not grp[1]: continue
   ui.txt(a, grp[0].to_upper(), 8, ry + 12, 280, 24, 13, ui.GOLD)
   ry += 44
-  for k in grp[1]:
+  for order in grp[1]:
+   # A repair names its tile. A new one is placed on the map.
+   var k = sim.order_name(order)
    var unit = k in sim.UNITS
    var land = rural(k)
-   var short = sim.shortage(c, k)
+   var short = sim.shortage(c, order)
    # Bought with money, a thing comes ready made.
    var missing = not short.is_empty() and not cash
    var tip = about(k)
    var spots = [] if unit else (sim.improve_sites(c, k) if land else (sim.Works.wonder_sites(sim, c, k) if k in sim.WONDERS else sim.Works.building_sites(sim, c, k)))
-   var fallen = spots.filter(func(i): return sim.world.tiles[i].get("broken", "") == k) if land else []
-   var mends = sim.Instead.repairs(sim, c, k) or not fallen.is_empty()
-   # A piece of land that lies in ruins is priced as the repair it is.
-   var kc = "%s@%d" % [k, fallen[0]] if fallen else k
+   var mends = sim.Instead.repairs(sim, c, order)
+   var kc = order
+   if mends: tip = "REPAIR\nIt lies damaged or in ruins. Mending it takes half the work and materials of a new one%s\n" % ("" if not land else ", at the marked place") + tip
    if missing: tip += "\nStill needs\t" + ", ".join(short.keys().map(func(m): return "%d more %s" % [short[m], m.to_lower()])) + " in this city's stores"
    if k in sim.WONDERS: tip += "\nPlacement\t" + preload("res://src/ui/card.gd").cap(sim.Works.demand(k))
    elif sim.Works.PAIRS.has(k): tip += "\nPlacement\t%s\nPlacement bonus\t%s" % ["On a %s only" % " or ".join(sim.Works.PAIRS[k].map(func(r): return r[0].to_lower())) if k in sim.Works.TIED else "In the city center or on its land", "\r".join(sim.Works.PAIRS[k].map(func(r): return "+%d %s on a %s" % [r[2], r[1], r[0].to_lower()]))]
-   var count = (queue + [c.job]).filter(func(x): return sim.order_name(x) == k).size()
-   var action = (begin_site.bind(k) if sited(k) and (land or not mends) else queue_job.bind(k)) if not missing and (land or sim.can_queue(k, c)) else Callable()
+   var count = (queue + [c.job]).filter(func(x): return x == order if mends else sim.order_name(x) == k and not sim.Instead.repairs(sim, c, x)).size()
+   var action = (begin_site.bind(k) if sited(k) and not mends else queue_job.bind(order)) if not missing and (land and not mends or sim.can_queue(order, c)) else Callable()
    var refused = ""
    if cash:
-    refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, k)
-    action = purchase.bind(k) if refused == "" else Callable()
+    refused = "Wonders cannot be bought" if k in sim.WONDERS else sim.buy_check(c, order)
+    action = purchase.bind(order) if refused == "" else Callable()
     var up = sim.Market.words(sim, sim.p, k)
     if up: tip += "\nPrice " + up
     if refused: tip += "\n" + refused
    var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
+   if mends:
+    var mark = ui.panel(b, 20, 19, 19, 19, ui.INK, Color("ffc48a"), 9)
+    mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    ui.icon(mark, "Repair", 2, 2, 15, Color("ffc48a"))
    var named_ = ("Repair " if mends else "") + sim.title(k)
    ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
    ui.txt(b, "No materials needed" if cash and k not in sim.WONDERS and sim.bill_text(kc, ", ", c) else ("" if cash else sim.bill_text(kc, ", ", c)), 42, 20, 150, 18, 11, Color("ff9783") if missing else ui.MUTED)
@@ -3827,7 +3819,8 @@ func city_production(d, c, v):
     if climb: ui.txt(b, "+%d%% demand" % climb, 194, 20, 100, 18, 11, ui.GOLD, false, 2)
     ry += 44
     continue
-   ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
+   if mends and action.is_valid(): ui.glyph(a, "Repair", 266, ry, 40, 40, action, "Repair " + sim.title(k), 0, 22)
+   else: ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
    ry += 44
  if barren:
   ui.txt(a, "WONDERS WITH UNMET CONDITIONS", 8, ry + 12, 300, 24, 13, ui.MUTED)
@@ -4440,6 +4433,10 @@ func draw_links(canvas, p):
     var first = src == sim.lore.nodes[name].needs[0]
     if (name == focus or src == focus or first and way.has(name)) != lit: continue
     if not first:
+     # A further requirement is a dotted line, faint until one of its two cards is looked at.
+     var dash = ui.PALE if lit else Color(ui.GOLD if src in p.tech else ui.SEA, 0.42)
+     if tree_filter_hidden(name) and tree_filter_hidden(src): dash.a *= 0.25
+     canvas.draw_multiline(tree_map.sides[[name, src]], dash, 3.0 if lit else 2.0)
      if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
      continue
     var col = ui.PALE if lit else (ui.GOLD if name in p.tech or name in tree_road else (ui.SEA if src in p.tech else Color("649f9f")))
@@ -5279,6 +5276,9 @@ func fleet_guard():
  var s = fleet_now()
  if s: s.guard = not s.get("guard", false)
  realm_done("", "On guard" if s and s.guard else "Guard stands down", "tap")
+func fleet_combine():
+ var s = fleet_now()
+ if s: realm_done(sim.Bands.convoy(sim, sim.p, s), sim.unit_name(s.unit) + " formed", "select")
 func fleet_disband():
  var s = fleet_now()
  if s == null: return
@@ -6851,7 +6851,7 @@ func audience():
  var ask = ask_of(id)
  ui.txt(d, row[1], 64, h - 232, 620, 46, 34, ui.PALE, true, 0)
  ui.txt(d, "%s   ·   %s" % [row[0], treaty_with(id, them.get("overlord", -1) == sim.p.id)], 66, h - 188, 560, 24, 15, ui.GOLD, false, 0)
- var said = response if response else (ASKS.get(ask.kind, ask.kind) if ask else (Stages.line(key, "greet") if Stages.has(key) else "Speak. We are listening."))
+ var said = response if response else ((ASKS["Make peace"] + "  (" + sim.Parley.line(sim, sim.Parley.flip(ask.deal)) + ")" if ask.kind == "Deal" and "Make peace" in ask.deal.pacts else ASKS.get(ask.kind, ask.kind)) if ask else (Stages.line(key, "greet") if Stages.has(key) else "Speak. We are listening."))
  ui.txt(d, "“" + said + "”", 66, h - 162, 860, 34, 19, ui.TEXT, false, 0)
  var mood = clamp((sim.p.opinion[id] + 50.0) / 100.0, 0.0, 1.0)
  ui.txt(d, "Relations %+d%s" % [sim.p.opinion[id], "   ·   Grievance %d" % grudge if grudge else ""], w - 384, h - 188, 320, 24, 14, ui.MUTED, false, 2)
@@ -6866,17 +6866,20 @@ func audience():
  if ask:
   # What they came to say is answered before anything else is discussed.
   var hostile = ask.kind == "Denounce"
-  if ask.kind == "Deal": ui.btn(d, "See their offer", 64, y, 220, 44, Table.open_ask.bind(self, ask), 1, sim.Parley.line(sim, sim.Parley.flip(ask.deal)), 17)
+  # Peace is a matter of yes or no.
+  var truce_ = ask.kind == "Make peace" or ask.kind == "Deal" and "Make peace" in ask.deal.pacts
+  if truce_: ui.btn(d, "Yes, make peace", 64, y, 260, 44, reply.bind(ask, true), 1, sim.Parley.line(sim, sim.Parley.flip(ask.deal)) if ask.kind == "Deal" else "The war between you ends", 16)
+  elif ask.kind == "Deal": ui.btn(d, "See their offer", 64, y, 220, 44, Table.open_ask.bind(self, ask), 1, sim.Parley.line(sim, sim.Parley.flip(ask.deal)), 17)
   else: ui.btn(d, ("Make amends   ·   " + ("8 gold" if sim.has("Currency") else "4 wood")) if hostile else ("Pay 25 gold" if ask.kind == "Ultimatum" else "Accept   ·   " + ask.kind), 64, y, 260, 44, reply.bind(ask, true), 1, "", 16)
-  ui.btn(d, "Dismiss them" if hostile else "Refuse", 334, y, 150, 44, reply.bind(ask, false), 0, "", 16)
-  if ask.kind in sim.Parley.PACTS: ui.btn(d, "Change the terms", 494, y, 190, 44, haggle.bind(ask), 0, "Take it to the table and ask for more", 16)
+  ui.btn(d, "Dismiss them" if hostile else ("No" if truce_ else "Refuse"), 334, y, 150, 44, reply.bind(ask, false), 0, "", 16)
+  if ask.kind in sim.Parley.PACTS and not truce_: ui.btn(d, "Change the terms", 494, y, 190, 44, haggle.bind(ask), 0, "Take it to the table and ask for more", 16)
   return
  ui.btn(d, "Trade and treaties", 64, y, 250, 44, func(): bargaining = true; table = null; rebuild(), 1, "Offer anything, ask for anything", 18, true)
  var gate = {}
  var war = id in sim.p.war
  for k in ["Sanctions", "Ultimatum", "Peace with reparations", "Vassalage"]: gate[k] = sim.accord_gate(id, k) if sim.has("Currency") or k not in ["Ultimatum", "Peace with reparations"] else "Needs Currency"
- var acts = [["Offer gift", "Gift", ("" if sim.p.stock.Gold >= 8 else "Needs 8 gold") if sim.has("Currency") else "Needs Currency", "8 gold   ·   +15 relations"]]
- if war: acts += [["Make peace", "Make peace", "", "Take it to the table"], ["Peace with reparations", "Demand payment", gate["Peace with reparations"], "They pay you to end it"], ["Vassalage", "Demand submission", gate["Vassalage"], "They serve you from now on"]]
+ var acts = [["Offer gift", "Gift", (sim.gift_bar(id) if sim.gift_bar(id) else ("" if sim.p.stock.Gold >= 8 else "Needs 8 gold")) if sim.has("Currency") else "Needs Currency", "8 gold   ·   +15 relations   ·   one a turn"]]
+ if war: acts += [["Make peace", "Make peace", "Needs 12 gold" if sim.has("Currency") and sim.p.stock.Gold < 12 else "", "Ask them to end the war. They answer yes or no" + ("   ·   12 gold for the envoys if they agree" if sim.has("Currency") else "")], ["Peace with reparations", "Demand payment", gate["Peace with reparations"], "They pay you to end it"], ["Vassalage", "Demand submission", gate["Vassalage"], "They serve you from now on"]]
  else:
   var I = sim.Intrigue
   var plan = I.outlook(sim, them)
@@ -6888,7 +6891,7 @@ func audience():
   acts.append(["Declare war", plan[0], "", "Every treaty between you ends. " + plan[4]])
  var x = 326
  for a in acts:
-  var act = haggle.bind({"kind": "Make peace"}) if a[0] == "Make peace" else (open.bind("Companies") if a[0] == "Hire" else negotiate.bind(a[0]))
+  var act = open.bind("Companies") if a[0] == "Hire" else negotiate.bind(a[0])
   ui.btn(d, a[1], x, y, 170, 44, act if a[2] == "" else Callable(), 5 if a[0] == "Declare war" else 0, a[2] if a[2] else a[3], 15)
   x += 176
 
@@ -6934,6 +6937,14 @@ func negotiate(k):
  if k == "Declare war" and not msg and who and sim.humans == 1 and not calm:
   close()
   play_scenes([["attack", partner, "", "", "", ""]])
+  return
+ # They stand here and have given their word, so nobody needs to call them back to say it again.
+ if k == "Make peace" and not msg: sim.p.get("peace_news", []).erase(partner)
+ if k == sim.Clans.JOIN and not msg:
+  close()
+  sfx("dawn")
+  toast("%s is a city of yours now" % sim.label(partner))
+  update_map(true)
   return
  sfx("battle" if k == "Declare war" else "trade")
  update_map(true)
@@ -6986,7 +6997,7 @@ func on_preset():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "visuals"]: cf.set_value("game", k, get(k))
  Controls.save(cf)
  cf.save("user://settings.cfg")
 
@@ -6994,8 +7005,10 @@ func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
  Controls.load_from(cf)
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "visuals"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
+ # Until 0.53 one switch stood for both.
+ if not cf.has_section_key("game", "quick_fight"): quick_fight = quick
  landscape_quality = clampi(landscape_quality, 0, 3)
  for k in visuals: if g.visuals.has(k): g.visuals[k] = visuals[k]
  visuals = g.visuals
@@ -7014,6 +7027,9 @@ func toggle(i):
   5:
    quick = not quick
    g.quick = quick
+  7:
+   quick_fight = not quick_fight
+   g.quick_fight = quick_fight
  save_settings()
  rebuild()
 
@@ -7039,11 +7055,12 @@ const GUIDE = [
  ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. A camp can be your first capital. A red ! on the capital button says when you may choose."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it. Settlements you found more than 7 tiles from the capital, and one more for each age, lose loyalty fast, and colonies lose only a quarter as much. The settling lens shows the loss on each tile; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
- ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing."],
- ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
+ ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing.\n\nA colony runs itself for as long as it is one. It chooses its own work and leads its own troops, and all it makes is yours. Once it stands for good you can leave it so, or make it a full city from its panel."],
+ ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there and run it: they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and they leave wonders to you. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
+ ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. A flood runs along the river, farther the worse it is, and a navigable river floods the level ground beside it too. Levees stop the least floods, floodwalls the middling ones, and both soften the rest. A tsunami drowns every low shore within its reach. Ground that a flood, ash or fire has crossed gives more food for some turns once it has healed. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
- ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. Its people become the camp's first residents. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
- ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
+ ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. It starts with one resident. A people that has no settlement and no hunter-gatherers, settlers or colonists left is out of the game, whatever troops it still has. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter. After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
+ ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. The same technology shows on the map where herds and game can be kept, and Animal Husbandry builds the pastures and camps for them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
  ["Barbarian camps", "Camps rise in open country that nobody can see, up to two for every people. Nobody can settle beside one, but a border that grows over a camp scatters it. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Fourteen great clans each hold to their own land, from the Frost kin of the tundra to the Reef pirates of warm islands, and each raids in its own way. Pay a warlord tribute for up to 10 turns of truce, but they may break their word and come for you sooner. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. Farms want grassland, plains or savannah, or a river in the desert; tundra, woods, wetlands, hills and dry desert wait for the right technology. Mines stand only on an ore or a stone you know. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else. Forts, city walls and settlements on other worlds take the look of your age."],
  ["Buildings and their sites", "Buildings join the city, and what stands keeps its place as more rises around it. Each changes its look with the ages. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
@@ -7051,8 +7068,8 @@ const GUIDE = [
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
  ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose technology you know, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Luxuries belong to regions: each part of the world has about two crops and two stones or metals of its own that few others have, so some must be settled for or traded for. A settlement founded on a luxury earns it once you know how to work it. The Map tab of a new game sets how many deposits the world holds. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
- ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
- ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. It brings no goods home. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],
+ ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Every unit starts the turn with all its moves, and one sent on a longer way walks on as each turn ends. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move, but a rested unit can always take one step, however hard. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
+ ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. A band in full health that stands in your own territory gathers for the city there instead: the city gets the food, wood, stone and whatever else the tile yields. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],
  ["City purchases", "Units, structures and projects are paid for when you order them: the materials leave the city's stores at once, and cancelling gives them back. Turn the switch above the list from Industry to Buy to pay with money instead and have it at once. Wonders cannot be bought. Research Currency first. While Buy is on, click a price on the globe to buy that tile. The gold marker shows which tile will join the settlement next and roughly when."],
  ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Pollution, war, enemies or rebels nearby, revolt, turmoil and loyalty under 50 drive them off too. Free governments draw people, and hard ones repel them. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes, over open borders and near borders, and never to an enemy. Settlements that a merchant links directly count as less than half as far, at home and abroad. Families go to colonies of their own people sooner and from farther away. People who flee war, revolt, plague or disaster cross any border within 14 tiles that is not shut. Guest right and Open door double who comes from abroad. Closed gates and Passport control stop everyone, both ways. Fascism, Communism and Autocracy let fewer leave. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
  ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the technology you are researching, and each technology costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a technology is finished goes to the next. Half of that cost can come from the discovery that belongs to the technology. A technology always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every technology from two ages before it is known."],
@@ -7069,14 +7086,14 @@ const GUIDE = [
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Most ask for something done several times, such as mining three copper. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lightbulb on a card shows that its discovery is made, by your own people or by transmission.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, embassies, open borders, near borders and research pacts all add to it, your present goal first. City states pass on what at least half of the peoples know, by trade or to their suzerain. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you, and faster for each further people you have met who knows it. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and make distance matter less."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
- ["City states and camps", "There are two city states for every people, up to 48, unless you choose another number. City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift."],
+ ["City states and camps", "There are two city states for every people, up to 48, unless you choose another number. City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift, and you may annex it, make it a puppet or raze it. After 20 turns under you a city state with 30 relations can join your empire as a city, with its troops. You can send each people one gift a turn."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts bring word of discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
- ["War","Declare war in an audience. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
+ ["War","Declare war in an audience. An attack on a settlement with troops in it falls on the settlement: they add to its defence, but not to its health, and are lost if it is taken. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
  ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from technologies. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a technology brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns. Some policies contradict each other, such as Mercantilism and Free trade, and taking one gives up the other. Mercantilism triples the gold of routes between your colonies and your other settlements and shuts your colonies to all foreign trade."],
- ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall saves its own tile and every tile beside it. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
+ ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall, which takes Mechanization to build, saves its own tile and every tile beside it, and weakens tsunamis there. It does nothing against rivers: levees and floodwalls do. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
-  ["Planet", "Industry pollutes and warms the world. Weather fronts slow armies. If a large world runs slowly, lower Render distance, Zoom distance and Landscape detail in the settings. Observer mode, on the Game tab of a new game, lets you watch the peoples play by themselves on any map."],
+  ["Planet", "Industry pollutes and warms the world. Storms and snow blunt every attack, and arrows and aircraft most of all. If a large world runs slowly, lower Render distance, Zoom distance and Landscape detail in the settings. Observer mode, on the Game tab of a new game, lets you watch the peoples play by themselves on any map."],
  ["Space", "Three projects lead there from a launch pad: a Satellite to see the whole globe, a Moon landing to see the solar system, and an Orbital station to begin work in it. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
@@ -7406,7 +7423,7 @@ func victory():
  var deep = mini(230, 62 + many * 30)
  var box = ui.panel(d, 24, 180, 620, deep, ui.BLUE, ui.LINE, 6, false)
  ui.txt(box, "STANDINGS", 16, 8, 300, 22, 13, ui.GOLD)
- var cols = [["People", 16, 180], ["Cities", 210, 60], ["Residents", 276, 76], ["Technologies", 358, 84], ["Influence", 448, 72], ["Wonders", 530, 74]]
+ var cols = [["People", 16, 180], ["Cities", 210, 60], ["Population", 276, 76], ["Technologies", 358, 84], ["Influence", 448, 72], ["Wonders", 530, 74]]
  for c in cols: ui.txt(box, c[0], c[1], 30, c[2], 20, 12, ui.MUTED, false, 0 if c[1] == 16 else 2)
  ui.rule(box, 12, 52, 596)
  var a = ui.scroll(box, 0, 55, 614, deep - 59, many * 30)
@@ -7414,7 +7431,7 @@ func victory():
  order.sort_custom(func(x, y): return sim.influence_lead(x) + 40 * x.tech.size() > sim.influence_lead(y) + 40 * y.tech.size())
  for i in many:
   var f = order[i]
-  var pop = sim.towns(f.id).reduce(func(n, c): return n + c.pop, 0)
+  var pop = sim.population(f.id)
   if f.id == sim.winner: ui.block(a, 6, i * 30, 604, 29, Color(ui.GOLD, 0.14))
   ui.block(a, 16, i * 30 + 9, 12, 12, sim.hue(f))
   var vals = [sim.label(f.id), str(sim.towns(f.id).size()), str(pop), str(f.tech.size()), "%+d%%" % sim.influence_lead(f), str(sim.wonders.values().count(f.id))]

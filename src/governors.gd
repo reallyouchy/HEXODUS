@@ -4,6 +4,8 @@ extends RefCounted
 ##
 ## f.governors: [{name, city (tile or -1), place (a name, for a post beyond the home world), ready (turn), xp, traits, offer}]
 const SETTLE = 3
+## The discovery that opens the first office.
+const FIRST = "Government"
 const LEVELS = [10, 26, 50, 82, 122]
 ## name: [face, calling]. The order in which they enter service.
 const POOL = {
@@ -36,10 +38,14 @@ static func list(f):
 
 ## One for the first government and one more for every two ages a government is newer. Lost offices are not refilled.
 static func seats(sim, f):
+ # Nobody governs for others before there is such a thing as government. Whoever already serves stays.
+ if FIRST not in f.tech: return f.get("gov_seats", 0)
  if not sim.GOVS.has(f.gov): return f.get("gov_seats", 0)
  var n = 1 + int(maxi(0, sim.address(sim.GOVS[f.gov][0])[0] - 3) / 2.0) + int(sim.GOVS[f.gov][1] >= 3)
  f.gov_seats = maxi(f.get("gov_seats", 0), mini(n, POOL.size()))
  return f.gov_seats
+
+static func none(sim, f): return "Your first government brings your first governor" if FIRST in f.tech else "Learn %s to appoint your first governor" % FIRST
 
 static func vacant(sim, f): return maxi(0, seats(sim, f) - list(f).size())
 
@@ -70,7 +76,7 @@ static func offers(sim, g):
 static func trait_row(t): return LINES[t[0]][1][t[1]]
 
 static func recruit(sim, f):
- if vacant(sim, f) <= 0: return "A newer government keeps more governors"
+ if vacant(sim, f) <= 0: return "A newer government keeps more governors" if FIRST in f.tech else "Learn %s to appoint your first governor" % FIRST
  var free = POOL.keys().filter(func(k): return not list(f).any(func(g): return g.name == k) and (POOL.keys().find(k) < 10 or f.age >= LATER and (not sim.Heavens.KIN.has(k) or f.has("stars") and not sim.ties.contacts(f).is_empty())))
  if free.is_empty(): return "Everyone fit to govern already serves"
  var name = free[absi(hash([sim.world.world_seed, f.id, list(f).size()])) % free.size()]
@@ -92,6 +98,9 @@ static func post(sim, f, g, c):
  g.erase("place")
  g.ready = sim.turn + SETTLE
  sim.work_cache.clear()
+ # Whoever is sent to a city is meant to run it.
+ if c: c.erase("own_hand")
+ sim.Stewards.settle(sim, f)
  if c: sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, c.name, g.ready])
  return ""
 
@@ -155,7 +164,7 @@ static func play(sim, f):
   if g.ready == sim.turn: sim.log_event(f.id, "Governor %s took office in %s" % [g.name, post_name(sim, g)])
   var was = level(g)
   g.xp += 1 + int((sim.city_at(g.city).pop if g.city >= 0 else sim.Heavens.folk(sim, f, g.place)) / 8.0)
-  if level(g) > was: sim.log_event(f.id, "Governor %s has earned a promotion" % g.name)
+  if level(g) > was: sim.log_event(f.id, "Governor %s has earned a promotion%s" % [g.name, "   ·   can run %d cities joined by road or trade" % level(g) if f.id < sim.humans else ""])
  if f.id >= sim.humans: ai(sim, f)
 
 static func ai(sim, f):

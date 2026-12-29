@@ -284,13 +284,15 @@ static func outlook(sim, u, id, from = -1):
  var c = sim.city_at(id)
  var q = sim.post_at(id)
  var foe = null
+ if sim.civilian(u) and (c or q): return []
  if seen and c == null:
   for v in sim.units:
    if v.at != id or v.owner == u.owner or v.get("aboard", -1) >= 0 or sim.Strike.flies(sim, v): continue
-   if foe == null or fights(sim, v) and not fights(sim, foe): foe = v
+   if foe == null or sim.civilian(foe) and not sim.civilian(v): foe = v
  var close = sim.world.near(me.at, id) < 1.5 and sim.UNITS[u.kind][7] not in ["Air", "Missile"]
  var health = func(name, was, now): return "%s %d → %s" % [name, was, "%d HP" % now if now > 0 else "destroyed"]
- if foe and sim.civilian(foe) and close: return [["Captures the " + sim.unit_name(foe)] + peace.call([] if sim.Intrigue.fair(sim, u, foe) else [foe.owner]), false]
+ if foe and sim.civilian(u): return []
+ if foe and sim.civilian(foe) and not fights(sim, foe) and close: return [["Captures the " + sim.unit_name(foe)] + peace.call([] if sim.Intrigue.fair(sim, u, foe) else [foe.owner]), false]
  if c and c.owner != u.owner or foe:
   var target = foe if foe else c
   var town = foe == null
@@ -307,7 +309,7 @@ static func outlook(sim, u, id, from = -1):
    result = "Takes the city" if left <= 0 and close and sim.storms(u.kind) else "%s %d → %d HP" % [target.name, target.hp, maxi(1, left)]
    if hit[0]: result += "   ·   walls −%d" % hit[0]
    walls = [sim.armor_of(target), sim.armor_of(target) - hit[0], sim.armor_max(target)]
-  else: result = health.call(sim.unit_name(target), target.hp, left)
+  else: result = "Captures the " + sim.unit_name(target) if left <= 0 and close and sim.civilian(target) else health.call(sim.unit_name(target), target.hp, left)
   var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
   if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
   if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]

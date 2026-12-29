@@ -21,9 +21,9 @@ static func show(app):
   hint = str(sim.PEOPLE.get(u.person, ["", "", 0])[1]) + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
   actions.append(["Ability", ("Found a religion" if not sim.p.faith else "Add a belief") if sim.Faiths.prophetic(sim, u) and not sim.Faiths.closed(sim, sim.p) else "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
  elif u.kind == "Hunter-gatherer":
-  var mend = mini(100 - u.hp, sim.forage_heal(t))
+  var day = sim.Bands.plan(sim, u)
   hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
-  actions.append(["Gather", "Hunt and gather", app.harvest if u.mp > 0 and mend > 0 else Callable(), 3 if mend > 0 else 0, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [mend, sim.food_yield(t)] if mend > 0 else ("The band is in full health." if u.hp >= 100 else "No food on this tile.")])
+  actions.append(["Gather", day[0], app.harvest if u.mp > 0 and day[1] else Callable(), 3 if day[1] else 0, day[2]])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
   if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good." % sim.camp_life(sim.p)])
@@ -89,7 +89,7 @@ static func show(app):
    var why = sim.upgrade_check(u)
    actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
   var twin = sim.Siege.twin(sim, u)
-  if twin: actions.append(["Combine", "Combine into %s" % {1: "a division", 2: "a corps", 3: "an army"}[int(u.force)], app.combine, 1, "Joins the %s beside it. Moving one onto the other does the same. Strength %d%% of one unit" % [sim.unit_name(twin).to_lower(), roundi(sim.Siege.WEIGHT[int(u.force)] * 100)]])
+  if twin: actions.append(["Combine", "Combine into " + sim.Siege.grown(u), app.combine, 1, "Joins the %s beside it. Moving one onto the other does the same. Strength %d%% of one unit" % [sim.unit_name(twin).to_lower(), roundi(sim.Siege.WEIGHT[int(u.force)] * 100)]])
  var pal = sim.Siege.partner(sim, u)
  if pal or sim.Siege.companion(sim, u):
   var other = pal if pal else sim.Siege.companion(sim, u)
@@ -106,11 +106,18 @@ static func show(app):
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming and not app.can_route(): hint = "Movement spent. End the turn to refresh."
- if u.get("travel_debt", 0) > 0: hint = "Difficult crossing    ·    %d movement still owed" % u.travel_debt
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
   else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
+ var S = sim.Stewards
+ if S.serves(u) and sim.city_at(u.steward):
+  status = "Serves " + sim.city_at(u.steward).name
+  hint = "%s leads this unit. Any order you give takes it back." % S.title(sim, sim.city_at(u.steward))
+  actions.append(["Government", "Take command", func(): S.touch(u); app.rebuild(), 1, "You lead this unit yourself again."])
+ elif S.can_enlist(sim, u):
+  var lord = S.lord(sim, u)
+  actions.append(["Government", "Leave to " + (S.title(sim, lord) if S.run(lord) != "Colony" else lord.name), func(): S.enlist(sim, u, lord); app.rebuild(), 0, "Guards and patrols %s without asking you. It stays yours." % lord.name])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)

@@ -24,7 +24,6 @@ func run():
 					dest=i
 					break
 		u.mp=2
-		u.travel_debt=0
 		assert(dest!=u.at)
 		app.order(dest)
 		assert(app.actor==u and app.chosen==dest and u.at==dest)

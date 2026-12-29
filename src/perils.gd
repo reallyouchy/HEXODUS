@@ -31,6 +31,21 @@ static func bounty(t, turn):
  if t.get("stripped", -99) >= turn: k = minf(k, 0.25)
  return k
 
+## Mud, ash and cinders feed the soil once the ground has healed: food on top of the harvest, and for how many turns.
+const SILT = {"flooded": [1, 1, 8, "River mud"], "ashfall": [ASH + 1, 2, 16, "Volcanic soil"], "burnt": [SCAR + 1, 1, 8, "Wood ash in the soil"]}
+static func soil(t, turn):
+ var best = []
+ if t.water or t.get("fallout", 0) > turn or t.get("ill", -1) >= turn or t.kind not in ["Plains", "Hills"] or t.bio in ["Ice", "Sea ice"]: return best
+ for k in SILT:
+  if not t.has(k): continue
+  var since = turn - int(t[k]) - SILT[k][0]
+  if since < 0 or since >= SILT[k][2]: continue
+  if best.is_empty() or SILT[k][1] > best[0]: best = [SILT[k][1], SILT[k][2] - since, SILT[k][3]]
+ return best
+static func silt(t, turn):
+ var s = soil(t, turn)
+ return s[0] if s else 0
+
 ## 1 while a drought lasts, and less with every turn after it.
 static func dryness(t, turn): return 0.0 if not t.has("parched") else clampf(1.0 - float(turn - t.parched) / PARCHED, 0.0, 1.0)
 
@@ -44,6 +59,8 @@ static func barred(t, turn):
 ## What the ground still carries of it, in words.
 static func scars(t, turn):
  if t.get("waking", -1) >= turn: return "About to erupt"
+ var rich = soil(t, turn)
+ if rich: return "%s, +%d food for %d more turn%s" % [rich[2], rich[0], rich[1], "" if rich[1] == 1 else "s"]
  if t.get("ill", -1) < turn: return ""
  if t.get("flooded", -99) == turn: return "Flooded this turn"
  if t.get("burning", -99) == turn: return "Burning"
@@ -259,7 +276,7 @@ static func pass_over(sim, e, ground, rng):
  elif e.kind == "Hurricane":
   for i in land:
    w.tiles[i].erase("parched")
-   if w.tiles[i].river >= 0 and rng.randf() < 0.35: flood(sim, [i])
+   if w.tiles[i].river >= 0 and sim.Highways.Dykes.rank(w.tiles[i]) == 0 and rng.randf() < 0.35: flood(sim, [i])
  var lost = []
  var toll = hz.harm(sim, e.kind, ground, 1 + int(e.grade > 0), rng, lost)
  var dead = 0

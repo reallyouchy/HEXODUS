@@ -209,7 +209,8 @@ static func play_round(sim):
  var era = Hordes.era(sim)
  fade(sim, rng, era)
  for u in sim.units:
-  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"]: people[u.at] = u
+  # Beasts do not go in among the houses, and meet the armed before those they guard.
+  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.city_at(u.at) == null and not (people.has(u.at) and sim.civilian(u)): people[u.at] = u
  for b in sim.beasts.duplicate():
   if b not in sim.beasts or Hordes.ours(b): continue
   var k = KINDS[b.kind]
