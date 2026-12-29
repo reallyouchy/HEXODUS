@@ -38,6 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.53.0
+
+- **Governors run cities.** Learn Government to appoint the first. A governor chooses a city's work, fields and purchases and leads its troops, while everything it makes stays yours. Each level adds one more city joined by road, trade route or harbor. Pick what they aim for, or take a city back at any time. Colonies run themselves too, and can stay colonies or become full cities. None of them send out settlers.
+- **Sieges and troops.** An attack on a settlement strikes the settlement, and troops inside add to its defense. The turn button tells you when a city can bombard. Hunter-gatherers are civilians, and a people without a settlement or any founders left is out of the game. Combined ships, aircraft and spacecraft have names of their own.
+- **Rivers in flood.** Floods run along the river, farther the worse they are. Levees stop the least and floodwalls the middling ones. Tsunamis take every low shore in reach. Healed ground feeds more for a while.
+- **The land.** Softer lake shores, narrower green banks, open deltas, seamless mounds and foam under waterfalls. Farms look like their country and grow what lies under them, fields leave room for older works, and damaged works look like themselves, broken.
+- **Statecraft.** Peace is a yes or no. One gift a turn. Old vassals can be absorbed, and a conquered city state can be a puppet.
+- **Space.** A click on a world shows what is known of it, with its station and craft beside it. Mines and domes are built by the towns on the ground, which share the station's stores.
+
 ## New in 0.52.2
 
 - **River mouths** melt into the sea, lakes and marshes. The water takes on the color and level of what it joins, its foam settles and its edges dissolve. Lake shores open for the river, and marsh pools reach a little way up the stream.
