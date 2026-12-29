@@ -431,6 +431,8 @@ const INFRA = {
 "Nuclear plant": "A fist of uranium for a trainload of coal.",
 "Missile silo": "A lid in a field that no one mentions.",
 "Power lines": "Rivers of light on steel legs.",
+"Levee": "The river has never signed anything.",
+"Floodwall": "Poured by engineers who have read what happened to the levees.",
 "Water main": "Rome had eleven, and drank from hills it could not see.",
 "Path": "Most of the great roads of the world began as the way the goats went.",
 "Stone road": "Set stones keep a cart out of the mud. The oldest known street of them ran to an Egyptian quarry.",

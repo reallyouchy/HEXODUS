@@ -442,6 +442,7 @@ void fragment(){
 		col=mix(col,mix(vec3(.36,.32,.22),vec3(.3,.38,.4),f2),sheet*.9);
 		puddle=max(puddle,sheet);
 		// Drought: the green goes out of the ground, and the bare places crack.
+		parched*=1.-smoothstep(.22,.5,slope);
 		if(parched>.01){
 			vec3 straw_=mix(vec3(.62,.50,.29),vec3(.74,.63,.42),vnoise(place*11.))*(.8+.35*gd.b);
 			float crack=1.-smoothstep(.0,.06,abs(vnoise(place*34.)-.5));

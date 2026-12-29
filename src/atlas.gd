@@ -637,13 +637,14 @@ func _draw():
    var ores = game.Works.buried(game, hovered)
    if ores: rows.append(["Resource", "  ·  ".join(ores), ui.GOLD])
   var works = []
-  for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", ""), "Power lines" if t.get("cable", false) else "", "Water main" if t.get("pipe", false) else ""]:
+  for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", ""), "Power lines" if t.get("cable", false) else "", "Water main" if t.get("pipe", false) else "", game.Highways.Dykes.named(t)]:
    if work: works.append(game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   if works: rows.append(["Built", "  ·  ".join(works), null])
   var below = game.Strata.caption(game, game.p, hovered)
   if below: rows.append(["Beneath", below.replace("   ·   ", "  ·  "), null])
   var scar = game.Perils.scars(t, game.turn)
-  if scar: rows.append(["Scarred by", scar, Color("ffb09a")])
+  if scar and game.Perils.soil(t, game.turn): rows.append(["Fertile", scar, Color("a8d88a")])
+  elif scar: rows.append(["Scarred by", scar, Color("ffb09a")])
   for e in game.hazards.live: if e.kind in game.Perils.ROVE and (hovered == e.at or hovered in game.world.tiles[e.at].adj): rows.append(["Disaster", "%s (%s), on the move" % [e.kind, game.hazards.grade_name(e.kind, e.grade)], Color("ff8a70")])
   var herd = game.beast_at(hovered) if hovered in game.p.vision else null
   if herd: rows.append(["Barbarians" if game.Hordes.ours(herd) else "Animals", "%s  ·  %d%% health  ·  %s" % [game.Hordes.title(herd), 100 * herd.hp / game.Wildlife.full(herd), {"flee": "will bolt", "stand": "stands its ground", "hunt": "hunts people", "raid": "raids and burns", "camp": "sends out raiders"}[game.Wildlife.KINDS[herd.kind][5]]], Color("ffb09a")])

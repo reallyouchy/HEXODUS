@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx, depth_draw_never, shadows_disabled;
 // What a disaster does to the ground, drawn on a sheet laid over the land. UV: tile widths from the middle.
-// kind: 0 fissures, 1 drying earth, 2 brown flood, 3 fire front, 4 snow, 5 shock ring, 6 slide, 7 shadow.
+// kind: 0 fissures, 1 drying earth, 2 brown flood, 3 fire front, 4 snow, 5 shock ring, 6 slide, 7 shadow, 8 firelight.
 uniform int kind=0;
 uniform float age=0.;
 uniform float night=0.;
@@ -9,6 +9,9 @@ uniform float reach=1.;
 uniform float rise=0.;
 uniform float lie=0.;
 uniform float shoal=0.;
+// 1 where the sheet is cut to the tiles it covers, and needs no round edge of its own.
+uniform float whole=0.;
+uniform float thin=1.;
 uniform vec3 tone : source_color=vec3(.4,.3,.2);
 global uniform sampler3D lattice : repeat_enable, filter_linear;
 // A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
@@ -31,7 +34,7 @@ vec2 cells(vec3 q){
 void vertex(){
 	place=VERTEX;
 	vec3 up=normalize(VERTEX);
-	VERTEX+=up*rise;
+	if(kind!=8)VERTEX+=up*rise;
 	NORMAL=up;
 	// A slide has a body: thick down its middle, with a swollen snout at the front.
 	if(kind==6){
@@ -81,7 +84,7 @@ void fragment(){
 		col=mix(vec3(.66,.53,.35)*(.75+.5*fine),mix(vec3(.10,.07,.045),vec3(.36,.26,.16),wall),gap);
 		// Each plate curls up at its rim as it dries.
 		relief=.012*smoothstep(.5,.1,c.y-c.x)-.03*gap;
-		a=edge*smoothstep(.0,.4,age)*(1.-smoothstep(.8,1.,age))*mix(.55,.9,gap);
+		a=edge*smoothstep(.0,.4,age)*(1.-smoothstep(.8,1.,age))*mix(.45,.8,gap);
 	}else if(kind==2){
 		vec3 run=vec3(TIME*.35,TIME*.1,-TIME*.22);
 		float w=fbm(place*9.+run);
@@ -94,18 +97,18 @@ void fragment(){
 		relief=.03*w+.012*chop;
 		rough=mix(.12,.7,foam);
 		// It thins out against the rising land instead of ending in a line.
-		a=edge*mix(.8,.95,foam)*smoothstep(.0,.2,age)*(1.-smoothstep(.78,1.,age));
+		a=mix(edge,1.,whole)*mix(.8,.95,foam)*smoothstep(.0,.2,age)*(1.-smoothstep(.78,1.,age));
 	}else if(kind==3){
 		// Black ground behind, a ragged bright line at the front.
 		float f=r+1.15*(n-.5)+.3*(fine-.5);
 		float line=smoothstep(0.,.42,age)*1.5;
 		float burnt=1.-smoothstep(line-.06,line,f);
-		float hot=burnt*smoothstep(line-.26,line-.02,f);
+		float hot=burnt*smoothstep(line-.26*mix(.55,1.,step(.99,thin)),line-.02,f);
 		float ember=burnt*smoothstep(.62,.8,fbm(place*31.+TIME*.6))*(1.-smoothstep(.5,.95,age));
-		col=mix(vec3(.035,.028,.024),mix(vec3(1.,.25,.03),vec3(1.,.82,.35),fine)*1.5,clamp(hot*(1.-smoothstep(.6,.9,age))+ember*.8,0.,1.));
+		col=mix(mix(vec3(.035,.028,.024),tone,step(thin,.99)),mix(vec3(1.,.25,.03),vec3(1.,.82,.35),fine)*1.5,clamp(hot*(1.-smoothstep(.6,.9,age))+ember*.8,0.,1.));
 		fire=col*clamp(hot*(1.-smoothstep(.6,.9,age))+ember*.8,0.,1.);
 		relief=.02*fine;
-		a=burnt*edge*mix(.82,1.,hot)*(1.-smoothstep(.85,1.,age));
+		a=burnt*edge*mix(.82*thin,1.,hot)*(1.-smoothstep(.85,1.,age));
 	}else if(kind==4){
 		float deep=smoothstep(.0,.7,age)*1.25-.25;
 		a=edge*smoothstep(1.-deep-.25,1.-deep+.15,n*.6+fine*.4+.25)*.93*(1.-smoothstep(.88,1.,age));
@@ -123,6 +126,11 @@ void fragment(){
 		col=tone*(.45+.95*fbm(place*vec3(37.)))*mix(1.,.78+.42*smoothstep(.0,.35,c.y-c.x),stone);
 		relief=.05*fbm(place*19.)+.03*stone*smoothstep(0.,.35,c.y-c.x);
 		a=front*body*.96*(1.-smoothstep(.86,1.,age));
+	}else if(kind==8){
+		// Light of a fire on the ground: strongest under it, gone at the rim.
+		col=vec3(0.);
+		fire=tone*(.8+.4*n);
+		a=clamp(rise,0.,1.)*sq(max(0.,1.-r));
 	}else{
 		a=edge*smoothstep(1.,.2,r)*.55*smoothstep(0.,.15,age)*(1.-smoothstep(.8,1.,age));
 		col=tone;

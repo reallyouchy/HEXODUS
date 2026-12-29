@@ -4,21 +4,23 @@ extends RefCounted
 ## another, starting at the city that pays. Roads are raised like walls: a path worn by merchants or laid by a crew becomes a
 ## stone road, a paved road and at last a highway, each for less than it would cost over new ground.
 const Works = preload("res://src/works.gd")
+const Dykes = preload("res://src/dykes.gd")
 static var plans = {}
 
 static func link(k): return Works.INFRA.get(k, {}).get("link", false)
 ## Lines and pipes share a tile with a road, so each keeps its own mark on the ground.
-static func slot(k): return {"Power lines": "cable", "Water main": "pipe"}.get(k, "road")
+static func slot(k): return {"Power lines": "cable", "Water main": "pipe", "Levee": "levee", "Floodwall": "floodwall"}.get(k, "road")
 const GRADES = ["Path", "Stone road", "Road", "Highway"]
 ## Freight over a tile, as a share of open ground.
 const EASE = {"Path": 0.75, "Stone road": 0.6, "Road": 0.5, "Highway": 0.4, "Railroad": 0.34}
 static func ranked(t, k = "Road"):
+ if k in Dykes.KINDS: return Dykes.rank(t)
  if slot(k) != "road": return int(t.get(slot(k), false) or t.improvement == k)
  var has = t.get("road", "")
  # A railway stands beside whatever road it was laid along, and serves for all of them.
  if k == "Railroad": return 2 if has == "Railroad" else int(has in GRADES)
  return GRADES.size() if has == "Railroad" else GRADES.find(has) + 1
-static func grade(k): return 2 if k == "Railroad" else maxi(1, GRADES.find(k) + 1)
+static func grade(k): return 2 if k in ["Railroad", "Floodwall"] else maxi(1, GRADES.find(k) + 1)
 static func swift(t): return t.get("road", "") in ["Highway", "Railroad"]
 
 ## The best road a people can lay, or "".
@@ -56,6 +58,8 @@ static func pour(sim, f):
 ## Industry for one tile.
 static func rate(sim, c, k, id):
  var full = sim.item_cost(k, sim.players[c.owner])
+ # A wall on a levee already has its footing.
+ if k in Dykes.KINDS: return maxi(1, roundi(full * (0.5 if ranked(sim.world.tiles[id], k) > 0 else 1.0)))
  return maxi(1, roundi(full * (0.7 if slot(k) == "road" and ranked(sim.world.tiles[id], k) > 0 else 1.0)))
 
 static func open(sim, f, id, k):
@@ -119,6 +123,7 @@ static func path(sim, c, k, id):
  return []
 
 static func missing(sim, c, k, id):
+ if k in Dykes.KINDS: return Dykes.missing(sim, c, k, id)
  return path(sim, c, k, id).filter(func(i): return ranked(sim.world.tiles[i], k) < grade(k) and sim.city_at(i) == null)
 
 static func cost(sim, c, k, id):
@@ -127,6 +132,7 @@ static func cost(sim, c, k, id):
  return maxi(1, n)
 
 static func check(sim, c, k, id):
+ if k in Dykes.KINDS: return Dykes.check(sim, c, k, id)
  var other = sim.city_at(id)
  if other == null: return "Choose a city to reach"
  if other.at == c.at: return "Choose another city"
@@ -141,6 +147,7 @@ static func check(sim, c, k, id):
 
 ## Cities a road could reach, the nearest first.
 static func ends(sim, c, k):
+ if k in Dykes.KINDS: return Dykes.ends(sim, c, k)
  var out = sim.cities.filter(func(o): return check(sim, c, k, o.at) == "").map(func(o): return o.at)
  var far = {}
  for id in out: far[id] = missing(sim, c, k, id).size()
@@ -168,6 +175,7 @@ static func lay(sim, c, k, id):
   c.waiting = 0
   c.prod -= price
   if slot(k) == "road": sim.world.tiles[i].road = k
+  elif k in Dykes.KINDS: Dykes.raise(sim.world.tiles[i], k)
   else: sim.world.tiles[i][slot(k)] = true
   c.laid = c.get("laid", 0) + 1
   left.pop_front()

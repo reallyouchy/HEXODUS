@@ -12,7 +12,7 @@ const MOST = 5
 const BIG = [0.72, 1.0, 1.5]
 const DENSE = [0.55, 1.0, 1.7]
 const SHOCK = [0.4, 1.0, 2.1]
-const FLAME = [0.65, 1.05, 1.8]
+const FLAME = [0.8, 0.95, 1.1]
 const GROUND = preload("res://art/omen.gdshader")
 const BURN = preload("res://src/disasters.gd").BURN
 const PUFF = preload("res://art/omenpuff.gdshader")
@@ -52,6 +52,11 @@ func _process(delta):
 func advance(e, delta):
  e.t += minf(delta, 0.1)
  run(e, minf(PEAK, e.t / e.len), PEAK)
+ # What stands there for the turn opens before the eye like every other cloud.
+ var sky = g.clouds.mats[0]
+ for k in ["focus", "clear"]:
+  var v = sky.get_shader_parameter(k)
+  if v != null: for m in e.airs: m.set_shader_parameter(k, v)
 
 func run(e, age, most):
  for m in e.mats: m.set_shader_parameter("age", clampf((e.t - m.get_meta("from", 0.0)) / m.get_meta("span", e.len), 0.0, most))
@@ -76,7 +81,7 @@ func play(ev):
  # A funnel, a wave and a fire line grow by their own measures; the rest grow as a whole.
  var big = BIG[grade] if ev.kind not in ["Tornado", "Tsunami", "Wildfire", "Avalanche"] else 1.0
  u *= big
- var e = {"hold": hold, "grade": grade, "big": big, "t": 0.0, "len": length(ev.kind), "node": Node3D.new(), "mats": [], "parts": [], "steps": [], "u": u, "at": ev.at, "n": tile.p, "sev": ev.get("sev", 1), "path": ev.get("path", [ev.at])}
+ var e = {"hold": hold, "grade": grade, "big": big, "t": 0.0, "len": length(ev.kind), "node": Node3D.new(), "mats": [], "airs": [], "parts": [], "steps": [], "u": u, "at": ev.at, "n": tile.p, "sev": ev.get("sev", 1), "path": ev.get("path", [ev.at])}
  add_child(e.node)
  e.stage = Node3D.new()
  e.stage.transform = Transform3D(g.pose(tile.p), tile.p * (g.R + ground(tile.p, ev.at)))
@@ -112,6 +117,7 @@ func shade(e, shader, values, from = 0.0, span = 0.0):
  m.set_meta("from", from)
  m.set_meta("span", span if span > 0.0 else e.len - from)
  e.mats.append(m)
+ if shader != GROUND: e.airs.append(m)
  return m
 
 func body(e, parent, mesh, mat):
@@ -122,6 +128,29 @@ func body(e, parent, mesh, mat):
  m.extra_cull_margin = 3.0
  parent.add_child(m)
  return m
+
+## How far inside a set of tiles a point lies: 1 well within, one half on their border, 0 beyond it. It has no steps.
+func inside(q, li, has):
+ var w = g.w
+ var own = INF
+ var other = INF
+ for j in [li] + w.tiles[li].adj:
+  var d = q.distance_to(w.tiles[j].p)
+  if has.call(j): own = minf(own, d)
+  else: other = minf(other, d)
+ if own == INF: return 0.0
+ return 1.0 if other == INF else clampf(0.5 + (other - own) / w.spacing * 1.6, 0.0, 1.0)
+
+## The height of flood water at a point, eased from tile to tile.
+func surface(q, levels):
+ var sum = 0.0
+ var share = 0.0
+ for j in levels:
+  var d = q.distance_to(g.w.tiles[j].p) / g.w.spacing
+  var k = exp(-d * d * 5.0) + 1e-9
+  sum += levels[j] * k
+  share += k
+ return sum / share
 
 ## A sheet laid over the land around a point, `reach` tile widths from the middle to its edge.
 func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, up = 0.01, toward = Vector3.ZERO, flat = -1.0):
@@ -135,14 +164,23 @@ func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, u
  var x = z.cross(at).normalized()
  var cell = w.locate(at, e.at)
  var wet_too = kind in [2, 5, 7] and not values.has("only")
+ # The tiles it may lie on, and the height of the water in each.
+ var held_to = values.get("tiles", {})
+ var levels = values.get("levels", {})
+ # Ground that cracks is level ground: nothing of it climbs a mountain.
+ var level_only = kind in [0, 1]
  var only = values.get("only", [])
  values = values.duplicate()
- values.erase("only")
+ for k in ["only", "tiles", "levels"]: values.erase(k)
+ var tops = PackedFloat32Array()
  for a in cuts + 1:
   for b in cuts + 1:
    var p = Vector2(a, b) / cuts * 2.0 - Vector2.ONE
    var q = (at + (x * p.x + z * p.y) * reach * w.spacing).normalized()
-   v.append(q * (g.R + (ground(q, cell) if flat < 0.0 else flat) + up))
+   var top = ground(q, cell) if flat < 0.0 or level_only else flat
+   if levels: top = surface(q, levels)
+   tops.append(top)
+   v.append(q * (g.R + top + up))
    uv.append(p * reach)
    # Fire keeps to what burns, and cracks, snow and rubble keep to dry land.
    var fits = 1.0
@@ -153,10 +191,19 @@ func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, u
     # Ground at or below the water line (shores, lakes and river beds) is water to the eye, whatever its tile is.
     if fits > 0.0 and kind != 4 and w.landscape(q, li)[0] <= 0.004: fits = 0.0
     if only and t.bio not in only: fits = 0.0
-   uv2.append(Vector2(ground(q, cell) if values.has("shoal") else 0.0, fits))
+    if level_only: fits *= inside(q, li, func(j): return w.tiles[j].kind not in ["Mountains", "Volcano"])
+   if held_to: fits *= inside(q, w.locate(q, cell), func(j): return held_to.has(j))
+   uv2.append(Vector2(ground(q, cell) - (top - 0.004 if levels else 0.0) if values.has("shoal") else 0.0, fits))
    if a and b: 
     var k = a * (cuts + 1) + b
     idx.append_array([k, k - 1, k - cuts - 1, k - 1, k - cuts - 2, k - cuts - 1])
+ if level_only:
+  # It fades as the land steepens.
+  var step = 2.0 * reach * w.spacing * g.R / cuts
+  for a in cuts + 1: for b in cuts + 1:
+   var k = a * (cuts + 1) + b
+   var rise = Vector2(tops[mini(a + 1, cuts) * (cuts + 1) + b] - tops[maxi(a - 1, 0) * (cuts + 1) + b], tops[a * (cuts + 1) + mini(b + 1, cuts)] - tops[a * (cuts + 1) + maxi(b - 1, 0)]).length() / (2.0 * step)
+   uv2[k].y *= 1.0 - smoothstep(0.22, 0.5, rise)
  var arr = []
  arr.resize(Mesh.ARRAY_MAX)
  arr[Mesh.ARRAY_VERTEX] = v
@@ -245,7 +292,11 @@ func spray(e, parent, o):
   mat.set_shader_parameter("look", o.get("look", 0))
   mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
   mat.set_shader_parameter("night", g.night_now())
+  # Where the ground lies under it, so that it thins out there. Nothing is read back from the picture for that: some
+  # graphics cards spoil the whole picture when it is.
+  mat.set_shader_parameter("foot", parent.position.length() if parent.position.length() > g.R * 0.5 else 0.0)
   mat.render_priority = o.get("order", 3)
+  e.airs.append(mat)
   fx.material_override = mat
  fx.cast_shadow = 0
  fx.extra_cull_margin = 4.0
@@ -278,15 +329,11 @@ func boulder(size):
  rocks[size] = st.commit()
  return rocks[size]
 
-## Firelight that falls on the land about it and flickers.
-func blaze(e, parent, at, tint, power, reach, from = 0.0, until = 99.0):
- var lamp = OmniLight3D.new()
- lamp.light_color = tint
- lamp.omni_range = reach * e.u
- lamp.position = at
- lamp.light_energy = 0.0
- parent.add_child(lamp)
- e.steps.append(func(t, _a): lamp.light_energy = power * smoothstep(from, from + 0.5, t) * (1.0 - smoothstep(until - 1.5, until, 0.0 if e.hold else t)) * (0.8 + 0.2 * sin(t * 17.0) * sin(t * 7.3)))
+## Firelight that falls on the land about it and flickers. It is painted on the ground and not a lamp, since every lamp
+## makes the land be drawn in another way, which not all graphics cards do well.
+func blaze(e, v, tint, power, reach, from = 0.0, until = 99.0):
+ var mat = drape(e, v, reach, 8, {"tone": tint}, 0.0, 0.0, 14, 0.014)
+ e.steps.append(func(t, _a): mat.set_shader_parameter("rise", 0.0 if t < from else power * smoothstep(from, from + 0.5, t) * (1.0 - smoothstep(until - 1.5, until, 0.0 if e.hold else t)) * (0.8 + 0.2 * sin(t * 17.0) * sin(t * 7.3))))
 
 ## A dome of cloud with a well down the middle, `wide` tile widths across.
 ## A turned or curtained surface, `rows` of [radius or offset, height].
@@ -395,21 +442,45 @@ func eruption(e):
  if e.grade == 2:
   for k in 3: drape(e, e.n, 1.3 + 0.35 * k, 5, {"tone": ash.lightened(0.25)}, 1.6 + 1.1 * k, 2.4, 34, 0.02)
   spray(e, e.stage, {"n": 60, "life": 2.6, "ring": 0.16, "dir": Vector3.UP, "spread": 88.0, "speed": 0.8, "drag": 0.2, "fall": 0.2, "size": 0.55, "start": 0.35, "at": top, "tint": [Color(0.9, 0.4, 0.15, 0.9), fade(ash.lightened(0.15), 0.85), fade(ash.lightened(0.25), 0.0)], "on": 1.6})
- blaze(e, e.stage, Vector3(0, 0.28 * e.u, 0), Color(1.0, 0.45, 0.15), 3.2, 1.5, 0.1, 8.5)
+ blaze(e, e.n, Color(1.0, 0.45, 0.15), 0.55, 1.3, 0.1, 8.5)
  tremble(e, 1.1, 0.0, 6.0)
+
+## A wave runs up the low ground behind a shore, so its water stands higher there than the sea.
+static func drowned(h): return clampf(h - 0.015, 0.004, 0.13)
 
 func flood(e):
  var w = g.w
  var tile = w.tiles[e.at]
- var low = ground(tile.p, e.at)
- if tile.river >= 0: low = minf(low, ground(w.river_at(e.at, 0.4)[0], e.at) + 0.012)
- var mat = drape(e, e.n, 1.25, 2, {"tone": Color(0.30, 0.25, 0.17) if g.w.tiles[e.at].river >= 0 else Color(0.16, 0.34, 0.37)}, 0.4, 0.0, 26, 0.0, Vector3.ZERO, low - 0.01)
+ var sea = tile.river < 0 and not w.riverside(tile)
+ # The water stands in the tiles it has reached and in no others, at the height of the river there.
+ var wet = {}
+ var levels = {}
+ var far = 0.0
+ var low = INF
+ for i in e.path:
+  var t = w.tiles[i]
+  if t.water: continue
+  wet[i] = true
+  far = maxf(far, t.p.distance_to(e.n) / w.spacing)
+  var h = ground(t.p, i)
+  if sea: h = drowned(h)
+  elif t.river >= 0: h = minf(h, ground(w.river_at(i, 0.25)[0], i) + 0.012)
+  else:
+   for a in t.adj: if w.tiles[a].get("navigable", false) and not w.tiles[a].water: h = minf(h, ground(w.river_at(a, 0.25)[0], a) + 0.02)
+  levels[i] = h
+  low = minf(low, h) if i != e.at else h
+ if wet.is_empty(): return
+ if sea: for i in e.path: for a in w.tiles[i].adj: if w.tiles[a].water:
+  wet[a] = true
+  levels[a] = 0.004
+ far += 0.75
  var high = 0.03 + 0.036 * e.grade
+ var mat = drape(e, e.n, far / e.big, 2, {"tone": Color(0.30, 0.25, 0.17) if not sea else Color(0.16, 0.34, 0.37), "tiles": wet, "levels": levels, "whole": 1.0}, 0.4, 0.0, clampi(int(far * 16.0), 26, 72), -0.01)
  e.steps.append(func(_t, age): mat.set_shader_parameter("rise", high * smoothstep(0.03, 0.42, age) * (1.0 - 0.8 * smoothstep(0.72, 1.0, age))))
  if not e.hold: rain(e, 260, 0.15)
  if not e.hold: clouds_over(e, Color(0.44, 0.47, 0.51).darkened(0.2 * e.grade), 16)
  # Timber and thatch turn over in the current.
- spray(e, e.stage, {"n": 22, "life": 3.4, "box": Vector3(0.7, 0.0, 0.5), "dir": Vector3(1, 0, 0.35), "speed": 0.26, "spread": 12.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, low - ground(tile.p, e.at) + high * 0.8, 0), "tint": [Color(0.33, 0.24, 0.15), Color(0.4, 0.3, 0.18)], "on": 2.8, "off": 6.0})
+ spray(e, e.stage, {"n": 12, "life": 3.4, "box": Vector3(0.3, 0.0, 0.2), "dir": Vector3(1, 0, 0.35), "speed": 0.12, "spread": 12.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, (low if low < INF else 0.0) - ground(tile.p, e.at) + high * 0.8, 0), "tint": [Color(0.33, 0.24, 0.15), Color(0.4, 0.3, 0.18)], "on": 2.8, "off": 6.0})
 
 func clouds_over(e, tone, n):
  spray(e, e.stage, {"n": n, "life": 4.0, "box": Vector3(1.0, 0.05, 1.0), "at": Vector3(0, 1.05 * e.u, 0), "speed": 0.07, "spread": 180.0, "size": 1.35, "start": 0.7, "tint": [fade(tone, 0.0), fade(tone, 0.85), fade(tone, 0.0)], "off": e.len - 2.6, "order": 4})
@@ -418,13 +489,15 @@ func hurricane(e):
  # A small eye of clear sky in the middle, a standing wall of cloud all round it, and a roof that falls away in arms.
  # It hangs where thunderheads and rain cloud do, clear of the hills.
  var lie = maxf(0.44, ground(e.n, e.at) + 0.2)
- var mat = lathe(e, 0, e.n, {"seed": 3.0, "lie": lie})
+ # Thunderheads stand about 0.8 above their base. The storm is wider than they are, and grows toward their height as far as its eye can still be seen from above.
+ var tall = clampf(0.8 / (0.36 * e.u), 1.0, 1.65)
+ var mat = lathe(e, 0, e.n, {"seed": 3.0, "lie": lie, "lofty": tall})
  mat.render_priority = 3
  # Over that body stand the same balls of vapour that every other cloud is made of.
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
  mm.use_custom_data = true
- mm.mesh = coil(e.u / g.R * 0.5)
+ mm.mesh = coil(e.u / g.R * 0.5, tall)
  mm.instance_count = 1
  mm.set_instance_transform(0, Transform3D())
  var node = MultiMeshInstance3D.new()
@@ -437,6 +510,7 @@ func hurricane(e):
  air.set_shader_parameter("clear", 0.0)
  air.set_shader_parameter("curve", e.u / g.R * 0.5)
  air.render_priority = 4
+ if e.hold: e.airs.append(air)
  node.material_override = air
  e.node.add_child(node)
  var way = g.pose(e.n)
@@ -474,8 +548,8 @@ func hurricane(e):
 ## The heads of a cyclone, in tile widths: a ring of towers round the eye, a crowded shield, and arms that thin into tufts.
 const GOLDEN = 2.399963
 var coiled = {}
-func coil(bend):
- var key = snappedf(bend, 0.0001)
+func coil(bend, tall = 1.0):
+ var key = [snappedf(bend, 0.0001), snappedf(tall, 0.01)]
  if coiled.has(key): return coiled[key]
  var rng = RandomNumberGenerator.new()
  rng.seed = 41
@@ -503,6 +577,21 @@ func coil(bend):
   var r = lerpf(0.13, 0.055, smoothstep(0.6, 2.6, q)) * rng.randf_range(0.65, 1.3) * lerpf(0.75, 1.0, arm)
   var y = lerpf(0.27, 0.12, smoothstep(0.3, 2.4, q)) + 0.1 * (band - 0.5) + 0.02 * rng.randf()
   puffs.append([Vector3(cos(a) * q, y, sin(a) * q), Vector3(r * 1.1, r * 0.75, r), clampf(smoothstep(0.1, 0.9, band) + rng.randf_range(-0.15, 0.15), 0.0, 1.0)])
+ # Stretched to the height of the other clouds, with more heads stacked in the wall to fill it.
+ if tall > 1.2:
+  for p in puffs.duplicate():
+   var q = Vector2(p[0].x, p[0].z).length()
+   if q > 1.7 or q < 0.4: continue
+   for k in 1 if q > 0.9 else 2: puffs.append([p[0] * Vector3(1.0 + rng.randf_range(-0.03, 0.05), rng.randf_range(0.35, 0.8), 1.0 + rng.randf_range(-0.03, 0.05)), p[1] * 1.1, p[2] * rng.randf_range(0.3, 0.75)])
+  for p in puffs:
+   p[0].y *= tall
+   # The furrows between the bands lie deeper, and the wall leans back from the eye.
+   var q = Vector2(p[0].x, p[0].z).length()
+   p[0].y -= 0.1 * tall * (1.0 - p[2]) * smoothstep(0.55, 0.8, q)
+   var lean = 1.0 + 0.3 * smoothstep(0.7, 0.4, q) * p[0].y
+   p[0].x *= lean
+   p[0].z *= lean
+   p[1].y *= lerpf(1.0, tall, 0.45)
  puffs.sort_custom(func(a, b): return a[0].y < b[0].y)
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -522,6 +611,8 @@ func coil(bend):
 ## A surface that runs all the way round a point on the globe. The shader gives it its shape.
 const LATHE = preload("res://art/cyclone.gdshader")
 var turned
+## The same shader for vapour: it hides nothing behind it, so the heads of the storm are not cut along its edge.
+var airy
 func lathe(e, part, at, values, from = 0.0, span = 0.0):
  if not turned:
   var st = SurfaceTool.new()
@@ -533,8 +624,11 @@ func lathe(e, part, at, values, from = 0.0, span = 0.0):
    var k = q * 181 + s
    for i in [k, k + 1, k + 181, k + 1, k + 182, k + 181]: st.add_index(i)
   turned = st.commit()
+ if part == 0 and airy == null:
+  airy = Shader.new()
+  airy.code = LATHE.code.replace("depth_draw_always", "depth_draw_never")
  var way = g.pose(at)
- var mat = shade(e, LATHE, {"part": part, "up_": at, "ax": way.x, "az": way.z, "ball": g.R, "tile": e.u}.merged(values), from, span)
+ var mat = shade(e, airy if part == 0 else LATHE, {"part": part, "up_": at, "ax": way.x, "az": way.z, "ball": g.R, "tile": e.u}.merged(values), from, span)
  var m = body(e, e.node, turned, mat)
  m.custom_aabb = AABB(Vector3.ONE * -g.R * 1.3, Vector3.ONE * g.R * 2.6)
  return mat
@@ -557,7 +651,13 @@ func epicentre(e):
 func tsunami(e):
  var mid = epicentre(e)
  var off = mid.distance_to(e.n) / g.w.spacing
+ # The wave runs to every shore that it drowned, and a little past them.
+ var wet = {}
  var far = off + 1.25
+ for i in e.path:
+  if g.w.tiles[i].water: continue
+  wet[i] = true
+  far = maxf(far, mid.distance_to(g.w.tiles[i].p) / g.w.spacing + 0.7)
  var tall = 0.075 + 0.07 * e.grade
  var node = Node3D.new()
  e.node.add_child(node)
@@ -607,13 +707,22 @@ func tsunami(e):
    var z = way.slide(v).normalized()
    spot.transform = Transform3D(Basis(v.cross(z).normalized(), v, z), v * g.R))
  # Then the sea stands over the lowlands, white where it meets the slopes,, and drains back the way it came.
- var sheet = drape(e, mid, far, 2, {"tone": Color(0.16, 0.36, 0.38), "lie": 0.004, "shoal": 1.0}, 2.6, 0.0, 40, 0.0, Vector3.ZERO, 0.004)
+ var levels = {}
+ for i in wet.keys():
+  levels[i] = drowned(ground(g.w.tiles[i].p, i))
+  for a in g.w.tiles[i].adj: if g.w.tiles[a].water:
+   wet[a] = true
+   levels[a] = 0.004
+ var sheet = drape(e, mid, far, 2, {"tone": Color(0.16, 0.36, 0.38), "lie": 0.004, "shoal": 1.0, "tiles": wet, "levels": levels, "whole": 1.0}, 2.6, 0.0, clampi(int(far * 16.0), 40, 80), 0.0, Vector3.ZERO, 0.004)
  e.steps.append(func(t, _a): sheet.set_shader_parameter("rise", level * smoothstep(2.8, 4.9, t) * (1.0 - smoothstep(6.4, 8.8, t))))
  spray(e, e.stage, {"n": 24, "life": 2.6, "box": Vector3(0.5, 0.0, 0.5), "dir": g.pose(e.n).inverse() * (mid - e.n).slide(e.n).normalized(), "speed": 0.2, "spread": 16.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, 0.04, 0), "tint": [Color(0.36, 0.27, 0.17), Color(0.36, 0.27, 0.17)], "on": 5.0, "off": 6.8})
  tremble(e, 0.7, 2.6, 4.0)
 
 func drought(e):
- drape(e, e.n, 1.3, 1, {}, 0.0, 0.0, 36, 0.007)
+ # The cracked ground is the parched tiles themselves, and only where they are level.
+ var dry = {}
+ for i in e.path: if g.w.tiles[i].kind == "Plains": dry[i] = true
+ if dry: drape(e, e.n, (1.7 if e.path.size() < 8 else 2.7) / e.big, 1, {"tiles": dry}, 0.0, 0.0, 44, 0.007)
  for k in 2 + 2 * e.grade:
   # Dust devils wander over the cracked ground.
   var devil = Node3D.new()
@@ -629,14 +738,16 @@ func drought(e):
  spray(e, e.stage, {"n": 34, "life": 3.0, "box": Vector3(1.0, 0.01, 1.0), "dir": Vector3(1, 0.12, 0.2), "speed": 0.2, "spread": 14.0, "size": 0.5, "tint": [Color(0.85, 0.72, 0.5, 0.0), Color(0.85, 0.72, 0.5, 0.3), Color(0.85, 0.72, 0.5, 0.0)], "off": 6.4})
 
 func wildfire(e):
- var smoke = Color(0.2, 0.185, 0.175)
+ var smoke = Color(0.36, 0.34, 0.325)
+ # A greater fire burns more tiles, and each of them no more fiercely.
+ var few = 1.0 / DENSE[e.grade]
  var k = 0
  var flame = FLAME[e.grade]
  for i in e.path.slice(0, 9 if g.quality >= 2 else 6):
   var t0 = 0.55 * k
   k += 1
   var p = g.w.tiles[i].p
-  drape(e, p, 0.72, 3, {"only": BURN}, t0, maxf(3.0, e.len - t0), 16, 0.012)
+  drape(e, p, 0.72, 3, {"only": BURN, "tone": Color(0.1, 0.085, 0.07), "thin": 0.6}, t0, maxf(3.0, e.len - t0), 16, 0.012)
   var spot = Node3D.new()
   e.node.add_child(spot)
   stand(spot, p, g.pose(p).z, i)
@@ -647,10 +758,10 @@ func wildfire(e):
    var q = (p + (g.pose(p).x * cos(j * 2.4) + g.pose(p).z * sin(j * 2.4)) * sqrt(j / 90.0) * 0.5 * g.w.spacing).normalized()
    if g.w.tiles[g.w.locate(q, i)].bio in BURN and not g.w.tiles[g.w.locate(q, i)].water: fuel.append(back * (q * (g.R + ground(q, i))))
   if fuel.is_empty(): continue
-  if k < 5: blaze(e, spot, Vector3(0, 0.16 * e.u, 0), Color(1.0, 0.48, 0.16), 2.2, 0.9, t0, minf(e.len, t0 + 7.0))
-  spray(e, spot, {"n": 40, "life": 0.75, "look": 1, "points": fuel, "speed": 0.2, "spread": 16.0, "size": 0.34 * flame, "start": 0.8, "end": 0.25, "at": Vector3(0, 0.07 * e.u, 0), "tint": [Color(1, 1, 1, 1), Color(1, 1, 1, 0.6)], "on": t0 + 0.3, "off": minf(8.2, t0 + 4.8), "order": 5})
-  spray(e, spot, {"n": 24, "life": 3.4, "box": Vector3(0.25, 0.0, 0.25), "speed": 0.36 * flame, "spread": 12.0, "push": Vector3(0.07, 0, 0.03), "size": 0.68 * flame, "start": 0.25, "at": Vector3(0, 0.12 * e.u, 0), "tint": [Color(0.55, 0.25, 0.1, 0.3), fade(smoke, 0.92), fade(smoke.lightened(0.2), 0.0)], "on": t0 + 0.4, "off": 7.2})
-  spray(e, spot, {"n": 16, "life": 1.8, "look": 3, "box": Vector3(0.3, 0.0, 0.3), "speed": 0.5, "spread": 25.0, "push": Vector3(0.1, 0, 0), "size": 0.03, "start": 1.0, "tint": [Color(1, 0.7, 0.25, 1), Color(1, 0.25, 0.05, 0)], "on": t0 + 0.5, "off": 8.0, "order": 6})
+  if k < 5: blaze(e, p, Color(1.0, 0.48, 0.16), 0.3, 0.7, t0, minf(e.len, t0 + 7.0))
+  spray(e, spot, {"n": 26 * few, "life": 0.75, "look": 1, "points": fuel, "speed": 0.1, "spread": 16.0, "size": 0.15 * flame, "start": 0.8, "end": 0.25, "at": Vector3(0, 0.03 * e.u, 0), "tint": [Color(1, 1, 1, 1), Color(1, 1, 1, 0.6)], "on": t0 + 0.3, "off": minf(8.2, t0 + 4.8), "order": 5})
+  spray(e, spot, {"n": 12 * few, "life": 3.4, "box": Vector3(0.25, 0.0, 0.25), "speed": 0.2 * flame, "spread": 12.0, "push": Vector3(0.07, 0, 0.03), "size": 0.34 * flame, "start": 0.25, "at": Vector3(0, 0.07 * e.u, 0), "tint": [Color(0.55, 0.35, 0.2, 0.15), fade(smoke, 0.34), fade(smoke.lightened(0.2), 0.0)], "on": t0 + 0.4, "off": 7.2})
+  spray(e, spot, {"n": 10 * few, "life": 1.8, "look": 3, "box": Vector3(0.3, 0.0, 0.3), "speed": 0.3, "spread": 25.0, "push": Vector3(0.1, 0, 0), "size": 0.03, "start": 1.0, "tint": [Color(1, 0.7, 0.25, 1), Color(1, 0.25, 0.05, 0)], "on": t0 + 0.5, "off": 8.0, "order": 6})
 
 func blizzard(e):
  drape(e, e.n, 1.6, 4, {}, 0.0, 0.0, 48, 0.016)
@@ -734,7 +845,7 @@ func meteorite(e):
   if t >= land and not once[0]:
    once[0] = true
    g.sorties.burst(hit, 0.3 * size * e.big)
-   blaze(e, e.stage, Vector3(0, 0.2 * e.u, 0), Color(1.0, 0.6, 0.28), 6.0, 2.2, land, land + 3.5)
+   blaze(e, e.n, Color(1.0, 0.6, 0.28), 0.8, 1.8, land, land + 3.5)
    if hit_sound.is_valid(): hit_sound.call())
  for k in 2: drape(e, n, 1.7, 5, {"tone": tone.lightened(0.35)}, land + 0.12 * k, 1.5, 34, 0.02)
  drape(e, n, 0.95 * size, 3, {}, land, 5.0, 24, 0.012)

@@ -5,6 +5,7 @@ extends Node3D
 const Works = preload("res://src/works.gd")
 const Wildlife = preload("res://src/wildlife.gd")
 const Almanac = preload("res://src/almanac.gd")
+const Dykes = preload("res://src/dykes.gd")
 const Geology = preload("res://src/planet.gd").Geology
 const GOLDEN = 2.399963
 
@@ -641,11 +642,12 @@ func refresh(from = 0):
   if t.get("natural_id", 0) > 0: site += t.natural
   if not t.water and not hosts.has(i): site += Strata.look(t) + Strata.under(t, meshes) + t.get("broken", "") + ("ruined" if t.get("ruined", false) else "")
   var season = Almanac.season(sim.turn, t.p.y) if t.improvement in ["Farm", "Plantation"] else 0
-  var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
+  var sig = "" if not (t.improvement or res or site or t.get("road", "") or t.get("cable", false) or t.get("pipe", false) or Dykes.rank(t) or sprawl.has(i)) else "%s|%s|%s|%s|%.2f|%d|%d" % [t.improvement, res, site, t.owner, sprawl.get(i, 0.0), season, age_of(t.owner)]
   var c = hosts.get(i, null) if i in hosts and hosts[i].at == i else null
   if res: sig += "|%.1f" % g.density
   var arms = arms_of(i, hosts)
   for k in ["cable", "pipe"]: if t.get(k, false): sig += "|%s%s" % [k, strung(i, k, hosts)]
+  if Dykes.rank(t): sig += "|dyke%d" % Dykes.rank(t)
   if arms: sig += "|%s|%d" % [arms, int(age_of(t.owner) >= 5)]
   if c and "City walls" in c.built + c.get("broken", []): sig += "|w%d" % sim.wall_era(c)
   if c: sig += "|%d|%d|%s|%d|%s|%s" % [c.pop, sim.stage(c), c.built.size(), c.get("urban", []).size(), str(c.get("sites", {}).size()) + str(c.get("broken", [])), str(c.get("planetary", false))]
@@ -668,6 +670,7 @@ func refresh(from = 0):
   for i in dirty:
    grading.drop(i)
    grading.drop("road %d" % i)
+   grading.drop(Dykes.mark(i))
    ways.course.erase(i)
    ways.decks.erase(i)
    ways.hubs.erase(i)
@@ -678,7 +681,14 @@ func refresh(from = 0):
    built[i] = []
    compose(i, built[i], hosts, sprawl)
    grading.survey(i, i, built[i])
-  for i in dirty: if cache[i][0] != "": pave(i, hosts, built)
+  for i in dirty: if cache[i][0] != "":
+   pave(i, hosts, built)
+   # Banks and walls along a river leave gaps for the roads just laid.
+   var held = Dykes.draw(self, i)
+   if held:
+    if not built.has(i): built[i] = []
+    built[i].append_array(held)
+    if not hosts.has(i): for e in held: grading.lists[i][0].append([e, i, null, e[1].origin])
   for i in dirty:
    if cache[i][0] == "" or i not in hosts: continue
    var out = built.get(i, [])
