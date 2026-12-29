@@ -38,6 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.58.0
+
+- **Every company has a new model.** People have faces, hands, folded cloth and the armor of their time. The troops of single peoples keep their marks and wear them better: the Eagle warrior looks out of the eagle's beak, the Janissary's felt folds down his back, the Portuguese caravel carries its cross.
+- **Bodies that move.** Knees and elbows bend, horses walk and gallop, and everyone strikes or shoots with the weapon in hand. Whoever is hit staggers, the fallen lie where they fell for a moment, and the victors cheer. Bands bend to their work when they gather.
+- **Engines work.** Wheels and tracks turn, catapults and trebuchets throw, rams swing on their ropes, guns jump back, turrets look about, and elephants toss their trunks.
+- **Ships and aircraft.** Oars pull, sails fill, flags fly, hulls ride the swell and founder when they are sunk. Propellers and rotors turn.
+- **Fire and smoke.** Shots leave from the muzzle with a flash and a drift of smoke, and a broadside comes from the whole side of the ship.
+- Quick moves and Quick combat skip all of this as before.
+
 ## New in 0.57.0
 
 - **One rule of growth** for camps, villages, cities, colonies and city states: births less deaths, in percent of the people a turn. The Population tab shows both, each with everything that adds to it or takes from it: food, health, fresh water, happiness, work, crowding, taxes, war, plague, siege, medicine and learning. A place that shrinks says when it loses its next resident.

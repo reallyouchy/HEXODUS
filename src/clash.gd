@@ -132,25 +132,58 @@ func form(k):
  forms[k] = mesh
  return mesh
 
-func spark(at, size, tone):
+## A soft cloud, its edge uneven, drawn once and used for every flash, puff and burst of dust.
+var cloud_tex
+func cloud():
+ if cloud_tex: return cloud_tex
+ var noise = FastNoiseLite.new()
+ noise.seed = 7
+ noise.frequency = 0.07
+ var im = Image.create(64, 64, false, Image.FORMAT_RGBA8)
+ for y in 64:
+  for x in 64:
+   var d = Vector2(x - 31.5, y - 31.5).length() / 31.5
+   var q = noise.get_noise_2d(x, y)
+   im.set_pixel(x, y, Color(0.86 + 0.28 * q, 0.86 + 0.28 * q, 0.86 + 0.28 * q, clampf(smoothstep(1.0, 0.25, d + 0.45 * q) * 0.95, 0.0, 1.0)))
+ cloud_tex = ImageTexture.create_from_image(im)
+ return cloud_tex
+
+var puffs = 0
+## A cloud that swells, drifts and thins out. A glowing one is a flash and is gone at once.
+func puff(at, size, tone, long, glow = false, drift = Vector3.ZERO):
+ if puffs > 60: return
+ puffs += 1
  var m = MeshInstance3D.new()
- var mesh = SphereMesh.new()
- mesh.radial_segments = 10
- mesh.rings = 5
  var mat = StandardMaterial3D.new()
  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
  mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- mat.albedo_color = Color(tone, 0.85)
+ mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if glow else BaseMaterial3D.BLEND_MODE_MIX
+ mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+ mat.billboard_keep_scale = true
+ mat.albedo_texture = cloud()
+ mat.albedo_color = Color(tone if glow else tone * (1.0 - 0.75 * g.night), 0.9 if glow else 0.85)
+ var mesh = QuadMesh.new()
  mesh.material = mat
  m.mesh = mesh
  m.cast_shadow = 0
  add_child(m)
  m.position = at
- m.scale = Vector3.ONE * size * 0.3
+ m.scale = Vector3.ONE * size * (0.7 if glow else 0.3)
  var tw = m.create_tween().set_parallel()
- tw.tween_property(m, "scale", Vector3.ONE * size, 0.32).set_ease(Tween.EASE_OUT)
- tw.tween_property(mat, "albedo_color:a", 0.0, 0.36)
- tw.chain().tween_callback(m.queue_free)
+ tw.tween_property(m, "scale", Vector3.ONE * size * (1.0 if glow else 1.5), long).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+ tw.tween_property(m, "position", at + drift, long).set_ease(Tween.EASE_OUT)
+ tw.tween_property(mat, "albedo_color:a", 0.0, long).set_ease(Tween.EASE_IN)
+ tw.chain().tween_callback(func(): puffs -= 1; m.queue_free())
+
+## Where something flies off or lands: a flash for what burns, and smoke or dust after it.
+func spark(at, size, tone, fire = true):
+ var up = at.normalized()
+ if fire: puff(at, size * 1.3, Color(tone).lightened(0.2), 0.14, true)
+ var gray = Color("e4dfd4") if fire else Color(tone)
+ puff(at, size * 1.5, gray, 0.9, false, up * size * 0.7)
+ if size > 0.08 * g.scape.width():
+  var side = up.cross(Vector3.UP).normalized()
+  for q in [-1.0, 1.0]: puff(at + side * q * size * 0.3, size * 1.1, gray.darkened(0.15), 1.15, false, (up * 0.5 + side * q * 0.4) * size)
 
 func stand_at(id): return g.troops.post(id).normalized() * g.place(id).length()
 
@@ -176,7 +209,7 @@ func shoot(from, to, kind, landed = Callable()):
   var pose_ = g.pose(a.normalized())
   var stray = pose_.x * randf_range(-0.16, 0.16) * wide + pose_.z * randf_range(-0.1, 0.1) * wide
   var over = a.normalized() * 0.11 * wide
-  live.append({"body": body, "a": a + stray + over, "b": b + stray * 0.9 + b.normalized() * 0.05 * wide, "t": -s[3] * (0.2 + 0.42 * n / maxi(1, s[2])), "time": speed + reach / (g.w.spacing * g.R) * speed * 0.35, "spec": spec, "high": spec[3] * reach, "landed": landed if n == 0 else Callable()})
+  live.append({"kind": k, "body": body, "a": a + stray + over, "from": from, "n": n, "style": s[0], "b": b + stray * 0.9 + b.normalized() * 0.05 * wide, "t": -s[3] * (0.2 + 0.42 * n / maxi(1, s[2])), "time": speed + reach / (g.w.spacing * g.R) * speed * 0.35, "spec": spec, "high": spec[3] * reach, "landed": landed if n == 0 else Callable()})
 
 func _process(delta):
  var wide = g.scape.width() if live else 0.0
@@ -186,8 +219,11 @@ func _process(delta):
   if e.t < 0.0: continue
   var s = e.spec
   if before < 0.0:
+   # The figures have moved since: the shot leaves from where they are now.
+   var now = g.troops.muzzle(e.from, e.n, e.style, e.b - e.a)
+   if now != null: e.a = now
    e.body.visible = true
-   if s[4] or s[0] == s[1]: spark(e.a, 0.07 * wide, Color(s[2]))
+   if s[4] or e.kind == "ball": spark(e.a, (0.1 if e.kind == "ball" else 0.075 if e.kind in ["shot", "laser", "rail"] else 0.08) * wide, Color("ffd27a") if e.kind in ["ball", "shot", "shell", "rocket"] else Color(s[2]), e.kind != "stone")
   var f = minf(1.0, e.t / e.time)
   var place = func(q): return e.a.lerp(e.b, q) + e.a.normalized() * e.high * 4.0 * q * (1.0 - q)
   var at = place.call(f)
@@ -197,7 +233,7 @@ func _process(delta):
   var side = up.cross(dir).normalized()
   e.body.transform = Transform3D(Basis(side, dir.cross(side), dir).scaled_local(Vector3(s[1], s[1], s[0]) * wide), at)
   if f < 1.0: continue
-  spark(e.b, s[5] * wide, Color(s[2]) if s[4] else Color("b9a78a"))
+  spark(e.b, s[5] * wide, Color(s[2]) if s[4] else Color("b9a78a"), s[4])
   if e.landed.is_valid(): e.landed.call()
   e.body.queue_free()
   live.erase(e)

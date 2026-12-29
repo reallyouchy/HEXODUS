@@ -161,7 +161,7 @@ def lateen(s, z, y, L, h, c, mark_=None):
         for k in range(C):
             t = r / (R - 1); u = k / (C - 1); top = np.array((0, y - .15 + (h + .15) * u, z + L * .5 - L * .92 * u)); clew = np.array((0, y - .1, z - L * .38)); foot_ = np.array((0, y - .15, z + L * .5)) * (1 - u) + clew * u; p = top * (1 - t) + foot_ * t; amt = sin(pi * t) * sin(pi * min(1, u * .9 + .1)); V.append((p[0] + .32 * amt, p[1], p[2])); A.append(amt)
     cloth(s, V, R, C, c, (.34, 0, 0), A)
-    if mark_: a = start(s); [s.box(q * .02 + .33, y + h * .3, z - L * .1, .02, h * w1, L * w2, mark_, CLOTH) for q in (1,) for w1, w2 in ((.3, .05), (.09, .17))]; bind(s, a, SAIL, (0, 0), (.34, 0, 0), .8); m = s.stack[-1]; [s.bone.__setitem__(i, (*(m[:3, :3] @ np.array((.34, 0, 0))), .8, 0, 0, 0, -1)) for i in range(a, len(s.v))]
+    if mark_: a = start(s); [s.box(x, y + h * .3 + h * .15 - h * w1 / 2, z - L * .1, .02, h * w1, L * w2, mark_, CLOTH) for x in (.36, .08) for w1, w2 in ((.3, .05), (.09, .17))]; bind(s, a, SAIL, (0, 0), (.34, 0, 0), .8); m = s.stack[-1]; [s.bone.__setitem__(i, (*(m[:3, :3] @ np.array((.34, 0, 0))), .8, 0, 0, 0, -1)) for i in range(a, len(s.v))]
 def mast(s, z, y0, h, W=0, r=.09, top=None, flag=None, x=0):
     """A mast with its shrouds, a fighting top and a pennant."""
     s.loft([(x, y0, z), (x, y0 + (h - y0) * .6, z), (x, h, z)], [r, r * .85, r * .4], '8a6338', WOOD, 8)

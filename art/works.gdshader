@@ -419,7 +419,7 @@ void vertex(){
 	}
 	person=-1.;
 	if(motion>=20.){
-		vec4 doing=site?vec4(0.,t*1.1+seed,seed*.83+fract(float(id)*.618),step_):INSTANCE_CUSTOM;
+		vec4 doing=site?vec4(0.,(t*1.1+seed)*step(.01,step_),seed*.83+fract(float(id)*.618),step_):INSTANCE_CUSTOM;
 		if(!site)doing.a=max(doing.a,gait);
 		person=fract(doing.b);
 		vec4 seat=CUSTOM1;
@@ -688,5 +688,5 @@ void light(){
 	float ndl=clamp((dot(NORMAL,LIGHT)+.3)/1.3,0.,1.);
 	vec3 h=normalize(VIEW+LIGHT);
 	DIFFUSE_LIGHT+=ndl*mix(ATTENUATION,1.,.18)*LIGHT_COLOR/PI;
-	SPECULAR_LIGHT+=pow(max(0.,dot(NORMAL,h)),mix(90.,8.,ROUGHNESS))*(1.-ROUGHNESS)*.7*ATTENUATION*LIGHT_COLOR/PI;
+	SPECULAR_LIGHT+=pow(max(0.,dot(NORMAL,h)),mix(90.,8.,ROUGHNESS))*(1.-ROUGHNESS)*(person<0.?.7:.32)*ATTENUATION*LIGHT_COLOR/PI;
 }

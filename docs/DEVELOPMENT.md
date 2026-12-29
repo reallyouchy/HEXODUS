@@ -229,3 +229,5 @@ WHO=GpHomer,GovAmara07 AT=0.8,9 SIZE=1280x720 OUT=/tmp/shots godot --path . --re
 - `sim.clashes` keeps the attacks on human players since their last turn, and `main.gd` `play_raids` shows them.
 - `art/space/*_h.webp` are height maps made from the matching `*_n.webp` normal maps. `art/world.gdshader` lifts the sphere by them. `art/island.gdshader` draws every galaxy of the web from its name.
 - `SHOTS=title,menus,land,space tests/pass_shots.gd` opens every menu and photographs it.
+- Units are built by `tools/troops.py`, `legion.py`, `signature.py`, `uniques.py`, `future.py` and `people.py`. `tools/body.py` makes people and horses, `tools/engines.py` wheels, treads, hulls, sails, barrels and elephants. Every moving part carries a code there, and `figure`, `machine` and `ride` in `art/works.gdshader` move it. What a figure is doing travels in the custom data that `src/troops.gd` sets.
+- `tests/lineup.gd` photographs any models side by side, still or in motion, and `tests/drill.gd` lets companies march and fight on real ground (`SEA=1` for fleets).

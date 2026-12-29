@@ -343,6 +343,21 @@ func struck(id):
  if not g.motion or g.quick_fight: return
  for s in squads.values(): if s.at == id and not s.has("act") and not s.has("time"): s.jolt = 0.0
 
+## Where the shots of a company leave: each figure's own hands or muzzle, and all along the side for a broadside.
+func muzzle(id, n, style, way):
+ for s in squads.values():
+  if s.at != id: continue
+  for part in s.parts:
+   var mesh = part[0].multimesh.mesh
+   if part[3] in ["Settler", "Dog", "Packhorse"]: continue
+   var tr = part[0].multimesh.get_instance_transform(n % part[1].size())
+   var box = mesh.get_aabb()
+   if style == "broad":
+    var side = signf(tr.basis.x.dot(way))
+    return tr * Vector3(side * box.size.x * 0.32, 0.024, box.size.z * (fmod(n * 0.381966, 1.0) - 0.5) * 0.55)
+   return tr * Vector3(-0.002 if box.size.z < 0.08 else 0.0, minf(box.size.y * 0.72, 0.05), minf(box.end.z, 0.09))
+ return null
+
 ## A band at work: digging, gathering, building.
 func toil(uid):
  if squads.has(uid) and g.motion and not g.quick: squads[uid].toil = 0.0
