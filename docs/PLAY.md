@@ -47,6 +47,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Gathered food counts at once** in every settlement: 5 food bring the second resident, 10 the third, 15 the next and so on. A first family finds at least 2 food to spare, and has its second resident in about 3 turns.
 - **Work in buildings.** No building has more than 3 workers: 1 place in the Stone and Ancient eras, 2 in the Middle Ages and early modern times, 3 from the industrial age on. Banks, hospitals, laboratories, electronics plants, broadcast towers and the schools themselves need schooled people: 1 place, and 1 more for each fitting house of learning in the city. Hospitals now have work.
 - **The first ages** cost a little more science, so that they last as long as before although peoples grow sooner.
+- **On a slow computer** the game no longer waits for the picture of whose turn it is. When a picture takes longer than about a seventh of a second, the turns of the others pass as with Quick turns.
 
 ## New in 0.56.0
 

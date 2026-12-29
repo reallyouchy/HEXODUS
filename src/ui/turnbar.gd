@@ -11,6 +11,11 @@ var hurry = false
 var stood = {}
 var since = 0
 var dwell = 0
+## How long the last picture took to draw, in milliseconds, and how many slow ones came in a row. A computer that needs longer than
+## SLOW for each cannot show a march, so it goes through the turns as if they were quick, however many peoples there are.
+const SLOW = 150
+var cost = 0
+var slow = 0
 ## Where the camera was before it went to look at a fight.
 var far = -1.0
 var bar
@@ -33,7 +38,14 @@ static func start(app_):
  sim.turn_watch = me.turn_to
  return me
 
-func fast(): return hurry or app.quick_turns
+func fast(): return hurry or slow >= 3 or app.quick_turns
+
+## Waits for the next picture.
+func frame():
+ var began = Time.get_ticks_msec()
+ await get_tree().process_frame
+ cost = Time.get_ticks_msec() - began
+ slow = slow + (2 if cost > 1000 else 1) if cost > SLOW else (slow if slow >= 3 else 0)
 
 func skip():
  hurry = true
@@ -46,8 +58,8 @@ func hand_on(who):
  await act()
  paint(who)
  # Quick turns draw only now and then, so that the square costs next to nothing.
- if not fast() or Time.get_ticks_msec() - since > 90:
-  await get_tree().process_frame
+ if not fast() or Time.get_ticks_msec() - since > maxi(90, 5 * cost):
+  await frame()
   since = Time.get_ticks_msec()
  stood = {}
  if who is int: for u in app.sim.troops(who): stood[u.uid] = u.at
@@ -108,9 +120,8 @@ func marches():
 
 func rest(time):
  app.raid_go = false
- while time > 0.0 and not hurry and not app.raid_go:
-  await get_tree().process_frame
-  time -= get_process_delta_time()
+ var until = Time.get_ticks_msec() + int(time * 1000.0)
+ while Time.get_ticks_msec() < until and not fast() and not app.raid_go: await frame()
 
 func title(who):
  var sim = app.sim
