@@ -20,7 +20,7 @@ def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 # crown of drooping boughs with some dead spikes below it.
 def redwood(name, h, k):
     s = new(name); r = s.rng; b = h * .031
-    s.stem([(0, -.03, 0), (0, h * .04, 0), (h * .002, h * .3, 0), (-h * .003, h * .65, h * .002), (0, h * .985, 0)], [b * 1.35, b * 1.2, b, b * .55, b * .08], '5a2e1c', 'b0643e', 14, .09, 6, 1.1, 5, seed=k, reach=.07)
+    s.stem([(0, -.03, 0), (0, h * .04, 0), (h * .002, h * .3, 0), (-h * .003, h * .65, h * .002), (0, h * .985, 0)], [b * 1.35, b * 1.2, b, b * .55, b * .08], '4a2c20', '9a6a50', 14, .09, 6, 1.1, 5, seed=k, reach=.07)
     for i in range(7): a = i * 2.4 + k; y = h * (.2 + .026 * i); s.rod((0, y, 0), (cos(a) * h * .05, y + h * .008, sin(a) * h * .05), b * .11, '6d4a38', BARK, b * .03, 3)
     rows = 17
     for i in range(rows):
@@ -38,7 +38,7 @@ for k, h in enumerate((.2, .225, .175)):
     s = new("Baobab_%d" % k); r = s.rng; b = h * .118
     s.stem([(0, -.02, 0), (0, h * .05, 0), (h * .01, h * .36, 0), (0, h * .62, h * .008), (0, h * .75, 0)], [b * 1.2, b * 1.12, b * 1.06, b * .86, b * .56], '7a604f', 'c4a690', 18, .05, 9, .5, 7, seed=k * 2, reach=.09)
     for i in range(9):
-        a = i * 2.4 + k; d = h * r.uniform(.2, .37); y = h * r.uniform(.86, 1.02); e = np.array((cos(a) * d, y, sin(a) * d))
+        a = i * 2.4 + k; d = h * (r.uniform(.23, .37) if i > 2 else .11); y = h * (r.uniform(.86, 1.0) if i > 2 else 1.05); e = np.array((cos(a) * d, y, sin(a) * d))
         s.stem([(cos(a) * b * .25, h * .66, sin(a) * b * .25), (cos(a) * d * .5, h * .79, sin(a) * d * .5), tuple(e)], [b * .34, b * .17, b * .06], '7a604f', 'b89a84', 7, .05, 3, fine=2, seed=i)
         for j in range(4): c = a + (j - 1.5) * .75; q = e + np.array((cos(c), .45, sin(c))) * h * .07; s.rod(tuple(e), tuple(q), b * .05, '8d7363', BARK, b * .02, 3); s.crown(q + (0, h * .012, 0), h * r.uniform(.05, .066), .55, BROAD, '3f5426', '96a55a', 5, .85, .5)
 # Moso bamboo: a stand of tall ringed canes that arch over at the tip under light feathery leaves.

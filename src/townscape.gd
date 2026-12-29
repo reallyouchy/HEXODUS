@@ -1035,7 +1035,7 @@ func landmark(i, t, out):
       for c in shore: if c >= 0: gap = minf(gap, v.distance_to(w.tiles[c].p) / w.spacing - 0.5)
       var near_ = exp(-pow(maxf(0.0, gap) / 0.62, 1.5)) * (1.0 if b in group else 0.55)
       if rand(b, j + 7) > 0.12 * float(b in group) + near_ or not ground_ok(v, b, 0.03, 1.4): continue
-      put(out, "Redwood_%d" % (j % 3), spot(v, b, a_, (0.5 + 0.55 * near_) * (0.85 + 0.35 * rand(b, j))))
+      put(out, "Redwood_%d" % (j % 3), spot(v, b, a_, (0.68 + 0.66 * near_) * (0.85 + 0.35 * rand(b, j))))
   8, 10, 14: bare[i] = 0.9
   9: bare[i] = 1.0
   11:
