@@ -47,6 +47,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Fire and smoke.** Shots leave from the muzzle with a flash and a drift of smoke, and a broadside comes from the whole side of the ship.
 - **Animals, wild and herded.** Thirty beasts are made anew, from foxes to mammoths. They bend their knees, lower their heads to graze and swish their tails. The herds on a resource tile are now as large as the wild ones and follow the Unit size setting; those behind a fence stand a little smaller.
 - **Woods and fields.** Trees carry real leaves, needles and fronds, willows hang in curtains, and ferns, grass, reeds and flowers have their own shapes. Grain has ears, corn has cobs.
+- **Birds, rocks and great trees.** Eight kinds of birds beat and glide on feathered wings. Rocks, cliffs, icebergs, cactus and driftwood are worn into shape, and redwoods, baobabs and kapoks have real bark and boughs. Bare trees show their twigs in winter.
+- **Cities.** Houses stand taller toward the middle, landmarks are larger, and the palaces of all 71 peoples are new, with courts, gardens, towers and people. Many special buildings show roofs and domes that were missing. Ores show their seams.
+- **Leader scenes.** Statues wear robes and stand on plinths, trees have leaves, and dogs have faces.
 - **Ships leave a wake** under way, with foam at the bow and white water astern.
 - **Knowledge Tree.** Pointing at a card no longer dots the way to its first requirement, which the drawn line already shows.
 - Quick moves and Quick combat skip the marching and fighting as before.

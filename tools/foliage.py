@@ -1,10 +1,11 @@
 """Leaves for the woods: sprays, boughs, fronds, strands and grass drawn as pictures with see-through ground.
-Run: python3.11 tools/foliage.py. Writes art/foliage.png, nine cells of 256 in three columns and three rows, grey for light and
+Run: python3.11 tools/foliage.py. Writes art/foliage.png, ten cells of 256 in three columns and four rows, grey for light and
 shade; the colour comes from the plant. art/woodland.gdshader cuts them out wherever a corner carries a place in UV2.
 
 0 broad leaves   1 needled bough, root below   2 hanging strands, root above
 3 frond, root below   4 tuft of grass, root below   5 fine leaves
 6 long narrow leaves on a twig, root below   7 palm frond with parted leaflets, root below   8 fan of a palm, root below
+9 bare twigs, which stand in for leaves in winter
 """
 import os, math, random
 from PIL import Image, ImageDraw, ImageFilter
@@ -71,9 +72,16 @@ def fan():
     im = sheet(); d = ImageDraw.Draw(im)
     for i in range(23): a = -1.75 + 3.5 * i / 22; leaf(d, .5, .62, a, .5 * R.uniform(.9, 1.05), .021, 150 + 60 * (i % 2) + R.uniform(-12, 12), True, .35)
     d.line([(.5 * N * Q, N * Q * .99), (.5 * N * Q, .62 * N * Q)], fill=(170, 255), width=12); return im
+def twigs():
+    im = sheet(); d = ImageDraw.Draw(im)
+    def grow(x, y, a, l, w, n):
+        x2, y2 = x + sin(a) * l, y - cos(a) * l; d.line([(x * N * Q, y * N * Q), (x2 * N * Q, y2 * N * Q)], fill=(int(R.uniform(120, 185)), 255), width=max(5, int(w)))
+        if n: [grow(x + (x2 - x) * t, y + (y2 - y) * t, a + s * R.uniform(.35, .85), l * R.uniform(.55, .8), w * .68, n - 1) for t, s in ((1, -1), (1, 1), (.55, R.choice((-1, 1))))]
+    for i in range(7): grow(.5, .5, tau * i / 7 + R.uniform(-.2, .2), .17, 15, 3)
+    return im
 if __name__ == "__main__":
-    out = Image.new('LA', (N * 3, N * 3), (150, 0))
-    for i, im in enumerate([broad(52, .24, .064, .4), bough(), strands(), frond(), grass(), broad(190, .12, .026, .45), lances(), palm(), fan()]):
+    out = Image.new('LA', (N * 3, N * 4), (150, 0))
+    for i, im in enumerate([broad(52, .24, .064, .4), bough(), strands(), frond(), grass(), broad(190, .12, .026, .45), lances(), palm(), fan(), twigs()]):
         # Grey runs on under the clear parts, so that no pale rim shows from afar.
         g, a = im.split(); spread = Image.composite(g, Image.new('L', g.size, 150), a).filter(ImageFilter.GaussianBlur(10)); g = Image.composite(g, spread, a); im = Image.merge('LA', (g, a)).resize((N, N), Image.LANCZOS); out.paste(im, (N * (i % 3), N * (i // 3)))
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/foliage.png"); out.save(p, optimize=True); print(os.path.getsize(p))

@@ -258,6 +258,8 @@ static func add_species(meshes):
  defs["DwarfBirch"] = [109, {"leaf": Leafage.FINE, "sprays": 34, "h": 0.4, "cy": 0.2, "r": Vector3(0.22, 0.12, 0.22), "clusters": 4, "dark": Color("4e5a26"), "light": Color("9aa040"), "bark": Color("6a5040"), "thick": 0.014, "lean": 0.08}]
  for k in defs: meshes[k] = broadleaf(defs[k][0], defs[k][1])
  add_far(meshes, defs)
+ # Shrubs no higher than a knee stand in full light, not in the shade of a crown.
+ for k in meshes.keys(): if k.begins_with("Dwarf"): meshes[k] = Leafage.lowly(meshes[k])
  meshes.Bamboo = bamboo(113)
  meshes.Arch = arch(127)
 
@@ -282,7 +284,7 @@ static func reeds(seed_value, blades, heads):
   var foot = Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.3)
   var top = foot * 1.25 + Vector3(0, rng.randf_range(0.95, 1.2), 0)
   tube(st, foot, top, 0.012, 0.009, Color("8a9450"), 3)
-  tube(st, top, top + Vector3(0, 0.17, 0), 0.032, 0.026, Color("6b4527"), 4)
+  tube(st, top, top + Vector3(0, 0.17, 0), 0.032, 0.026, Color("3d2818"), 4)
  return st.commit()
 
 ## The same trees with less to draw, for the middle distance (~1) and for the horizon (~2). They keep

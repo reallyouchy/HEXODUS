@@ -240,7 +240,7 @@ class Shape:
     # Leaves cut out of a picture: flat cards, and boughs that bend along their middle and droop to the tip.
     def leaf(s, p, n, c, cell, u, v):
         m = s.stack[-1]; p = m[:3, :3] @ np.array(p, float) + m[:3, 3]; n = m[:3, :3] @ np.array(n, float); n = n / max(1e-9, np.linalg.norm(n))
-        s.v.append(p); s.n.append(n); s.c.append(np.clip(c, 0, 1)); s.u.append((SPRAY, 0)); s.u2.append(((cell % 3 + .012 + .976 * u) / 3, (cell // 3 + .012 + .976 * v) / 3))
+        s.v.append(p); s.n.append(n); s.c.append(np.clip(c, 0, 1)); s.u.append((SPRAY, 0)); s.u2.append(((cell % 3 + .012 + .976 * u) / 3, (cell // 3 + .012 + .976 * v) / 4))
     def card(s, at, side, up, cell, n, low, high):
         at, side, up = (np.array(q, float) for q in (at, side, up)); low, high = hexcol(low), hexcol(high)
         for flip in (0, 1):
@@ -397,9 +397,9 @@ def _tree(s, x, y, z, h, kind='round', col=None):
 def finer(old, new):
     """Draw the old part, to keep the run of chance as it was, then put the finer one in its place."""
     def draw(s, *a, **k):
-        n, m = len(s.v), len(s.f); g = old(s, *a, **{q: e for q, e in k.items() if q != 'detail'}); keep = s.rng
+        n, m = len(s.v), len(s.f); old(s, *a, **{q: e for q, e in k.items() if q != 'detail'}); keep = s.rng
         for l in (s.v, s.n, s.c, s.u, s.u2): del l[n:]
-        del s.f[m:]; s.rng = random.Random(n * 31 + m); new(s, *a, **k); s.rng = keep; return g
+        del s.f[m:]; s.rng = random.Random(n * 31 + m); new(s, *a, **k); s.rng = keep
     return draw
 _box0 = Shape.box
 def _box(s, x, y, z, w, h, d, col, code=PLAIN, yaw=0, top=1, **k):
@@ -413,6 +413,11 @@ def _box(s, x, y, z, w, h, d, col, code=PLAIN, yaw=0, top=1, **k):
     return s
 _blob0, _hip0 = Shape.blob, Shape.hip
 for part, new in (('box', _box), ('rock', _rock), ('gable', _gable), ('hip', _hip), ('blob', _blob), ('tree', _tree)): setattr(Shape, part, finer(getattr(Shape, part), new))
+def silent(f):
+    """A part that answers nothing, so that "this or that" in a list draws both."""
+    def draw(*a, **k): f(*a, **k)
+    return draw
+for part in ('lathe', 'cyl', 'dome', 'rod', 'loft', 'plate', 'arch', 'sheet'): setattr(Shape, part, silent(getattr(Shape, part)))
 
 def bake(shapes, rays=20, ground=0., reach=.3, deep=.62):
     """Ambient occlusion from Blender's ray caster, multiplied into the vertex colours."""

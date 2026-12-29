@@ -1941,9 +1941,9 @@ func town(c, out):
   var placed = null
   var size = stature(e[1], k)
   # The seat of a people, and the shrine of a holy city, stand above the rest.
-  if k == "Palace": size = 1.95
+  if k == "Palace": size = 2.2
   elif k == "Sacred site" and c.has("holy"): size = 2.0
-  if k.begins_with("Mark_"): size = 1.5 if k.ends_with("_0") else 1.3
+  if k.begins_with("Mark_"): size = 2.15 if k.ends_with("_0") else 1.6
   var old = kept.get(e[3])
   if old and k not in ["Harbor", "Watermill"]:
    var q = w.tiles[old[1]]
@@ -2068,11 +2068,13 @@ func town(c, out):
   var k = home(stage, age, mid, r, style, pick, civ, c)
   var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
   yaw = facing(v, id, yaw, slope(v, id))
-  var size = 1.34 * (0.9 + 0.22 * rand(lot_no, 8))
+  # Toward the heart of town houses stand larger and taller, so that a city has a skyline.
+  var size = 1.34 * (0.9 + 0.22 * rand(lot_no, 8)) * (0.95 + 0.17 * mid)
   var tall = k.begins_with("Home_1") and k.count("_") == 2 and int(k.get_slice("_", 1)) >= 10
   if tall: size = 1.16
   var tr = spot(v, id, yaw, size)
   if tall and k.right(1) in ["0", "3"]: tr.basis = tr.basis.scaled_local(Vector3(1.0, 0.5 + 0.45 * mid + 0.3 * r, 1.0))
+  else: tr.basis = tr.basis.scaled_local(Vector3(1.0, 1.0 + 0.05 * stage * mid + 0.14 * rand(lot_no, 9), 1.0))
   if not room.call(k, tr, id): continue
   put(out, k, tr, 0 if mid > 0.45 or lot_no % 3 == 0 else 2)
   done += 1

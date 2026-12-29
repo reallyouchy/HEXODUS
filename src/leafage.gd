@@ -10,7 +10,7 @@ static func open():
  return st
 
 ## Where a point of a cell lies in the whole picture. A little is left at the rim, so that no cell shows in its neighbour.
-static func place(cell, u, v): return Vector2((cell % 3 + lerpf(0.012, 0.988, u)) / 3.0, (cell / 3 + lerpf(0.012, 0.988, v)) / 3.0)
+static func place(cell, u, v): return Vector2((cell % 3 + lerpf(0.012, 0.988, u)) / 3.0, (cell / 3 + lerpf(0.012, 0.988, v)) / 4.0)
 
 static func corner(st, p, uv, n, c):
  st.set_uv2(uv)

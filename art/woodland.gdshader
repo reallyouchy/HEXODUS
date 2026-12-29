@@ -122,11 +122,17 @@ void vertex(){
 }
 void fragment(){
 	vec3 col=pow(max(vec3(.001),COLOR.rgb),vec3(.64));
-	bool leafy_card=UV2.x>.001;
+	bool leafy_card=UV2.x>.001,twiggy=false;
 	if(leafy_card){
+		// In winter a broadleaf shows its twigs, card by card, where its leaves were.
+		vec2 cell=floor(UV2*vec2(3.,4.));
+		float wi=-sin(season)*sign(wood_lat),bare_=smoothstep(.15,.6,wi)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w;
 		vec4 cut=texture(leaves,UV2);
+		if(bare_*1.15>fract(dot(floor(local_pos*5.),vec3(.37,.71,.53))+seed)&&(cell.y+cell.x*.1<.05||cell.y+cell.x*.1>1.15&&cell.y<1.5)){
+			cut=textureGrad(leaves,(fract(UV2*vec2(3.,4.))+vec2(0.,3.))/vec2(3.,4.),dFdx(UV2),dFdy(UV2));twiggy=true;
+		}
 		// From afar the picture blurs; what is left of each leaf then counts for more, so that a wood keeps its fullness.
-		vec2 far=fwidth(UV2)*vec2(768.);
+		vec2 far=fwidth(UV2)*vec2(768.,1024.);
 		if(cut.a*(1.+.16*max(0.,log2(max(far.x,far.y))))<.45)discard;
 		col*=.34+1.12*cut.r;
 		if(!FRONT_FACING)NORMAL=-NORMAL;
@@ -172,6 +178,7 @@ void fragment(){
 	float wint=-sin(season)*sign(wood_lat);
 	float bare=smoothstep(.15,.6,wint)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w*(1.-bloom);
 	float gone=max(bare*.93,fl.b*.97);
+	if(twiggy){col=vec3(.34,.28,.22)*(.75+.5*seed);leafm=0.;gone=0.;}
 	if(leafm>.5 && fract(sin(dot(floor(local_pos*26.)+seed*13.,vec3(12.9898,78.233,37.719)))*43758.5453)<gone)discard;
 	col=mix(col,vec3(.3,.26,.22),bare*leafm*.6);
 	col=mix(col,vec3(.06,.055,.05),fl.b*.85);

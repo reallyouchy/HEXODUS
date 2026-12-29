@@ -368,8 +368,9 @@ void ride(inout vec3 p,inout vec3 n,float how,vec4 doing,float t,float own){
 }
 void vertex(){
 	code=floor(UV.x+.5);
-	spray=UV2;
 	float motion=floor(UV.y+.5);
+	// A still part has no use for its second coordinate but to say how much finer its courses and windows are drawn.
+	spray=motion>.5&&code!=21.?vec2(0.):UV2;
 	float r=INSTANCE_CUSTOM.r+.5;
 	bool site=lone<.5;
 	seed=site?mod(floor(r/4.),16.)/15.:.5;
@@ -506,14 +507,15 @@ void fragment(){
 	vec4 cut=vec4(1.);
 	if(code==21.){
 		cut=texture(foliage,spray);
-		vec2 far=fwidth(spray)*vec2(768.);
+		vec2 far=fwidth(spray)*vec2(768.,1024.);
 		if(cut.a*(1.+.16*max(0.,log2(max(far.x,far.y))))<.45)discard;
 	}
 	vec3 n=abs(local_n);
 	// Lift the baked shade and calm the paint so built things share the land's palette.
 	vec3 col=pow(max(vec3(.0005),COLOR.rgb),vec3(.76));
 	col=mix(vec3(dot(col,vec3(.3,.59,.11))),col,.86)*.94;
-	vec2 q=n.y>.72?local_pos.xz:(n.x>n.z?local_pos.zy:local_pos.xy);
+	vec3 drawn=local_pos*(code!=21.&&spray.x>1.?spray.x:1.);
+	vec2 q=n.y>.72?drawn.xz:(n.x>n.z?drawn.zy:drawn.xy);
 	float wall=1.-smoothstep(.5,.75,n.y);
 	float px=max(length(dFdx(local_pos)),length(dFdy(local_pos)));
 	float close=1.-smoothstep(.0012,.006,px);
@@ -532,14 +534,14 @@ void fragment(){
 		col*=1.-.22*smoothstep(.55,.9,vnoise(vec3(q*vec2(90.,14.),2.)))*wall;
 	}else if(code==2.){
 		// Pantiles run down the slope.
-		float across=n.x>n.z?local_pos.z:local_pos.x;
-		float down=local_pos.y*230.;
+		float across=n.x>n.z?drawn.z:drawn.x;
+		float down=drawn.y*230.;
 		col*=1.-.32*lines(across*150.,.16)*close-.18*lines(down,.1)*close;
 		col*=.88+.3*hash(vec3(floor(across*150.),floor(down),4.))*close;
 	}else if(code==3.){
-		float plank=(n.y>.72?local_pos.x:local_pos.y)*170.;
+		float plank=(n.y>.72?drawn.x:drawn.y)*170.;
 		col*=1.-.34*lines(plank,.09)*close*(1.-min(max(other,hide),1.));
-		col*=.88+.24*vnoise(vec3(local_pos.x*60.,local_pos.y*500.,local_pos.z*60.));
+		col*=.88+.24*vnoise(vec3(drawn.x*60.,drawn.y*500.,drawn.z*60.));
 	}else if(code==4.||code==5.){
 		// Windows are drawn, not modelled, so a skyline stays cheap.
 		vec2 cell=code==4.?vec2(74.,58.):vec2(96.,70.);
@@ -675,8 +677,8 @@ void fragment(){
 	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.&&code!=21.){
 		float h=.35*grain+.25*blotch;
 		if(code==1.){vec2 b=q*vec2(62.,130.);b.x+=.5*mod(floor(b.y),2.);h+=.55*(hash(vec3(floor(b),3.))*.5-max(lines(b.y,.07),lines(b.x,.05)));}
-		else if(code==2.)h+=.9*abs(sin((n.x>n.z?local_pos.z:local_pos.x)*150.*3.1416));
-		else if(code==3.)h-=.7*lines((n.y>.72?local_pos.x:local_pos.y)*170.,.1);
+		else if(code==2.)h+=.9*abs(sin((n.x>n.z?drawn.z:drawn.x)*150.*3.1416));
+		else if(code==3.)h-=.7*lines((n.y>.72?drawn.x:drawn.y)*170.,.1);
 		else if(code==13.)h+=1.6*vnoise(vec3(local_pos.x*30.,local_pos.y*150.+blotch*3.,local_pos.z*30.))+.8*vnoise(local_pos*140.);
 		else if(code==4.)h+=.5*smoothstep(.75,.9,rough);
 		else if(code==22.)h+=1.5*vnoise(vec3(local_pos.x*420.,local_pos.y*46.,local_pos.z*420.)+blotch*2.);
