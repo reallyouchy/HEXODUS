@@ -3293,7 +3293,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    # Dry country turns green beside it, as round an oasis, and the green breaks up into the sand.
    var parched: float = smoothstep(0.1, 0.6, facies.x)
    if parched > 0.0:
-    var fringe: float = 1.0 - smoothstep(0.1, 0.27, x + minf(0.7 * maxf(x, 0.0), 0.08) * clampf(detail.get_noise_3dv(v * 4.0) + 0.5 * detail.get_noise_3dv(v * 11.0), -1.0, 1.0))
+    var fringe: float = 1.0 - smoothstep(0.15, 0.34, x + minf(0.7 * maxf(x, 0.0), 0.08) * clampf(detail.get_noise_3dv(v * 4.0) + 0.5 * detail.get_noise_3dv(v * 11.0), -1.0, 1.0))
     verdure = maxf(verdure, parched * fringe)
    # Only the bed is sand.
    var bed_: float = 0.8 * (1.0 - smoothstep(-0.12, -0.05, x))
