@@ -3100,8 +3100,9 @@ func realm_bar(bar):
   realm_sum[0] += sim.Money.flow(sim, p)
   realm_sum[0] -= sim.Economy.Bank.due(p, realm_sum[0])
   realm_sum[1] = sim.science()
-  realm_sum[2] = sim.population(p.id)
-  if p.faith: realm_sum[4] = sim.cities.reduce(func(n, c): return n + int(c.faith.get(p.id, 0)), 0)
+  if p.faith:
+   realm_sum[2] = sim.cities.filter(func(c): return c.faith.get(p.id, 0) * 2 >= maxi(1, c.pop)).size()
+   realm_sum[4] = sim.cities.reduce(func(n, c): return n + int(c.faith.get(p.id, 0)), 0)
   if sim.statecraft.congress_open(sim):
    realm_sum[5] = sim.statecraft.votes_of(sim, p.id)
    realm_sum[6] = sim.statecraft.total_votes(sim)
@@ -3109,13 +3110,13 @@ func realm_bar(bar):
  var rows = []
  if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], ""])
  var goal = Study.goal(sim)
- rows.append(["Knowledge", "Science", "%+d" % roundi(realm_sum[1]), "a turn", "Science %+d a turn   ·   one for every resident, and more from libraries, schools, specialists and trade%s" % [roundi(realm_sum[1]), "
+ rows.append(["Knowledge", "Science", "%+d" % roundi(realm_sum[1]), "", "Science %+d a turn   ·   one for every resident, and more from libraries, schools, specialists and trade%s" % [roundi(realm_sum[1]), "
 %s learned in %d turns" % [goal, sim.lore.turns(sim, p, goal)] if goal else "
 Nothing is being researched"], "Knowledge"])
- if unlocked("Culture"): rows.append(["Culture", "Culture", "%+d" % roundi(realm_sum[3]), "a turn", "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
+ if unlocked("Culture"): rows.append(["Culture", "Culture", "%+d" % roundi(realm_sum[3]), "", "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
 +%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
  # The other roads to victory, each from the turn it opens.
- if unlocked("Religion"): rows.append(["Religion", "Followers", big(realm_sum[4]), "", ("%d residents of the world follow %s. Faith wins once it leads in most settlements of several peoples" % [realm_sum[4], p.faith]) if p.faith else "Nobody follows a faith of yours yet. A great prophet founds one", ""])
+ if unlocked("Religion"): rows.append(["Religion", "Followers", "%d %s" % [realm_sum[2], "city" if realm_sum[2] == 1 else "cities"], "·  %s people" % big(realm_sum[4]), ("%s leads in %d of the world's settlements, and %d residents follow it. Faith wins once it leads in most settlements of several peoples" % [p.faith, realm_sum[2], realm_sum[4]]) if p.faith else "Nobody follows a faith of yours yet. A great prophet founds one", ""])
  if sim.statecraft.congress_open(sim): rows.append(["Diplomacy", "Votes", str(realm_sum[5]), "of %d" % realm_sum[6], "%d votes in the %s, your own and those of the city states you protect. More than half in a world election wins the game" % [realm_sum[5], sim.statecraft.title(sim).to_lower()], ""])
  if sim.has("Stone Tools"):
   var arms = roundi(sim.might(p.id))
@@ -3133,25 +3134,27 @@ Nothing is being researched"], "Knowledge"])
   if sim.Realms.open(sim, p, "galactic"):
    var dk = sim.Realms.dark(sim, p)
    rows.append(["Star", "Dark energy", "%+d" % (dk[0] - dk[1]), "a turn", "Dark energy %d a turn from void wells, quasar taps and charted galaxies joined to home, %d drawn by the works it powers. It is made and used each turn, never stored" % [dk[0], dk[1]], ""])
- else:
-  var afoot = sim.troops(p.id).filter(sim.Bands.founder).size()
-  rows.append(["Home", "Cities", str(mine.size()), "·  %d people" % realm_sum[2], "%d settlements, %d residents and %d on the move   ·   every band of hunter-gatherers, settlers or colonists counts as one" % [mine.size(), realm_sum[2] - afoot, afoot], ""])
- var step = 872.0 / rows.size()
+ # Followers are told in cities and in people, and take half as much room again.
+ var share = func(r): return 1.5 if r[0] == "Religion" else 1.0
+ var unit = minf(872.0 / rows.reduce(func(n, r): return n + share.call(r), 0.0), 170.0)
+ var x = 224.0
  for i in rows.size():
   var r = rows[i]
   # Figures to read, not buttons.
-  var cell = ui.put(bar, Control.new(), 224 + i * step, 4, step - 8, 46)
+  var step = unit * share.call(r)
+  var cell = ui.put(bar, Control.new(), x, 4, step - 8, 46)
+  x += step
   cell.mouse_filter = Control.MOUSE_FILTER_STOP
   cell.tooltip_text = r[4]
   cell.name = "Realm" + r[0]
   # With many figures side by side each keeps to its number, and only the store of gold still tells what a turn adds.
-  var tight = step < 118.0
-  var wide = minf(step - 8, 150)
+  var tight = unit < 110.0
+  var wide = minf(step - 8, 150 * share.call(r))
   var left = (step - 8 - wide) / 2.0
   var px = 20 if tight else 26
   ui.icon(cell, r[0], left, 13 if tight else 10, px)
   ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] and not tight else ""), left + px + 6, 3, wide - px - 6, 24, 16, ui.PALE), wide - px - 7)
-  ui.fit(ui.txt(cell, r[3] if tight and r[3] and r[3][0] in "+-" else r[1], left + px + 6, 24, wide - px - 6, 17, 11, ui.MUTED), wide - px - 7)
+  ui.fit(ui.txt(cell, r[3].trim_prefix("·  ") if tight and r[3] and r[3][0] in "+-·" else r[1], left + px + 6, 24, wide - px - 6, 17, 11, ui.MUTED), wide - px - 7)
 
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 

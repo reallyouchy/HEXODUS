@@ -45,8 +45,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Signs.** Every city state carries a small castle on its name plate and every barbarian camp a horned helmet, where a people has its crest.
 - **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.
 - **Diplomacy** is dark green.
-- **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, science, culture, followers of your faith, votes in the congress and the strength of your army.
-- **Hearth.** After Fire a camp can build one in its middle for 1 wood: a bigger fire and +1 food.
+- **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many cities and people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
+- **Hearth.** After Fire a camp can build one in its middle for 1 wood: a somewhat bigger fire in a ring of stones, and +1 food.
 - **When things open.** Forts need Masonry, courthouses Laws and manors Stirrup, in the Middle Ages. Earth mounds and earth tombs can no longer be raised after the Copper Age.
 - **Wider ages.** Every age of the knowledge tree is now at least two columns wide, because each has a discovery that needs another of its own age.
 
@@ -631,7 +631,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Diplomacy** shows every ruler's face, with treaties, demands and relations on each card. Choose a card to speak with them.
 - **Goods.** Wood, stone, horses, copper, tin, bronze, iron, steel, coal, oil, uranium and aluminium are kept city by city. Mounted troops need horses, tanks and aircraft need oil, and aircraft and spacecraft parts need aluminium. Hides, tools, machinery, fuel, electronics and natural gas are gone. Older saves are converted.
 - **Food** is not stored. Each city shows its surplus and the turns until its next resident. A shortfall shrinks it.
-- **Top bar.** Your people stand on the left, the state of the realm in the middle (money, scholarship, influence, cities, units, goods), and the date, turn, age and menu on the right. The rulers you have met stand below it on the right. The buttons for each system sit below it.
+- **Top bar.** Your people stand on the left, the state of the realm in the middle (money, science, culture, followers, votes, army), and the date, turn, age and menu on the right. The rulers you have met stand below it on the right. The buttons for each system sit below it.
 
 ## New in 0.18
 

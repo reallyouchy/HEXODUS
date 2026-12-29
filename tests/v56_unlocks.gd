@@ -61,7 +61,7 @@ func screens():
 	var p = sim.p
 	var w = sim.world
 	var cells = func(): return app.hud.find_children("Realm*", "Control", true, false).map(func(n): return str(n.name).trim_prefix("Realm"))
-	check(cells.call() == ["Knowledge", "Home"], "the first turn shows %s" % [cells.call()])
+	check(cells.call() == ["Knowledge"], "the first turn shows %s" % [cells.call()])
 	for k in ["Stone Tools", "Fire", "Shelter"]: if k not in p.tech: p.tech.append(k)
 	for i in w.tiles.size(): p.seen[i] = true
 	var good = range(w.tiles.size()).filter(func(i): return w.tiles[i].kind == "Plains" and w.tiles[i].bio == "Grassland" and w.tiles[i].owner < 0 and not w.waterway(i) and w.tiles[i].river < 0 and not sim.crowded(i) and not sim.post_at(i))
@@ -115,7 +115,7 @@ func screens():
 	Input.warp_mouse(Vector2(720, 700))
 	app.realm_key = ""
 	app.rebuild()
-	check(cells.call().size() == 7, "all figures: %s" % [cells.call()])
+	check(cells.call().size() == 6, "all figures: %s" % [cells.call()])
 	await shot("top_bar", 10)
 	app.open("Knowledge")
 	await shot("tree", 40)

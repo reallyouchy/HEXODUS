@@ -3833,7 +3833,7 @@ func refresh_units():
  for post in sim.posts:
   if post.at in sim.p.seen and post.type == "Warden": campfire(post.at)
  for c in sim.cities:
-  if c.at in sim.p.seen and sim.stage(c) == 0: campfire(c.at, 2.1 if "Hearth" in c.built else 1.0)
+  if c.at in sim.p.seen and sim.stage(c) == 0: campfire(c.at, 1.3 if "Hearth" in c.built else 1.0)
  troops.refresh()
  var done = {}
  for u in sim.units:
