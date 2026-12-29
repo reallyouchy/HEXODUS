@@ -54,28 +54,34 @@ static func words(out): return ", ".join(out.keys().map(func(k): return "+%d %s"
 ## [what the order would do, whether it can be given, what it says about itself]
 static func plan(sim, u):
  var t = sim.world.tiles[u.at]
+ if sim.gathered(u.at): return ["Already gathered here", false, "This ground needs time to recover. Move on to fresh ground."]
  var heal = mini(100 - u.hp, sim.forage_heal(t))
  if heal > 0: return ["Hunt and gather to heal", true, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [heal, sim.food_yield(t)]]
  var c = city_of(sim, u)
- if c == null: return ["Hunt and gather", false, "The band is in full health. In your own territory it can gather for a city instead." if u.hp >= 100 else "No food on this tile."]
+ if c == null: return ["Hunt and gather", false, "The band is in full health. In your own territory it can gather for a city instead."] if u.hp >= 100 else ["Nothing to gather here", false, "No food on this tile."]
  var got = spoils(sim, u)
- if got.is_empty(): return ["Hunt and gather", false, "Nothing to gather on this tile."]
+ if got.is_empty(): return ["Nothing to gather here", false, "This ground yields nothing."]
  return ["Gather for " + c.name, true, "Brings %s to %s. Takes the rest of the turn." % [words(got), c.name]]
 
 static func gather(sim, u):
  var c = city_of(sim, u)
- if c == null: return "The band is in full health" if u.hp >= 100 else "No food on this tile"
+ if c == null: return "The band is in full health" if u.hp >= 100 else "Nothing to gather here"
  var got = spoils(sim, u)
- if got.is_empty(): return "Nothing to gather on this tile"
+ if got.is_empty(): return "Nothing to gather here"
  var f = sim.players[u.owner]
+ var before = c.pop
  for k in got:
   match k:
    "Industry": c.prod += got[k]
    "Culture": sim.honor(f, got[k])
    _: sim.gain(f, k, got[k], c)
  u.mp = 0
+ sim.world.tiles[u.at].gathered = sim.turn
  sim.act("gather")
- sim.log_event(u.owner, "Hunted and gathered for %s   ·   %s" % [c.name, words(got)], u.at)
+ var tally = ""
+ if got.has("Food") and sim.nomadic(c):
+  tally = "   ·   %d of %d food for the next resident" % sim.Life.basket(sim, c).map(func(n): return roundi(n)) if c.pop == before else "   ·   a new resident arrives"
+ sim.log_event(u.owner, "Hunted and gathered for %s   ·   %s%s" % [c.name, words(got), tally], u.at)
  return ""
 
 # ---- what the hover box tells of a unit

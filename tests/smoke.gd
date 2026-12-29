@@ -39,8 +39,8 @@ func run():
 	app.open("Production")
 	# A band takes a resident with it, so a camp needs two to send one.
 	assert(not app.sim.allowed("Hunter-gatherer",sim.towns(0)[0]))
-	sim.towns(0)[0].pop=2
-	sim.towns(0)[0].people=2.0
+	sim.feed(sim.towns(0)[0],5)
+	assert(sim.towns(0)[0].pop==2)
 	app.set_job("Hunter-gatherer")
 	# Everything costs twice as much as it once did, so the first band takes a few turns.
 	for n in 12: if sim.troops(0).is_empty(): app.next_turn()

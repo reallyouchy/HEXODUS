@@ -570,7 +570,7 @@ func _draw():
   if left >= 0:
    # Left of its people, the turns a camp has left stand in a ring that empties.
    var hub = Vector2(box.position.x - 53, box.get_center().y)
-   var share = left / float(maxi(1, game.Colonies.LIFE if game.Colonies.young(c) else game.camp_life(game.p)))
+   var share = left / float(maxi(1, game.Colonies.LIFE if game.Colonies.young(c) else game.camp_span(c)))
    draw_circle(hub, 15, Color("0d2b30e8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 4.0, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * share, 40, Arms.fading(share), 4.0, true)

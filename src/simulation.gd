@@ -267,8 +267,15 @@ func gain(f, k, n, c = null):
   if not f.has("pack"): f.pack = {}
   f.pack[k] = f.pack.get(k, 0) + n
 
-## Food from beyond a city's own fields, such as game or a merchant's load, lets more families settle at once.
-func feed(c, n): c.people = c.get("people", float(c.pop)) + 0.03 * n
+## Food from beyond a city's own fields, such as game or a merchant's load, counts at once. In a camp each of it fills the
+## bar as much as a turn of one spare food does. Whoever it brings is there straight away.
+func feed(c, n):
+ var before = c.pop
+ if nomadic(c): Life.store(self, c, n)
+ else: Life.count(c, Life.folk(c) + 0.03 * n)
+ if c.pop == before: return
+ shifts.clear()
+ work_cache.clear()
 
 ## Harvests fail for a while: floods, raids and turmoil.
 func blight(c, turns): c.drought = maxi(c.get("drought", 0), turns)
@@ -1256,6 +1263,12 @@ func moves(i, k):
 ## Movement for one unit, training included.
 func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")
 
+## The figures that set the pace of the first camps and of every party that leaves for new land:
+## order: the residents a place needs before it can order hunter-gatherers, settlers or colonists. One of them leaves with it.
+## second, more: the food a camp gathers for its second resident, and how much more each one after that takes than the last.
+## spare: the food a family alone at its fire always finds beyond what it eats, before the hearth adds to it.
+## band: the share of a unit's usual work that a band of hunter-gatherers takes. dearer: what each one made adds to the next.
+static var CAMP = {"order": 2, "second": 5, "more": 3, "spare": 2, "band": 0.5, "dearer": 0.25}
 const NOMAD = 10
 const FIRESIDE = 5
 ## What hunter-gatherers found is a camp, and a camp never outlives the game around it: five turns by an open fire, ten once
@@ -1265,14 +1278,49 @@ const FIRESIDE = 5
 func nomadic(c): return c.owner < players.size() and not c.get("camp", false) and c.get("roving", not has("Agriculture", players[c.owner]))
 ## A camp whose people are at work on its first farm waits for it.
 func breaking_ground(c): return order_name(c.job) == "Farm" and paid(c, c.job)
+## A band that can leave within so many turns of the end is waited for too, but no longer than that.
+const LAST_CALL = 3
+func turns_for(c, k): return ceili(float(city_cost(c, k) - progress(c, k)) / maxi(1, income(c)[1]))
+func band_due(c):
+ var late = turn - c.get("born", turn) - camp_span(c)
+ if late < 0 or late >= LAST_CALL or c.job != "Hunter-gatherer" or not paid(c, c.job): return false
+ return turns_for(c, c.job) <= LAST_CALL - late
 func take_root(c):
  if not c.get("roving", false) or not territory(c).any(func(i): return world.tiles[i].improvement in ["Farm", "Canal garden"]): return
  c.roving = false
  log_event(c.owner, "%s has a farm   ·   the camp is now a village and stays for good" % c.name, c.at)
 func camp_life(f): return NOMAD if has("Shelter", f) else FIRESIDE
+## What a camp builds keeps its people there longer, each kind once. Every structure older than Agriculture counts, roads aside:
+## one to three turns by its materials and its work, stone weighing twice as much as wood. Two wonders were worth staying for.
+## Stones that others left behind do not count, and neither does a sacred site, which needs a prophet of a later age.
+const GREAT_KEEP = {"Göbekli Tepe": 10, "Stonehenge": 10}
+var keep_table = {}
+func keeps(k):
+ if keep_table.has(k): return keep_table[k]
+ var row = Works.INFRA.get(k, {})
+ var tech = BUILD[k][0] if k in BUILD else row.get("tech", "")
+ var n = GREAT_KEEP.get(k, 0)
+ var era = address(tech)[0]
+ if not n and era >= 0 and era < address("Agriculture")[0] and not row.get("link", false) and k != "Sacred site":
+  var goods = bill(k)
+  var labor = 2 * (BUILD[k][1] if k in BUILD else 6 + 4 * era)
+  n = clampi(ceili((goods.get("Wood", 0) + 2 * goods.get("Stone", 0) + labor / 12.0) / 2.0), 1, 3)
+ keep_table[k] = n
+ return n
+func keep_words(k): return "%d turn%s longer" % [keeps(k), "" if keeps(k) == 1 else "s"]
+func camp_span(c):
+ var n = camp_life(players[c.owner])
+ for k in c.get("keeps", []): n += keeps(k)
+ for k in c.built: if k not in c.get("keeps", []): n += keeps(k)
+ return n
+func settle_in(c, k):
+ if not keeps(k) or not nomadic(c) or k in c.get("keeps", []): return
+ if not c.has("keeps"): c.keeps = []
+ c.keeps.append(k)
+ log_event(p.id, "%s has its %s   ·   the camp stays %s" % [c.name, title(k) if k in WONDERS else title(k).to_lower(), keep_words(k)], c.at)
 ## Turns until a camp breaks up, or -1 for a settlement that stays.
 func camp_left(c):
- return maxi(int(breaking_ground(c)), camp_life(players[c.owner]) - (turn - c.get("born", turn))) if nomadic(c) else -1
+ return maxi(int(breaking_ground(c) or band_due(c)), camp_span(c) - (turn - c.get("born", turn))) if nomadic(c) else -1
 
 ## The bands and camps of a people that still live off wild country.
 func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() + towns(f.id).filter(func(c): return nomadic(c)).size()
@@ -1902,6 +1950,8 @@ func found(u):
  # The first name of the people's own list that no settlement bears: one that is gone gives its name back.
  var name = Names.next(self, p)
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "first_age": p.age, "roving": u.kind == "Hunter-gatherer"}
+ # The food bar of a camp starts empty.
+ if c.roving: c.people = 0.5
  if not venture: c.bound = p.id
  if u.kind == "Hunter-gatherer":
   if count == 0 and not p.get("camped", false): gain(p, "Wood", 1)
@@ -1931,15 +1981,20 @@ func found(u):
 
 ## A day of hunting and gathering mends the band by the food of the tile. In full health, on its own people's land, the band
 ## brings what the tile yields to the city there: see Bands.gather.
+## Ground that has been hunted over and picked bare is left alone for some turns, whoever was there. Players are not told how many.
 const FORAGE = 10
+const FALLOW = 5
+func gathered(i): return turn - world.tiles[i].get("gathered", -FALLOW) < FALLOW
 func forage_heal(t): return FORAGE * food_yield(t)
 func harvest(u):
  if u.owner != active or u.kind != "Hunter-gatherer": return "A hunter-gatherer is needed"
  if u.mp <= 0: return "No movement left"
+ if gathered(u.at): return "Already gathered here"
  var healed = mini(100 - u.hp, forage_heal(world.tiles[u.at]))
  if healed <= 0: return Bands.gather(self, u)
  u.hp += healed
  u.mp = 0
+ world.tiles[u.at].gathered = turn
  act("forage")
  log_event(p.id, "Hunted and gathered   ·   +%d HP" % healed)
  return ""
@@ -2384,7 +2439,9 @@ func earn(c, worked = null):
  var finery = luxuries(c, worked).size()
  gold += 2 * finery
  cult += finery
- food = int(food * LEAN) + int("Hearth" in b)
+ food = int(food * LEAN)
+ if c.pop == 1 and nomadic(c): food = maxi(food, 2 + CAMP.spare)
+ food += int("Hearth" in b)
  prod = int(ceil(prod * TOIL))
  if statecraft.active(self, "Heritage accord"): cult += 2
  if statecraft.active(self, "Cosmic heritage"): cult += 3
@@ -2410,8 +2467,8 @@ func allowed(k, c):
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
  # Whoever leaves is a resident less, so a camp of one sends nobody.
- if k == "Hunter-gatherer": return stage(c) == 0 and c.pop >= 2
- if k in ["Settler", "Colonist"] and (stage(c) == 0 or c.pop < 2): return false
+ if k == "Hunter-gatherer": return stage(c) == 0 and c.pop >= CAMP.order
+ if k in ["Settler", "Colonist"] and (stage(c) == 0 or c.pop < CAMP.order): return false
  if k == "Colonist" and Colonies.young(c): return false
  if obsolete(k): return false
  if own_orders.is_empty():
@@ -2580,12 +2637,20 @@ func complete_item(c, k):
   improve(c, order_name(k), order_site(k))
   act("build")
   log_event(p.id, "%s finished a %s" % [c.name, order_name(k).to_lower()])
+  settle_in(c, order_name(k))
   return true
  if k in UNITS:
   use_paid(c, k)
-  if k in ["Hunter-gatherer", "Settler", "Colonist"] and c.pop >= 2:
+  if k in Bands.FOUNDERS:
+   # The next one of its kind takes more work: see Civics.price.
+   if not p.has("sent"): p.sent = {}
+   p.sent[k] = p.sent.get(k, 0) + 1
+  if k in Bands.FOUNDERS and c.pop >= 2:
    # The count of its people (Life.demographics) follows the residents.
+   # A camp keeps the food it had put aside.
+   var saved = Life.basket(self, c)[0] if nomadic(c) else -1.0
    c.pop -= 1
+   if saved >= 0.0: Life.count(c, c.pop - 0.5 + minf(saved / Life.need(self, c.pop), 0.999))
    shifts.clear()
    work_cache.clear()
   var fresh = spawn(p.id, k, Siege.berth(self, p.id, k, shore(c) if UNITS[k][7] == "Sea" else c.at))
@@ -2628,6 +2693,7 @@ func complete_item(c, k):
     if other.id != p.id: log_event(other.id, "%s completed the %s" % [label(p.id), k])
  act("build")
  log_event(p.id, c.name + " completed " + title(k))
+ settle_in(c, k)
  return true
 
 ## Why a city cannot raise this improvement on a tile, or "".
@@ -4752,8 +4818,9 @@ func approach(u, goal):
 func ai_forage(u):
  var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
  if u.hp < 100:
-  ways.sort_custom(func(a, b): return food_yield(world.tiles[a]) > food_yield(world.tiles[b]))
-  if ways and food_yield(world.tiles[ways[0]]) > food_yield(world.tiles[u.at]): step(u, ways[0])
+  var worth = func(i): return -1 if gathered(i) else food_yield(world.tiles[i])
+  ways.sort_custom(func(a, b): return worth.call(a) > worth.call(b))
+  if ways and worth.call(ways[0]) > worth.call(u.at): step(u, ways[0])
   harvest(u)
  elif ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
 
@@ -4887,12 +4954,19 @@ func ai():
   var short = Rival.towns(self, p) - towns(p.id).size()
   # Before the plough a people keeps two or three camps, so that one is always feeding while another moves on.
   if not has("Agriculture"): short = mini(short, (3 if p.age >= 1 else 2) - towns(p.id).size())
-  if short > 0 and c.pop >= (2 if has("Agriculture") else 3) and (nomadic(c) or c.built.size() >= 1):
+  if short > 0 and c.pop >= (2 if has("Agriculture") or nomadic(c) else 3) and (nomadic(c) or c.built.size() >= 1):
    var kind = "Settler" if allowed("Settler", c) else "Hunter-gatherer"
    var out = troops(p.id).filter(func(v): return v.kind in ["Settler", "Hunter-gatherer"]).size() + towns(p.id).filter(func(v): return v.job in ["Settler", "Hunter-gatherer"]).size()
    if out < 1 + int(short / 3.0) and allowed(kind, c) and ai_able(c, kind) and settle_site({"uid": -1 - p.id, "at": c.at, "kind": kind}) >= 0:
     c.job = kind
     continue
+  # A camp with nothing better to do raises stones or earth, and stays longer for it.
+  if nomadic(c) and c.built.size() >= 1:
+   for k in ["Stone circle", "Earth tomb", "Stone alignment", "Standing stone", "Earth mound"]:
+    if c.job or k in c.get("keeps", []) or not has(Works.INFRA[k].tech) or not ai_able(c, k): continue
+    var ground = improve_sites(c, k).filter(func(i): return allowed("%s@%d" % [k, i], c))
+    if ground and turns_for(c, k) < camp_left(c): c.job = "%s@%d" % [k, ground[-1]]
+   if c.job: continue
   if c.built.size() >= 1 and c.pop >= 2 and (turn + c.at) % 2 == 0:
    var rural = ai_improvement(c)
    if rural and ai_able(c, rural):
@@ -4958,6 +5032,9 @@ func ai():
    elif towns(p.id) and towns(p.id).size() >= (Rival.towns(self, p) if has("Agriculture") else mini(Rival.towns(self, p), 3 if p.age >= 1 else 2)):
     var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i) and world.near(i, p.home) < 4.5)
     if u.hp >= 80 and Bands.city_of(self, u) and harvest(u) == "": continue
+    # The next ground of their own that has not been picked bare.
+    var fresh = ways.filter(func(i): return world.tiles[i].owner == p.id and not gathered(i) and food_yield(world.tiles[i]) > 0)
+    if fresh: ways = fresh
     if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
    else:
     # A band without a camp looks for better ground, and widens the search if it is crowded out.

@@ -292,7 +292,7 @@ const SITES = {
 "Mount Athos": {"kinds": ["Hills", "Mountains"], "bios": ["Forest", "Grassland"], "near": ["coast"], "steep": true, "warm": 0.35, "cool": 0.75, "faith": true, "text": "a steep, green headland above the sea"},
 "Ellora Caves": {"kinds": ["Hills"], "bios": ["Savannah", "Desert"], "warm": 0.5, "text": "warm hills of solid rock in savannah or desert"},
 "Taputapuātea": {"kinds": ["Plains"], "bios": ["Jungle", "Savannah"], "near": ["coast"], "warm": 0.58, "text": "a flat tropical shore"},
-"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "cool": 0.62, "with": ["Sacred site"], "text": "open grassland plains in a mild country"},
+"Stonehenge": {"kinds": ["Plains"], "bios": ["Grassland"], "cool": 0.62, "text": "open grassland plains in a mild country"},
 "Pyramids": {"kinds": ["Plains"], "bios": ["Desert"], "near": ["bank"], "text": "desert plains beside a river"},
 "Hanging Gardens": {"kinds": ["Plains"], "bios": ["Desert", "Savannah"], "near": ["bank"], "warm": 0.5, "text": "hot, dry plains beside a river"},
 "Great Library": {"kinds": ["Plains"], "bios": ["Savannah", "Desert", "Grassland"], "near": ["coast"], "warm": 0.45, "city": 1.6, "with": ["Library"], "text": "warm, flat land on the coast"},

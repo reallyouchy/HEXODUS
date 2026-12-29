@@ -44,7 +44,7 @@ static func show(app):
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.")
+  note.tooltip_text = "Camps follow the herds. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.") + "\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
  elif sim.Colonies.young(c):
   # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
@@ -73,7 +73,8 @@ static func show(app):
  var grow = sim.Life.growth(sim, c, v[0])
  var word = "next resident in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"] if grow[1] > 0 else ("steady" if grow[1] == 0 else "shrinking")
  ui.meter(d, 16, 98, 308, grow[0], Color("aed776") if grow[1] >= 0 else Color("ff9783"))
- ui.txt(d, word.capitalize() if grow[1] <= 0 else "Grows in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"], 16, 107, 150, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
+ var saved = sim.Life.basket(sim, c) if sim.nomadic(c) else []
+ ui.txt(d, ("%d of %d food   ·   " % [roundi(saved[0]), roundi(saved[1])] if saved else "") + ((word.capitalize() if not saved else word) if grow[1] <= 0 else "%srows in %d turn%s" % ["g" if saved else "G", grow[1], "" if grow[1] == 1 else "s"]), 16, 107, 220, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
  var taught = ui.txt(d, "Science %+d" % v[2], 170, 107, 154, 22, 13, ui.PALE, false, 2)
  taught.mouse_filter = Control.MOUSE_FILTER_STOP
  taught.tooltip_text = "Science this city makes each turn: %d from its residents, the rest from buildings, specialists, gifts and trade" % c.pop
@@ -199,7 +200,9 @@ static func figures(app, c, roles, staffed):
  var g = Reasons.growth(sim, c)
  var n = g.next[1]
  var soon = "Next in %d turn%s" % [n, "" if n == 1 else "s"] if n > 0 else ("Steady" if n == 0 else "Shrinking")
- add.call("Population growth", soon, [["Change each turn", "%+.2fk people" % g.gain, ui.SEA if g.gain >= 0.0 else RED], ["Food to spare", "%+d" % g.net, ui.SEA if g.net >= 0 else RED], ["BIRTHS   ·   %.1f OF 1,000" % g.births]] + parts.call(g.born, 1.0, "%+.1f") + [["DEATHS   ·   %.1f OF 1,000" % g.deaths]] + parts.call(g.dead, -1.0, "%+.1f"),
+ # A camp grows by the food it puts aside.
+ if g.basket: add.call("Population growth", soon, [["Food for the next resident", "%d of %d" % [roundi(g.basket[0]), roundi(g.basket[1])], ui.TEXT], ["Food to spare each turn", "%+d" % g.net, ui.SEA if g.net >= 0 else RED], ["Food a band gathers or hunts", "Counts at once", ui.TEXT]], {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
+ else: add.call("Population growth", soon, [["Change each turn", "%+.2fk people" % g.gain, ui.SEA if g.gain >= 0.0 else RED], ["Food to spare", "%+d" % g.net, ui.SEA if g.net >= 0 else RED], ["BIRTHS   ·   %.1f OF 1,000" % g.births]] + parts.call(g.born, 1.0, "%+.1f") + [["DEATHS   ·   %.1f OF 1,000" % g.deaths]] + parts.call(g.dead, -1.0, "%+.1f"),
   {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
  var loyal = c.get("loyalty", 100.0)
  var level = func(name, v, rows, good = true, word = ""):

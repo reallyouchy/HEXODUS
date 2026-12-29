@@ -22,7 +22,7 @@ static func show(app):
   actions.append(["Ability", ("Found a religion" if not sim.p.faith else "Add a belief") if sim.Faiths.prophetic(sim, u) and not sim.Faiths.closed(sim, sim.p) else "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
  elif u.kind == "Hunter-gatherer":
   var day = sim.Bands.plan(sim, u)
-  hint = "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
+  hint = day[0] if sim.gathered(u.at) else "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
   actions.append(["Gather", day[0], app.harvest if u.mp > 0 and day[1] else Callable(), 3 if day[1] else 0, day[2]])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])

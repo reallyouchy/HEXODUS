@@ -26,8 +26,9 @@ static func price(sim, f, k):
  base *= 2
  # Wages and materials rise with the world: each age makes the same work a little dearer.
  base *= 1.0 + 0.05 * f.get("age", 0)
- # Wild country feeds only so many: every band and camp already living off it makes the next one half as dear again.
- if k == "Hunter-gatherer": base *= 1.0 + 0.5 * maxi(0, sim.wanderers(f) - 1)
+ # Whoever leaves for new land takes more to send every time. The band a people begins with does not count.
+ if k == "Hunter-gatherer": base *= sim.CAMP.band
+ if k in sim.Bands.FOUNDERS: base *= 1.0 + sim.CAMP.dearer * f.get("sent", {}).get(k, 0)
  return maxi(1, roundi(base * Gifts.cost(sim, f, k) * sim.Faiths.price(f, k) * (0.85 if sim.UNITS.has(k) and sim.UNITS[k][2] > 0 and sim.Clans.granted(sim, f, "Forge treaty") else 1.0)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0

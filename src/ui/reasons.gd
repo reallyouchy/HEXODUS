@@ -30,7 +30,7 @@ static func growth(sim, c):
  var dead = [["Usual rate", part.call("death")], ["Too little food to spare", crowd * part.call("crowd")], ["Health", -care * part.call("health")], ["Engineering and medicine", -part.call("medicine") * clean], ["Fresh water", -water * part.call("water")], ["Hunger", -minf(0.0, diet) * part.call("hunger") + famine]]
  var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
  return {"net": net, "births": v[0], "deaths": v[1] + famine, "born": whole(born, v[0], D.get("min_birth", 0.0)), "dead": whole(dead, v[1] + famine, D.get("min_death", 0.0)),
-  "gain": people * (v[0] - v[1] - famine) * part.call("cohort") / 1000.0, "next": sim.Life.growth(sim, c, net)}
+  "gain": people * (v[0] - v[1] - famine) * part.call("cohort") / 1000.0, "basket": sim.Life.basket(sim, c) if sim.nomadic(c) else [], "next": sim.Life.growth(sim, c, net)}
 
 static func health(sim, c):
  var f = sim.players[c.owner]

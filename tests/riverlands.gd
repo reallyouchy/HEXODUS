@@ -93,9 +93,11 @@ func run():
 	if not sim.has("Stone Tools"):sim.p.tech.append("Stone Tools")
 	for j in 2:
 		u.mp=2
+		t.erase("gathered")
 		var hp=u.hp
 		assert(sim.harvest(u)=="" and t.cooldown==0 and u.hp>hp)
 	t.res="Deer"
+	t.erase("gathered")
 	u.mp=2
 	u.hp=50
 	var before=u.hp

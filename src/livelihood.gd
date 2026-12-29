@@ -46,18 +46,40 @@ static func rates(sim, c, net):
 static func pace(c): return DATA.cohort * (1.0 + 2.2 * clampf((6.0 - c.pop) / 5.0, 0.0, 1.0))
 ## The people of a rival grow faster the harder the game, whenever births outrun deaths.
 static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
+## The residents of a place with the share of the next one, after whatever came or went since the last count.
+static func folk(c): return c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
+static func count(c, people):
+ c.people = people
+ c.pop = maxi(1, floori(people + 0.5001))
+ c.census = c.pop
+## A camp keeps count of its food. What its residents do not eat goes toward the next one, and what they lack is taken from it.
+static func need(sim, pop): return float(sim.CAMP.second + sim.CAMP.more * (pop - 1))
+## [food saved toward the next resident of a camp, food needed]
+static func basket(sim, c):
+ var full = need(sim, c.pop)
+ return [clampf(folk(c) + 0.5 - c.pop, 0.0, 1.0) * full, full]
+static func store(sim, c, n):
+ count(c, folk(c))
+ var saved = (c.people + 0.5 - c.pop) * need(sim, c.pop) + n
+ while saved >= need(sim, c.pop) - 0.001:
+  saved -= need(sim, c.pop)
+  c.pop += 1
+ while saved < -0.001 and c.pop > 1:
+  c.pop -= 1
+  saved += need(sim, c.pop)
+ count(c, c.pop - 0.5 + clampf(saved / need(sim, c.pop), 0.0, 0.999))
 static func demographics(sim, c, net):
  var v = rates(sim, c, net)
  c.births = v[0]
  c.deaths = v[1]
 
- var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
+ var people = folk(c)
  if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
- c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
+ if sim.nomadic(c): store(sim, c, net * spur(sim, c, net))
+ else: c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
  # Ships from home bring more families to a young colony.
  if sim.Colonies.young(c) and net >= 0 and sim.Colonies.supplied(sim, c): c.people += sim.Colonies.ARRIVALS
- c.pop = maxi(1, roundi(c.people))
- c.census = c.pop
+ count(c, c.people)
  for aspect in [c.culture, c.faith]:
   var excess = aspect.values().reduce(func(a, b): return a + b, 0) - c.pop
   for id in aspect:
@@ -69,7 +91,10 @@ static func demographics(sim, c, net):
 ## [share of the way to the next resident, turns until then, or below zero while the city shrinks or stands still]
 static func growth(sim, c, net):
  var v = rates(sim, c, net)
- var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
+ if sim.nomadic(c):
+  var saved = basket(sim, c)
+  return [saved[0] / saved[1], maxi(1, ceili((saved[1] - saved[0]) / (net * spur(sim, c, net)) - 0.01)) if net > 0 else (0 if net == 0 else -1)]
+ var people = folk(c)
  var deaths = v[1] + (DATA.famine * minf(1.0, -net / (DATA.ration * c.pop)) if net < 0 else 0.0)
  var gain = people * (v[0] - deaths) * pace(c) / 1000.0
  var left = c.pop + 0.5 - people

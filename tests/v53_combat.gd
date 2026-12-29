@@ -85,7 +85,7 @@ func bands():
 	a.folk = 4
 	check(sim.found(a) == "", "camp")
 	var c = sim.city_at(at)
-	check(c.pop == 1 and c.people == 1.0 and sim.population(0) == 2, "a new camp has one resident")
+	check(c.pop == 1 and sim.Life.basket(sim, c)[0] == 0.0 and sim.population(0) == 2, "a new camp has one resident")
 	# In full health the band gathers for the city.
 	var h = sim.spawn(0, "Hunter-gatherer", ring[2])
 	var t = sim.world.tiles[ring[2]]
@@ -95,17 +95,20 @@ func bands():
 	var wood = p.stock.Wood
 	check(sim.Bands.plan(sim, h)[0].begins_with("Gather for"), "the button names the city")
 	check(sim.harvest(h) == "" and h.mp == 0 and p.stock.Wood == wood + 1, "a forest gives wood")
+	t.erase("gathered")
 	t.bio = "Grassland"
 	t.kind = "Hills"
 	h.mp = 2
 	var stone = p.stock.Stone
 	check(sim.harvest(h) == "" and p.stock.Stone == stone + 1, "hills give stone")
+	t.erase("gathered")
 	t.kind = "Plains"
 	h.mp = 2
 	var fed = c.people
 	check(sim.harvest(h) == "" and c.people > fed, "grassland gives food")
 	h.mp = 2
 	h.hp = 50
+	t.erase("gathered")
 	check(sim.Bands.plan(sim, h)[0].ends_with("heal") and sim.harvest(h) == "" and h.hp > 50, "a hurt band heals")
 
 func last():

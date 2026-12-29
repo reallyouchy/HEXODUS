@@ -48,6 +48,11 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Diplomacy** is dark green.
 - **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
 - **Hearth.** After Fire a camp can build one in its middle for 1 wood: a somewhat bigger fire in a ring of stones, and +1 food.
+- **Camps grow by food.** A camp puts its spare food aside: 5 food bring the second resident, 8 more the third, 11 the next and so on. Food that a band gathers or hunts for it counts at once, so the bar moves right away. A family alone always finds at least 2 food to spare. A camp whose time is up waits up to 3 turns for a band that is nearly ready.
+- **Building keeps a camp in place**, once for each kind: every structure older than Agriculture gives 1 to 3 more turns by what it costs. A hearth, earth mound or fish trap gives 1, a standing stone, earth tomb, granary, fishing boats or pearl bank 2, and a stone alignment, stone circle or reef islet 3. Göbekli Tepe and Stonehenge give 10. Paths do not count. The count goes up as soon as it is finished. Only a farm makes it stay for good.
+- **Stonehenge and Newgrange** no longer bring a prophet. No prophet comes before the Copper Age. Stonehenge no longer needs a sacred site, so a camp can raise it.
+- **Fresh ground.** Nobody can hunt and gather again on ground that has just been gathered. It takes a while to recover, so bands keep moving. The button says when a tile has already been gathered or has nothing to give.
+- **Leaving for new land.** Hunter-gatherers, settlers and colonists need two residents and take one along. Bands take half the work they did, and each party you make takes a quarter more work than the first of its kind. The camps and bands you already have no longer make a band dearer.
 - **When things open.** Forts need Masonry, courthouses Laws and manors Stirrup, in the Middle Ages. Earth mounds and earth tombs can no longer be raised after the Copper Age.
 - **Wider ages.** Every age of the knowledge tree is now at least two columns wide, because each has a discovery that needs another of its own age.
 
