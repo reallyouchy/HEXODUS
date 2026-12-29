@@ -44,14 +44,16 @@ func run():
 	if app.cine: app.end_cinematic()
 	var sim = app.sim
 	var w = sim.world
+	app.staged_turns = false
+	for i in 16: await app.next_turn()
+	quiet()
+	app.g.cycle = false
 	for k in ["Fire", "Shelter"]: if k not in sim.p.tech: sim.p.tech.append(k)
 	sim.stash(sim.p, "Stone", 9)
 	sim.stash(sim.p, "Wood", 9)
 	check(sim.found(sim.troops(0)[0]) == "", "camp")
 	var home = sim.towns(0)[0].at
 	# The same round, once in one go and once with the row, ends in the same world.
-	app.staged_turns = false
-	for i in 16: await app.next_turn()
 	var twin = sim.get_script().new()
 	twin.from_bytes(sim.to_bytes())
 	var other = sim.get_script().new()
@@ -60,6 +62,7 @@ func run():
 	other.next_turn()
 	if mark(twin) != mark(other): print("NOTE rounds are not repeatable by themselves")
 	app.staged_turns = true
+	quiet()
 	var was = sim.turn
 	app.next_turn()
 	check(app.off_turn != null, "the row is up")
@@ -67,33 +70,38 @@ func run():
 	await until_over()
 	check(sim.turn == was + 1 and sim.p.id == 0 and sim.active == 0 and not sim.turn_watch.is_valid(), "one round, and it is the player's turn again")
 	if mark(twin) == mark(other): check(mark(sim) == mark(twin), "the row changes nothing in the round")
-	# Somebody near: a rival's band on the march, a camp and a city state.
-	for i in w.tiles.size(): sim.p.seen[i] = true
-	var ring = range(w.tiles.size()).filter(func(i): return w.near(i, home) < 5.0 and w.near(i, home) > 1.5 and not w.tiles[i].water and w.tiles[i].kind in ["Plains", "Hills"] and sim.troops_at(i).is_empty() if sim.has_method("troops_at") else w.near(i, home) < 5.0 and w.near(i, home) > 1.5 and not w.tiles[i].water and w.tiles[i].kind in ["Plains", "Hills"])
-	for i in range(w.tiles.size()): if w.near(i, home) < 6.0: sim.p.vision[i] = true
-	var state = sim.posts.filter(func(q): return q.type == "Envoy" and q.has("city"))
-	print("ring ", ring.size(), " states ", state.size(), " camps ", sim.beasts.filter(func(b): return b.kind == "Barbarian camp").size())
+	# A city state with a camp of barbarians beside it, and rivals who have been met.
+	var state = sim.posts.filter(func(q): return q.type == "Envoy" and q.has("city") and not w.waterway(q.at))[0]
+	var near = range(w.tiles.size()).filter(func(i): return w.near(i, state.at) < 8.0)
+	for i in near:
+		sim.p.seen[i] = true
+		sim.p.vision[i] = true
+	for c in sim.cities: sim.p.seen[c.at] = true
+	var open = near.filter(func(i): return w.near(i, state.at) < 3.2 and w.near(i, state.at) > 1.9 and not w.tiles[i].water and w.tiles[i].kind in ["Plains", "Hills"])
+	var b = sim.Wildlife.add(sim, "Barbarian camp", open[0])
+	b.merge({"tribe": "Ash people", "level": 1, "max": 90, "hp": 90, "force": 1.0, "born": sim.turn, "loot": 0, "next": sim.turn + 3}, true)
+	# Two of a rival's stand at the player's camp with orders to fight.
+	if 1 not in sim.p.war: sim.p.war.append(1)
+	if 0 not in sim.players[1].war: sim.players[1].war.append(0)
+	var by = range(w.tiles.size()).filter(func(i): return w.near(i, home) < 2.4 and i != home and not w.tiles[i].water and w.tiles[i].kind in ["Plains", "Hills"])
+	for i in by.slice(0, 2): sim.spawn(1, "Stone warrior", i)
+	var raids = app.raid_run
 	app.calm = false
 	app.camera_shake = false
 	app.settle = null
 	app.actor = null
 	app.chosen = -1
-	if state:
-		app.g.full_sight = true
-		app.update_map(true)
-		app.g.focus(state[0].at, true)
-		app.g.distance = 3.4
-		app.g.range_now = 3.4
-		await shot("1_city_state", 90)
-	var b = sim.Wildlife.add(sim, "Barbarian camp", ring[0])
-	b.merge({"tribe": "Ash people", "level": 1, "max": 90, "hp": 90, "force": 1.0, "born": sim.turn, "loot": 0, "next": sim.turn + 3}, true)
-	for u in sim.troops(1).slice(0, 2):
-		u.at = ring.pop_back()
+	quiet()
+	app.g.streaming = false
+	app.g.distance = 4.0
+	app.g.range_now = 4.0
+	app.g.focus(state.at, true)
 	app.update_map(true)
-	app.g.focus(ring[0], true)
-	app.g.distance = 4.2
-	app.g.range_now = 4.2
-	await shot("2_camp", 90)
+	await shot("1_labels", 30)
+	app.g.focus(open[0], true)
+	app.notice = null
+	await shot("2_camp", 30)
+	quiet()
 	# Stop at each kind of side for a picture.
 	app.next_turn()
 	var had = {}
@@ -105,16 +113,22 @@ func run():
 			had[kind] = true
 			await shot("3_" + kind, 1)
 		await process_frame
+	check(app.raid_run > raids, "their attack is shown in their turn")
 	check(app.off_turn == null and had.size() >= 2, "sides seen: %s" % str(had.keys()))
 	# Quick turns show no walk and no fight.
+	quiet()
 	app.quick_turns = true
+	raids = app.raid_run
 	var t = Time.get_ticks_msec()
 	await app.next_turn()
+	check(app.raid_run == raids, "a quick turn shows no attack")
 	print("quick turn ", Time.get_ticks_msec() - t, " ms")
+	quiet()
 	app.quick_turns = false
 	t = Time.get_ticks_msec()
 	await app.next_turn()
 	print("full turn ", Time.get_ticks_msec() - t, " ms")
+	quiet()
 	app.quick_turns = true
 	app.open("Menu")
 	await shot("4_menu")
@@ -125,3 +139,11 @@ func until_over():
 		if app.off_turn == null: return
 		await process_frame
 	check(false, "the round never ends")
+## Whoever has just been met waits outside.
+func quiet():
+	app.sim.p.hailed = app.sim.players.map(func(f): return f.id)
+	while app.cine:
+		app.cine_then = Callable()
+		app.end_cinematic()
+	app.modal = ""
+	app.rebuild()
