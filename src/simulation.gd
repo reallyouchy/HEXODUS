@@ -2579,7 +2579,8 @@ func improve_sites(c, k):
  var out = pool.filter(func(i): return improve_check(c, k, i) == "")
  var score = func(i):
   var t = world.tiles[i]
-  return 6.0 * int(t.get("broken", "") == k) + (Works.hope(self, i) if k == "Mine" else 0.0) + 4.0 * int(Works.RES.get(shown_res(t), ["", 0, 0, 0, 0, 0, ""])[6] == k) + food_yield(t) * (1.0 if k == "Farm" else -0.3) - 3.0 * int(t.improvement != "") - 0.4 * world.near(c.at, i) + float(i in c.locked)
+  # A mound is heaped on dry ground wherever there is some.
+  return 6.0 * int(t.get("broken", "") == k) - 20.0 * int(k == "Earth mound" and (t.river >= 0 or t.get("oasis", false))) + (Works.hope(self, i) if k == "Mine" else 0.0) + 4.0 * int(Works.RES.get(shown_res(t), ["", 0, 0, 0, 0, 0, ""])[6] == k) + food_yield(t) * (1.0 if k == "Farm" else -0.3) - 3.0 * int(t.improvement != "") - 0.4 * world.near(c.at, i) + float(i in c.locked)
  out.sort_custom(func(a, b): return score.call(a) > score.call(b))
  return out
 

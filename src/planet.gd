@@ -3031,8 +3031,11 @@ func look(c: int, visual: bool) -> Look:
   if t.get("natural_id", -1) in [17, 34]: out.chalk = true
   if t.river >= 0 and land != "Mountains" and land != "Volcano":
    var ab: Vector3 = tiles[t.river].p - t.p
-   out.streams.append([id, t, ab, river_course(id, t, t.p, ab, ab.cross(t.p).normalized())])
+   out.streams.append([id, t, ab, river_course(id, t, t.p, ab, ab.cross(t.p).normalized()), rises(id)])
  return out
+
+## Whether a river has its spring here, and does not come out of a lake or go over a great fall.
+func rises(id): return river_stem(id) < 0 and not tiles[id].has("inlet") and not tiles[id].get("falls", false) and tiles[id].get("natural_id", 0) <= 0
 
 func sample(v: Vector3, c: int, visual: bool = false):
  var facies = Vector4.ZERO
@@ -3260,6 +3263,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if visual and marvels: h = marvel_ground(v, h, near_ids)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
  var lake_wet: float = 0.0
+ # By a lake the ground keeps the colour of its own country, down to the bed: the shader is told so.
+ var mere: float = 0.0
  var dam: float = -9.0
  # Where a river passes through the shore of a lake.
  var inlet: float = 0.0
@@ -3273,6 +3278,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    if x > 0.0: h = lerpf(maxf(smin(h, brim, 0.012), bank), h, maxf(smoothstep(0.3, 0.58, x), dye[4]))
    else: h = lk[1] + maxf(0.002 + 0.2 * x, -0.024 + 0.012 * maxf(x, -0.4))
    lake_wet = lk[0]
+   mere = 2.0
    var strand: float = (1.0 - smoothstep(0.045, 0.12, x + 0.09 * detail.get_noise_3dv(v * 8.0))) * (1.0 - smoothstep(0.1, 0.4, sogw / wsum)) * (1.0 - facies.y)
    facies.x = maxf(facies.x, 0.8 * strand)
    col = col.lerp(Color(0.78, 0.68, 0.48) * wsum, 0.8 * strand)
@@ -3327,6 +3333,9 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var center = course[ck].lerp(course[ck + 1], f * 32.0 - ck)
   d /= spacing
   var width: float = Geology.channel_width(t, tiles[t.river], f)
+  # A stream begins as a trickle and cuts deeper as it goes.
+  var young: float = 1.0 - smoothstep(0.0, 0.4, f) if brook[4] else 0.0
+  width *= 1.0 - 0.85 * young
   var terminal = t.get("outlet", "")
 
   if terminal == "Wetland" and tiles[t.river].get("natural_id", -1) == 51: terminal = ""
@@ -3416,7 +3425,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
     rise += 6.0 * gorge
     var valley: float = bed + bank * lerpf(1.2, 0.7, lie) + rise * gap + bow * gap * gap
     # The higher the land above the stream, the broader the shoulder between them.
-    h = lerpf(smin(h, valley, clampf(0.6 * (h - bed), 0.012, lerpf(0.09, 0.03, upland))), h, maxf(smoothstep(lerpf(0.34, 0.26, upland), lerpf(reach, 0.58, upland), d - ragged), maxf(dye[4], smoothstep(0.0, 0.25, vent))))
+    h = lerpf(smin(h, valley, clampf(0.6 * (h - bed), 0.012, lerpf(0.09, 0.03, upland))), h, maxf(maxf(smoothstep(lerpf(0.34, 0.26, upland), lerpf(reach, 0.58, upland), d - ragged), 0.92 * young * (1.0 - upland)), maxf(dye[4], smoothstep(0.0, 0.25, vent))))
   if canyon:
 
 
@@ -3436,13 +3445,14 @@ func sample(v: Vector3, c: int, visual: bool = false):
    h = lerpf(h, minf(h, bed - 0.003 - 0.014 * smoothstep(0.45, 0.8, f)), way)
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
-  wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 2.2 + 0.04, d)))
+  wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 1.35 + 0.03, d)))
   # Every river through a desert keeps a green strip of silt on either side, which thins into the sand: a broad one along a
   # great river, a narrow one along any other.
-  if visual and not canyon and t.bio == "Desert":
-   var broad: float = 0.84 if t.get("navigable", false) else 0.6
-   var silt: float = 1.0 - smoothstep(drawn + 0.2 * broad, drawn + 0.42 * broad, d + 0.16 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
-   verdure = maxf(verdure, silt * (1.0 - 0.6 * upland))
+  var arid: float = 0.0 if not visual or canyon else 1.0 if t.bio == "Desert" else smoothstep(0.35, 0.8, facies.x)
+  if arid > 0.0:
+   var broad: float = 0.4 if t.get("navigable", false) else 0.28
+   var silt: float = 1.0 - smoothstep(drawn + 0.12 * broad, drawn + 0.42 * broad, d + 0.07 * detail.get_noise_3dv(v * 4.0) + 0.04 * detail.get_noise_3dv(v * 11.0))
+   verdure = maxf(verdure, arid * silt * (1.0 - 0.6 * upland))
  if visual:
 
 
@@ -3469,8 +3479,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var rim: float = 0.17 + 0.05 * detail.get_noise_3dv(v * 7.0)
   var pond: float = 1.0 - smoothstep(rim - 0.03, rim + 0.01, d)
   # Grass follows the damp ground out in tongues and thins into the sand.
-  var green: float = 1.0 - smoothstep(rim + 0.05, 0.56, d + 0.3 * detail.get_noise_3dv(v * 4.0) + 0.1 * detail.get_noise_3dv(v * 11.0))
-  green *= 1.0 - smoothstep(0.5, 0.75, d)
+  var green: float = 1.0 - smoothstep(rim + 0.03, 0.36, d + 0.14 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
+  green *= 1.0 - smoothstep(0.34, 0.46, d)
   h = maxf(h, lerpf(lvl + 0.005 + 0.006 * smoothstep(rim, rim + 0.12, d), h, smoothstep(0.3, 0.45, d)))
   h = lerpf(h, lvl - 0.005 - 0.011 * (1.0 - smoothstep(0.0, rim, d)), pond)
   wet = maxf(wet, maxf(pond, 0.03 * green))
@@ -3553,6 +3563,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   if dye[1] > 0.0: facies.x = lerpf(facies.x, -dye[1], smoothstep(0.0, 0.3, dye[1]))
   if dye[2] > 0.0: facies.z = lerpf(facies.z, -dye[2], smoothstep(0.0, 0.3, dye[2]))
   if dye[3] > 0.0: facies.w = maxf(facies.w, dye[3])
+  facies.x += mere
  return [h, col / wsum, wet, heat / wsum, facies, mire]
 
 

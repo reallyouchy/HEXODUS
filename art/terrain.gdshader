@@ -32,6 +32,7 @@ varying float warmth;
 varying vec2 vent_xy;
 varying flat float volcanic;
 varying vec4 facies;
+varying float mere;
 // White rock and red rock laid down by the named wonders: they ride below zero in two channels of CUSTOM0.
 varying float chalk;
 varying float redrock;
@@ -87,7 +88,10 @@ void vertex(){
 	edge=UV2.x;
 	vent_xy=(UV-floor(UV+vec2(.5)))*2.;
 	facies=CUSTOM0;
-	chalk=max(0.,-facies.x);
+	// Two is added to the first number beside a lake, whose shore is sand or earth and never a green river bank.
+	mere=step(1.5,facies.x);
+	facies.x=min(facies.x-2.*mere,1.);
+	chalk=max(0.,-facies.x)*(1.-mere);
 	redrock=max(0.,-facies.z);
 	facies.x=max(0.,facies.x);
 	facies.z=max(0.,facies.z);
@@ -145,6 +149,7 @@ void vertex(){
 }
 void fragment(){
 	float puddle=0.;
+	float soak=COLOR.a*(1.-mere);
 	vec3 dir=normalize(place);
 	vec3 nm=normalize(mn);
 	// Carved rock (natural arches, UV2.x 2) keeps its true normals, overhangs and undersides included.
@@ -187,7 +192,7 @@ void fragment(){
 	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
 	if(rocky>.85)base=rock_id;
-	else if(alt<.026 && facies.y<.68 && COLOR.a<.02 && facies.w>-.3)base=2.;
+	else if(alt<.026 && facies.y<.68 && soak<.02 && facies.w>-.3)base=2.;
 	float boundary=.5*(1.-smoothstep(.0,.44,edge));
 	float inset=base==0.||base==1.?6.:base;
 	float secondary=boundary>.04?adjacent:(rocky>.01?rock_id:inset);
@@ -365,10 +370,10 @@ void fragment(){
 		marsh=smoothstep(.08,.88,bog+(.34*(f1-.5)+.22*(f2-.5)+.12*(vnoise(place*31.)-.5))*smoothstep(0.,.2,bog)*smoothstep(1.,.75,bog));
 		// The water itself is cut into the land (planet.gd, landscape), so the ground only darkens into a trodden wet brim.
 		col=mix(col,col*vec3(.78,.86,.76),marsh*.5);
-		col=mix(col,col*vec3(.55,.57,.47),smoothstep(.03,.4,COLOR.a)*marsh*.75);
+		col=mix(col,col*vec3(.55,.57,.47),smoothstep(.03,.4,soak)*marsh*.75);
 		}
 		// Floodplains: lush green meadows along the river; in a flood, muddy sheets of water.
-		col=mix(col,vec3(.31,.47,.2)*(.85+.3*gd.g),fl.r*(.3+.45*clamp(COLOR.a*3.,0.,1.))*(1.-dry)*(1.-sw.w*.6));
+		col=mix(col,vec3(.31,.47,.2)*(.85+.3*gd.g),fl.r*(.3+.45*clamp(soak*3.,0.,1.))*(1.-dry)*(1.-sw.w*.6));
 		// Small irregular parcels on the actual land surface. Fade the drill
 		// lines before they alias, leaving broad washes of colour at distance.
 		float pixel=max(length(dFdx(place)),length(dFdy(place)))/cell_width;
@@ -483,7 +488,7 @@ void fragment(){
 			if(woods*open_>0.)col=mix(col,mix(vec3(.24,.33,.10),vec3(.40,.29,.16),smoothstep(.42,.6,vnoise(place*21.+5.)))*(.8+.4*gd.b),woods*.38*open_);
 			// Dry pans crack into plates; pale salt gathers in the lowest.
 			if(dry*open_>0.){
-			float pan=smoothstep(.58,.72,vnoise(place*2.9-4.))*dry*(1.-smoothstep(.04,.12,slope));
+			float pan=smoothstep(.58,.72,vnoise(place*2.9-4.))*dry*(1.-mere)*(1.-smoothstep(.04,.12,slope));
 			if(pan>.02){
 				vec3 sp=place*29.,ip=floor(sp);
 				float d1=9.,d2=9.;
@@ -502,11 +507,12 @@ void fragment(){
 		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
-		beach*=1.-smoothstep(.005,.03,COLOR.a);
+		beach*=1.-smoothstep(.005,.03,soak);
 		// A river through a desert has a strip of black silt and green fields on either side.
 		if(!alien){
-			float silt=dry*smoothstep(.002,.02,COLOR.a)*(1.-smoothstep(.2,.5,slope))*(1.-ice);
-			col=mix(col,mix(vec3(.17,.34,.09),vec3(.33,.46,.14),clamp(f2*.7+gd.g*.5,0.,1.))*(.78+.4*gd.b),silt*.94);
+			// The strip itself is in the colour of the ground: this only darkens the wet edge, and softly, or a coarse mesh would show its facets.
+			float silt=dry*smoothstep(.01,.5,soak)*(1.-smoothstep(.2,.5,slope))*(1.-ice);
+			col=mix(col,mix(vec3(.17,.34,.09),vec3(.33,.46,.14),clamp(f2*.7+gd.g*.5,0.,1.))*(.78+.4*gd.b),silt*.6);
 		}
 		// Nor is there any sand where the land stands in water.
 		beach*=1.-smoothstep(.04,.4,bog);
@@ -547,7 +553,7 @@ void fragment(){
 			// Meltwater stands in the low centres while the ground below stays frozen.
 			float pool=smoothstep(.71,.76,m1*.4+m4*.6)*smoothstep(.12,.03,slope)*max(thaw,fall_t*.6);
 			tc=mix(tc,vec3(.1,.15,.17),pool*.75);
-			tc=mix(tc,vec3(.36,.43,.14),clamp(COLOR.a*1.5,0.,1.)*.7*thaw);
+			tc=mix(tc,vec3(.36,.43,.14),clamp(soak*1.5,0.,1.)*.7*thaw);
 			tc*=.8+.24*gd.b+.16*m5;
 			col=mix(col,tc,tund*.95);
 		}
@@ -575,7 +581,7 @@ void fragment(){
 		stone=mix(stone,vec3(.18,.17,.205)*(.66+.58*f2),basalt);
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),crags);
 		}
-		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),COLOR.a*(.42+.2*dry));
+		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),soak*(.42+.2*dry));
 		float white=0.;
 		if(!alien&&(chalk>.02||redrock>.02)){
 			float red=smoothstep(.08,.75,redrock+.3*(f2-.5)+.2*(f1-.5));
@@ -1270,7 +1276,7 @@ void fragment(){
 			col+=vec3(.62,.095,.008)*activity*rim*(1.-smoothstep(.11,.25,r));
 			col=mix(col,vec3(1.,.26,.015),lava);
 		}
-		float soaked=clamp(.75*damp+COLOR.a+.6*puddle,0.,1.);
+		float soaked=clamp(.75*damp+soak+.6*puddle,0.,1.);
 		col*=mix(vec3(1.),vec3(.69,.79,.82),soaked);
 	}
 	col*=mix(1.,.62+.62*hollow,craggy);

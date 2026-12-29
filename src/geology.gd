@@ -47,7 +47,8 @@ static func channel_width(t, q, f):
  var end = q.get("join_width", width)
  var here = width + (start - width) * (1.0 - smoothstep(0.0, 0.4, f)) + (end - width) * smoothstep(0.6, 1.0, f)
  # In the delta the main stream is only the first among many.
- return here * lerpf(1.0, 0.36, smoothstep(0.1, 0.36, f)) if t.has("amazon") and t.get("outlet", "") == "Delta" else here
+ if t.get("outlet", "") != "Delta": return here
+ return here * (lerpf(1.0, 0.36, smoothstep(0.1, 0.36, f)) if t.has("amazon") else lerpf(1.0, 0.4, smoothstep(0.22, 0.55, f)) if t.get("navigable", false) else lerpf(1.0, 0.55, smoothstep(0.32, 0.65, f)))
 
 
 

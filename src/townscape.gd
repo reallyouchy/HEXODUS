@@ -386,6 +386,7 @@ func carving(id, t):
  var yaw = uphill(id)
  var e = {"kind": kind, "width": W, "at": t.p, "seed": rand(id, 8) * TAU, "base": w.landscape(t.p, id)[0]}
  match kind:
+  "Earth mound": Earthworks.dry_seat(self, id, e)
   "Quarry", "Mine":
    # The face is worked back into the hill, so the pit sits a little below the high ground.
    if kind == "Mine": e.at = offset(id, sin(yaw) * 0.05, cos(yaw) * 0.05)
@@ -1569,9 +1570,9 @@ func lay_works(i, t, res, out):
   "Fishing boats":
    for j in 3:
     var a = yaw + j * 2.2
-    put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", afloat(offset(i, sin(a) * 0.17, cos(a) * 0.17), a + 1.2, 1.7))
-    put(out, "Net buoys", afloat(offset(i, sin(a + 0.6) * 0.23, cos(a + 0.6) * 0.23), a, 1.4))
-   sea_life(res, [afloat(t.p, yaw, 1.0), afloat(offset(i, sin(yaw + 1.1) * 0.3, cos(yaw + 1.1) * 0.3), yaw + 2.0, 1.0)], out)
+    put(out, "Trawler" if age_of(t.owner) >= 6 else "Skiff", afloat(offset(i, sin(a) * 0.17, cos(a) * 0.17), a + 1.2, 1.7, i))
+    put(out, "Net buoys", afloat(offset(i, sin(a + 0.6) * 0.23, cos(a + 0.6) * 0.23), a, 1.4, i))
+   sea_life(res, [afloat(t.p, yaw, 1.0, i), afloat(offset(i, sin(yaw + 1.1) * 0.3, cos(yaw + 1.1) * 0.3), yaw + 2.0, 1.0, i)], out)
   "Windmill":
    bare[i] = 0.4
    var a = uphill(i)
@@ -1693,8 +1694,8 @@ func adrift(i, along, across, yaw, size):
  var v = (at[0] + side * at[1] * across).normalized()
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + at[2] + 0.004))
 
-func afloat(v, yaw, size):
- return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004))
+func afloat(v, yaw, size, id = -1):
+ return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004 + (maxf(0.0, g.water_top(v, id)) if id >= 0 else 0.0)))
 
 const COVER = {"Wheat": 62, "Barley": 62, "Corn": 48, "Rice": 60, "Potatoes": 44, "Cotton": 44, "Sugar": 46, "Tea": 50, "Cocoa": 24, "Coffee": 28, "Spices": 34, "Grapes": 30, "Dates": 12, "Bananas": 26, "Silk": 20, "Incense": 18}
 ## A resource shows across its whole tile: crops stand edge to edge, herds graze in company, ore
@@ -1708,7 +1709,7 @@ func deposit(i, t, res, out):
   for j in schools:
    var a = j * GOLDEN + rand(i, 6) * TAU
    var q = 0.06 + 0.3 * sqrt(float(j) / schools)
-   spots.append(afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, 1.0))
+   spots.append(afloat(offset(i, sin(a) * q, cos(a) * q), rand(i, j) * TAU, 1.0, i))
   sea_life(res, spots, out)
   return
  if res == "Fish":
@@ -2074,7 +2075,7 @@ func waterfront(cores, out, age):
  for j in 5:
   var u = (v + (dir * (0.05 + 0.05 * (j % 2)) + side * (j - 2) * 0.075) * g.w.spacing).normalized()
   var here = g.w.locate(u, id)
-  if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1), 1])
+  if g.w.landscape(u, here)[0] < -0.002: out.append(["Rowboat" if age < 8 or j % 2 else "Skiff", afloat(u, yaw + j, 1.1, here), 1])
 
 ## Open ground beside the middle of a settlement: the camp fire burns here and garrisons muster on it.
 var greens = {}
@@ -2593,7 +2594,7 @@ func cleared(i, at, k):
  var v = at.normalized()
  if g.w.carve.has(i):
   var e = g.w.carve[i]
-  if e.kind == "Earth mound": return depth(v, i) > 0.31
+  if e.kind == "Earth mound": return v.distance_to(e.at) < 0.2 * e.get("fit", 1.0) * g.w.spacing
   if e.lots:
    var p = Estates.local(g.w, e, v)
    for q in e.lots: if absf(q.x - p.x) + absf(q.y - p.y) < 0.045: return true
