@@ -3776,6 +3776,8 @@ func campfire(i, big = 1.0):
  light.position = at + up * 0.045 * s * big
  light.omni_range = 0.34 * s * big
  light.light_color = Color("ff862a")
+ # A bigger fire burns higher above the ground, so it has to be stronger to light it as well.
+ light.set_meta("big", pow(big, 1.5))
  fires.append(light)
 
 ## Coal smoke over the works of the Industrial Age.
@@ -4192,6 +4194,6 @@ func _process(delta):
   tell(mat, "season", circle)
   tell(mat, "frost", -0.91 * sin(circle))
  for light in fires:
-  light.light_energy = (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
+  light.light_energy = light.get_meta("big", 1.0) * (0.24 + night * 2.6) * (0.9 + 0.12 * sin(time * 14.0) + 0.1 * cos(time * 19.0))
 
 func walk(u, origin): troops.walk(u.uid, origin)
