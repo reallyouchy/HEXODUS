@@ -1576,6 +1576,8 @@ func tile_begin(id, quick):
  if open: kind = 4
  elif vent or landmark: kind = 2
  elif t.bio in Planet.WETLANDS and not t.water: kind = 5
+ # The shore of a lake or a pool is cut as finely, or its bays would be corners.
+ elif t.kind == "Lake" or lakeside and not seaward or t.get("oasis", false): kind = 5
  # In a hurry only the middle and the rim are cut, which is all that shows from high up.
  elif quick: kind = 4
  elif t.kind in ["Mountains", "Hills"] or shoreline: kind = 1
@@ -1711,12 +1713,14 @@ func tile_wedge(job, k):
   var y = level
   var sea = w.sea_mix(q[0], id)
   var deep = maxf(0.0, y - q[1])
+  # Beside a lake or a pool the depth goes on below nothing up the bank, so that the shader can tell just where the shore runs.
+  if level != 0.0: deep = maxf(-0.05, y - q[1])
   if level == 0.0: deep = Ground.shelf_depth(w, q[0], deep)
   # Marsh water stands at the height of its own ground and passes under the turf before the sea or a lake.
   var bog = q[2][5] if q[2].size() > 5 else null
   if bog != null:
    y = lerpf(maxf(level, minf(bog.x, q[1]) - 0.02), bog.x, bog.y)
-   deep = lerpf(deep, 4.0 * maxf(0.0, y - q[1]), bog.y)
+   deep = lerpf(maxf(0.0, deep), 4.0 * maxf(0.0, y - q[1]), bog.y)
    sea[0] = sea[0].lerp(Color(0.0, 0.0, 0.0, 1.0) if w.tiles[id].get("natural_id", 0) != 51 else Color(0.6, 0.0, 0.0, 0.5), smoothstep(0.0, 0.3, bog.y))
   elif mire: y = minf(y, q[1] - 0.01) if level != 0.0 else y
   # The pool of an oasis lies in its middle. Out to the edges of the tile, where the desert may dip lower than the pool, the sheet goes underground.

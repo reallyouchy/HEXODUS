@@ -78,6 +78,11 @@ void fragment(){
 	n=normalize(n+vec3(fleck,0.)*(.42+.3*storm)*(.35+.65*near)+vec3(s1,s2,0.)*.022*open*near);
 	NORMAL=n;
 	float patchy=vn3(place*11.)*.6+vn3(place*31.)*.4;
+	// Lakes and pools, as against the sea and the standing water of a marsh.
+	float still_=smoothstep(.10,.42,mixv.a)*(1.-smoothstep(.2,.5,mixv.b));
+	// Their shore wanders in and out in small bays, and the water thins away over the mud instead of stopping at a line.
+	float bay=.0070*(vn3(place*10.)-.5)+.0044*(vn3(place*23.)-.5)+.0026*(vn3(place*57.)-.5);
+	float lap=depth-.0042+bay+.0006*sin(t*.7+vn3(place*9.)*12.);
 	float tropics=smoothstep(.45,.75,warm);
 	vec3 shallow=mix(vec3(.27,.45,.44),vec3(.17,.60,.56),tropics);
 	vec3 mid=mix(vec3(.07,.25,.32),vec3(.02,.35,.42),tropics);
@@ -94,6 +99,17 @@ void fragment(){
 	col=mix(col,vec3(.055,.20,.15),mixv.g*smoothstep(.38,.66,patchy)*.62);
 	col=mix(col,mix(vec3(.17,.29,.22),vec3(.44,.38,.24),smoothstep(.35,.7,patchy+fine.x*.5)),mixv.b*.4);
 	col=mix(col,mix(vec3(.10,.28,.33),vec3(.03,.12,.18),smoothstep(.02,.16,depth)),mixv.a*.85);
+	if(still_>0.){
+		// Clear green over the shallows, then blue-green, then the dark of deep still water, with weed along the edge.
+		float down=smoothstep(.0,.021,lap+.006*(broad.x+patchy-.5));
+		vec3 rim_=mix(vec3(.21,.33,.25),vec3(.17,.42,.38),tropics);
+		vec3 body_=mix(vec3(.06,.22,.26),vec3(.04,.31,.35),tropics);
+		vec3 heart=mix(vec3(.028,.125,.175),vec3(.022,.165,.225),tropics);
+		vec3 lake_=mix(mix(rim_,body_,smoothstep(.0,.45,down)),heart,smoothstep(.35,1.,down));
+		lake_*=1.+.30*broad.y+.12*fine.x;
+		lake_=mix(lake_,vec3(.13,.21,.09),smoothstep(.60,.76,patchy)*(1.-smoothstep(.1,.5,down))*.55);
+		col=mix(col,lake_,still_);
+	}
 	// Standing marsh water: brown with peat, green with duckweed in still corners.
 	float mire=smoothstep(.35,.85,min(mixv.a,1.)*mixv.b);
 	vec3 peat=mix(vec3(.17,.21,.17),vec3(.075,.13,.14),smoothstep(.0,.014,depth));
@@ -105,7 +121,7 @@ void fragment(){
 	// Every wave has a steep glassy face, a white crest falling forward and a lacy wake behind.
 	float phase=edge*17.+t*.127+set*1.9;
 	float wv=fract(phase);
-	float height_=smoothstep(.05,.02,edge)*(1.-.75*sheer)*smoothstep(.0,.004,edge)*smoothstep(.22,.5,set+.3*patchy);
+	float height_=(1.-still_)*smoothstep(.05,.02,edge)*(1.-.75*sheer)*smoothstep(.0,.004,edge)*smoothstep(.22,.5,set+.3*patchy);
 	float crest=smoothstep(.0,.05,wv)*(1.-smoothstep(.09,.2,wv));
 	float wake=smoothstep(.08,.16,wv)*(1.-smoothstep(.2,.78,wv));
 	float glass=smoothstep(.72,.97,wv)*height_*(1.-sheer);
@@ -117,6 +133,7 @@ void fragment(){
 	float foam=surf*(.75+.5*lace)+wake*height_*lace*.75+swash*(.25+.75*lace);
 	// Against rock the swell bursts, churns white and drains away in streaks.
 	float surge=pow(.5+.5*sin(t*.475+set*14.),3.);
+	swash*=1.-still_;foam*=1.-still_;
 	float churn=1.-smoothstep(.004,.022+.03*surge,edge);
 	foam+=sheer*churn*(.12+.95*lace*(.4+.7*surge)+.3*surge);
 	foam*=1.-.88*max(mixv.a,mixv.b);
@@ -146,16 +163,20 @@ void fragment(){
 	float a=mix(.42,.97,smoothstep(.0,.13,depth));
 	a=mix(a,.80,mixv.b*.6);
 	a=mix(a,.88,mire);
-	ALPHA=clamp(max(a*smoothstep(-.002,.004,depth+.004),foam*.95),0.,1.);
-	ALPHA=mix(ALPHA,1.,orbit*.5);
+	a=mix(a,mix(.62,.965,smoothstep(.0,.014,lap)),still_);
+	ALPHA=clamp(max(a*mix(smoothstep(-.002,.004,depth+.004),smoothstep(.0,.0034,lap),still_),foam*.95*(1.-still_)),0.,1.);
+	ALPHA=mix(ALPHA,mix(1.,step(.0,lap),still_),orbit*.5);
 	float fres=.03+.97*pow(1.-clamp(dot(n,VIEW),0.,1.),4.5);
 	vec3 sky=mix(mix(vec3(.30,.48,.68),vec3(.62,.74,.84),fres),mix(vec3(.62,.42,.46),vec3(1.,.67,.38),smoothstep(-.3,.5,VIEW.x+fleck.x)),golden);
 	sky=mix(sky,vec3(.36,.41,.46),storm*.8);
 	// Open sea keeps its own blue at dusk and a trace of moonlight at night.
 	EMISSION=deep*(.32*golden*(1.-night)+night*mix(.20,.62,moonlit));
+	// Still water takes more of the sky, in long soft bands.
+	EMISSION+=still_*sky*(.035+.075*smoothstep(-.12,.2,broad.x+.35*fine.y))*(1.-night*.9)*smoothstep(.004,.016,lap);
 	EMISSION+=sky*fres*.62*(1.-night*.9)*(1.-foam);
 	EMISSION+=vec3(.20,.27,.31)*mire*(.35+.65*smoothstep(-.1,.15,broad.x+fleck.y))*(1.-night)*.55;
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
+	spark*=1.-.85*still_;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.62)*(1.-storm)*(1.-foam);
 	if(foreign>.5){
 		EMISSION*=1.+1.6*brew.z;
