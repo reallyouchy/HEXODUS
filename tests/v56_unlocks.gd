@@ -133,6 +133,7 @@ func screens():
 	app.close()
 	for k in sim.lore.order: if k not in p.tech: p.tech.append(k)
 	p.age = 14
+	p.projects.append_array(["Orbital station", "Moon landing"])
 	app.realm_key = ""
 	app.open_solar()
 	await rest(30)
