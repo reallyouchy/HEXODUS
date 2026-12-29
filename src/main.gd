@@ -3091,7 +3091,7 @@ func realm_bar(bar):
  var key = str([sim.turn, p.id, mode, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()]), sim.population(p.id)])
  if key != realm_key:
   realm_key = key
-  realm_sum = [0, 0, 0, 0]
+  realm_sum = [0, 0, 0, 0, 0, 0, 0]
   for c in mine:
    var v = sim.income(c)
    realm_sum[0] += v[3]
@@ -3101,6 +3101,10 @@ func realm_bar(bar):
   realm_sum[0] -= sim.Economy.Bank.due(p, realm_sum[0])
   realm_sum[1] = sim.science()
   realm_sum[2] = sim.population(p.id)
+  if p.faith: realm_sum[4] = sim.cities.reduce(func(n, c): return n + int(c.faith.get(p.id, 0)), 0)
+  if sim.statecraft.congress_open(sim):
+   realm_sum[5] = sim.statecraft.votes_of(sim, p.id)
+   realm_sum[6] = sim.statecraft.total_votes(sim)
  var coin = sim.Money.issued(p)
  var rows = []
  if sim.has("Currency"): rows.append(["Gold", p.coin.name if coin else "Gold", (p.coin.sign if coin else "") + big(p.stock.Gold), "%+d" % realm_sum[0], "%s   ·   %+d a turn%s" % [sim.Money.sum(p, p.stock.Gold), realm_sum[0], "\nExchange rate %.2f" % p.coin.rate if coin else "\nGold is the one thing every city shares"], ""])
@@ -3108,8 +3112,14 @@ func realm_bar(bar):
  rows.append(["Knowledge", "Science", "%+d" % roundi(realm_sum[1]), "a turn", "Science %+d a turn   ·   one for every resident, and more from libraries, schools, specialists and trade%s" % [roundi(realm_sum[1]), "
 %s learned in %d turns" % [goal, sim.lore.turns(sim, p, goal)] if goal else "
 Nothing is being researched"], "Knowledge"])
- rows.append(["Culture", "Influence", "%+d%%" % sim.influence_lead(p), "%d a turn" % roundi(realm_sum[3]), "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
+ if unlocked("Culture"): rows.append(["Culture", "Culture", "%+d" % roundi(realm_sum[3]), "a turn", "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
 +%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
+ # The other roads to victory, each from the turn it opens.
+ if unlocked("Religion"): rows.append(["Religion", "Followers", big(realm_sum[4]), "", ("%d residents of the world follow %s. Faith wins once it leads in most settlements of several peoples" % [realm_sum[4], p.faith]) if p.faith else "Nobody follows a faith of yours yet. A great prophet founds one", ""])
+ if sim.statecraft.congress_open(sim): rows.append(["Diplomacy", "Votes", str(realm_sum[5]), "of %d" % realm_sum[6], "%d votes in the %s, your own and those of the city states you protect. More than half in a world election wins the game" % [realm_sum[5], sim.statecraft.title(sim).to_lower()], ""])
+ if sim.has("Stone Tools"):
+  var arms = roundi(sim.might(p.id))
+  rows.append(["Military", "Army", big(arms), "strength", "Army strength %d   ·   what all your troops together bring to a fight. Domination takes the capitals of your rivals" % arms, ""])
  # Beyond the planet the count is of worlds, star systems or galaxies settled, by the age of the map.
  var spaced = {"solar": ["planets", "Planets", "worlds settled, the home world among them"], "surface": ["planets", "Planets", "worlds settled, the home world among them"], "galaxy": ["systems", "Systems", "star systems settled, the home system among them"], "cosmos": ["galaxies", "Galaxies", "galaxies settled, the home galaxy among them"]}
  if spaced.has(mode) and p.has("realm"):
@@ -3134,11 +3144,14 @@ Nothing is being researched"], "Knowledge"])
   cell.mouse_filter = Control.MOUSE_FILTER_STOP
   cell.tooltip_text = r[4]
   cell.name = "Realm" + r[0]
+  # With many figures side by side each keeps to its number, and only the store of gold still tells what a turn adds.
+  var tight = step < 118.0
   var wide = minf(step - 8, 150)
   var left = (step - 8 - wide) / 2.0
-  ui.icon(cell, r[0], left, 10, 26)
-  ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] else ""), left + 34, 3, wide - 34, 24, 16, ui.PALE), wide - 36)
-  ui.fit(ui.txt(cell, r[1], left + 34, 24, wide - 34, 17, 11, ui.MUTED), wide - 36)
+  var px = 20 if tight else 26
+  ui.icon(cell, r[0], left, 13 if tight else 10, px)
+  ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] and not tight else ""), left + px + 6, 3, wide - px - 6, 24, 16, ui.PALE), wide - px - 7)
+  ui.fit(ui.txt(cell, r[3] if tight and r[3] and r[3][0] in "+-" else r[1], left + px + 6, 24, wide - px - 6, 17, 11, ui.MUTED), wide - px - 7)
 
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 

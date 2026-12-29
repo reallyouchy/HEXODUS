@@ -1810,6 +1810,17 @@ func town(c, out):
  var reach = Works.reach(sim, c)
  var base = rand(c.at, 1) * TAU
  var taken = [[green(c.at), 0.135 if stage > 0 else 0.1]]
+ # A hearth: a ring of stones and split logs around the great fire.
+ if stage == 0 and "Hearth" in c.built:
+  var f = g.pose(green(c.at))
+  for j in 15:
+   var a = TAU * j / 15.0
+   var log = j >= 11
+   var q = 0.02 if log else 0.056
+   if not log: a = TAU * j / 11.0
+   var v = (green(c.at) + (f.x * sin(a) + f.z * cos(a)) * q * w.spacing).normalized()
+   var what = "Timber" if log else "Stone"
+   if meshes.has(what): put(out, what, spot(v, w.locate(v, c.at), a, 0.5 if log else 0.24), 1)
  # Before anyone knows how to raise a roof a camp is a fire, the people round it and the dark.
  if stage == 0 and c.owner < sim.players.size() and not sim.has("Shelter", sim.players[c.owner]):
   var hearth = green(c.at)

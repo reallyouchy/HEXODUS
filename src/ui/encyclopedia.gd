@@ -59,6 +59,7 @@ static func book(app):
   var facts = [["Technology", e.tech]]
   if e.has("kinds"): facts.append(["Ground", ", ".join(e.kinds)])
   if own.has(k): facts.append(["Belongs to", own[k]])
+  if sim.LAST_AGE.has(k): facts.append(["Raised until the end of", "%s Age" % sim.AGES[sim.LAST_AGE[k]]])
   add.call(2, "Infrastructure", k, facts, e.note + ".\nChoose the hex it stands on when you order it.", Lore.INFRA.get(k, ""), ["mesh", k])
  for k in sim.Faiths.SITES:
   var e = sim.Faiths.SITES[k]

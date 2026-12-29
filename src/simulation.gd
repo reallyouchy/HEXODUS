@@ -493,7 +493,9 @@ func import_missing(c, k):
 const OBSOLETE = {"Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"],
  "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Camp": ["Electricity", ""], "Windmill": ["Electricity", ""],
  "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
- "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Earth mound": ["Masonry", ""], "Earth tomb": ["Religion", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
+ "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
+## The last age in which a people still raises these.
+const LAST_AGE = {"Earth mound": 3, "Earth tomb": 3}
 var successors = {}
 func successor(k):
  if not successors.has(k): successors[k] = find_successor(k)
@@ -506,6 +508,7 @@ func find_successor(k):
  var then = Lines.next(self, k)
  return [UNITS[then][0], then] if then else ["", ""]
 func obsolete(k, f = null):
+ if LAST_AGE.has(k): return (f if f else p).age > LAST_AGE[k]
  var by = successor(k)[0]
  return by != "" and has(by, f)
 
@@ -2422,6 +2425,7 @@ func allowed(k, c):
  # One for the whole people, in a city that already keeps a bank.
  if k == "National bank" and (not Economy.Bank.here(c) or towns(p.id).any(func(o): return k in o.built or o != c and (o.job == k or k in o.get("queue", [])))): return false
  if k in c.built or k in wonders: return false
+ if k == "Hearth" and stage(c) != 0: return false
  if k == "Upgrade walls" and (c.get("wall", 9) >= era_of(p.age) or armor_of(c) <= 0 or "City walls" not in c.built): return false
  if k == "Palace" or (Clans.teacher(k) >= 0 and not Clans.granted(self, p, k)): return false
  if k == "Sacred site" and not faithful(c): return false
@@ -4912,7 +4916,7 @@ func ai():
   if allowed(lookout, c) and c.built.size() >= 1 and ai_able(c, lookout) and troops(p.id).filter(func(v): return Warfare.arm(v.kind) == "Scouts" and v.kind != "Hunter-gatherer").size() < (2 if p.seen.size() < world.tiles.size() * 0.45 else 1) and p.age < 10 and not towns(p.id).any(func(v): return v.job == lookout):
    c.job = lookout
    continue
-  for k in [CIVS[p.civ][5], "Granary"] + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
+  for k in ["Hearth", CIVS[p.civ][5], "Granary"] + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
    if allowed(k, c) and ai_able(c, k):
     if k in WONDERS and (place_choice(c, k) < 0 or Scenario.reserved(self, k)): continue
     var spots = Works.building_sites(self, c, k) if k in Works.PAIRS else []

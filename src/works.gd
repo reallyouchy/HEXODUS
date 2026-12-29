@@ -230,7 +230,7 @@ const INFRA = {
 "Stone circle": {"tech": "Ritual", "note": "+2 influence and +1 science. A ring of stones where bands meet each year", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "lore": 1, "camp": true, "old": true},
 "Earth mound": {"tech": "Shelter", "note": "+1 influence. Basket upon basket of earth, heaped over a place that matters", "kinds": ["Plains", "Hills"], "cult": 1, "old": true},
 "Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
-"Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
+"Fort": {"tech": "Masonry", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Mechanization", "note": "Concrete poured along the shore. Holds back the rising sea from this tile and every tile beside it, a city included, and a tsunami strikes a grade weaker there. It does nothing against a river in flood", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3, "Steel": 1}},
 "Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. No pollution gathers in the city, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
 "Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it. Never on a river or in wetland", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Ice"], "prod": 1, "dry": true},

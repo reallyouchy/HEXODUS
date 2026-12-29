@@ -288,6 +288,7 @@ const ICONS = {
 "Playhouse": "../production/masks",
 "Ikanda": "../production/kraal",
 "Salon": "../production/salon",
+"Hearth": "../production/flame",
 "Monument": "../production/monument",
 "Garden": "../production/garden",
 "Watermill": "../production/watermill",

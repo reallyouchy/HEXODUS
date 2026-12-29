@@ -3751,7 +3751,7 @@ func actor(k, where, size, port = Vector2.ZERO):
  return m
 
 ## The fire on the green of a camp, the size of the huts around it.
-func campfire(i):
+func campfire(i, big = 1.0):
  if remembered(i): return
  var v = scape.green(i)
  var up = v
@@ -3759,22 +3759,22 @@ func campfire(i):
  var s = cell_scale()
  var flame = kit.get_node("Firelight").duplicate()
  actors.add_child(flame)
- flame.transform = Transform3D(pose(v).scaled_local(Vector3.ONE * 0.042 * s), at)
+ flame.transform = Transform3D(pose(v).scaled_local(Vector3.ONE * 0.042 * s * big), at)
  flame.material_override = flame_mat
  for part in flame.get_children(): part.material_override = flame_mat
  flame.cast_shadow = 0
  if quality == 0: return
  var smoke = MeshInstance3D.new()
  smoke.mesh = QuadMesh.new()
- smoke.mesh.size = Vector2(0.1, 0.22) * s
+ smoke.mesh.size = Vector2(0.1, 0.22) * s * big
  smoke.material_override = smoke_mat
  smoke.cast_shadow = 0
  actors.add_child(smoke)
- smoke.transform = Transform3D(pose(v), at + up * 0.12 * s)
+ smoke.transform = Transform3D(pose(v), at + up * 0.12 * s * big)
  var light = OmniLight3D.new()
  actors.add_child(light)
- light.position = at + up * 0.045 * s
- light.omni_range = 0.34 * s
+ light.position = at + up * 0.045 * s * big
+ light.omni_range = 0.34 * s * big
  light.light_color = Color("ff862a")
  fires.append(light)
 
@@ -3831,7 +3831,7 @@ func refresh_units():
  for post in sim.posts:
   if post.at in sim.p.seen and post.type == "Warden": campfire(post.at)
  for c in sim.cities:
-  if c.at in sim.p.seen and sim.stage(c) == 0: campfire(c.at)
+  if c.at in sim.p.seen and sim.stage(c) == 0: campfire(c.at, 2.1 if "Hearth" in c.built else 1.0)
  troops.refresh()
  var done = {}
  for u in sim.units:

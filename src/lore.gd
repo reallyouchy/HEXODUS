@@ -286,6 +286,7 @@ const BUILD = {
 "Playhouse": "A wooden O where a penny bought standing room and all of history.",
 "Ikanda": "A Zulu regimental town, huts in a ring round the king's cattle.",
 "Salon": "Good chairs, good wine and dangerous ideas.",
+"Hearth": "The first room was the ring of light around a fire.",
 "Monument": "Something tall, so that no one forgets.",
 "Garden": "Green shade in the middle of the town.",
 "Watermill": "The first machine to work while everyone slept.",
