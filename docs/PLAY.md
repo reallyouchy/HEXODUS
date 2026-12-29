@@ -40,7 +40,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in 0.56.0
 
-- **Whose turn it is.** While the others move, a row at the top of the middle holds a square for each people, one for the barbarians and one for the city states, and lights up whoever is moving. Peoples you have not met show a question mark. You see the marches in view and the attacks on you in the turn of whoever makes them. A click goes on to the next one; Escape, Space or Enter passes over the rest.
+- **Whose turn it is.** While the others move, a square at the top of the middle shows the crest of the people whose turn it is, or the sign of the barbarians or the city states, with the name under it. A people you have not met shows a question mark. You see the marches in view and the attacks on you in the turn of whoever makes them. A click goes on to the next one; Escape, Space or Enter passes over the rest.
 - **Quick turns**, in the game menu, lets the others move and fight at once. Your own moves and fights are still shown.
 - **Signs.** Every city state carries a small castle on its name plate and every barbarian camp a horned helmet, where a people has its crest.
 - **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.

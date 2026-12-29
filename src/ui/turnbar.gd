@@ -1,12 +1,10 @@
 extends Control
-## Whose turn it is while the others move: a row of squares at the top of the middle, one for each people, one for the
-## barbarians and one for the city states. It also shows what each of them does in sight of the player, their marches and
+## Whose turn it is while the others move: one square at the top of the middle, with the crest of the people on the move or
+## the sign of the barbarians or the city states, and the name under it. It also shows what each of them does in sight of the player, their marches and
 ## their attacks, unless turns are quick. A click goes on to the next thing, Escape, Space or Enter passes over the rest.
-const MOST = 11
-const SIDE = 42.0
+const SIDE = 46.0
 var app
 var viewer
-var sides = []
 var now = null
 var hurry = false
 ## Where everyone of the side on the move stood before it moved, by uid.
@@ -25,13 +23,8 @@ static func start(app_):
  me.mouse_filter = Control.MOUSE_FILTER_STOP
  me.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: app_.raid_go = true)
  var sim = app_.sim
- # In the order in which they move: the peoples after this one, then the barbarians, then the city states.
- me.sides = [me.viewer.id]
- for f in sim.players: if f.id >= maxi(1, sim.humans) and not f.has("dormant") and (sim.towns(f.id) or sim.troops(f.id)): me.sides.append(f.id)
- me.sides.append("hordes")
- if sim.posts.any(func(q): return q.type == "Envoy" and not q.get("fallen", false)): me.sides.append("states")
  # Long enough to be read, and no longer when many peoples share the world.
- me.dwell = mini(140, int(1400.0 / me.sides.size()))
+ me.dwell = mini(250, int(1800.0 / (2 + sim.players.filter(func(f): return not f.has("dormant") and f.id != me.viewer.id and sim.met(me.viewer, f)).size())))
  app_.raid_skip = false
  app_.raid_go = false
  app_.layer.add_child(me)
@@ -52,7 +45,7 @@ func turn_to(who): await through_own_eyes(hand_on.bind(who))
 func hand_on(who):
  await act()
  paint(who)
- # Quick turns draw only now and then, so that the row costs next to nothing.
+ # Quick turns draw only now and then, so that the square costs next to nothing.
  if not fast() or Time.get_ticks_msec() - since > 90:
   await get_tree().process_frame
   since = Time.get_ticks_msec()
@@ -88,7 +81,8 @@ func through_own_eyes(run):
 ## What the side whose turn ends has done in sight.
 func act():
  if now == null: return
- if not fast() and since: await rest((dwell - (Time.get_ticks_msec() - since)) / 1000.0)
+ # Peoples nobody has met yet share one question mark, so there is nothing to wait for.
+ if not fast() and since and (now is String or now != viewer.id and app.sim.met(viewer, app.sim.players[now])): await rest((dwell - (Time.get_ticks_msec() - since)) / 1000.0)
  if fast() or app.mode != "play" or not app.g.motion or app.sim.humans != 1: return
  if not app.quick: await marches()
  if fast() or app.quick_fight: return
@@ -139,24 +133,9 @@ func paint(who):
  now = who
  var ui = app.ui
  if bar: bar.free()
- var at = sides.find(who)
- if at < 0:
-  # Someone who entered history this very turn.
-  sides.insert(1, who)
-  at = 1
- var n = mini(MOST, sides.size())
- var first = clampi(at - n / 2, 0, sides.size() - n)
- var step = SIDE + 5.0
- var wide = maxf(n * step + 19.0, 230.0)
- bar = ui.panel(self, 720 - wide / 2.0, 112, wide, 84, ui.INK, ui.GOLD, 4, false)
+ var words = title(who) + ("" if who is int and who == viewer.id else "’ turn" if title(who).ends_with("s") else "’s turn")
+ var wide = maxf(150.0, ui.ROMAN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 36.0)
+ bar = ui.panel(self, 720 - wide / 2.0, 112, wide, 88, ui.INK, ui.GOLD, 4, false)
  bar.name = "Turnbar"
- var x = (wide - n * step + 5.0) / 2.0
- for k in range(first, first + n):
-  var on = k == at
-  var px = SIDE + 4.0 if on else SIDE - 6.0
-  var b = square(bar, sides[k], x + (SIDE - px) / 2.0, 7 + (46 - px) / 2.0, px)
-  # Whoever has moved already fades further than whoever still waits.
-  if not on: b.modulate.a = 0.4 if k < at else 0.75
-  else: ui.block(bar, x + 4, 55, SIDE - 8, 2, ui.GOLD)
-  x += step
- ui.txt(bar, title(who) + ("" if who is int and who == viewer.id else "’ turn" if title(who).ends_with("s") else "’s turn"), 8, 57, wide - 16, 24, 15, ui.PALE, true, 1)
+ square(bar, who, (wide - SIDE) / 2.0, 8, SIDE)
+ ui.txt(bar, words, 8, 59, wide - 16, 24, 15, ui.PALE, true, 1)
