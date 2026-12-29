@@ -2,6 +2,7 @@ extends RefCounted
 const Life = preload("res://src/livelihood.gd")
 const Almanac = preload("res://src/almanac.gd")
 const Tempests = preload("res://src/tempests.gd")
+const Dykes = preload("res://src/dykes.gd")
 const Perils = preload("res://src/perils.gd")
 
 ## Natural disasters strike where the planet makes them likely: earthquakes along plate boundaries,
@@ -12,12 +13,12 @@ const Perils = preload("res://src/perils.gd")
 ## out in the wild. Knowledge softens the blow, and every one of them leaves something behind.
 const KINDS = {
 "Earthquake": {"icon": "quake", "guard": "Engineering", "note": "Fault lines", "harm": "walls and buildings fall, and a coast may be hit by a tsunami", "gift": "may lay bare a seam of ore"},
-"Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "after some turns of shaking, lava and ash bury fields and kill for a turn, and ash goes on falling", "gift": "none"},
-"Flood": {"icon": "flood", "guard": "Engineering", "note": "Plains along any river", "harm": "for a turn the land is under water, harvests drown, works wash away and nothing can be repaired", "gift": "none"},
+"Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "after some turns of shaking, lava and ash bury fields and kill for a turn, and ash goes on falling", "gift": "once the ash has turned to soil it gives +2 food for 16 turns"},
+"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers across plains", "harm": "for a turn the river's own tiles are under water, more of them the worse the flood, and beside a navigable river the level ground too. Harvests drown and works wash away. Levees and floodwalls hold it back", "gift": "river mud gives +1 food for 8 turns"},
 "Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts", "harm": "it is born at sea, moves every turn, wrecks what it crosses and dies over land", "gift": "rain ends any drought and driftwood can be gathered"},
-"Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "low coasts are swept clean and stand under water for a turn", "gift": "shoals come inshore"},
+"Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "every low coast within reach is swept clean, up to two tiles inland, and stands under water for a turn", "gift": "shoals come inshore"},
 "Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert", "harm": "the ground is parched for several turns and harvests fail", "gift": "dry riverbeds give up clay and stone"},
-"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland", "harm": "it burns for a turn from tile to tile, and leaves a scar that takes six turns to fade", "gift": "none"},
+"Wildfire": {"icon": "fire", "guard": "Architecture", "note": "Dry forests and grassland", "harm": "it burns for a turn from tile to tile, and leaves a scar that takes six turns to fade", "gift": "ash in the soil gives +1 food for 8 turns after that"},
 "Blizzard": {"icon": "snow", "guard": "Shelter", "note": "Cold lands", "harm": "a storm that crosses the map for several turns: work stops and travellers freeze", "gift": "none"},
 "Tornado": {"icon": "storm", "guard": "Telecommunications", "note": "Open interior plains in spring and summer", "harm": "it cuts a track across the country for a turn or two", "gift": "fallen timber can be gathered"},
 "Meteorite": {"icon": "star", "guard": "Rocketry", "note": "Anywhere on land, very rarely", "harm": "the blast flattens all around it and leaves a crater for good", "gift": "iron from the sky, and new questions for scholars"},
@@ -148,6 +149,9 @@ func play_round(sim):
   sev = maxi(0, sev)
   # A hurricane is born out at sea, and takes some turns to come ashore.
   if kind == "Hurricane" and Perils.spawn_at_sea(sim, i, sev, rng): continue
+  if kind == "Flood" and Dykes.breached(w, Dykes.spread(w, i, sev), sev).is_empty():
+   if f: sim.log_event(f.id, "The river rose%s, and the %ss held" % [" near " + c.name if c else "", Dykes.KINDS[maxi(1, Dykes.guard(w, i)) - 1].to_lower()], i)
+   continue
   strike(sim, kind, c, i, sev, rng)
   if kind == "Earthquake": sea_answers(sim, i, sev, rng)
  for c in sim.cities.duplicate():
@@ -287,42 +291,44 @@ const HARM = {
 "Locusts": [0.0, 0.0, 0, 0.0, 0, ""], "Plague": [0.0, 0.0, 0, 0.0, 0, ""]}
 
 ## Break, wound and kill along the path. Returns {who was hurt: true} for every people that lost something.
-func harm(sim, kind, ground, sev, rng, lost):
+## `soft` holds the share of the blow that gets through to a tile, where something stands in its way.
+func harm(sim, kind, ground, sev, rng, lost, soft = {}):
  var w = sim.world
  var row = HARM[kind]
  var hit = {}
  var dead = {}
  for i in ground:
   var t = w.tiles[i]
+  var hard = sev * soft.get(i, 1.0)
   var town = sim.city_at(i)
   if t.owner >= 0: hit[t.owner] = true
-  if t.improvement and town == null and rng.randf() < row[0] * sev:
+  if t.improvement and town == null and rng.randf() < row[0] * hard:
    sim.Strata.blame(sim, i, row[5])
    lost.append("%s %s" % [sim.Instead.wreck(sim, i), row[5]])
   for c in sim.cities:
    for k in c.get("sites", {}):
-    if c.sites[k] == i and k in c.built and rng.randf() < row[1] * sev and sim.Instead.damage(sim, c, k): lost.append("%s %s" % [k, row[5]])
+    if c.sites[k] == i and k in c.built and rng.randf() < row[1] * hard and sim.Instead.damage(sim, c, k): lost.append("%s %s" % [k, row[5]])
   if town or t.has("urban"):
    var c = town if town else sim.city_at(t.urban)
    if c == null: continue
    var frail = sim.Instead.frail(sim, c).filter(func(k): return c.get("sites", {}).get(k, -1) < 0)
-   for n in sev: if frail and rng.randf() < row[1] * 1.6:
+   for n in sev: if frail and rng.randf() < row[1] * 1.6 * soft.get(i, 1.0):
     var k = frail[rng.randi() % frail.size()]
     frail.erase(k)
     if sim.Instead.damage(sim, c, k): lost.append("%s %s" % [k, row[5]])
-   if row[4]: c.hp = maxi(10, c.hp - row[4] * sev)
+   if row[4]: c.hp = maxi(10, c.hp - int(row[4] * hard))
   # Whoever was working there when it came.
   if row[3] > 0.0 and t.owner >= 0 and t.owner < sim.players.size():
    for c in sim.towns(t.owner):
     if i not in sim.territory(c) or i not in sim.work(c) or c.pop - dead.get(c.at, 0) <= 1: continue
-    if rng.randf() < row[3] * sev: dead[c.at] = dead.get(c.at, 0) + 1
+    if rng.randf() < row[3] * hard: dead[c.at] = dead.get(c.at, 0) + 1
  for at in dead:
   var c = sim.city_at(at)
   c.pop = maxi(1, c.pop - dead[at])
  for u in sim.units:
   if u.at not in ground or row[2] == 0 or sim.UNITS[u.kind][7] in ["Air", "Missile"]: continue
   hit[u.owner] = true
-  u.hp -= row[2] * sev + rng.randi() % 9
+  u.hp -= int((row[2] * sev + rng.randi() % 9) * soft.get(u.at, 1.0))
   if u.hp <= 0: lost.append("%s lost" % sim.unit_name(u))
  for u in sim.units.duplicate(): if u.hp <= 0: sim.units.erase(u)
  return [hit, dead]
@@ -345,6 +351,7 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
   c.shock_end = sim.turn + 2 + sev
   c.shock = kind.to_lower()
  var ground = area
+ var soft = {}
  match kind:
   "Earthquake":
    if sim.players.size() and rng.randf() < 0.25 + 0.15 * sev:
@@ -354,8 +361,10 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
    if w.tiles[center].kind == "Volcano": w.tiles[center].erupted = sim.turn
    Perils.ashen(sim, w.tiles[center].adj)
   "Flood":
-   # The water spreads over level ground alone: along a small river on its own tiles, along a great one on its banks.
-   ground = area.filter(func(i): return w.tiles[i].kind == "Plains" and not w.tiles[i].get("navigable", false) and (w.tiles[i].river >= 0 or w.riverside(w.tiles[i])))
+   # A small river fills its own tiles, a great one the level ground beside it too, and banks hold some of it back.
+   ground = Dykes.breached(w, Dykes.spread(w, center, grade), grade)
+   if ground: path = ground
+   soft = Dykes.leak(w, ground)
    Perils.flood(sim, ground)
    if c: sim.blight(c, 1)
   "Hurricane":
@@ -365,19 +374,20 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
     sim.gain(f, "Wood", 4 * sev, c)
     gift = "%d wood gathered from the wreckage" % (4 * sev)
   "Tsunami":
-   ground = area.filter(func(i): return w.tiles[i].water or w.tiles[i].form == "Coast" or w.tiles[i].adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake"))
-   # Only the low ground drowns, and only for a turn.
-   for i in w.patch(center, 1 + sev):
-    if i in ground or w.tiles[i].water or w.tiles[i].form != "Coast": continue
-    if i not in ground: ground.append(i)
-   var low = ground.filter(func(i): return not w.tiles[i].water and w.tiles[i].kind not in ["Mountains", "Volcano", "Hills"])
+   # Only the low ground along the shore drowns, and only for a turn.
+   var low = Dykes.shore(w, center, sev)
+   if low:
+    path = low.duplicate()
+    path.erase(center)
+    path.push_front(center)
+   ground = low + w.patch(center, 1 + sev).filter(func(i): return w.tiles[i].water and w.tiles[i].kind != "Lake")
    Perils.flood(sim, low)
    var bays = area.filter(func(i): return w.tiles[i].kind == "Shallow ocean" and not w.tiles[i].res and not w.tiles[i].has("natural_id"))
    if bays:
     w.tiles[bays[rng.randi() % bays.size()]].res = "Fish"
     gift = "shoals of fish have come inshore"
   "Drought":
-   path = w.patch(center, 1 + int(sev > 1)).filter(func(i): return not w.tiles[i].water and w.tiles[i].river < 0)
+   path = w.patch(center, 1 + int(sev > 1)).filter(func(i): return not w.tiles[i].water and w.tiles[i].river < 0 and w.tiles[i].kind not in ["Mountains", "Volcano"])
    if path.is_empty(): path = [center]
    path.erase(center)
    path.push_front(center)
@@ -431,7 +441,7 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
    if f:
     study(sim, f, 0.5 * sev)
     gift = "scholars learn from it"
- var toll = harm(sim, kind, ground, sev, rng, lost)
+ var toll = harm(sim, kind, ground, sev, rng, lost, soft)
  if kind == "Plague": toll[0][c.owner] = true
  if kind in Perils.STAND or kind in Perils.ROVE and not passing: Perils.begin(sim, kind, center, grade, path, rng)
  if kind == "Eruption": live.append({"kind": "Ash", "at": center, "grade": grade, "path": [center], "born": sim.turn, "left": 2 + grade, "ring": 1})

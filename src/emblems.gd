@@ -381,6 +381,8 @@ const ICONS = {
 "Windmill": "../production/windmill",
 "Fort": "../production/ringfort",
 "Sea wall": "../production/greatwall",
+"Levee": "../production/levee",
+"Floodwall": "../production/floodwall",
 "Sky dome": "../production/dome",
 "Path": "../production/path",
 "Stone road": "../production/stoneroad",

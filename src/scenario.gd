@@ -797,6 +797,7 @@ static func works(sim, s):
    if t.water != W.INFRA[k].get("water", false) and not t.get("navigable", false) or t.kind in ["Mountains", "Volcano"]: continue
    if sim.Highways.link(k):
     if sim.Highways.slot(k) == "road": t.road = k
+    elif k in sim.Highways.Dykes.KINDS: sim.Highways.Dykes.raise(t, k)
     else: t[sim.Highways.slot(k)] = true
     continue
    if sim.city_at(i) or t.has("urban") or t.get("wonder", "") or sim.world.hallowed(i): continue

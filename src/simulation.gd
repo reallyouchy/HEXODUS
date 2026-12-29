@@ -347,7 +347,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}}
+const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}, "Levee": {}, "Floodwall": {"Stone": 2}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -1874,10 +1874,11 @@ func food_yield(t):
  if t.get("natural_id", 0) > 0: return maxi(Planet.NATURALS[t.natural_id][4], ground_food(t))
  return ground_food(t)
 
-## Ground that was burnt, drowned, parched or buried in ash gives less until it has healed.
+## Ground that was burnt, drowned, parched or buried in ash gives less until it has healed, and for some turns after that more.
 func ground_food(t):
  var n = sound_food(t)
- return n if t.get("ill", -1) < turn or t.water else int(n * Perils.bounty(t, turn) + 0.4)
+ if t.water: return n
+ return (n if t.get("ill", -1) < turn else int(n * Perils.bounty(t, turn) + 0.4)) + Perils.silt(t, turn)
 
 ## Game feeds whoever hunts there, long before anyone thinks of the herds as something to keep.
 func sound_food(t): return world.tile_food(t, t.res if t.res in Planet.ANIMALS else shown_res(t))
@@ -2325,8 +2326,11 @@ func allowed(k, c):
  # Nothing is mended where the water stands or the fire burns.
  if c and Instead.repairs(self, c, k) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return false
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
- # Of the roads only the newest is offered.
- if k in Highways.GRADES and k != Highways.best(self, players[c.owner]): return false
+ # Of the roads only the newest is offered, unless its materials are lacking.
+ if k in Highways.GRADES:
+  var top = Highways.best(self, players[c.owner])
+  if k != top and has(Works.INFRA[k].tech) and lacking(c, top).is_empty(): return false
+ if k == "Levee" and has(Works.INFRA.Floodwall.tech) and lacking(c, "Floodwall").is_empty(): return false
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
@@ -2467,7 +2471,8 @@ func produce(c):
   if Highways.check(self, c, order_name(k), order_site(k)) == "" and not Highways.lay(self, c, order_name(k), order_site(k)): return
   use_paid(c, k)
   var far_end = city_at(order_site(k))
-  log_event(p.id, "%s   ·   the %s from %s is open" % [far_end.name if far_end else "The frontier", order_name(k).to_lower(), c.name], c.at)
+  if order_name(k) in Highways.Dykes.KINDS: log_event(p.id, "%s   ·   %ss stand along the river" % [c.name, order_name(k).to_lower()], order_site(k))
+  else: log_event(p.id, "%s   ·   the %s from %s is open" % [far_end.name if far_end else "The frontier", order_name(k).to_lower(), c.name], c.at)
   act("build")
   c.job = ""
   c.on = ""
@@ -4696,6 +4701,8 @@ func ai_improvement(c):
  var dyke = Climate.wall_site(self, c)
  if dyke >= 0 and not lacking(c, Climate.WALL): return "%s@%d" % [Climate.WALL, dyke]
  if (turn + c.at) % 9 == 0 and c.pop > 3:
+  var held = Highways.Dykes.wish(self, c)
+  if held and (turn + c.at) % 2 == 0: return held
   var way = ai_road(c)
   if way: return way
  # A grown city of a late age takes hold of its own sky.

@@ -20,6 +20,15 @@ uniform float tall=.3;
 uniform sampler2D coast : filter_linear, repeat_enable, hint_default_white;
 uniform float far=1.;
 uniform vec3 tone : source_color=vec3(.6);
+// How much taller than wide its cross-section is drawn.
+uniform float lofty=1.;
+uniform float focus=5.;
+uniform float clear=0.;
+// Thins whatever stands between the eye and the land on screen, as the other clouds do.
+float standing(vec3 v,vec2 s,vec2 size){
+	float r=length((s-.5)*vec2(size.x/size.y,1.))*2.;
+	return 1.-(1.-smoothstep(.95,1.3,length(v)/max(focus,.01)))*(1.-smoothstep(.7,1.9,r))*clear;
+}
 global uniform sampler3D lattice : repeat_enable, filter_linear;
 // A length of nothing has no direction, and dividing by it breaks the whole picture on some cards.
 vec3 dir(vec3 v,vec3 other){v=clamp(v,vec3(-1e6),vec3(1e6));float big=max(abs(v.x),max(abs(v.y),abs(v.z)));if(!(big>1e-20))return other;v/=big;return v*inversesqrt(dot(v,v));}
@@ -54,7 +63,7 @@ vec3 cut(vec2 uv){
 			vec2 e=wind(s,r);
 			y+=(.075*(vn(vec3(e*4.2,seed))-.45)+.07*(vn(vec3(calm(s,r)*8.5,seed+4.))-.5))*smoothstep(0.,.12,h)+.07*(arms(s,r)-.5)*smoothstep(.12,.4,h);
 		}
-		return vec3(a,r,max(y,.015));
+		return vec3(a,r,max(y,.015)*lofty);
 	}
 	float r,y;
 	float vary=.55+.55*vn(vec3(cos(a)*3.,sin(a)*3.,seed+age*2.))+.5*vn(vec3(cos(a)*11.,sin(a)*11.,seed+age*5.)+uv.y);
@@ -120,6 +129,7 @@ void fragment(){
 		a=smoothstep(0.,.3,UV.y)*mix(.93,1.,foam)*(1.-smoothstep(c.x+.25,c.x+.5,ring))*(1.-smoothstep(.84,1.,age))*smoothstep(0.,.05,age);
 		ROUGHNESS=mix(.14,.8,foam);SPECULAR=.55;
 	}
+	if(part==0)a*=standing(VERTEX,SCREEN_UV,VIEWPORT_SIZE);
 	if(!(a>=.02)||!(a<=9.)||!(dot(col,col)<1e4)||!(dot(glow,glow)<1e4))discard;
 	vec3 nn=dir(NORMAL,up_v);
 	if(dot(nn,up_v)<0.&&!(part==0&&UV.y<WALL))nn=-nn;

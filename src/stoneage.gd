@@ -55,6 +55,14 @@ static func stone(st, at, size, yaw, seed_value, col = LICHEN, lean = 0.0, squar
   shade.a = 1.0
   for k in 3: corner(st, p[k], n.lerp((spin * t[k]).normalized(), 0.45).normalized(), shade.darkened(0.3 * (1.0 - smoothstep(0.0, 0.35, t[k].y * 0.5 + 0.5))), code)
 
+## A plain block: middle, foot, half length, half thickness and height.
+static func slab(st, x, y, long, thick, tall, col):
+ for n in [Vector3.UP, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+  var u = Vector3.UP if n != Vector3.UP else Vector3.BACK
+  var s = u.cross(n)
+  var half = Vector3(long, tall * 0.5, thick)
+  for e in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]: corner(st, Vector3(x, y + tall * 0.5, 0.0) + (n + s * e[0] + u * e[1]) * half, n, col, ROCKY)
+
 static func rod(st, a, b, ra, rb, col, code = WOODEN, sides = 6):
  var axis = (b - a).normalized()
  var side = axis.cross(Vector3.FORWARD if absf(axis.z) < 0.9 else Vector3.RIGHT).normalized()
@@ -180,6 +188,10 @@ static func stage(meshes, people):
   # Poured concrete: a broad foot, a smooth face and a parapet on top.
   for row in 3: stone(st, Vector3((j - 1) * 0.024, [-0.03, 0.004, 0.05][row], [0.0, -0.003, 0.004][row]), Vector3(0.0128, [0.034, 0.05, 0.012][row], [0.024, 0.013, 0.017][row]), 0.0, 80.0, Color("b4b8b6").darkened(0.06 * int(row == 0)), 0.0, 0.985, 0.0)
  meshes["Sea wall"] = st.commit()
+ # One panel of a floodwall: poured concrete on a broad foot, with a coping along the top and a rib at the joint.
+ st = open()
+ for b in [[0.0, 0.0, 0.036, 0.02, 0.0045, 0.05], [0.0, 0.048, 0.036, 0.004, 0.0068, 0.0068], [0.033, 0.0, 0.003, 0.024, 0.0075, 0.046], [0.0, -0.02, 0.036, 0.014, 0.011, 0.028]]: slab(st, b[0], b[1], b[2], b[4], b[5], Color("8f8c84") if b[1] <= 0.0 else Color("a5a299"))
+ meshes["Floodwall"] = st.commit()
  st = open()
  hill(st, 0.24, 0.33, 0.1, TURF, 4.0, 0.8)
  for s in [-1.0, 1.0]: stone(st, Vector3(0.028 * s, -0.01, 0.285), Vector3(0.014, 0.068, 0.014), 0.2 * s, 51.0 + s, LICHEN, 0.0, 0.7, 0.1)
