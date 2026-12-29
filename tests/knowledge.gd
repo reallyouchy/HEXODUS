@@ -89,7 +89,7 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==103)
+	assert(extra==112)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)

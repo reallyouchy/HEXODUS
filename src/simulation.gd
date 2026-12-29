@@ -2316,7 +2316,7 @@ func earn(c, worked = null):
  cult += blessing[4]
  for key in b:
   if not BUILD.has(key): continue
-  if key in PRODUCTION_RATES or key in ["Sacred site", "Great Wall", "Museum"] or Faiths.HOLY.has(key): continue
+  if key in PRODUCTION_RATES or key in ["Sacred site", "Great Wall", "Museum", "Hearth"] or Faiths.HOLY.has(key): continue
   if Clans.teacher(key) >= 0 and not Clans.granted(self, f, key): continue
   var detail = BUILD[key][2].split(" ")
   var val = int(detail[0])
@@ -2384,7 +2384,7 @@ func earn(c, worked = null):
  var finery = luxuries(c, worked).size()
  gold += 2 * finery
  cult += finery
- food = int(food * LEAN)
+ food = int(food * LEAN) + int("Hearth" in b)
  prod = int(ceil(prod * TOIL))
  if statecraft.active(self, "Heritage accord"): cult += 2
  if statecraft.active(self, "Cosmic heritage"): cult += 3

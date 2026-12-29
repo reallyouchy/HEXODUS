@@ -75,12 +75,15 @@ func screens():
 	sim.stash(p, "Wood", 5)
 	check(sim.allowed("Hearth", c), "a camp may build a hearth")
 	app.g.full_sight = true
+	app.actor = null
+	app.settle = null
+	Input.warp_mouse(Vector2(720, 800))
 	var look = func(far):
 		app.update_map(true)
 		app.g.focus(c.at, true)
 		app.g.distance = far
 		app.g.range_now = far
-	look.call(3.4)
+	look.call(1.7)
 	await shot("camp_before", 30)
 	var fed = sim.income(c)[0]
 	var wood = sim.at_hand(c, "Wood")
@@ -90,25 +93,23 @@ func screens():
 	sim.produce(c)
 	check("Hearth" in c.built and sim.income(c)[0] == fed + 1, "+1 food: %d then %d" % [fed, sim.income(c)[0]])
 	check(not sim.allowed("Hearth", c), "one is enough")
-	look.call(3.4)
+	look.call(1.7)
 	await shot("camp_hearth", 30)
 	app.select(c.at)
 	await shot("camp_panel", 10)
+	app.settle = null
 	# Every road to victory open.
 	for k in sim.lore.order: if sim.lore.nodes[k].age <= 8 and k not in p.tech: p.tech.append(k)
-	p.age = 8
+	p.age = 10
 	p.faith = "Sun way"
 	c.faith[p.id] = 3
 	p.stock.Gold = 1240
 	check(not sim.allowed("Hearth", c) and sim.obsolete("Earth mound"), "late")
-	app.actor = null
-	app.settle = null
+	Input.warp_mouse(Vector2(720, 700))
 	app.realm_key = ""
 	app.rebuild()
-	check(cells.call().size() >= 6, "all figures: %s" % [cells.call()])
+	check(cells.call().size() == 7, "all figures: %s" % [cells.call()])
 	await shot("top_bar", 10)
 	app.open("Knowledge")
 	await shot("tree", 40)
-	for k in ["Animism", "Construction", "Theater", "Universal Consciousness"]:
-		app.tree_focus(k)
-		await shot("tree_" + k.to_snake_case(), 50)
+	app.close()
