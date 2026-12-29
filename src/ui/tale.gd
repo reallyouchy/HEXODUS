@@ -9,7 +9,7 @@ const PEOPLE = [["name", "line", "Name"], ["ruler", "line", "Ruler"], ["look", "
  ["character", "character", "Character"], ["gold", "number", "Gold"], ["stock", "stock", "In store"], ["capital", "mine", "Capital"], ["faith", "faith", "Faith"], ["faith", "beliefs", "Its beliefs"], ["known", "known", "Knows the map"], ["arrives", "date", "Arrives later"], ["overlord", "people?", "Vassal of"], ["treasures", "items", "Relics and works"], ["deeds", "deeds", "Deeds done for"]]
 const CITY = [["name", "city name", "Name"], ["pop", "number", "Residents"], ["loyalty", "number", "Loyalty, 1 to 100"], ["hp", "number", "Health, 1 to 100"], ["built", "buildings", "Buildings and wonders"], ["bare", "flag", "Only these buildings"], ["treasures", "items", "Relics and works"], ["colony", "flag", "A colony overseas"], ["anger", "decimal", "Anger each turn"], ["grievance", "line", "What angers them"], ["hearts", "hearts", "Hearts with"], ["faiths", "faiths", "Faith of"]]
 const UNIT = [["unit", "unit", "Troops"], ["count", "number", "How many"], ["force", "force", "Size"], ["xp", "number", "Experience"], ["hp", "number", "Health, 1 to 100"], ["guard", "flag", "Dug in"], ["name", "line", "Name"]]
-const STATE = [["look", "state", "City state"], ["name", "line", "Name"], ["pop", "number", "Residents"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["overlord", "people?", "Sworn to"], ["opinion", "regard", "Liked by"]]
+const STATE = [["look", "state", "City state"], ["name", "line", "Name"], ["archetype", "archetype", "Archetype"], ["pop", "number", "Residents"], ["built", "buildings", "Buildings"], ["bare", "flag", "Only these buildings"], ["overlord", "people?", "Sworn to"], ["opinion", "regard", "Liked by"]]
 const CAMP = [["clan", "clan", "Clan"]]
 const FIND = [["name", "item", "What"], ["first", "flag", "First to arrive"]]
 const GREAT = [["person", "person", "Who"]]
@@ -126,6 +126,9 @@ static func field(app, a, y, row, k, sort, label):
    var all = sim.Clans.STATES.map(func(r): return r[0])
    if not row.has("look"): row.look = row.name
    ui.choose(a, x, y, wide, 34, all, maxi(0, all.find(row.look)), func(i): row.name = all[i]; set_.call(all[i]))
+  "archetype":
+   var kinds = sim.Heraldry.Archetypes.ALL.keys()
+   ui.choose(a, x, y, wide, 34, ["As history has it"] + kinds, kinds.find(row.get(k, "")) + 1, func(i): set_.call(kinds[i - 1] if i else null), "What it is about, and so its colour on the map")
   "person":
    var all = t.free_people()
    if row.get(k, ""): all = [row[k]] + all

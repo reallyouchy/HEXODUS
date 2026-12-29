@@ -54,7 +54,7 @@ static func muster(sim):
    var n = k * 2
    var at = spot.call(4000.0 + 2500.0 * n, 16000.0 + 5000.0 * n, ["Star", "Binary", "Neutron star", "Star cluster", "Nebula"])
    if at == "": continue
-   rows[sim.Clans.STARS[k][0]] = {"kind": "port", "seat": at, "scale": SPHERE, "color": "ffe0a0", "leader": name_of(rng, "Harbormaster"), "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "hp": 100.0}
+   rows[sim.Clans.STARS[k][0]] = {"kind": "port", "seat": at, "scale": SPHERE, "color": sim.Heraldry.Archetypes.ALL[sim.Heraldry.Archetypes.named(sim.Clans.STARS[k][0])][0], "leader": name_of(rng, "Harbormaster"), "base": ALL_BASES[rng.randi() % ALL_BASES.size()], "stars": [], "fleet": [], "hp": 100.0}
   for n in [0, 3, 6][clampi(int(sim.options.get("corsairs", 1)), 0, 2)]:
    var row = CLAN_NAMES[n]
    var scale = "planetary" if n == 1 else SPHERE

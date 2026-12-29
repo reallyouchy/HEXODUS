@@ -455,7 +455,6 @@ OF = {
     "Supply depots": "wagons", "Guild charters": "forge", "Free trade": "harbor", "Patronage": "portrait", "Standing army": "legion", "Public schools": "lamp", "Factory acts": "factory",
     "Public health": "heal", "Social insurance": "alms", "Mass media": "horn", "Open data": "satellite", "Automation dividend": "solar", "Space mobilization": "launchpad", "Planetary stewardship": "tree",
     "Stellar doctrine": "ark",
-    "Agrarian": "wheat", "Scholarly": "scrolls", "Maritime": "tide", "Pastoral": "ranch", "Martial": "sword", "Mercantile": "wagons", "Artisan": "forge", "Devotional": "candles",
     "Painting": "portrait", "Wonder": "parthenon",
     "Holy city": "holycity", "Free city": "free", "Rebels": "rebel", "Loyalty": "loyalty", "Plague": "plague", "Writing work": "epic", "Painting work": "portrait", "Music work": "note", "Orbit": "orbit",
 }

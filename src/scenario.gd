@@ -730,6 +730,7 @@ static func state(sim, row, at = -1):
  if at < 0: return
  sim.posts.append({"at": at, "type": "Envoy", "label": row.get("name", sim.Clans.STATES[j][0]), "id": sim.players.size() + sim.posts.size(), "trait": j, "overlord": -1, "hp": 100, "truce": {}, "hired": -99, "target": -1})
  if row.has("land"): sim.posts.back().land = row.land
+ if row.has("archetype"): sim.posts.back().archetype = str(row.archetype)
  var post = sim.posts.back()
  if row.has("age"):
   post.since = sim.Hordes.times(sim)

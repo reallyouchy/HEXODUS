@@ -121,9 +121,9 @@ static func government(app):
 static func culture(app):
  var ui = app.ui
  var sim = app.sim
- var d = app.frame("Culture", 1240, 720)
+ var d = app.frame("Culture", 1240 if app.culture_tab else 1400, 720)
  for j in 2: ui.btn(d, ["Traditions", "Tourism"][j], 28 + j * 168, 82, 160, 36, func(): app.culture_tab = j; app.rebuild(), 3 if app.culture_tab == j else 0, "", 16)
- ui.txt(d, "Influence   %+d a turn       ·       %+d%% against the average people" % [roundi(sim.influence(sim.p, true)), sim.influence_lead(sim.p)], 560, 82, 650, 36, 18, ui.GOLD, false, 2)
+ ui.txt(d, "Influence   %+d a turn       ·       %+d%% against the average people" % [roundi(sim.influence(sim.p, true)), sim.influence_lead(sim.p)], 560 if app.culture_tab else 720, 82, 650, 36, 18, ui.GOLD, false, 2)
  if app.culture_tab == 0: traditions(app, d)
  else: tourism(app, d)
 
@@ -131,41 +131,50 @@ static func traditions(app, d):
  var ui = app.ui
  var sim = app.sim
  var p = sim.p
+ var A = app.Arms.Archetypes
  var ages = sim.AGES.size()
  app.page = clampi(app.page, 0, ages - 1)
  ui.txt(d, "ONE TRADITION FOR EACH AGE", 28, 128, 600, 26, 14, ui.GOLD)
- var row = ui.strip(d, 28, 156, 1184, 220, ages * 128)
+ var row = ui.strip(d, 28, 156, 1344, 220, ages * 128)
  if not app.has_meta("trad_scroll") or app.get_meta("trad_scroll") != p.age:
   app.set_meta("trad_scroll", p.age)
-  row.get_parent().set_deferred("scroll_horizontal", maxi(0, (p.age - 6) * 128))
+  row.get_parent().set_deferred("scroll_horizontal", maxi(0, (p.age - 7) * 128))
  for k in ages:
   var held = p.trad.get(k, "")
   var open = k <= p.age and sim.has("Language")
   var kind = sim.trad_kind(held) if held else ""
-  var b = card(app, row, k * 128, 0, 120, 200, sim.Emblems.of(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), "\n".join(sim.trad_words(kind, k).slice(0 if k == p.age else 1)) if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k), 26)
+  var b = card(app, row, k * 128, 0, 120, 200, A.sign(kind) if kind else ("" if open else "Lock"), sim.TRAD_NAMES[kind][k] if kind else ("Empty slot" if open else "Locked"), "\n".join(sim.trad_words(kind, k).slice(0 if k == p.age else 1)) if kind else ("Drop a tradition here" if open else ""), 1 if kind else (0 if open and k == app.page else 3), app.to_page.bind(k), 26)
   ui.txt(b, sim.AGES[k], 2, 178, 116, 18, 11, ui.GOLD, false, 1)
+  if kind: mark(ui, b, A, kind, 120, 200, true)
   if k == app.page: ui.block(b, 8, 197, 104, 2, ui.GOLD)
   if open and not held: ui.welcome(b, func(what): return what is Array and what[0] == "trad", func(what): app.page = k; app.adopt(what[1]))
- ui.rule(d, 28, 384, 1184)
+ ui.rule(d, 28, 384, 1344)
  var held = p.trad.get(app.page, "")
  var open = app.page <= p.age and sim.has("Language") and not held
  ui.txt(d, "TRADITIONS OF THE %s AGE" % sim.AGES[app.page].to_upper(), 28, 392, 500, 26, 14, ui.GOLD)
- ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Learn Language first" if not sim.has("Language") else "This age has not come yet")), 520, 392, 692, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
+ ui.txt(d, "Adopted for good" if held else ("Drag a card into a slot, or click it. Choices are permanent." if open else ("Learn Language first" if not sim.has("Language") else "This age has not come yet")), 520, 392, 852, 26, 14, ui.SEA if open else ui.MUTED, false, 2)
  var offer = sim.trad_options(p) if open else []
  var kinds = sim.TRAD_KINDS.keys()
  for j in kinds.size():
   var k = kinds[j]
   var mine = held and sim.trad_kind(held) == k
   var can = open and k in offer
-  var b = card(app, d, 28 + j * 149, 426, 141, 234, "", sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 54)
-  ui.txt(b, k.to_upper(), 4, 184, 133, 20, 11, ui.GOLD, false, 1)
+  var b = card(app, d, 28 + j * 135, 426, 128, 256, A.sign(k), sim.TRAD_NAMES[k][app.page], "\n\n".join(sim.trad_words(k, app.page)), 1 if mine else (0 if can else 2), app.adopt.bind(k) if can else Callable(), 48)
+  mark(ui, b, A, k, 128, 256, can or mine)
+  ui.txt(b, k.to_upper(), 4, 212, 120, 20, 11, A.hue(k).lightened(0.35), false, 1)
   var n = sim.trad_count(p, k)
-  if n: ui.txt(b, "%d held" % n, 4, 204, 133, 20, 12, ui.SEA, false, 1)
+  if n: ui.txt(b, "%d held" % n, 4, 230, 120, 20, 12, ui.SEA, false, 1)
   if can: ui.carry(b, ["trad", k], sim.TRAD_NAMES[k][app.page])
   # Either of the two deeds is enough.
   var asks = sim.trad_needs(p)[k]
   b.tooltip_text = "%s\nIn this age\t%s\nFor good\t%s" % [sim.TRAD_NAMES[k][app.page], sim.trad_words(k, app.page)[0].trim_prefix("In this age: "), sim.trad_words(k, app.page)[1].trim_prefix("For good: ")]
   for i in asks.size(): b.tooltip_text += "\n%s\t%s %s (%d of %d)" % ["Either" if i == 0 else "Or", "✓" if asks[i][1] >= asks[i][2] else "✗", asks[i][0], mini(asks[i][1], asks[i][2]), asks[i][2]]
+
+## A card's picture and top edge in the colour of its archetype.
+static func mark(ui, b, A, k, w, _h, bright):
+ var c = A.hue(k).lightened(0.12)
+ for x in b.get_children(): if x is TextureRect: x.modulate = Color(c, 1.0 if bright else 0.7)
+ ui.block(b, 6, 3, w - 12, 3, Color(c, 1.0 if bright else 0.55))
 
 static func tourism(app, d):
  var ui = app.ui

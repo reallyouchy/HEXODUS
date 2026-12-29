@@ -1398,8 +1398,8 @@ func claim_land():
 ## The colour of whoever holds land: a people's own, or a paler one for each city state.
 ## The colour a people goes by: the one chosen for them before the campaign, or that of their civilization.
 func hue(f): return Color(f.hues[0]) if f.get("hues", []) else Color(CIVS[f.civ][7])
-## One colour that tells every power apart, for maps and lenses. City states all share black, so it is their second.
-func tone(id): return hue(players[id]) if id < players.size() else (Heraldry.RED if Heraldry.camp(self, id) else Heraldry.second(self, id))
+## One colour that tells every power apart, for maps and lenses.
+func tone(id): return Heraldry.main(self, id)
 
 ## Culture pushes the border out one tile at a time, toward the most useful unclaimed tile nearby.
 ## Every tile costs more than the last, and more again the farther out it lies.
@@ -1626,10 +1626,10 @@ func occupations(c):
   else: farmers += 1
  return {"Farmers": farmers, "Laborers": laborers, "Specialists": roles.desks.values().reduce(func(a, b): return a + b, 0)}
 
-## Tradition kind stored for an age. Old saves stored 0 or 1.
+## Tradition kind stored for an age: an archetype. Old saves stored 0 or 1, and later ones the families' former names.
 func trad_kind(v):
- if v is int: return "Agrarian" if v == 0 else "Scholarly"
- return v
+ if v is int: return "Agrarian" if v == 0 else "Scientific"
+ return Heraldry.Archetypes.FORMER.get(v, v)
 
 ## The first age reached that has no tradition yet, or -1. One discovery can carry a people past a whole age.
 func trad_due(f):
@@ -1643,13 +1643,18 @@ func trad_needs(f):
  var land = func(list): return mine.reduce(func(n, c): return n + territory(c).filter(func(i): return world.tiles[i].improvement in list).size(), 0)
  return {
   "Agrarian": [["Raise 3 improvements", acts.get("farm", 0), 3], ["Have 2 farms at work", land.call(["Farm"]), 2]],
-  "Scholarly": [["Know 14 technologies", f.tech.size(), 14], ["Make 3 discoveries of your own", f.get("found", {}).values().filter(func(v): return v is Dictionary and v.get("by", "") is String and v.get("by", "") == "deed").size(), 3]],
-  "Maritime": [["Hold 2 coastal settlements", mine.filter(func(c): return shore(c) >= 0).size(), 2], ["Sail 10 tiles of water", acts.get("voyage", 0), 10]],
+  "Scientific": [["Know 14 technologies", f.tech.size(), 14], ["Make 3 discoveries of your own", f.get("found", {}).values().filter(func(v): return v is Dictionary and v.get("by", "") is String and v.get("by", "") == "deed").size(), 3]],
+  "Coastal": [["Hold 2 coastal settlements", mine.filter(func(c): return shore(c) >= 0).size(), 2], ["Sail 10 tiles of water", acts.get("voyage", 0), 10]],
   "Pastoral": [["Hunt 8 times", acts.get("hunt", 0), 8], ["Keep a pasture or a hunting camp", land.call(["Pasture", "Camp"]), 1]],
-  "Martial": [["Fight 3 battles", acts.get("battle", 0), 3], ["Keep 4 companies under arms", troops(f.id).filter(func(u): return u.kind not in CIVIL).size(), 4]],
-  "Mercantile": [["Bring 3 merchants home", acts.get("trade", 0), 3], ["Trade with 2 other peoples", f.routes.size(), 2]],
-  "Artisan": [["Finish 8 works in your settlements", acts.get("build", 0), 8], ["Own a wonder", wonders.values().count(f.id), 1]],
-  "Devotional": [["Follow a faith of your own", int(f.faith != ""), 1], ["Worship 3 times", acts.get("worship", 0), 3]]}
+  "Military": [["Fight 3 battles", acts.get("battle", 0), 3], ["Keep 4 companies under arms", troops(f.id).filter(func(u): return u.kind not in CIVIL).size(), 4]],
+  "Economic": [["Bring 3 merchants home", acts.get("trade", 0), 3], ["Trade with 2 other peoples", f.routes.size(), 2]],
+  "Productive": [["Finish 8 works in your settlements", acts.get("build", 0), 8], ["Own a wonder", wonders.values().count(f.id), 1]],
+  "Religious": [["Follow a faith of your own", int(f.faith != ""), 1], ["Worship 3 times", acts.get("worship", 0), 3]],
+  "Cultural": [["Own a great work, relic or artifact", held_works(f), 1], ["Make 60 culture", int(f.get("heritage", 0.0)), 60]],
+  "Diplomatic": [["Strike 2 bargains", acts.get("deal", 0), 2], ["Be the friend of a city state", friends_of(f), 1]]}
+
+func held_works(f): return towns(f.id).reduce(func(n, c): return n + c.works.size(), f.get("works", []).size())
+func friends_of(f): return posts.filter(func(q): return Clans.standing(self, f, q) > 0).size()
 
 ## Every tradition family that a people has earned by one of its two deeds, the one that suits it best first. Whoever has
 ## earned none yet may still take the one it comes nearest to.
@@ -1664,13 +1669,15 @@ func trad_options(f):
   if f.faith and c.faith.get(f.id, 0) * 2 >= c.pop: faithful_n += 1
  var score = {
   "Agrarian": acts.get("farm", 0) * 2 + acts.get("gather", 0) * 0.5,
-  "Scholarly": scholars * 2.0 + f.tech.size() * 0.3,
-  "Maritime": acts.get("voyage", 0) * 0.6 + coastal * 8,
+  "Scientific": scholars * 2.0 + f.tech.size() * 0.3,
+  "Coastal": acts.get("voyage", 0) * 0.6 + coastal * 8,
   "Pastoral": acts.get("hunt", 0) * 0.8 + troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() * 3,
-  "Martial": acts.get("battle", 0) * 3 + troops(f.id).filter(func(u): return u.kind not in CIVIL).size() * 2,
-  "Mercantile": acts.get("trade", 0) * 0.8 + f.routes.size() * 6,
-  "Artisan": acts.get("build", 0) * 2.0,
-  "Devotional": faithful_n * 8 + int(f.faith != "") * 6}
+  "Military": acts.get("battle", 0) * 3 + troops(f.id).filter(func(u): return u.kind not in CIVIL).size() * 2,
+  "Economic": acts.get("trade", 0) * 0.8 + f.routes.size() * 6,
+  "Productive": acts.get("build", 0) * 2.0,
+  "Religious": faithful_n * 8 + int(f.faith != "") * 6,
+  "Cultural": held_works(f) * 5 + f.get("heritage", 0.0) * 0.04,
+  "Diplomatic": acts.get("deal", 0) * 3 + friends_of(f) * 6}
  var keys = TRAD_KINDS.keys()
  keys.sort_custom(func(a, b): return score[a] > score[b] or (score[a] == score[b] and TRAD_KINDS.keys().find(a) < TRAD_KINDS.keys().find(b)))
  var needs = trad_needs(f)

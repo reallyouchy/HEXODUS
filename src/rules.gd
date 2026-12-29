@@ -467,21 +467,29 @@ const POLICIES={
 const POLICY_FOES=[["Mercantilism","Free trade"],["Mercantilism","Free ports"],["Guest right","Closed gates"],["Guest right","Passport control"],["Open door","Closed gates"],["Open door","Passport control"]]
 const OPEN_GATES=["Guest right","Open door"]
 const SHUT_GATES=["Closed gates","Passport control"]
-## Tradition families grow out of what a people has actually done. [effect key, amount, description]
+## Tradition families follow the archetypes (archetypes.gd) and grow out of what a people has actually done. [effect key, amount, description]
 const TRAD_KINDS = {
-"Agrarian": ["food", 2, "+2 food per settlement"], "Scholarly": ["sch", 2, "+2 science per settlement"],
-"Maritime": ["food", 1, "+1 food per settlement and +1 movement at sea"], "Pastoral": ["food", 1, "+1 food per settlement and +1 movement on land"],
-"Martial": ["pow", 3, "+3 power for every combat unit"], "Mercantile": ["gold", 3, "+3 gold per settlement"],
-"Artisan":["prod",2,"+2 production per settlement"],"Devotional":["cult",2,"+20% influence per settlement"]}
+"Agrarian": ["food", 2, "+2 food per settlement"],
+"Pastoral": ["food", 1, "+1 food per settlement and +1 movement on land"],
+"Coastal": ["food", 1, "+1 food per settlement and +1 movement at sea"],
+"Military": ["pow", 3, "+3 power for every combat unit"],
+"Economic": ["gold", 3, "+3 gold per settlement"],
+"Productive": ["prod",2,"+2 production per settlement"],
+"Scientific": ["sch", 2, "+2 science per settlement"],
+"Cultural": ["cult", 2, "+20% influence per settlement"],
+"Religious": ["cult",2,"+20% influence per settlement"],
+"Diplomatic": ["loyal", 2, "+2 loyalty per settlement"]}
 const TRAD_NAMES = {
 "Agrarian": ["Hearth songs", "Seed keepers", "Harvest feast", "Orchards", "Salt stores", "Commons", "Three fields", "Spice gardens", "Botanists", "Canal works", "Land grants", "Hydroponics", "Seed vaults", "Gardens of air", "Living worlds"],
-"Scholarly": ["Stone lore", "Trail signs", "Clay tablets", "Surveyors", "Astronomers", "Philosophers", "Scriptoria", "Scholasticism", "Cartography", "Observatories", "Inventors", "Networking", "Simulations", "Deep archives", "Cosmic schools"],
-"Maritime": ["River rafts", "Net weavers", "Reed boats", "Harbor gods", "Sea charts", "Trireme crews", "Coast guards", "Hanse towns", "Ocean pilots", "Blue water", "Clipper lines", "Container ports", "Orbital docks", "Void sailors", "Starwake"],
 "Pastoral": ["Herd paths", "Horse whisperers", "Hide tents", "Cattle wealth", "Steppe riders", "Horse lords", "Transhumance", "Drovers", "Ranch lands", "Stockyards", "Rangelands", "Open range", "Wild reserves", "Ark herds", "Star herds"],
-"Martial": ["Spear dances", "War paint", "Shield walls", "Bronze oaths", "Chariot clans", "Legions", "Knightly orders", "Condottieri", "Drill", "General staff", "Mass levies", "Combined arms", "Orbital marines", "Fleet doctrine", "Void legions"],
-"Mercantile": ["Gift circles", "Shell beads", "Market days", "Caravan roads", "Weights and measures", "Coin cults", "Fairs", "Guild seals", "Letters of credit", "Joint stock", "Exchanges", "Free ports", "Lunar markets", "Stellar banks", "Galactic exchange"],
-"Artisan": ["Flint knappers", "Bead makers", "Potters' marks", "Copper smiths", "Bronze casters", "Iron masters", "Masons", "Guild masters", "Workshops", "Machinists", "Assembly lines", "Fabricators", "Printers of worlds", "Forge stars", "World smiths"],
-"Devotional": ["Ancestor fires", "Cave shrines", "Stone circles", "Temple hills", "Mystery rites", "Oracles", "Pilgrim roads", "Cathedrals", "Reformers", "Revivals", "Missions", "Civic faiths", "Orbital chapels", "Star temples", "Cosmic rites"]}
+"Coastal": ["River rafts", "Net weavers", "Reed boats", "Harbor gods", "Sea charts", "Trireme crews", "Coast guards", "Hanse towns", "Ocean pilots", "Blue water", "Clipper lines", "Container ports", "Orbital docks", "Void sailors", "Starwake"],
+"Military": ["Spear dances", "War paint", "Shield walls", "Bronze oaths", "Chariot clans", "Legions", "Knightly orders", "Condottieri", "Drill", "General staff", "Mass levies", "Combined arms", "Orbital marines", "Fleet doctrine", "Void legions"],
+"Economic": ["Gift circles", "Shell beads", "Market days", "Caravan roads", "Weights and measures", "Coin cults", "Fairs", "Guild seals", "Letters of credit", "Joint stock", "Exchanges", "Free ports", "Lunar markets", "Stellar banks", "Galactic exchange"],
+"Productive": ["Flint knappers", "Bead makers", "Potters' marks", "Copper smiths", "Bronze casters", "Iron masters", "Masons", "Guild masters", "Workshops", "Machinists", "Assembly lines", "Fabricators", "Printers of worlds", "Forge stars", "World smiths"],
+"Scientific": ["Stone lore", "Trail signs", "Clay tablets", "Surveyors", "Astronomers", "Philosophers", "Scriptoria", "Scholasticism", "Cartography", "Observatories", "Inventors", "Networking", "Simulations", "Deep archives", "Cosmic schools"],
+"Cultural": ["Cave painters", "Bone flutes", "Carved idols", "Painted pottery", "Court poets", "Open stages", "Illuminators", "Troubadours", "Mystery plays", "Salons", "Grand opera", "Moving pictures", "Sky murals", "Songs of the spheres", "Galactic epics"],
+"Religious": ["Ancestor fires", "Cave shrines", "Stone circles", "Temple hills", "Mystery rites", "Oracles", "Pilgrim roads", "Cathedrals", "Reformers", "Revivals", "Missions", "Civic faiths", "Orbital chapels", "Star temples", "Cosmic rites"],
+"Diplomatic": ["Shared fires", "Marriage ties", "Elders' circles", "Gift envoys", "Clay treaties", "Guest friends", "Safe conducts", "Royal marriages", "Resident envoys", "Balance of power", "Concert of nations", "Hotlines", "Planetary accords", "Star embassies", "Concord of suns"]}
 const TRADS = [["Hearth songs", "Stone lore"], ["Seed keepers", "Trail signs"], ["Harvest feast", "Clay tablets"], ["Copper bowls", "Surveyors"], ["Orchards", "Astronomers"], ["Salt stores", "Philosophers"], ["Commons", "Scriptoria"], ["Guild feasts", "Scholasticism"], ["Spice gardens", "Cartography"], ["Botanists", "Observatories"], ["Canal works", "Inventors"], ["Hydroponics", "Networking"], ["Seed vaults", "Simulations"], ["Star gardens", "Xenology"], ["Biospheres", "Cosmology"]]
 ## Great people: [kind, what using them does, amount]. What they ask for first is in greats.gd.
 const PEOPLE = {

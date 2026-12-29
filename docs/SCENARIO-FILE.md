@@ -33,7 +33,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
 - Events know `great` {person, who} and `treasure` {item, who}, both as something that happens and as something to wait for.
   What an event of the story will bring is kept for it.
 - `states` can also have `age` and `tech` as a people has (which soldiers they lend, how well they build and defend), `land` (how wide they roam), `pop` (which also sets how far they can grow), `built`, `bare`, `ground`, `overlord` (an id) and `opinion` {id: n} of each people toward them.
-- `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere. `clans` false for no barbarians.
+- `states`: city states, `name` as in clans.gd, or `look` for that and any `name`; `at` if it stands elsewhere, `archetype` (a name from src/archetypes.gd) to choose what the name would not. `clans` false for no barbarians.
 - `later` true: whoever history brings after the first day (`scenarios/worlds/later.json`) enters in the year they really did, where their ground is still free. A story takes those of its own time.
 - `goals`: `id`, `kind`, its fields, and `text`, `optional`, `by` (a date). All that are not optional must be met to win; one that can
   no longer be met loses. `hold` with `until` is judged on that date. `towns` counts

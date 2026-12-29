@@ -858,7 +858,8 @@ func setup_states(d):
  order.sort_custom(func(x, y): return list[x][0] < list[y][0])
  for n in order.size():
   var j = order[n]
-  var b = ui.btn(a, list[j][0], (n % 5) * 180, int(n / 5.0) * 50, 172, 43, toggle_state.bind(j), 3 if j in chosen else 0, "%s   ·   %s" % [list[j][1], list[j][2]])
+  var b = ui.btn(a, list[j][0], (n % 5) * 180, int(n / 5.0) * 50, 172, 43, toggle_state.bind(j), 3 if j in chosen else 0, "%s   ·   %s   ·   %s" % [Arms.Archetypes.named(list[j][0]), list[j][1], list[j][2]])
+  ui.block(b, 6, 8, 4, 27, Arms.Archetypes.hue(Arms.Archetypes.named(list[j][0])))
   if j not in chosen: b.modulate.a = 0.62
   var note = state_note(j)
   if note:
