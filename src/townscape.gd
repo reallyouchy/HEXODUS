@@ -1444,9 +1444,9 @@ func herd(i, k, n, r, out, size = 1.0, centre = Vector2.ZERO):
   var a = j * GOLDEN + rand(i, j) * 2.0
   var q = r * sqrt((j + 0.6) / n)
   var v = offset(i, centre.x + sin(a) * q, centre.y + cos(a) * q)
-  if ground_ok(v, i, 0.05, 0.6): put(out, "~" + k, spot(v, i, rand(i, j + 60) * TAU, herd_scale(k) * size * (0.9 + 0.16 * rand(i, j + 7)), 0.0, 0.85), 1)
+  if ground_ok(v, i, 0.05, 0.6): put(out, "~" + k, spot(v, i, rand(i, j + 60) * TAU, beast_scale(k) * size * (0.88 + 0.14 * rand(i, j + 7)), 0.0, 0.6), 1)
 
-## Beasts that are a resource share one scale with the houses beside them: true to each other, but the small ones helped a little.
+## Beasts that stand among houses share one scale with them: true to each other, but the small ones helped a little.
 func herd_scale(k): return 2.75 * pow(0.015 / maxf(0.004, heights.get("~" + k, 0.015)), 0.42)
 
 ## Every other kind of deposit fills a patch of about the same size, however large its model was cut.
@@ -1543,7 +1543,7 @@ func lay_works(i, t, res, out):
    var animal = {"Sheep": "Sheep", "Horses": "Horse", "Camels": "Camel", "Llamas": "Llama"}.get(res, "Cow")
    var c = Vector2(0.03, 0.02)
    ring_fence(i, 0.255, out, c)
-   herd(i, animal, 7, 0.2, out, 0.86, c)
+   herd(i, animal, 5, 0.19, out, 0.62, c)
    var v = offset(i, 0.1, -0.31, 0.0)
    if ground_ok(v, i, 0.03, 0.9): put(out, "Haybarn" if age_of(t.owner) < 4 else "Ranch", spot(v, i, 0.2, 1.4))
    if age_of(t.owner) >= 8:
@@ -1762,15 +1762,15 @@ func deposit(i, t, res, out):
   sea_life(res, range(3).map(func(j): return adrift(i, 0.25 + 0.24 * j, 0.3 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 0.75)), out)
   return
  match res:
-  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(5), 0.38, out)
-  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(7), 0.36, out)
+  "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(4), 0.36, out)
+  "Sheep": herd(i, "Mouflon" if age_of(t.owner) < 2 else "Sheep", much.call(6), 0.36, out)
   "Horses": herd(i, "Wild horses", much.call(4), 0.38, out)
   "Furs": herd(i, "Fox", much.call(3), 0.38, out)
   "Deer":
-   herd(i, "Hind", much.call(5), 0.38, out)
+   herd(i, "Hind", much.call(4), 0.36, out)
    herd(i, "Deer", 1, 0.2, out)
   "Camels", "Llamas", "Ivory": herd(i, CREATURE[res][0], much.call(CREATURE[res][1]), 0.36, out)
-  "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(5), 0.38, out)
+  "Bison", "Boar", "Gazelle", "Reindeer": herd(i, res, much.call(4 if res == "Bison" else 5), 0.36, out)
   "Wood":
    scatter(i, "Stump", much.call(7), 0.05, 0.16, 1.7, out, 1)
    if ground_ok(t.p, i, 0.04, 0.8): put(out, "Timber", spot(t.p, i, rand(i, 6) * TAU, 1.5, 0.0, 0.8), 1)

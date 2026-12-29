@@ -10,21 +10,26 @@ def new(name, seed=None): s = Shape(name, seed if seed is not None else len(S) +
 OAK = '7a5a3c'; BARK = '5a4430'; STRAW = 'c2a262'; CREAM = 'e4d8bd'; BRICK = 'a4604a'; SLATE = '5b6470'; CLAY = 'b5653f'; GREY = '9b9a93'; STEEL = '8d979e'; WHITE = 'ecebe4'; RUST = '8a4f33'; DARK = '2c2622'
 
 # ---------------------------------------------------------------- crops and plants
-def crop_row(name, col, tip, h, n=11, w=.1, spread=.006, broad=0, extra=None):
+def blade(s, x, z, h, w, a, bend, low, tip, code=CROP):
+    """One leaf that rises and arches over, seen from both sides."""
+    dx, dz = cos(a), sin(a); p = [(x, -.004, z), (x + dx * bend * .3, h * .62, z + dz * bend * .3), (x + dx * bend, h * (1 - .25 * min(1, bend / h)), z + dz * bend)]; q = (-dz * w / 2, dx * w / 2)
+    v = [(p[0][0] - q[0] * .7, p[0][1], p[0][2] - q[1] * .7), (p[0][0] + q[0] * .7, p[0][1], p[0][2] + q[1] * .7), (p[1][0] + q[0], p[1][1], p[1][2] + q[1]), (p[1][0] - q[0], p[1][1], p[1][2] - q[1]), p[2]]
+    lo, hi = hexcol(low) * .55, hexcol(tip); s.add(v, [(0, 1, 2, 3), (3, 2, 4), (3, 2, 1, 0), (4, 2, 3)], low, code, sheet=True, cols=np.array([lo, lo, (lo + hi) / 2, (lo + hi) / 2, hi]), jitter=.12)
+def crop_row(name, col, tip, h, n=11, w=.1, leaf=.0036, blades=4, bend=.35, ear=None, extra=None):
+    """Three rows of plants, none quite like its neighbour. ear: length, thickness and colour of what ripens at the top."""
     s = new(name); r = s.rng
     for row in range(3):
         z = (row - 1) * .026
         for i in range(n):
-            x = (i + .5) / n * w - w / 2 + r.uniform(-.003, .003); zz = z + r.uniform(-.003, .003); hh = h * r.uniform(.8, 1.15); a = r.random() * pi
-            for q in range(2):
-                b = a + q * pi / 2; dx, dz = cos(b) * (spread + broad), sin(b) * (spread + broad); lean = r.uniform(-.004, .004)
-                s.add([(x - dx * .5, -.004, zz - dz * .5), (x + dx * .5, -.004, zz + dz * .5), (x + dx * .8 + lean, hh, zz + dz * .8), (x - dx * .8 + lean, hh, zz - dz * .8)], [(0, 1, 2, 3)], col, CROP, sheet=True, cols=np.array([hexcol(col) * .55] * 2 + [hexcol(tip)] * 2), jitter=.14); s.add([(x - dx * .5, -.004, zz - dz * .5), (x + dx * .5, -.004, zz + dz * .5), (x + dx * .8 + lean, hh, zz + dz * .8), (x - dx * .8 + lean, hh, zz - dz * .8)], [(3, 2, 1, 0)], col, CROP, sheet=True, cols=np.array([hexcol(col) * .55] * 2 + [hexcol(tip)] * 2), jitter=.14)
+            x = (i + .5) / n * w - w / 2 + r.uniform(-.0035, .0035); zz = z + r.uniform(-.006, .006); hh = h * r.uniform(.78, 1.15); a = r.random() * tau
+            for q in range(blades): blade(s, x + r.uniform(-.0015, .0015), zz + r.uniform(-.0015, .0015), hh * r.uniform(.7, 1.), leaf, a + q * tau / blades + r.uniform(-.4, .4), hh * bend * r.uniform(.6, 1.4), col, tip)
+            if ear: l, k, c = ear; lean = r.uniform(-.3, .3); top = (x + lean * l, hh * 1.02, zz + lean * l * .6); s.loft([(x, hh * .45, zz), top], [k * .22, k * .25], col, CROP, 3); s.loft([top, (top[0] + lean * l * .7, top[1] + l * .55, top[2] + lean * l * .3), (top[0] + lean * l * 1.8, top[1] + l, top[2] + lean * l)], [k * .5, k, k * .15], c, CROP, 4)
             if extra: extra(s, x, hh, zz, r)
     s.ao = False; return s
-crop_row("Wheat", 'a8873c', 'e0bd63', .019); crop_row("Barley", 'a39a55', 'd9cc86', .017); crop_row("Greens", '5d7a34', '86a04a', .012, spread=.008)
-crop_row("Corn", '4d6f2c', '7d9a3e', .034, 9, broad=.005, extra=lambda s, x, h, z, r: s.lathe(x + .002, h * .5, z, [(.0016, 0), (.0022, .004), (.0004, .009)], 'e0b63c', CROP, 5) if r.random() < .5 else None)
-crop_row("Potatoes", '4a6630', '6f8b44', .011, 8, broad=.007, extra=lambda s, x, h, z, r: s.dot(x, h, z, .0018, 'efe9f2') if r.random() < .3 else None)
-crop_row("Rice", '6f8f35', 'a8b54a', .015, 12)
+crop_row("Wheat", 'a8873c', 'dcb65c', .017, 13, ear=(.0062, .0011, 'e6c46e'), bend=.3); crop_row("Barley", 'a39a55', 'cfc47c', .015, 13, ear=(.0068, .001, 'e2d596'), bend=.45); crop_row("Greens", '5d7a34', '8fae52', .011, 10, leaf=.0056, blades=5, bend=.75)
+crop_row("Corn", '4d6f2c', '86a644', .036, 8, leaf=.0036, blades=5, bend=.42, ear=(.006, .0009, 'c9a860'), extra=lambda s, x, h, z, r: s.loft([(x + .0016, h * .42, z), (x + .0028, h * .52, z), (x + .0036, h * .62, z)], [.0009, .0018, .0005], 'e0b63c', CROP, 5))
+crop_row("Potatoes", '4a6630', '7a9a4c', .011, 8, leaf=.0056, blades=6, bend=.85, extra=lambda s, x, h, z, r: s.dot(x, h, z, .0015, 'efe9f2') if r.random() < .45 else None)
+crop_row("Rice", '6f8f35', 'b2bd55', .015, 13, bend=.6, ear=(.0045, .0007, 'd8c878'))
 s = new("Paddy")
 v = [(sin(tau * i / 14) * .068 * (1 + .1 * sin(i * 2.1)), .002, cos(tau * i / 14) * .046 * (1 + .1 * cos(i * 1.7))) for i in range(14)]
 s.sheet(v, [tuple(range(14))], '6d8d8c', WATER, (0, 1, 0)); s.ao = False
@@ -38,7 +43,10 @@ def bush_row(name, col, dots=None, n=5, h=.017, trellis=False, dot=.0021):
             if trellis:
                 s.rod((x - .011, -.004, z), (x - .011, h * 1.15, z), .0009, OAK, WOOD, n=4)
                 s.blob(x, h * .72, z, .0115, col, sy=.62)
-            else: s.blob(x + r.uniform(-.002, .002), h * .45, z, h * r.uniform(.5, .62), col, sy=.85)
+            else:
+                for q in range(3): g = q * 2.1 + r.random(); s.blob(x + cos(g) * h * .2, h * (.36 + .14 * q), z + sin(g) * h * .2, h * r.uniform(.34, .42), mix(col, 'c8d070', .1 * q), sy=.85)
+            # Leaves that stand off the bush and catch the light.
+            for q in range(9): g = r.random() * tau; e = r.uniform(-.1, 1.2); k = h * (.46 if not trellis else .56); o = (x + cos(g) * cos(e) * k, h * (.48 if not trellis else .72) + sin(e) * k * .75, z + sin(g) * cos(e) * k); l = h * .2; u = np.array((cos(g), .5, sin(g))) * l; q_ = np.array((-sin(g), 0, cos(g))) * l * .45; o = np.array(o); s.add([o, o + u * .5 + q_, o + u, o + u * .5 - q_], [(0, 1, 2, 3), (3, 2, 1, 0)], mix(col, 'dfe090', r.uniform(.05, .4)), LEAF, sheet=True)
             if dots:
                 for q in range(5): a = r.random() * tau; y = r.uniform(.3, .95); s.dot(x + cos(a) * h * .52, h * y, z + sin(a) * h * .5, dot, dots)
     if trellis:

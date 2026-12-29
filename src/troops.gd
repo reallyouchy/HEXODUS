@@ -174,6 +174,7 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
  # On a road the company falls into a column, two abreast, and every rank turns where the road does.
  var way: PackedVector3Array = s.way if file > 0.0 else PackedVector3Array()
  var rank = 0
+ var sheet = 0
  for part in s.parts:
   for j in part[1].size():
    var r = part[1][j]
@@ -218,6 +219,9 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
     tr.origin += up * own[2] * g.scape.width()
    tr.basis = turn.scaled_local(Vector3.ONE * big)
    part[0].multimesh.set_instance_transform(j, tr)
+   if s.has("wake"):
+    trail(s, sheet, part, tr)
+    sheet += 1
 
 ## Boats on a river keep to its channel, one behind the other, with their bows along the stream.
 func in_river(id): return not g.w.tiles[id].water and g.w.tiles[id].river >= 0 and g.w.tiles[id].get("navigable", false) and not g.sim.city_at(id)
@@ -278,6 +282,7 @@ func refresh():
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)
   s.at = u.at
+  if s.sea and s.lift == 0.0: launch(s)
   if boat == "": s.last = ["Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, u.get("person", "")]
   if not facing.has(u.uid): facing[u.uid] = fposmod(u.uid * 2.4, TAU)
   squads[u.uid] = s
@@ -286,6 +291,59 @@ func refresh():
    facing[u.uid] = g.scape.yaw_to(post(u.at, true), g.w.river_at(u.at, 0.15)[0])
   stand(s, post(u.at, s.sea), u.at, facing[u.uid], s.lift)
   if sim.has("Fire", sim.players[u.owner]) and s.lift == 0.0: kindle(s, sim.players[u.owner])
+
+## Every ship lies in a sheet of water of her own: a ring of foam about the hull and, under way, the arms off the bow and
+## the broken water astern. art/wake.gdshader draws it from her speed and the way she has come.
+var wake_mesh
+var wake_mat
+func launch(s):
+ if wake_mat == null:
+  wake_mat = ShaderMaterial.new()
+  wake_mat.shader = preload("res://art/wake.gdshader")
+  wake_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+  var st = SurfaceTool.new()
+  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+  for k in 7:
+   for e in [[-1, k], [1, k], [1, k + 1], [-1, k], [1, k + 1], [-1, k + 1]]:
+    var back = -0.12 + e[1] * 0.52
+    st.set_normal(Vector3.UP)
+    st.set_uv(Vector2(e[0] * (0.3 + 0.29 * maxf(0.0, back)), back))
+    st.add_vertex(Vector3(e[0] * (0.3 + 0.29 * maxf(0.0, back)), 0.0, 0.5 - back))
+  wake_mesh = st.commit()
+ var n = 0
+ for part in s.parts: n += part[1].size()
+ var inst = MultiMeshInstance3D.new()
+ inst.multimesh = MultiMesh.new()
+ inst.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+ inst.multimesh.use_custom_data = true
+ inst.multimesh.mesh = wake_mesh
+ inst.multimesh.instance_count = n
+ inst.material_override = wake_mat
+ inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ s.node.add_child(inst)
+ s.wake = inst.multimesh
+ s.run = 0.0
+ s.came = 0.0
+
+## Lay the sheet under the hull. In the bed of a river there is less room for it.
+func trail(s, j, part, tr):
+ var box = meshes[part[3]].get_aabb()
+ var hull = maxf(0.001, box.size.z)
+ var at = tr.translated_local(Vector3(0, 0, box.get_center().z))
+ at.origin += tr.basis.y.normalized() * 0.0035
+ var near = 0.62 if in_river(s.at) else 1.0
+ s.wake.set_instance_transform(j, Transform3D(at.basis.scaled_local(Vector3(hull * near, hull, hull)), at.origin))
+ s.wake.set_instance_custom_data(j, Color(s.run, s.came, own(part[3], j), minf(0.115, 0.42 * box.size.x / hull)))
+
+## A ship under way carries her speed a while after she arrives.
+func drift(s, delta, speed):
+ if not s.has("wake"): return
+ s.run = maxf(speed, s.run - delta * 0.38)
+ for j in s.wake.instance_count:
+  var c = s.wake.get_instance_custom_data(j)
+  c.r = s.run
+  c.g = s.came
+  s.wake.set_instance_custom_data(j, c)
 
 ## Whoever is gone since the last look falls where they stood, a moment later, when the blow lands. After a whole round of
 ## turns too much has changed to show, and the map only shows how things stand.
@@ -518,6 +576,9 @@ func act_out(uid, s, delta):
  var pace = v.distance_to(e.get("v", v)) / g.w.spacing / maxf(0.001, delta)
  e.v = v
  e.gone = e.get("gone", 0.0) + pace * delta * STRIDES
+ if s.has("wake"):
+  s.came = e.gone / STRIDES * 5.0
+  drift(s, delta, clampf(pace * 0.8, 0.0, 1.0))
  e.pace = lerpf(e.get("pace", 0.0), clampf(pace * 1.6, 0.0, 2.0), minf(1.0, delta * 14.0))
  for part in s.parts:
   var mm = part[0].multimesh
@@ -547,6 +608,7 @@ func advance(delta):
   if s.has("time"):
    travel(uid, s, delta)
    continue
+  if s.get("run", 0.0) > 0.0: drift(s, delta, 0.0)
   for k in SHORT:
    if not s.has(k): continue
    s[k] += delta / SHORT[k][1]
@@ -568,6 +630,9 @@ func travel(uid, s, delta):
  # They set off, find their pace and slow down again before they stand.
  var gait = clampf(6.0 * f * (1.0 - f) * maxf(0.8, s.far) * 1.3, 0.0, 2.0)
  var stride = on * s.far * STRIDES
+ if s.has("wake"):
+  s.came = on * s.far * 5.0
+  drift(s, delta, clampf(gait * 0.9, 0.0, 1.0))
  for part in s.parts:
   var mm = part[0].multimesh
   for j in part[1].size():

@@ -1,4 +1,5 @@
 extends RefCounted
+const Leafage = preload("res://src/leafage.gd")
 
 
 
@@ -50,6 +51,7 @@ static func broadleaf(seed_value, p):
  rng.seed = seed_value
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ st.set_uv2(Vector2.ZERO)
  var h = p.h
  var cy = p.cy
  var rad = p.r
@@ -90,56 +92,54 @@ static func broadleaf(seed_value, p):
    if far == 0: tube(st, fork, c.lerp(top, 0.25), thick * 0.5, thick * 0.22, bark, 3)
  var dark = p.dark
  var light = p.light
+ var droop = p.get("droop", false)
+ var flat_ = p.get("flat", false)
+ var cell = p.get("leaf", Leafage.BROAD)
+ # The shade within: a few dark masses that close the crown, while the leaves outside give it its edge.
  for i in n:
   var c = centres[i]
-
-  var faces_i = geo[2]
-  var s = Vector3(rad.x, rad.y, rad.z) * rng.randf_range(0.36, 0.5)
-  if i == 0: s *= 1.18
-  # Fewer masses of leaves have to fill the same crown.
-  s *= [1.0, 1.08, 1.22][far]
-  if p.get("flat", false): s.y *= 0.45
-  if p.get("droop", false): s.y *= 1.35
+  var s = Vector3(rad.x, rad.y, rad.z) * rng.randf_range(0.36, 0.5) * (1.18 if i == 0 else 1.0) * [0.8, 0.9, 1.22][far]
+  if flat_: s.y *= 0.45
+  if droop: s.y *= 1.35
   var jitter = []
   for v in verts: jitter.append(1.0 + rng.randf_range(-0.16, 0.16))
   var tint = dark.lerp(light, rng.randf_range(0.0, 0.25))
-  for tri in faces_i:
+  for tri in geo[2]:
    for k in [0, 2, 1]:
     var d = verts[tri[k]]
     var pos = c + d * s * jitter[tri[k]]
-    if p.get("droop", false) and d.y < 0.0: pos.y += d.y * s.y * 0.6
-
-    var crown_n = (pos - top)
-    crown_n.y *= 1.25
-    var nrm = (crown_n.normalized() * 0.65 + d * 0.35 + Vector3.UP * 0.2).normalized()
-
+    if droop and d.y < 0.0: pos.y += d.y * s.y * 0.6
+    var crown_n = (pos - top) * Vector3(1.0, 1.25, 1.0)
     var outward = clampf((pos - top).length() / maxf(rad.x, rad.y), 0.0, 1.0)
     var height = clampf((pos.y - (top.y - rad.y)) / (2.0 * rad.y), 0.0, 1.0)
     var shade = clampf(0.18 + 0.5 * outward * (0.5 + 0.5 * d.y) + 0.45 * height, 0.0, 1.0)
-    st.set_normal(nrm)
-    st.set_color(dark.darkened(0.3).lerp(tint.lerp(light, 0.6), shade).srgb_to_linear())
+    var col = dark.darkened(0.3).lerp(tint.lerp(light, 0.6), shade * (1.0 if far == 2 else 0.6))
+    st.set_normal((crown_n.normalized() * 0.65 + d * 0.35 + Vector3.UP * 0.2).normalized())
+    st.set_color(col.srgb_to_linear())
     st.add_vertex(pos)
- # Sprays of leaves break up the outline and catch the light one by one.
- var sprays = p.get("sprays", 0 if p.get("coarse", false) else [96, 26, 0][far])
+ if far == 2: return st.commit()
+ # Sprays of leaves all over it, each turned its own way.
+ var sprays = p.get("sprays", [82, 26][far])
  for k in sprays:
   var c = centres[k % n]
-  var y = rng.randf_range(-0.55, 1.0)
-  var turn = rng.randf() * TAU
-  var d = Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y))
-  var s = rad * 0.54
-  if p.get("flat", false): s.y *= 0.5
-  var at = c + d * s * rng.randf_range(0.92, 1.2)
-  var side = d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized().rotated(d, rng.randf() * PI)
-  var over = side.cross(d)
-  var size = maxf(rad.x, rad.y) * rng.randf_range(0.16, 0.3) * (1.0 + 0.45 * far)
+  var y = 1.0 - 1.62 * fmod((k / n + 0.5) * 0.618 + 0.13 * (k % n), 1.0)
+  var turn = k * 2.4 + rng.randf()
+  var d = Vector3(cos(turn) * sqrt(maxf(0.0, 1.0 - y * y)), y, sin(turn) * sqrt(maxf(0.0, 1.0 - y * y)))
+  var s = rad * (0.5 if k % n else 0.58)
+  if flat_: s.y *= 0.5
+  var at = c + d * s * rng.randf_range(0.72, 1.06)
+  var size = maxf(rad.x, rad.y) * rng.randf_range(0.27, 0.4) * [1.0, 1.55][far] * p.get("big", 1.0)
   var height = clampf((at.y - (top.y - rad.y)) / (2.0 * rad.y), 0.0, 1.0)
-  var tint = dark.lerp(light, clampf(0.15 + 0.75 * height + rng.randf_range(-0.2, 0.25), 0.0, 1.0)).srgb_to_linear()
-  var normal = ((at - top).normalized() * 0.6 + d * 0.5 + Vector3.UP * 0.3).normalized()
-  if p.get("droop", false): over = (over + Vector3.DOWN * 1.6).normalized() * 1.7
-  for q in [-side, over * 0.8, side, -side, side, -over * 0.8]:
-   st.set_normal(normal)
-   st.set_color(tint)
-   st.add_vertex(at + q * size * 0.5 + d * size * (0.12 if q.dot(side) == 0.0 else -0.1))
+  var tint = dark.lerp(light, clampf(0.12 + 0.72 * height + rng.randf_range(-0.2, 0.28), 0.0, 1.0))
+  var normal = ((at - top).normalized() * 0.65 + d * 0.45 + Vector3.UP * 0.3).normalized()
+  if droop:
+   # A weeping crown hangs in curtains from its rim.
+   var out_ = Vector3(d.x, 0, d.z).normalized()
+   Leafage.card(st, c + out_ * Vector3(s.x, 0, s.z) * rng.randf_range(0.8, 1.15) - Vector3.UP * size * rng.randf_range(0.2, 1.1), out_.cross(Vector3.UP) * size * 0.85, (Vector3.UP - out_ * 0.12) * size * 1.35, Leafage.STRAND, (out_ + Vector3.UP * 0.5).normalized(), tint.darkened(0.12), tint)
+   continue
+  var face = (d + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.4, 0.9), rng.randf_range(-0.8, 0.8)) * (0.75 if not flat_ else 0.3) + Vector3.UP * (1.2 if flat_ else 0.25)).normalized()
+  var side = face.cross(Vector3.UP if absf(face.y) < 0.9 else Vector3.RIGHT).normalized().rotated(face, rng.randf() * TAU)
+  Leafage.card(st, at, side * size, side.cross(face) * size, cell, normal, tint.darkened(0.1), tint.lightened(0.04))
  return st.commit()
 
 
@@ -148,6 +148,7 @@ static func palm(seed_value, far = 0):
  rng.seed = seed_value
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ st.set_uv2(Vector2.ZERO)
  var bark = Color("8a7356")
  var prev = Vector3(0, -0.08, 0)
  var top = Vector3.ZERO
@@ -159,31 +160,26 @@ static func palm(seed_value, far = 0):
    tube(st, prev, pt, 0.045 - 0.018 * f + 0.01, 0.04 - 0.018 * f, bark.lightened(0.08 * (k % 2)), [5, 4, 3][far])
    prev = pt
   top = pt
- var fronds = [9, 8, 6][far]
- var cuts = [7, 4, 3][far]
+ var fronds = [13, 9, 6][far]
+ var cuts = [5, 4, 3][far]
  for i in fronds:
+  var young = i % 3 == 0
   var ang = TAU * i / fronds + rng.randf_range(-0.2, 0.2)
   var dir = Vector3(cos(ang), 0, sin(ang))
-  var side = dir.cross(Vector3.UP)
-  var length = rng.randf_range(0.48, 0.62)
-  var lift = rng.randf_range(0.12, 0.3)
-  var last = []
-  for j in cuts:
+  var length = rng.randf_range(0.6, 0.78)
+  var lift = rng.randf_range(0.34, 0.46) if young else rng.randf_range(0.1, 0.24)
+  var path = range(cuts).map(func(j):
    var f = j / float(cuts - 1)
-   var c = top + dir * length * f + Vector3.UP * (lift * sin(f * PI * 0.8) - 0.34 * f * f)
-   var wdt = [0.075, 0.085, 0.11][far] * sin(PI * minf(1.0, f * 1.15 + 0.05))
-   var droop = Vector3.DOWN * wdt * 0.5
-   var l = c + side * wdt + droop
-   var r = c - side * wdt + droop
-   var tint = Color("3c5a26").lerp(Color("97a14e"), f * 0.7 + rng.randf() * 0.15)
-   if last:
-    for pr in [[last[0], l, c], [last[0], c, last[2]], [last[2], c, r], [last[2], r, last[1]]]:
-     var n = (Vector3.UP * 0.8 + dir * 0.4).normalized()
-     for q in pr:
-      st.set_normal(n)
-      st.set_color(tint.srgb_to_linear())
-      st.add_vertex(q)
-   last = [l, r, c]
+   return top + dir * length * f + Vector3.UP * (lift * sin(f * PI * 0.8) - (0.2 if young else 0.42) * f * f))
+  Leafage.frond(st, path, [0.115, 0.13, 0.17][far], 0.5, Leafage.FROND, Color("3c5a26").lerp(Color("5f7a34"), rng.randf()), Color("97a14e"))
+ if far == 0:
+  for i in 4:
+   var c = top + Vector3(cos(i * 1.7), -0.6, sin(i * 1.7)) * 0.05
+   for tri in ico()[2]: for q in [0, 2, 1]:
+    var d = ico()[0][tri[q]]
+    st.set_normal(d)
+    st.set_color(Color("7a5a30").lerp(Color("a58a48"), 0.5 + 0.5 * d.y).srgb_to_linear())
+    st.add_vertex(c + d * 0.032)
  return st.commit()
 
 
@@ -192,7 +188,7 @@ static func bamboo(seed_value, far = 0):
  rng.seed = seed_value
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var geo = ico()
+ st.set_uv2(Vector2.ZERO)
  for i in [11, 7, 4][far]:
   var ang = rng.randf() * TAU
   var base = Vector3(cos(ang), 0, sin(ang)) * rng.randf_range(0.0, 0.12)
@@ -205,15 +201,13 @@ static func bamboo(seed_value, far = 0):
    var pt = base + Vector3(0, height * f, 0) + lean * f * f
    tube(st, prev, pt, 0.016, 0.013, Color("7e8f3e").lerp(Color("a8a058"), rng.randf() * 0.5), 3)
    prev = pt
-  for k in [3, 2, 1][far]:
-   var c = base + Vector3(0, height * (0.62 + 0.16 * k + 0.1 * far), 0) + lean * (0.5 + 0.25 * k)
-   var s = Vector3(0.13, 0.045 * (1.0 + far), 0.13) * rng.randf_range(0.7, 1.1) * (1.0 + 0.2 * far)
-   for tri in geo[2]:
-    for q in [0, 2, 1]:
-     var d = geo[0][tri[q]]
-     st.set_normal((d * 0.4 + Vector3.UP * 0.6).normalized())
-     st.set_color(Color("3e5a22").lerp(Color("8fa44a"), 0.4 + 0.4 * d.y).srgb_to_linear())
-     st.add_vertex(c + d * s + lean * 0.2 * d.x)
+  for k in [7, 4, 2][far]:
+   var f = 0.34 + 0.66 * (k + rng.randf()) / [7.0, 4.0, 2.0][far]
+   var a = rng.randf() * TAU
+   var out_ = Vector3(cos(a), 0, sin(a))
+   var size = rng.randf_range(0.1, 0.15) * [1.0, 1.4, 2.0][far]
+   var tint = Color("4a6a28").lerp(Color("9db052"), rng.randf())
+   Leafage.card(st, base + Vector3(0, height * f, 0) + lean * f * f + out_ * size * 0.7, out_.cross(Vector3.UP) * size, (out_ * 0.8 + Vector3.UP * 0.55).normalized() * size, Leafage.FINE, (Vector3.UP * 0.8 + out_ * 0.5).normalized(), tint.darkened(0.15), tint)
  return st.commit()
 
 ## A curtain of lianas and hanging roots, let down from the origin.
@@ -244,24 +238,24 @@ static func liana(seed_value):
 
 static func add_species(meshes):
  var defs = {
-  "Aspen": [11, {"h": 1.39, "cy": 0.95, "r": Vector3(0.24, 0.34, 0.22), "clusters": 6, "dark": Color("3f5a2a"), "light": Color("a9b65a"), "bark": Color("c9c3b0"), "thick": 0.028}],
-  "Birchwood": [23, {"h": 1.29, "cy": 0.86, "r": Vector3(0.26, 0.33, 0.25), "clusters": 7, "dark": Color("4c6630"), "light": Color("b6c06a"), "bark": Color("e4e0d6"), "thick": 0.026, "lean": 0.07}],
+  "Aspen": [11, {"leaf": Leafage.FINE, "h": 1.39, "cy": 0.95, "r": Vector3(0.24, 0.34, 0.22), "clusters": 6, "dark": Color("3f5a2a"), "light": Color("a9b65a"), "bark": Color("c9c3b0"), "thick": 0.028}],
+  "Birchwood": [23, {"leaf": Leafage.FINE, "h": 1.29, "cy": 0.86, "r": Vector3(0.26, 0.33, 0.25), "clusters": 7, "dark": Color("4c6630"), "light": Color("b6c06a"), "bark": Color("e4e0d6"), "thick": 0.026, "lean": 0.07}],
   "Rowan": [37, {"h": 1.19, "cy": 0.74, "r": Vector3(0.42, 0.34, 0.34), "clusters": 7, "dark": Color("2f4a24"), "light": Color("8a9a4a"), "bark": Color("6a5848"), "thick": 0.04}],
   "Alder": [41, {"h": 1.25, "cy": 0.8, "r": Vector3(0.34, 0.4, 0.32), "clusters": 6, "dark": Color("26401f"), "light": Color("6f8640"), "bark": Color("4e4238"), "thick": 0.038}],
   "Canopy": [53, {"h": 1.3, "cy": 0.9, "r": Vector3(0.42, 0.28, 0.42), "clusters": 9, "dark": Color("173a1c"), "light": Color("5f8a3a"), "bark": Color("6e6450"), "thick": 0.055, "lean": 0.02}],
   "Willow": [67, {"h": 1.19, "cy": 0.82, "r": Vector3(0.44, 0.34, 0.42), "clusters": 8, "dark": Color("3a5226"), "light": Color("9aa55a"), "bark": Color("5a4a3a"), "thick": 0.05, "droop": true}],
-  "Thorn": [71, {"h": 1.0, "cy": 0.78, "r": Vector3(0.66, 0.16, 0.56), "clusters": 8, "dark": Color("4a5428"), "light": Color("9d9a52"), "bark": Color("4f3f30"), "thick": 0.03, "flat": true, "lean": 0.08}],
-  "SavannaGiant": [83, {"h": 1.16, "cy": 0.86, "r": Vector3(0.42, 0.17, 0.4), "clusters": 6, "dark": Color("45552b"), "light": Color("8f944c"), "bark": Color("8a7766"), "thick": 0.12, "flat": true}],
+  "Thorn": [71, {"leaf": Leafage.FINE, "h": 1.0, "cy": 0.78, "r": Vector3(0.66, 0.16, 0.56), "clusters": 8, "dark": Color("4a5428"), "light": Color("9d9a52"), "bark": Color("4f3f30"), "thick": 0.03, "flat": true, "lean": 0.08}],
+  "SavannaGiant": [83, {"leaf": Leafage.FINE, "h": 1.16, "cy": 0.86, "r": Vector3(0.42, 0.17, 0.4), "clusters": 6, "dark": Color("45552b"), "light": Color("8f944c"), "bark": Color("8a7766"), "thick": 0.12, "flat": true}],
  }
  defs["Mangrove"] = [97, {"h": 1.22, "cy": 0.82, "r": Vector3(0.36, 0.24, 0.36), "clusters": 6, "dark": Color("23402a"), "light": Color("6a8a48"), "bark": Color("5c4a3a"), "thick": 0.032, "roots": true}]
 
 
- defs["Cherry"] = [109, {"h": 1.12, "cy": 0.76, "r": Vector3(0.52, 0.29, 0.5), "clusters": 9, "dark": Color("35522a"), "light": Color("7f9a4c"), "bark": Color("4a3a36"), "thick": 0.044, "lean": 0.04}]
+ defs["Cherry"] = [109, {"leaf": Leafage.FINE, "h": 1.12, "cy": 0.76, "r": Vector3(0.52, 0.29, 0.5), "clusters": 9, "dark": Color("35522a"), "light": Color("7f9a4c"), "bark": Color("4a3a36"), "thick": 0.044, "lean": 0.04}]
  defs["Teak"] = [101, {"h": 1.4, "cy": 1.06, "r": Vector3(0.38, 0.2, 0.36), "clusters": 5, "dark": Color("3f5a24"), "light": Color("98ad52"), "bark": Color("8a7a66"), "thick": 0.034, "lean": 0.02}]
  defs["Sal"] = [103, {"h": 1.3, "cy": 0.9, "r": Vector3(0.32, 0.3, 0.3), "clusters": 6, "dark": Color("2d4720"), "light": Color("7d9645"), "bark": Color("5e4c3c"), "thick": 0.04}]
 
- defs["DwarfWillow"] = [107, {"h": 0.42, "cy": 0.22, "r": Vector3(0.26, 0.13, 0.24), "clusters": 4, "dark": Color("5c6424"), "light": Color("b8b04c"), "bark": Color("5a4634"), "thick": 0.016, "lean": 0.06}]
- defs["DwarfBirch"] = [109, {"h": 0.4, "cy": 0.2, "r": Vector3(0.22, 0.12, 0.22), "clusters": 4, "dark": Color("4e5a26"), "light": Color("9aa040"), "bark": Color("6a5040"), "thick": 0.014, "lean": 0.08}]
+ defs["DwarfWillow"] = [107, {"leaf": Leafage.FINE, "sprays": 34, "h": 0.42, "cy": 0.22, "r": Vector3(0.26, 0.13, 0.24), "clusters": 4, "dark": Color("5c6424"), "light": Color("b8b04c"), "bark": Color("5a4634"), "thick": 0.016, "lean": 0.06}]
+ defs["DwarfBirch"] = [109, {"leaf": Leafage.FINE, "sprays": 34, "h": 0.4, "cy": 0.2, "r": Vector3(0.22, 0.12, 0.22), "clusters": 4, "dark": Color("4e5a26"), "light": Color("9aa040"), "bark": Color("6a5040"), "thick": 0.014, "lean": 0.08}]
  for k in defs: meshes[k] = broadleaf(defs[k][0], defs[k][1])
  add_far(meshes, defs)
  meshes.Bamboo = bamboo(113)
@@ -278,22 +272,11 @@ static func reeds(seed_value, blades, heads):
  rng.seed = seed_value
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
- var wide = 0.03 * sqrt(22.0 / blades)
- for i in blades:
+ st.set_uv2(Vector2.ZERO)
+ for i in maxi(4, blades / 2):
   var a = i * 2.4
-  var out = Vector3(cos(a), 0, sin(a))
-  var side = Vector3(-out.z, 0, out.x) * wide
-  var foot = out * 0.42 * sqrt((i + 0.5) / blades) - Vector3(0, 0.06, 0)
-  var high = rng.randf_range(0.55, 1.05)
-  var mid = foot + out * 0.05 + Vector3(0, high * 0.6, 0)
-  var tip = foot + out * rng.randf_range(0.12, 0.3) + Vector3(0, high, 0)
-  var low = Color("5f7a34").lerp(Color("7f8f3c"), rng.randf())
-  var top = Color("9db457").lerp(Color("d2c373"), rng.randf())
-  var n = (Vector3.UP * 1.6 + out * 0.6).normalized()
-  for p in [[foot - side, low], [foot + side, low], [mid + side * 0.8, top], [foot - side, low], [mid + side * 0.8, top], [mid - side * 0.8, top], [mid - side * 0.8, top], [mid + side * 0.8, top], [tip, top]]:
-   st.set_normal(n)
-   st.set_color(p[1].srgb_to_linear())
-   st.add_vertex(p[0])
+  var foot = Vector3(cos(a), 0, sin(a)) * 0.36 * sqrt((i + 0.5) / maxi(4, blades / 2))
+  Leafage.tuft(st, foot - Vector3(0, 0.05, 0), 0.24, rng.randf_range(0.7, 1.1), 1, Leafage.GRASS, Color("5f7a34"), Color("b5c065"), rng, 0.2)
  for i in heads:
   var a = i * 2.4 + 1.1
   var foot = Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.3)
@@ -314,7 +297,7 @@ static func add_far(meshes, defs):
    meshes[far_name(k, level)] = broadleaf(defs[k][0], p)
  for k in ["Fir", "Sprig", "Cedar"]:
   if not meshes.has(k): continue
-  meshes[far_name(k, 1)] = conifer(meshes[k], 8, 7)
+  if not meshes.has(far_name(k, 1)): meshes[far_name(k, 1)] = conifer(meshes[k], 8, 7)
   meshes[far_name(k, 2)] = conifer(meshes[k], 5, 5)
  for level in [1, 2]:
   meshes[far_name("Palm", level)] = palm(19, level)

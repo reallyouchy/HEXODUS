@@ -45,7 +45,11 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Engines work.** Wheels and tracks turn, catapults and trebuchets throw, rams swing on their ropes, guns jump back, turrets look about, and elephants toss their trunks.
 - **Ships and aircraft.** Oars pull, sails fill, flags fly, hulls ride the swell and founder when they are sunk. Propellers and rotors turn.
 - **Fire and smoke.** Shots leave from the muzzle with a flash and a drift of smoke, and a broadside comes from the whole side of the ship.
-- Quick moves and Quick combat skip all of this as before.
+- **Animals, wild and herded.** Thirty beasts are made anew, from foxes to mammoths. They bend their knees, lower their heads to graze and swish their tails. The herds on a resource tile are now as large as the wild ones and follow the Unit size setting; those behind a fence stand a little smaller.
+- **Woods and fields.** Trees carry real leaves, needles and fronds, willows hang in curtains, and ferns, grass, reeds and flowers have their own shapes. Grain has ears, corn has cobs.
+- **Ships leave a wake** under way, with foam at the bow and white water astern.
+- **Knowledge Tree.** Pointing at a card no longer dots the way to its first requirement, which the drawn line already shows.
+- Quick moves and Quick combat skip the marching and fighting as before.
 
 ## New in 0.57.0
 

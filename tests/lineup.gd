@@ -1,5 +1,6 @@
 extends SceneTree
 ## A line-up of unit models under the game's own material, near or far, still or in the middle of a move.
+## PACK=flora shows trees and undergrowth as the woods draw them.
 ## WHO=Spearman,Knight or PACK=troops,legion  OUT=/tmp/a.png  COLS=10  CELL=0.09  TALL=0.1  SIZE=1600x900  YAW=0.5
 ## ACT=2 AT=0,0.2,0.4 shows one model a row at those moments of an act; GAIT=1 walks. SAVE one picture.
 func env(k, d): return OS.get_environment(k) if OS.get_environment(k) else d
@@ -31,7 +32,12 @@ func run():
 	vp.add_child(world)
 	var meshes = {}
 	var order = []
+	var flora = env("PACK", "") == "flora"
+	if flora:
+		load("res://src/botany.gd").add_species(meshes)
+		load("res://src/arbor.gd").add_species(meshes)
 	for p in env("PACK", "troops,uniquetroops,people,signature,legion,future").split(","):
+		if flora: break
 		var path = p if p.begins_with("/") else "res://art/%s.glb" % p
 		var scene
 		if path.begins_with("/") or env("RAW", "") != "":
@@ -48,6 +54,9 @@ func run():
 	var mat = ShaderMaterial.new()
 	mat.shader = load("res://art/works.gdshader")
 	mat.set_shader_parameter("lone", 1.0)
+	if flora:
+		mat.shader = load("res://art/woodland.gdshader")
+		if ResourceLoader.exists("res://art/foliage.png"): mat.set_shader_parameter("leaves", load("res://art/foliage.png"))
 	mat.set_shader_parameter("gait", float(env("OLDGAIT", "0")))
 	var at = Array(env("AT", "").split(",", false)).map(func(x): return float(x))
 	var act = float(env("ACT", "0"))
@@ -78,7 +87,8 @@ func run():
 			if big > 1.0: fit = 1.0 / big
 			mm.set_instance_transform(0, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * fit), Vector3((c - (cols - 1) * 0.5) * cell, -(r - (rows - 1) * 0.5) * tall - tall * 0.42, 0)))
 			mm.set_instance_color(0, Color.WHITE)
-			mm.set_instance_custom_data(0, Color(act, at[k] if at else 0.3, float(env("SEED", "0.37")) + 0.13 * (0 if at else n % 7), gait))
+			if flora: print(w, " ", mm.mesh.surface_get_array_len(0) / 3)
+			mm.set_instance_custom_data(0, Color(0, 0, 0, 0) if flora else Color(act, at[k] if at else 0.3, float(env("SEED", "0.37")) + 0.13 * (0 if at else n % 7), gait))
 			var inst = MultiMeshInstance3D.new()
 			inst.multimesh = mm
 			inst.material_override = mat

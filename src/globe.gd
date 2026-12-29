@@ -145,6 +145,7 @@ func apply_visuals():
   troops.size = clampi(visuals.units, 0, 3)
   if w and sim and not title and is_same(built_tiles, w.tiles):
    troops.refresh()
+   scape.refresh()
    scape.draw_herds()
  if is_inside_tree():
   var vp = get_viewport()
@@ -179,6 +180,7 @@ func _ready():
  for i in 9:
   var mat = ShaderMaterial.new()
   mat.shader = preload("res://art/woodland.gdshader")
+  mat.set_shader_parameter("leaves", preload("res://art/foliage.png"))
   mat.set_shader_parameter("leafy", 1.0 if i < 2 or i > 4 else 0.0)
   mat.set_shader_parameter("deciduous", 1.0 if i in [1, 6, 8] else 0.0)
   mat.set_shader_parameter("pole", 1.0 if i in [5, 6] else (-1.0 if i in [7, 8] else 0.0))

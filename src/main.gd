@@ -4664,9 +4664,10 @@ func draw_links(canvas, p):
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
     canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
  # Under the pointer, dots run straight to the card: gold from all that it requires, blue to all that it leads to.
+ # Its first requirement needs none, since the drawn line already joins the two.
  if not tree_hover: return
  for e in sim.lore.nodes[tree_hover].needs.map(func(k): return [k, tree_hover, ui.GOLD, k]) + sim.lore.leads_to(tree_hover).map(func(k): return [tree_hover, k, TREE_NEXT, k]):
-  canvas.draw_multiline(sim.lore.straight(e[0], e[1]), e[2], 4.0)
+  if sim.lore.nodes[e[1]].needs[0] != e[0]: canvas.draw_multiline(sim.lore.straight(e[0], e[1]), e[2], 4.0)
   canvas.draw_style_box(ui.box(Color.TRANSPARENT, e[2], 9, 2), Rect2(tree_cards[e[3]][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
 
 func tree_filter_hidden(name):

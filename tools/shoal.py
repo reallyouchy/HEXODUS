@@ -13,14 +13,14 @@ SWIM, FLAP, SPOUT = 7, 8, 9
 def new(n): return beasts.beast(n, len(S) * 5 + 3)
 
 # On land ---------------------------------------------------------------------------------------
-s = quad(new("Camel"), 1.75, 1.75, (.3, .42), (.62, .62, .13), (.46, .12), .075, 'c09a62', legcol='a5814f', tail=(.5, .035, '7a5a38'), n=14)
-a = s.at; top = a['y'] + a['d']
-for z in (0,): s.loft([(0, top - .16, z - .42), (0, top + .12, z - .2), (0, top + .34, z), (0, top + .12, z + .22), (0, top - .16, z + .44)], [(.14, .1), (.21, .2), (.12, .13), (.21, .2), (.14, .1)], 'ab8450', FUR, 10, fine=2)
-ears(s, .09, 'ab8450', .5, 1); s.still()
-s = quad(new("Llama"), 1.05, 1.05, (.25, .32), (.2, .74, .12), (.3, .095), .06, 'e6d8bc', legcol='cdb994', tail=(.24, .06, 'e6d8bc'), n=12)
-a = s.at; r = s.rng
-for i in range(16): t = tau * i / 16; s.blob(sin(t * 3) * .2, a['y'] + .1 + .16 * cos(t * 5), -.42 + .84 * (i / 15), .14, mix('efe4cc', 'c9a878', r.random() * .4), FUR, .9, 8)
-ears(s, .17, 'd9c6a0', .3, 1.1); s.still()
+s = quad(new("Camel"), 1.8, 1.75, 'b98f58', 'cfae7c', leg='a98050', chest=.42, flank=.33, wide=.155, legs=.038, back=1.0, croup=.95, neck=(.5, 34, .12, .07), head=(.27, 18, .058, .066, 'ox'), ear=(.05, .9, .7), tail=(.3, .02, '6a4a2c', 0, .7, 1.6), kind='solid', hoof='8a6a44', muzzle='8a6644')
+hull(s, [(-.5, 1.72, 1.5, .1), (-.36, 1.9, 1.4, .2), (-.18, 2.18, 1.3, .2), (-.02, 2.32, 1.3, .15), (.14, 2.2, 1.3, .19), (.34, 1.92, 1.4, .18), (.5, 1.74, 1.55, .08)], 'a87c48', 12, 2); fringe(s, [(.05 * sin(i * 2), 2.3 - .02 * abs(i - 3), -.2 + .06 * i) for i in range(7)], .1, '7a5430', .04)
+a = len(s.v); A = s.at; fringe(s, [tuple(A['base'] + (A['poll'] - A['base']) * i / 8 + np.array((0, -.2 + .012 * i, .1))) for i in range(9)], .16, '7a5430', 0); heads(s, a); done(s)
+s = quad(new("Llama"), 1.12, 1.12, 'e6d8bc', 'efe6d2', leg='d6c4a0', chest=.46, flank=.42, wide=.2, hips=.19, legs=.044, back=1.0, croup=1.0, neck=(.62, 72, .15, .092), head=(.27, 22, .062, .07, 'hoof'), ear=(.17, .35, 1.), tail=(.2, .06, 'f2ead8', .1, 1.2, 1.1), muzzle='4a3a30', n=18, fine=3,
+         bump=lambda z, a: .06 * abs(sin(a * 4 + z * 8)) * abs(sin(z * 21 + a * 2))); a = len(s.v)
+tone(s, 0, lambda v, n, c: c * (1 - .5 * smooth(.1, .5, sin(v[2] * 4 + 1.5) * smooth(.75, 1., v[1]) * (v[2] < .3))) + hexcol('9a6a42') * .5 * smooth(.1, .5, sin(v[2] * 4 + 1.5) * smooth(.75, 1., v[1]) * (v[2] < .3))); A = s.at
+for q in (-1, 1): fringe(s, [(q * .2 * (1 - .3 * abs(i / 5 - 1) ** 3), .74 + .02 * sin(i), -.46 + .088 * i) for i in range(11)], .16, 'dccba6', .02, seed=q)
+done(s)
 
 # At sea ----------------------------------------------------------------------------------------
 def fish(s, x, y, z, k, back, side, ph):
@@ -88,8 +88,5 @@ for i in range(5):
         s.loft([(0, .0026, .0062), (0, .0028, .003), (0, .003, 0), (0, .0026, -.003), (0, .002, -.0066)], [.0008, .0026, .0032, .002, .0003], 'd3bd9c', STONE, 9, fine=2); s.blob(.0018, .0022, .0026, .0016, '8a2f8c', METAL, 1, 8); [s.rod((cos(b) * .0024, .003 + sin(b) * .0024, z), (cos(b) * .0052, .003 + sin(b) * .0052, z + .0006), .0004, 'e6d6b8', STONE, n=4, r2=.0001) for b in (.3, 1.2, 2.1, 2.9) for z in (.0022, -.0012)]
 
 if __name__ == "__main__":
-    K = 1 / 92
-    for s in S:
-        if s.name in ("Camel", "Llama"): s.v = [np.array(p) * K for p in s.v]; s.u2 = [(a * K, b if u[1] in (LEG, TAIL) else b * K) for (a, b), u in zip(s.u2, s.u)]
-    print({s.name: s.tris() for s in S}); bake(S, 12)
-    write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/shoal.glb"), S)
+    land = [s for s in S if s.name in ("Camel", "Llama")]; bake([s for s in S if s not in land], 12); ready(land)
+    print({s.name: s.tris() for s in S}); write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/shoal.glb"), S)

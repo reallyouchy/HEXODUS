@@ -4,6 +4,8 @@ uniform float leafy=1.;
 uniform float foreign=0.;
 uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
 varying float wood_part;
+// Leaves drawn by tools/foliage.py, cut out where a corner carries a place in UV2.
+uniform sampler2D leaves : filter_linear_mipmap, hint_default_white;
 // What grows under another star keeps the detail of what grows here and takes another build. `form` picks it: caps on
 // stalks, twisted columns, strings of beads, weeping crowns, plumes and flat fans. Stone and dead wood stand as spires.
 vec3 strange(vec3 v,float form,float s){
@@ -118,6 +120,15 @@ void vertex(){
 }
 void fragment(){
 	vec3 col=pow(max(vec3(.001),COLOR.rgb),vec3(.64));
+	bool leafy_card=UV2.x>.001;
+	if(leafy_card){
+		vec4 cut=texture(leaves,UV2);
+		// From afar the picture blurs; what is left of each leaf then counts for more, so that a wood keeps its fullness.
+		vec2 far=fwidth(UV2)*vec2(768.,512.);
+		if(cut.a*(1.+.16*max(0.,log2(max(far.x,far.y))))<.45)discard;
+		col*=.34+1.12*cut.r;
+		if(!FRONT_FACING)NORMAL=-NORMAL;
+	}
 	// Natural foliage: pull saturated greens toward sage and olive.
 	float luma=dot(col,vec3(.3,.59,.11));
 	col=mix(vec3(luma),col,.82)*vec3(.97,1.,.93);
@@ -146,7 +157,7 @@ void fragment(){
 	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again
 	// in spring; wildfire strips and chars a stand until it regrows; volcanic ash greys it.
 	vec4 fl=texelFetch(flags_tex,ivec2(site_id%64,site_id/64),0)*site_w;
-	float leafm=smoothstep(.0,.03,COLOR.g-COLOR.r)*leafy;
+	float leafm=leafy_card?leafy:smoothstep(.0,.03,COLOR.g-COLOR.r)*leafy;
 	float wint=-sin(season)*sign(wood_lat);
 	float bare=smoothstep(.15,.6,wint)*deciduous*(1.-trop)*smoothstep(.25,.45,abs(wood_lat))*site_w*(1.-bloom);
 	float gone=max(bare*.93,fl.b*.97);

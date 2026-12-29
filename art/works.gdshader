@@ -401,21 +401,37 @@ void vertex(){
 		VERTEX.xy=m*p+vec2(0.,UV2.x);
 		NORMAL.xy=m*NORMAL.xy;
 	}else if(motion==2.){
-		float a=sin(t*7.5+UV2.y+seed*40.)*.5*step_;
+		// A leg swings from the hip; that of a beast (tools/beasts.py) also folds at the knee as it comes forward.
+		float ph=t*7.5+UV2.y+seed*40.,bend=fract(UV.y+.5)-.5;
 		float k=clamp((UV2.x-VERTEX.y)/max(.001,UV2.x),0.,1.);
+		float a=sin(ph)*(bend>.01?.42:.5)*step_,up=pow(max(0.,cos(ph+.35)),1.4)*step_;
 		VERTEX.z+=a*k*UV2.x;
-		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(t*7.5+UV2.y+seed*40.))*.05*step_*k*UV2.x;
+		VERTEX.y+=(1.-cos(a))*k*UV2.x+max(0.,cos(ph))*.05*step_*k*UV2.x;
+		if(bend>.01){
+			float low=smoothstep(.42,.95,k);
+			VERTEX.z-=up*low*.26*UV2.x*bend*2.38;VERTEX.y+=(up*low*.16*bend*2.38+(1.-k)*.014*sin((t*7.5+seed*40.)*2.)*step_)*UV2.x;
+		}
 	}else if(motion==3.){
-		// Grazing: the head dips and lifts in slow turns. Runners keep it up.
+		// Grazing: the head dips and lifts in slow turns. Runners keep it up. The part behind the point says how far each piece goes along.
+		float w=fract(UV.y+.5)-.5;w=w>.01?(w-.02)*2.5:.76;
 		float dip=smoothstep(.1,.7,sin(t*.42+seed*37.))*(1.-step_);
-		float a=(dip*.95+.05*sin(t*1.9+seed*9.)+step_*.07*sin(t*15.+seed*40.));
-		vec2 p=vec2(VERTEX.z-UV2.y,VERTEX.y-UV2.x);
-		VERTEX.y=UV2.x+p.y*cos(a)-p.x*sin(a);
-		VERTEX.z=UV2.y+p.x*cos(a)+p.y*sin(a);
+		float a=w*(dip*(1.25+.05*sin(t*3.1+seed*9.))+.06*sin(t*1.3+seed*9.)*(1.-dip)+step_*.09*sin(t*15.+seed*80.+.8));
+		float look=w*(1.-dip)*(1.-.7*step_)*.38*(smoothstep(.3,.8,sin(t*.33+seed*23.))-smoothstep(.3,.8,sin(t*.27+seed*51.)));
+		vec3 c=vec3(0.,UV2.x,UV2.y);
+		twist(VERTEX,NORMAL,c,look);swing(VERTEX,NORMAL,c,-a);
+		VERTEX.y+=.014*sin((t*7.5+seed*40.)*2.)*step_*UV2.x;
 	}else if(motion==4.){
-		VERTEX.x+=sin(t*3.1+seed*30.)*.35*(UV2.x-VERTEX.y)*step(VERTEX.y,UV2.x);
+		float w=fract(UV.y+.5)-.5;w=w>.01?(w-.02)*2.5:1.;
+		float swish=sin(t*3.1+seed*30.)*(.6+.4*sin(t*.7+seed*11.));
+		VERTEX.x+=swish*.35*w*max(0.,max(UV2.x-VERTEX.y,-.6*(VERTEX.z+UV2.x*.6)))*step(VERTEX.y,UV2.x*1.6);
+		VERTEX.z-=step_*w*.3*max(0.,UV2.x-VERTEX.y);VERTEX.y+=step_*w*.12*max(0.,UV2.x-VERTEX.y);
 	}else if(motion==5.){
 		VERTEX.y+=UV2.x*sin(t*UV2.y+seed*6.283);
+	}
+	else if(motion==10.){
+		// The trunk of a beast breathes, and rises and falls with its steps.
+		VERTEX.x*=1.+.012*sin(t*1.7+seed*19.);
+		VERTEX.y+=.014*sin((t*7.5+seed*40.)*2.)*step_*UV2.x;
 	}
 	person=-1.;
 	if(motion>=20.){
