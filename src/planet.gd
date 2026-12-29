@@ -3056,6 +3056,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
  var hillw: float = 0.0
  var mountw: float = 0.0
  var lakew: float = 0.0
+ var lake_col = Color(0, 0, 0, 0)
+ var lake_rock = Vector4.ZERO
  var icew: float = 0.0
  var wetw: float = 0.0
  var sogw: float = 0.0
@@ -3103,7 +3105,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
   elif what & LOOK_COAST: coast += wgt
   elif what & LOOK_HILL: hillw += wgt
   elif what & LOOK_MOUNT: mountw += wgt
-  elif what & LOOK_LAKE: lakew += wgt
+  elif what & LOOK_LAKE:
+   lakew += wgt
+   lake_col += near_col[k] * wgt
+   lake_rock += near_rock[k] * wgt
   if what & LOOK_ICE: icew += wgt
   if what & LOOK_MIRE: wetw += wgt
   if what & LOOK_SOG: sogw += wgt
@@ -3279,9 +3284,21 @@ func sample(v: Vector3, c: int, visual: bool = false):
    else: h = lk[1] + maxf(0.002 + 0.2 * x, -0.024 + 0.012 * maxf(x, -0.4))
    lake_wet = lk[0]
    mere = 2.0
-   var strand: float = (1.0 - smoothstep(0.045, 0.12, x + 0.09 * detail.get_noise_3dv(v * 8.0))) * (1.0 - smoothstep(0.1, 0.4, sogw / wsum)) * (1.0 - facies.y)
-   facies.x = maxf(facies.x, 0.8 * strand)
-   col = col.lerp(Color(0.78, 0.68, 0.48) * wsum, 0.8 * strand)
+   # No lake has a beach. Down to the water the ground is that of the country around it, as if the lake had no colour of its own.
+   var dry_land: float = smoothstep(-0.04, 0.0, x) * smoothstep(0.02, 0.12, 1.0 - lakew / wsum)
+   if dry_land > 0.0:
+    var rest: float = maxf(wsum - lakew, 0.001)
+    col = col.lerp((col - lake_col) * (wsum / rest), dry_land)
+    facies = facies.lerp((facies - lake_rock / wsum) * (wsum / rest), dry_land)
+   # Dry country turns green beside it, as round an oasis, and the green breaks up into the sand.
+   var parched: float = smoothstep(0.1, 0.6, facies.x)
+   if parched > 0.0:
+    var fringe: float = 1.0 - smoothstep(0.1, 0.27, x + minf(0.7 * maxf(x, 0.0), 0.08) * clampf(detail.get_noise_3dv(v * 4.0) + 0.5 * detail.get_noise_3dv(v * 11.0), -1.0, 1.0))
+    verdure = maxf(verdure, parched * fringe)
+   # Only the bed is sand.
+   var bed_: float = 0.8 * (1.0 - smoothstep(-0.12, -0.05, x))
+   facies.x = maxf(facies.x, bed_)
+   col = col.lerp(Color(0.78, 0.68, 0.48) * wsum, bed_)
    dam = lk[1] + 0.006 - 0.3 * smoothstep(1.02, 1.3, lk[3]) - 2.0 * lk[0] - 0.6 * smoothstep(0.0, 0.2, sea)
  # Around a spring the country eases down from all sides, across the neighbouring tiles as well.
  for spring: Array in about.springs:

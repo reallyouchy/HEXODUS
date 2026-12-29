@@ -88,7 +88,7 @@ void vertex(){
 	edge=UV2.x;
 	vent_xy=(UV-floor(UV+vec2(.5)))*2.;
 	facies=CUSTOM0;
-	// Two is added to the first number beside a lake, whose shore is sand or earth and never a green river bank.
+	// Two is added to the first number beside a lake, whose shore is the plain ground of its country and never a beach.
 	mere=step(1.5,facies.x);
 	facies.x=min(facies.x-2.*mere,1.);
 	chalk=max(0.,-facies.x)*(1.-mere);
@@ -192,7 +192,7 @@ void fragment(){
 	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
 	if(rocky>.85)base=rock_id;
-	else if(alt<.026 && facies.y<.68 && soak<.02 && facies.w>-.3)base=2.;
+	else if(alt<.026 && facies.y<.68 && soak<.02 && mere<.5 && facies.w>-.3)base=2.;
 	float boundary=.5*(1.-smoothstep(.0,.44,edge));
 	float inset=base==0.||base==1.?6.:base;
 	float secondary=boundary>.04?adjacent:(rocky>.01?rock_id:inset);
@@ -508,7 +508,7 @@ void fragment(){
 		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
-		beach*=1.-smoothstep(.005,.03,soak);
+		beach*=(1.-smoothstep(.005,.03,soak))*(1.-mere);
 		// A river through a desert has a strip of black silt and green fields on either side.
 		if(!alien){
 			// The strip itself is in the colour of the ground: this only darkens the wet edge, and softly, or a coarse mesh would show its facets.
