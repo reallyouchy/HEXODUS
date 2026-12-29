@@ -185,6 +185,7 @@ func run():
 	await process_frame
 	app.show_title()
 	await check("title")
+	app.unpicked = false
 	app.open("Setup")
 	for tab in 5:
 		app.setup_tab = tab

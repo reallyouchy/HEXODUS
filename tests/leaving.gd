@@ -14,6 +14,7 @@ func run():
 	await process_frame
 	assert(strays().is_empty(), "left at the title: %s" % [strays()])
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.start_campaign()
 	while app.mode != "play": await process_frame

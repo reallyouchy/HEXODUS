@@ -41,6 +41,7 @@ func run():
 	root.add_child(app)
 	await process_frame
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.space = {"outset": 3, "spread": 1, "home_look": 1, "ports": 2, "corsairs": 2}
 	app.launch()

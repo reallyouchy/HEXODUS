@@ -22,6 +22,7 @@ func run():
 	await process_frame
 	app.show_title()
 	if "title" in want: await shot("title", 20)
+	app.unpicked = false
 	app.open("Setup")
 	if "title" in want:
 		for k in 5:

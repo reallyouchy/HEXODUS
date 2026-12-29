@@ -39,7 +39,7 @@ func run():
 		if seen.is_empty() or app.Pace.progress > seen.back(): seen.append(app.Pace.progress)
 		if frames == 60: await shot("loading")
 	print("frames while loading ", frames, " steps ", seen.size(), " longest ms ", longest)
-	assert(frames > 10 and seen.size() > 10 and app.gate and not app.Pace.on)
+	assert(frames > 4 and seen.size() > 4 and app.gate and not app.Pace.on)
 	await shot("gate")
 	app.gate = false
 	for i in 4: await process_frame

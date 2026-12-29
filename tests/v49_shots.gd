@@ -460,6 +460,7 @@ func run():
 		await shot("stocks_economy", 40)
 		app.close()
 	if on("players"):
+		app.unpicked = false
 		app.open("Setup")
 		app.setup_tab = 1
 		app.set_count(8)

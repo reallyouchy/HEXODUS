@@ -10,6 +10,7 @@ func _process(_delta):
 	tick+=1
 	match tick:
 		30:
+			app.unpicked = false
 			app.open("Setup")
 			app.launch()
 			app.arrive()

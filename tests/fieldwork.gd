@@ -8,6 +8,7 @@ func run():
 	await process_frame
 	app.show_title()
 	app.set_preset(0)
+	app.unpicked = false
 	app.open("Setup")
 	app.world_seed=78
 	app.launch()

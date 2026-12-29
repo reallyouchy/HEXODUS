@@ -181,6 +181,7 @@ func screen():
 	root.size = Vector2i(1440, 810)
 	await process_frame
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.world_seed = 78
 	app.launch()

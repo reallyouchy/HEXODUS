@@ -22,6 +22,7 @@ func start(opts = {}):
 	app.world_seed = 1847
 	app.last_seed = -1
 	for k in opts: app.set(k, opts[k])
+	app.unpicked = false
 	app.open("Setup")
 	app.start_campaign()
 	for i in 4000:

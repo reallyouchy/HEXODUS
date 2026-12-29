@@ -5,6 +5,7 @@ extends "res://tests/v50_shots.gd"
 func begin(opts):
 	if not OS.has_environment("SEED"): return await start(opts)
 	for k in opts: app.set(k, opts[k])
+	app.unpicked = false
 	app.open("Setup")
 	app.world_seed = int(OS.get_environment("SEED"))
 	app.last_seed = -1

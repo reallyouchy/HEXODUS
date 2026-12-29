@@ -15,6 +15,7 @@ func run():
 	var again = sim.get_script().new()
 	app.world_seed = 312
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.launch()
 	for n in 1500:

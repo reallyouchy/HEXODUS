@@ -30,6 +30,7 @@ func run():
 	app.set_preset(0)
 	app.set_visual("rulers", 1)
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.start_campaign()
 	while app.mode != "play": await process_frame

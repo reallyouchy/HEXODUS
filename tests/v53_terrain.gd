@@ -13,6 +13,7 @@ func run():
 	app.map_size = 1
 	app.world_seed = 77
 	app.last_seed = -1
+	app.unpicked = false
 	app.open("Setup")
 	app.start_campaign()
 	for i in 3000:

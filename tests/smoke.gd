@@ -10,6 +10,7 @@ func run():
 	app.show_title()
 	app.landscape_quality=1
 	app.g.set_quality(1)
+	app.unpicked = false
 	app.open("Setup")
 	app.world_seed=78
 	app.launch()

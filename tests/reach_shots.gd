@@ -15,6 +15,7 @@ func run():
 	root.add_child(app)
 	await process_frame
 	app.show_title()
+	app.unpicked = false
 	app.open("Setup")
 	app.launch()
 	for n in 600:

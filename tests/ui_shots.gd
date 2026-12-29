@@ -14,6 +14,7 @@ func run():
 	app.show_title()
 	if "title" in OS.get_environment("SHOTS").split(","): await shot("title", 30)
 	var want = OS.get_environment("SHOTS").split(",")
+	app.unpicked = false
 	app.open("Setup")
 	if "setup" in want: await shot("setup")
 	if "seats" in want:

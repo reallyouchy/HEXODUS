@@ -14,6 +14,7 @@ func run():
 	await process_frame
 	app.show_title()
 	app.map_size = 0
+	app.unpicked = false
 	app.open("Setup")
 	app.launch()
 	for n in 1500:
