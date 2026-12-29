@@ -134,11 +134,11 @@ func paint(who):
  var ui = app.ui
  if bar: bar.free()
  var words = title(who) + ("" if who is int and who == viewer.id else "’ turn" if title(who).ends_with("s") else "’s turn")
- # Only the square and the name, with nothing behind them: white and a little bolder, so that it reads on bright ground.
+ # Only the square and the name, with nothing behind them, in the gold of the interface and a little bolder.
  bar = ui.put(self, Control.new(), 520, 116, 400, 84)
  bar.name = "Turnbar"
  square(bar, who, 200 - SIDE / 2.0, 0, SIDE)
- var name_ = ui.txt(bar, words, 0, SIDE + 5, 400, 28, 19, Color.WHITE, true, 1)
+ var name_ = ui.txt(bar, words, 0, SIDE + 5, 400, 28, 19, ui.GOLD, true, 1)
  var bold = FontVariation.new()
  bold.base_font = ui.ROMAN
  bold.variation_embolden = 0.7
