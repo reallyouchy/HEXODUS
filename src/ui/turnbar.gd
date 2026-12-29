@@ -134,8 +134,8 @@ func paint(who):
  var ui = app.ui
  if bar: bar.free()
  var words = title(who) + ("" if who is int and who == viewer.id else "’ turn" if title(who).ends_with("s") else "’s turn")
- # Only the square and the name, with nothing behind them, written like the ruler's name at the top left.
+ # Only the square and the name, with nothing behind them, written like the ruler's name at the top left, a little larger.
  bar = ui.put(self, Control.new(), 520, 116, 400, 84)
  bar.name = "Turnbar"
  square(bar, who, 200 - SIDE / 2.0, 0, SIDE)
- ui.txt(bar, words, 0, SIDE + 5, 400, 24, 17, ui.PALE, true, 1)
+ ui.txt(bar, words, 0, SIDE + 4, 400, 28, 20, ui.PALE, true, 1)
