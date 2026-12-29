@@ -6,54 +6,10 @@ metres here. People come out a little taller than the houses so that an army rea
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import *
+from body import *
 S = []
-SKIN = ['8c5f42', 'a9754f', '6d4732', 'c08c66']
-STEEL, BRONZE, IRON, WOODC, LEATHER = 'aab2b8', 'b98a45', '6f767c', '6b4a2e', '5d4029'
 def new(name, seed=1): s = Shape(name, seed); S.append(s); return s
 
-def man(s, coat, legs='4a3b2e', x=0, z=0, y=0, seat=False, skin=0, sleeve=None, skirt=0, hat=None, hatc=None, right=None, left=None, boot='2b211a', armor=None, cape=None, pack=None):
-    """right and left are where the hands go, relative to the shoulders."""
-    sk = SKIN[skin % 4]; sleeve = sleeve or coat
-    hip = y + (.0 if seat else .92)
-    for q, ph in ((-1, 0), (1, pi)):
-        if seat: s.loft([(x + q * .1, hip + .04, z), (x + q * .27, hip - .05, z + .28), (x + q * .3, hip - .45, z + .2), (x + q * .3, hip - .5, z + .34)], [.1, .1, .07, .05], legs, PLAIN, 6, cols=[legs, legs, boot, boot])
-        else:
-            s.moving(LEG, hip, ph); s.loft([(x + q * .1, hip + .04, z), (x + q * .115, hip * .53 + y * .47, z + .025), (x + q * .115, y + .1, z), (x + q * .115, y + .02, z + .03)], [(.1, .115), (.078, .088), (.058, .065), (.06, .1)], legs, PLAIN, 7, cols=[legs, legs, boot, boot]); s.still()
-    if skirt: s.lathe(x, hip - skirt, z, [(.25, 0), (.2, skirt * .6), (.165, skirt + .1)], coat, PLAIN, 9)
-    a = armor or coat
-    s.loft([(x, hip - .02, z), (x, hip + .2, z), (x, hip + .42, z + .01), (x, hip + .56, z), (x, hip + .62, z)], [(.16, .12), (.155, .12), (.215, .145), (.17, .105), (.07, .07)], a, METAL if armor else PLAIN, 9)
-    s.lathe(x, hip + .02, z, [(.172, 0), (.172, .06)], LEATHER, PLAIN, 9, sz=.8)
-    hy = hip + .77; s.blob(x, hy, z + .01, .112, sk, PLAIN, 1.15, 8)
-    s.loft([(x, hip + .6, z), (x, hy - .06, z)], [.058, .058], sk, PLAIN, 6)
-    sh = hip + .52
-    for q, h in ((-1, right or (-.03, -.5, .06)), (1, left or (.03, -.5, .06))):
-        p = (x + q * .21, sh, z); e = (p[0] + h[0], p[1] + h[1], p[2] + h[2]); d = sum((i - j) ** 2 for i, j in zip(p, e)) ** .5
-        m = ((p[0] + e[0]) / 2 + q * .1 * max(.15, 1 - d / .6), (p[1] + e[1]) / 2 - .16 * max(.1, 1 - d / .6), (p[2] + e[2]) / 2 - .06)
-        s.loft([p, m, e], [.068, .052, .042], sleeve, PLAIN, 6, cols=[sleeve, sleeve, sk]); s.blob(*e, .05, sk, PLAIN, 1, 5)
-    if armor:
-        for q in (-1, 1): s.blob(x + q * .215, sh + .02, z, .09, armor, METAL, .8, 6)
-    if cape: s.loft([(x, hip + .56, z - .1), (x, hip + .1, z - .2), (x, hip - .5, z - .3)], [(.18, .02), (.24, .02), (.3, .02)], cape, PLAIN, 6)
-    if pack: s.box(x, hip + .1, z - .27, .34, .42, .2, pack, PLAIN)
-    c = hatc or '3a2a1e'; t = hy
-    if hat is None or hat == 'hair': s.lathe(x, t + .01, z - .015, [(.122, 0), (.115, .08), (.05, .13), (.001, .14)], c, PLAIN, 8)
-    elif hat == 'helm': s.lathe(x, t - .02, z, [(.135, 0), (.13, .08), (.09, .16), (.001, .2)], c, METAL, 9); s.box(x, t - .06, z - .1, .2, .1, .05, c, METAL)
-    elif hat == 'crest': s.lathe(x, t - .02, z, [(.135, 0), (.13, .08), (.09, .15), (.001, .18)], c, METAL, 9); s.loft([(x, t + .1, z + .15), (x, t + .24, z), (x, t + .08, z - .2)], [(.025, .06)] * 3, 'a5302a', PLAIN, 5)
-    elif hat == 'great': s.cyl(x, t - .12, z, .14, .28, c, METAL, 9); s.box(x, t + .02, z + .135, .2, .025, .02, '15120f')
-    elif hat == 'cone': s.lathe(x, t + .04, z, [(.27, 0), (.12, .08), (.001, .17)], c, THATCH, 10)
-    elif hat == 'hood': s.lathe(x, t - .12, z - .01, [(.15, 0), (.145, .14), (.09, .24), (.001, .29)], c, PLAIN, 8)
-    elif hat == 'tricorn': s.lathe(x, t + .05, z, [(.21, .03), (.14, 0), (.12, .1), (.001, .12)], c, PLAIN, 6)
-    elif hat == 'shako': s.cyl(x, t + .05, z, .115, .22, c, PLAIN, 9, .13); s.box(x, t + .05, z + .13, .18, .015, .09, '15120f')
-    elif hat == 'bowl': s.lathe(x, t + .0, z, [(.165, 0), (.14, .05), (.12, .11), (.001, .16)], c, PLAIN, 10)
-    elif hat == 'feather':
-        s.lathe(x, t + .02, z, [(.122, 0), (.115, .06)], c, PLAIN, 8)
-        for i in range(5): a = (i - 2) * .35; s.loft([(x, t + .08, z - .05), (x + sin(a) * .28, t + .1 + cos(a) * .3, z - .1)], [(.03, .01), (.012, .005)], ['c23b2a', '2f7f6a', 'd9a632'][i % 3], PLAIN, 4)
-    return hip, sh
-
-def spear(s, x, y, z, L=2.3, tip=STEEL, lean=0): s.rod((x, y, z - lean * .5), (x, y + L, z + lean), .02, WOODC, WOOD, .016); s.loft([(x, y + L, z + lean), (x, y + L + .08, z + lean * 1.05), (x, y + L + .28, z + lean * 1.15)], [.012, (.05, .014), .002], tip, METAL, 4)
-def sword(s, a, b, c=STEEL): s.loft([a, tuple(i + (j - i) * .18 for i, j in zip(a, b))], [.022, .022], LEATHER, PLAIN, 4); s.loft([tuple(i + (j - i) * .2 for i, j in zip(a, b)), b], [(.035, .01), (.012, .004)], c, METAL, 4)
-def round_shield(s, x, y, z, r, c, rim=BRONZE):
-    with s.push(x, y, z, 0, 1, pi / 2): s.lathe(0, 0, 0, [(r, 0), (r * .8, .05), (.001, .09)], c, PLAIN, 12); s.lathe(0, -.01, 0, [(r * 1.04, 0), (r * 1.04, .035), (r * .9, .045)], rim, METAL, 12); s.lathe(0, .06, 0, [(r * .22, 0), (.001, .07)], rim, METAL, 8)
-def gun(s, x, y, z, L=1.3, c='2b2f33', wood=WOODC, tilt=.35): s.loft([(x, y - .1, z - L * .3), (x, y, z), (x, y + L * .3 * tilt, z + L * .35)], [(.03, .06), (.025, .035), (.02, .025)], wood, WOOD, 5); s.rod((x, y + .02, z), (x, y + L * .65 * tilt, z + L * .72), .017, c, METAL)
 def wheel(s, x, y, z, r, c=WOODC, w=.08, n=12, spokes=6):
     with s.push(x, y, z, 0, 1, 0, pi / 2):
         for i in range(n):
@@ -61,47 +17,32 @@ def wheel(s, x, y, z, r, c=WOODC, w=.08, n=12, spokes=6):
         for i in range(spokes): a = tau * i / spokes; s.rod((0, 0, 0), (r * sin(a), 0, r * cos(a)), w * .3, c, WOOD, n=4)
         s.cyl(0, -w, 0, r * .16, w * 2, c, WOOD, 7)
 
-def horse(s, coat, x=0, z=0, mane='1d1612', barding=None):
-    H = 1.42
-    s.loft([(x, 1.14, z - .8), (x, 1.17, z - .62), (x, 1.13, z - .2), (x, 1.12, z + .2), (x, 1.2, z + .58), (x, 1.3, z + .74)], [(.09, .12), (.25, .29), (.25, .29), (.25, .3), (.2, .27), (.1, .16)], barding or coat, PLAIN if barding else FUR, 11, fine=2)
-    s.loft([(x, 1.2, z + .58), (x, 1.55, z + .85), (x, 1.84, z + 1.0)], [(.13, .22), (.1, .15), (.08, .1)], coat, FUR, 8, fine=2)
-    s.loft([(x, 1.88, z + .94), (x, 1.84, z + 1.1), (x, 1.68, z + 1.32), (x, 1.58, z + 1.45)], [(.075, .09), (.09, .11), (.06, .075), (.05, .05)], coat, FUR, 8)
-    for q in (-1, 1): s.loft([(x + q * .05, 1.94, z + .98), (x + q * .065, 2.07, z + .97)], [.03, .004], coat, FUR, 4)
-    s.loft([(x, 1.98, z + .96), (x, 1.72, z + .74), (x, 1.4, z + .52)], [(.02, .06), (.025, .1), (.02, .05)], mane, FUR, 5)
-    s.loft([(x, 1.26, z - .8), (x, 1.05, z - .95), (x, .55, z - .95)], [.045, .06, .02], mane, FUR, 5)
-    for q, f, ph in ((-1, 1, 0), (1, 1, pi), (-1, -1, pi), (1, -1, 0)):
-        zz = z + (.5 if f > 0 else -.6); s.moving(LEG, 1.1, ph); xx = x + q * .15
-        s.loft([(xx, 1.12, zz), (xx, .62, zz + (.02 if f > 0 else .06)), (xx, .3, zz - (.0 if f > 0 else .1)), (xx, .02, zz)], [(.1, .15), (.06, .08), (.04, .045), (.06, .07)], coat, FUR, 6, cols=[coat, coat, mane, '1c1512']); s.still()
-    s.box(x, 1.4, z - .22, .44, .05, .5, LEATHER, PLAIN)
-
-def rider(s, coat, mount, **k): horse(s, mount, barding=k.pop('barding', None)); return man(s, coat, y=1.45, z=-.05, seat=True, **k)
-
+def foot(name, *a, **k): s = new(name, len(S)); start(s); s.solo = True; man(s, *a, **k); return s
 # People of peace
-s = new("Hunter"); man(s, '8a6a48', '7a5c3e', skirt=.28, hat='hair', right=(-.12, -.18, .28), sleeve=SKIN[0]); spear(s, -.33, .15, .28, 2.0, '8d8d86'); s.loft([(0, 1.5, -.12), (0, 1.1, -.18)], [(.2, .05), (.16, .04)], 'c0a27c', FUR, 7)
-s = new("Huntress"); man(s, '9c7a55', '6b5038', skin=1, skirt=.34, hat='hair', hatc='1f1712', right=(-.05, -.25, .3), left=(.12, -.05, .42), sleeve=SKIN[1]); s.loft([(.33, .95, .42), (.33, 1.42, .55), (.33, 1.9, .42)], [.015, .022, .012], WOODC, WOOD, 4, fine=3)
-s = new("Scout"); man(s, '4f5d3c', '5b4631', hat='hood', hatc='43502f', right=(-.12, -.18, .28), cape='3f4a2c', left=(.05, .2, .25)); s.rod((-.33, .02, .28), (-.33, 1.9, .28), .02, WOODC, WOOD)
-s = new("Settler"); man(s, 'a88a5e', '5a4632', skin=1, hat='cone', hatc='c9ab6a', right=(-.1, -.2, .26), pack='7d5f3f'); s.rod((-.31, .02, .26), (-.31, 1.7, .26), .02, WOODC, WOOD)
-s = new("Settler woman"); man(s, '8f4f3a', '8f4f3a', skin=0, skirt=.72, hat='hood', hatc='d8c39a', left=(-.12, -.28, .24), right=(.12, -.28, .24)); s.lathe(0, 1.12, .3, [(.12, 0), (.2, .16), (.18, .18)], 'b08d55', THATCH, 9)
-s = new("Worker"); man(s, 'b59a6a', '4c4034', skin=2, hat='bowl', hatc='c7a866', right=(-.05, .05, .25), left=(-.05, -.25, .25)); s.rod((-.26, 1.55, .3), (.12, .95, .22), .02, WOODC, WOOD); s.box(-.3, 1.52, .3, .1, .1, .3, IRON, METAL)
+s = foot("Hunter", '8a6a48', '7a5c3e', skirt=.28, hat='hair', right=(-.12, -.18, .28), sleeve=SKIN[0]); spear(s, -.33, .15, .28, 2.0, '8d8d86'); s.loft([(0, 1.5, -.12), (0, 1.1, -.18)], [(.2, .05), (.16, .04)], 'c0a27c', FUR, 7)
+s = foot("Huntress", '9c7a55', '6b5038', skin=1, skirt=.34, hat='hair', hatc='1f1712', sleeve=SKIN[1], **BOWMAN); bow(s, .16, 1.4, .4, .52); quiver(s, '7a5636')
+s = foot("Scout", '4f5d3c', '5b4631', hat='hood', hatc='43502f', right=(-.12, -.18, .28), cape='3f4a2c', left=(.05, .2, .25)); s.rod((-.33, .02, .28), (-.33, 1.9, .28), .02, WOODC, WOOD)
+s = foot("Settler", 'a88a5e', '5a4632', skin=1, hat='cone', hatc='c9ab6a', right=(-.1, -.2, .26), pack='7d5f3f'); s.rod((-.31, .02, .26), (-.31, 1.7, .26), .02, WOODC, WOOD)
+s = foot("Settler woman", '8f4f3a', '8f4f3a', skin=0, skirt=.72, hat='hood', hatc='d8c39a', left=(-.12, -.28, .24), right=(.12, -.28, .24)); s.lathe(0, 1.12, .3, [(.12, 0), (.2, .16), (.18, .18)], 'b08d55', THATCH, 9)
+s = foot("Worker", 'b59a6a', '4c4034', skin=2, hat='bowl', hatc='c7a866', right=(-.05, .05, .25), left=(-.05, -.25, .25)); s.rod((-.26, 1.55, .3), (.12, .95, .22), .02, WOODC, WOOD); s.box(-.3, 1.52, .3, .1, .1, .3, IRON, METAL)
 s = new("Handcart"); s.box(0, .55, 0, .8, .1, 1.3, WOODC, WOOD)
 for q in (-1, 1): s.box(q * .4, .6, 0, .05, .3, 1.3, WOODC, WOOD); wheel(s, q * .5, .45, 0, .45, WOODC, .07); s.rod((q * .35, .6, .6), (q * .3, .85, 1.4), .025, WOODC, WOOD)
 for i in range(4): s.blob(-.2 + .4 * (i % 2), .85, -.35 + .6 * (i // 2), .24, ['b89a66', '8c6c44', 'a5502f', 'c7b48b'][i], PLAIN, .9)
-s = new("Merchant"); man(s, '7a3d6b', '4b3527', skin=1, skirt=.6, hat='bowl', hatc='e0c987', cape='c28b3a', right=(-.1, -.2, .26)); s.rod((-.31, .02, .26), (-.31, 1.8, .26), .02, WOODC, WOOD)
+s = foot("Merchant", '7a3d6b', '4b3527', skin=1, skirt=.6, hat='bowl', hatc='e0c987', cape='c28b3a', right=(-.1, -.2, .26)); s.rod((-.31, .02, .26), (-.31, 1.8, .26), .02, WOODC, WOOD)
 s = new("Packhorse"); horse(s, '7a5638')
 for q in (-1, 1): s.blob(q * .36, 1.1, -.2, .3, 'b4965f' if q > 0 else 'a5502f', PLAIN, 1.0)
 s.box(0, 1.42, -.2, .5, .22, .7, '6b8a8f', PLAIN)
-s = new("Priest"); man(s, 'e4dcc6', 'e4dcc6', skin=1, skirt=.8, hat='hood', hatc='e4dcc6', right=(-.1, -.1, .28)); s.rod((-.31, .02, .28), (-.31, 2.1, .28), .022, 'caa24a', METAL); s.blob(-.31, 2.18, .28, .1, 'e8c55a', METAL, 1)
-s = new("Noble"); man(s, '3c4f8f', '2c2f45', skirt=.5, hat='bowl', hatc='d9b04a', cape='8e2c3a', right=(-.05, -.3, .25), left=(.05, -.1, .35))
+s = foot("Priest", 'e4dcc6', 'e4dcc6', skin=1, skirt=.8, hat='hood', hatc='e4dcc6', right=(-.1, -.1, .28)); s.rod((-.31, .02, .28), (-.31, 2.1, .28), .022, 'caa24a', METAL); s.blob(-.31, 2.18, .28, .1, 'e8c55a', METAL, 1)
+s = foot("Noble", '3c4f8f', '2c2f45', skirt=.5, hat='bowl', hatc='d9b04a', cape='8e2c3a', right=(-.05, -.3, .25), left=(.05, -.1, .35))
 # Foot
-def foot(name, *a, **k): s = new(name, len(S)); s.tag = man(s, *a, **k); return s
 s = foot("Spearman", '9c5a3c', '6b4a34', skirt=.24, hat='hair', right=(-.1, -.1, .22), left=(.0, -.3, .26)); spear(s, -.31, .1, .22, 2.2, BRONZE, .1); round_shield(s, .26, 1.18, .32, .36, 'b8854a', WOODC)
 s = foot("Hoplite", '8e2f28', 'a9754f', skirt=.26, hat='crest', hatc=BRONZE, armor=BRONZE, right=(-.1, -.05, .22), left=(.0, -.28, .26)); spear(s, -.31, .1, .22, 2.4, STEEL, .1); round_shield(s, .26, 1.18, .33, .42, '8e2f28', BRONZE)
-s = foot("Legionary", 'a12f28', 'a9754f', skirt=.3, hat='crest', hatc=STEEL, armor=STEEL, right=(-.08, -.24, .28), left=(.0, -.28, .26)); sword(s, (-.3, 1.2, .28), (-.3, 1.62, .55)); s.loft([(.1, 1.15, .4), (.26, 1.15, .46), (.44, 1.15, .4)], [(.5, .02), (.5, .03), (.5, .02)], 'a12f28', PLAIN, 6, up=(0, 0, 1)); s.blob(.26, 1.15, .5, .08, BRONZE, METAL)
+s = foot("Legionary", 'a12f28', 'a9754f', skirt=.3, hat='crest', hatc=STEEL, armor=STEEL, right=(-.08, -.24, .28), left=(.0, -.28, .26)); sword(s, (-.3, 1.2, .28), (-.3, 1.62, .55)); scutum(s, .27, 1.1, .44, .62, 1.08, 'a12f28')
 s = foot("Swordsman", '37506e', '3b332c', skin=3, hat='helm', hatc=IRON, armor=IRON, skirt=.32, right=(-.08, -.1, .3), left=(.0, -.28, .24)); sword(s, (-.3, 1.34, .3), (-.34, 2.15, .52)); round_shield(s, .26, 1.18, .31, .33, '37506e', IRON)
-s = foot("Samurai", '7c2430', '2b2622', skin=3, hat='helm', hatc='2a2226', armor='7c2430', skirt=.36, right=(.08, -.2, .34), left=(-.16, -.24, .3)); sword(s, (-.12, 1.2, .33), (-.3, 2.1, .62)); s.loft([(-.16, 2.0, .06), (0, 1.9, .12), (.16, 2.0, .06)], [.01, .022, .01], 'd9b04a', METAL, 4)
+s = foot("Samurai", '7c2430', '2b2622', skin=3, hat='helm', hatc='2a2226', armor='7c2430', skirt=.36, right=(.08, -.2, .34), left=(-.16, -.24, .3)); sword(s, (-.12, 1.2, .33), (-.3, 2.1, .62)); s.loft([(-.17, 1.97, .1), (-.09, 1.84, .14), (0, 1.79, .155), (.09, 1.84, .14), (.17, 1.97, .1)], [(.003, .01), (.006, .014), (.012, .02), (.006, .014), (.003, .01)], 'd9b04a', METAL, 6, fine=2)
 s = foot("Tribal", 'd6a64a', SKIN[2], skin=2, sleeve=SKIN[2], skirt=.3, hat='feather', hatc='8a5a2a', right=(-.1, -.05, .25), left=(.0, -.28, .26)); spear(s, -.31, .35, .25, 1.6, STEEL, .25); s.loft([(.26, .72, .33), (.26, 1.15, .36), (.26, 1.58, .33)], [(.03, .02), (.24, .03), (.03, .02)], 'e6dcc4', PLAIN, 8, fine=3); s.box(.26, .85, .37, .05, .6, .02, '3a2a1e')
 s = foot("Pikeman", '6a6f3a', '7a3b2a', hat='bowl', hatc=STEEL, armor=STEEL, right=(-.05, -.05, .25), left=(-.3, -.3, .3)); spear(s, -.27, .1, .28, 4.2, STEEL, .35)
-s = foot("Archer", '4c6a3d', '5a4632', skin=1, skirt=.26, hat='hood', hatc='3f5a33', left=(.1, .0, .5), right=(.12, .0, .2)); s.loft([(.31, .75, .42), (.31, 1.42, .62), (.31, 2.1, .42)], [.012, .026, .012], WOODC, WOOD, 4, fine=3); s.rod((.31, .77, .42), (.31, 2.08, .42), .004, 'e8e0cc'); s.rod((.0, 1.44, .2), (.31, 1.44, .9), .01, WOODC); s.cyl(-.12, 1.15, -.22, .07, .5, LEATHER, PLAIN, 6)
+s = foot("Archer", '4c6a3d', '5a4632', skin=1, skirt=.26, hat='hood', hatc='3f5a33', **BOWMAN); bow(s, .16, 1.4, .4, .68); quiver(s)
 s = foot("Crossbowman", '7a4a2c', '40372f', hat='bowl', hatc=IRON, armor='7d6a4c', right=(.1, -.22, .3), left=(-.12, -.18, .42)); s.rod((0, 1.2, .2), (0, 1.26, .85), .03, WOODC, WOOD); s.loft([(-.36, 1.2, .62), (0, 1.26, .8), (.36, 1.2, .62)], [.012, .024, .012], IRON, METAL, 4, fine=2)
 s = foot("Musketeer", '2f4a86', 'd8d2c0', hat='tricorn', hatc='231c18', right=(.02, -.22, .26), left=(-.2, -.12, .46), skirt=.28); gun(s, -.05, 1.24, .28, 1.5); s.box(0, 1.1, .13, .06, .42, .03, 'e8e2d2')
 s = foot("Rifleman", '8e2c2a', '2e3440', hat='shako', hatc='1f1c1c', right=(.02, -.22, .26), left=(-.2, -.12, .46), pack='4a3b2c'); gun(s, -.05, 1.24, .28, 1.5); s.box(0, 1.1, .13, .06, .42, .03, 'e8e2d2')
@@ -111,12 +52,22 @@ s = new("Mech");
 for q, ph in ((-1, 0), (1, pi)): s.moving(LEG, 1.5, ph); s.loft([(q * .38, 1.5, 0), (q * .45, .95, .22), (q * .45, .42, -.12), (q * .45, .06, .05)], [(.17, .2), (.14, .17), (.1, .12), (.2, .28)], '7d8790', METAL, 7); s.still()
 s.box(0, 1.45, 0, .95, .3, .62, '3b444c', METAL); s.box(0, 1.75, -.02, 1.15, .75, .8, '8a959d', METAL, top=.8); s.box(0, 2.05, .36, .52, .22, .14, '6fe0ff', GLOW); s.box(0, 2.5, -.1, .4, .18, .4, '3b444c', METAL)
 for q in (-1, 1): s.blob(q * .74, 2.28, 0, .25, '8a959d', METAL, .9, 8); s.loft([(q * .78, 2.2, 0), (q * .84, 1.75, .12), (q * .8, 1.6, .6)], [.12, .11, .1], '59646c', METAL, 7); s.rod((q * .8, 1.6, .5), (q * .8, 1.6, 1.15), .055, '22272b', METAL, n=7)
+# The first peoples, and what they made of stone. Once cut from code in src/stoneage.gd.
+def flint(s, x, y, z, w, h, d, c='6a6f72'): s.loft([(x, y - h, z), (x, y - h * .4, z), (x, y + h * .5, z), (x, y + h, z)], [(w * .5, d * .4), (w, d), (w * .8, d * .8), (.004, .004)], c, STONE, 6, jitter=.12)
+def binding(s, x, y, z, r=.032): s.loft([(x, y - .035, z), (x, y + .035, z)], [r, r], 'b79a63', CLOTH, 7)
+def hide(s, c='c0a27c'): s.loft([(-.02, 1.5, -.1), (0, 1.32, -.17), (0, 1.02, -.2)], [(.2, .045), (.2, .045), (.12, .03)], c, FUR, 9); s.loft([(.17, 1.52, -.06), (.08, 1.42, .13), (-.08, 1.2, .14)], [(.05, .03), (.055, .02), (.02, .012)], c, FUR, 7, fine=2)
+s = foot("Stone warrior", '8a6a48', SKIN[2], skin=2, sleeve=SKIN[2], skirt=.3, hat='hair', right=(-.1, -.1, .26), left=(-.0, -.34, .22), beard=.05); hide(s, 'a08a68'); a = start(s); s.rod((-.31, 1.1, .2), (-.33, 2.02, .42), .021, WOODC, WOOD, .024, 7); flint(s, -.33, 1.95, .43, .055, .13, .06); binding(s, -.33, 1.93, .4, .04); held(s, a, 'R', CUT)
+s = foot("Club bearer", '9c7a55', SKIN[1], skin=1, sleeve=SKIN[1], skirt=.34, hat='hair', hatc='1f1712', right=(-.12, .02, .24), left=(.02, -.3, .24)); hide(s, '7d6248'); a = start(s); s.loft([(-.33, 1.24, .16), (-.33, 1.5, .26), (-.34, 1.8, .36), (-.34, 2.08, .45), (-.34, 2.16, .47)], [.018, .022, .04, .058, .03], '7a5632', WOOD, 8); [s.loft([(-.34 + .045 * sin(j * 1.3), 1.86 + .03 * j, .38 + .012 * j + .045 * cos(j * 1.3)), (-.34 + .1 * sin(j * 1.3), 1.9 + .03 * j, .39 + .012 * j + .1 * cos(j * 1.3))], [.013, .001], 'cfc9b8', STONE, 5) for j in range(6)]; held(s, a, 'R', CUT)
+s = foot("Axeman", 'a88a5e', '5a4632', skin=1, sleeve=SKIN[1], skirt=.3, hat='hair', right=(-.1, -.12, .26), left=(-.02, -.3, .24), beard=.07); a = start(s); s.rod((-.31, 1.02, .2), (-.32, 1.95, .38), .02, WOODC, WOOD, .02, 7); s.loft([(-.32, 1.82, .3), (-.32, 1.83, .4), (-.32, 1.84, .52)], [(.022, .035), (.024, .05), (.004, .075)], '7d8478', STONE, 7); binding(s, -.32, 1.82, .36, .036); held(s, a, 'R', CUT)
+s = foot("Quarrier", '9c7a55', '6b5038', skin=2, sleeve=SKIN[2], skirt=.32, hat='hair', right=(-.08, .0, .3), left=(-.04, -.22, .34)); a = start(s); s.rod((-.29, 1.3, .26), (-.3, 1.78, .38), .02, WOODC, WOOD, .02, 7); flint(s, -.3, 1.72, .39, .06, .1, .07, '9a948a'); binding(s, -.3, 1.7, .36, .036); held(s, a, 'R', CUT); a = len(s.v); s.rock(.17, 1.14, .36, .2, .15, .17, '9a948a', STONE); held(s, a, 'L')
+s = foot("Spear thrower", 'a88a5e', SKIN[2], skin=2, sleeve=SKIN[2], skirt=.28, hat='hair', right=(-.12, .4, -.1), left=(.06, -.02, .44), beard=.04); hide(s, 'b08d5f'); a = start(s); s.rod((-.33, 1.82, -.85), (-.33, 2.06, .95), .014, '8a6338', WOOD, .013, 7); s.loft([(-.33, 2.06, .93), (-.33, 2.08, 1.04), (-.33, 2.1, 1.16)], [(.012, .008), (.03, .008), .001], '3f3a36', STONE, 5); s.rod((-.33, 1.78, .02), (-.33, 1.84, -.5), .014, '5a3c22', WOOD, n=6); s.loft([(-.33, 1.84, -.5), (-.33, 1.9, -.53)], [.012, .006], 'e0d6bc', PLAIN, 5); held(s, a, 'R', THROW); [s.rod((-.05 + .07 * j, .95, -.2), (.04 + .09 * j, 2.05, -.23), .012, '7a5530', WOOD, .008, 5) for j in range(2)]
+s = foot("Bronze axeman", 'c9a06a', SKIN[2], skin=2, sleeve=SKIN[2], skirt=.34, hat='helm', hatc=BRONZE, right=(-.1, .02, .28), left=(.02, -.24, .3), beard=.06); axe(s, (-.31, 1.14, .22), (-.34, 2.08, .46), 'c9853a', .2); s.loft([(.02, .74, .4), (.1, 1.1, .45), (.18, 1.46, .4)], [(.2, .02), (.25, .03), (.2, .02)], 'a8794a', FUR, 9) if 0 else round_shield(s, .27, 1.16, .33, .32, 'a8794a', BRONZE); s.loft([(0, 1.5, .1), (0, 1.32, .15), (0, 1.16, .14)], [(.13, .02), (.14, .02), (.1, .02)], 'c9853a', METAL, 8)
 # Mounted
 s = new("Horseman"); rider(s, '6d4a2c', '7b5233', skin=1, hat='helm', hatc=IRON, right=(-.12, -.1, .3), left=(-.02, -.25, .36)); spear(s, -.33, 1.1, .3, 2.0, IRON, .35); round_shield(s, .34, 1.95, .2, .28, '8e4b2a', IRON)
 s = new("Companion"); rider(s, 'b8b0a0', '4a3020', hat='crest', hatc=BRONZE, armor=BRONZE, cape='a5782a', right=(-.12, -.1, .3), left=(-.02, -.25, .36)); spear(s, -.33, 1.0, .3, 3.0, STEEL, .5)
 s = new("Mandekalu"); rider(s, 'e2d9c2', '8d6a48', skin=2, hat='hood', hatc='e8c55a', cape='2f6a52', right=(-.12, -.1, .3), left=(-.02, -.25, .36)); spear(s, -.33, 1.1, .3, 2.3, STEEL, .3); round_shield(s, .34, 1.95, .2, .33, 'c08c3c', WOODC)
 s = new("Knight"); rider(s, STEEL, '3a2f2a', hat='great', hatc=STEEL, armor=STEEL, barding='8e2c3a', right=(-.12, -.18, .3), left=(-.02, -.25, .36)); s.rod((-.33, 1.72, -.5), (-.3, 2.1, 2.3), .035, 'd8cfb8', WOOD, .015); s.loft([(.36, 2.25, .22), (.38, 1.95, .28), (.36, 1.55, .22)], [(.2, .02), (.18, .03), (.01, .01)], 'd9b04a', PLAIN, 7, up=(0, 0, 1))
-s = new("Horse archer"); rider(s, '8b5a35', 'a37a4a', skin=1, hat='hood', hatc='5d3a24', left=(.1, .0, .46), right=(.12, .0, .2)); s.loft([(.31, 1.5, .4), (.31, 1.97, .58), (.31, 2.45, .4)], [.012, .026, .012], WOODC, WOOD, 4, fine=3); s.rod((0, 1.98, .15), (.31, 1.98, .85), .01, WOODC)
+s = new("Horse archer"); rider(s, '8b5a35', 'a37a4a', skin=1, hat='hood', hatc='5d3a24', **BOWMAN); bow(s, .16, 1.93, .35, .5); quiver(s, y=1.6)
 s = new("Hussar"); rider(s, '27508a', '5c3a26', hat='shako', hatc='1f1c1c', cape='8e2c2a', right=(-.1, .25, .2), left=(-.02, -.25, .36)); sword(s, (-.31, 2.24, .2), (-.36, 3.0, .45))
 s = new("Chariot")
 for q in (-.4, .4): horse(s, '6e4a30' if q < 0 else '8a6a4c', x=q, z=1.1)
@@ -223,10 +174,6 @@ for x in (-1, 1):
     for z in (-1, 1): s.rod((0, .1, 0), (x * .85, .16, z * .85), .05, '4d565d', METAL); s.cyl(x * .85, .1, z * .85, .08, .16, '22272b', METAL, 6); s.lathe(x * .85, .27, z * .85, [(.5, 0), (.5, .015)], 'aeb9bf', METAL, 12)
 
 if __name__ == "__main__":
-    K = .029
-    for s in S:
-        v = np.array(s.v); top = v[:, 1].max()
-        for i in range(len(v)): s.c[i] = s.c[i] * (.72 + .34 * min(1, max(0, v[i, 1]) / top))
-        s.v = [p * K for p in v]; s.u2 = [(a * K, b) for a, b in s.u2]
+    finish(S)
     print({s.name: s.tris() for s in S}, len(S), sum(s.tris() for s in S))
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/troops.glb"), S)

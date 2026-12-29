@@ -1087,6 +1087,7 @@ var impact = -1
 var impact_time = 0
 func battle(i):
  impact = i
+ globe.troops.struck(i)
  impact_time = Time.get_ticks_msec()
 
 func effects():

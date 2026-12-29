@@ -9,18 +9,9 @@ import troops
 from troops import *
 L = []
 def new(name, seed=None): s = Shape(name, seed or len(L) + 41); L.append(s); return s
-def foot(name, *a, **k): s = new(name); man(s, *a, **k); return s
+def foot(name, *a, **k): s = new(name); start(s); s.solo = True; man(s, *a, **k); return s
 HIDE, FLAX, RED, BLUE = '8a6a48', 'd8c9a2', '8e2c2a', '34567a'
 
-def tall_shield(s, x, y, z, w, h, c, rim=WOODC, code=PLAIN, bulge=.07):
-    """A curved board carried upright before the body, with a rim and a boss."""
-    s.loft([(x - w / 2, y, z - bulge), (x - w * .25, y, z), (x + w * .25, y, z), (x + w / 2, y, z - bulge)], [(h / 2, .022)] * 4, c, code, 6, up=(0, 0, 1))
-    for q in (-1, 1): s.loft([(x - w * .5, y + q * h * .49, z - bulge), (x, y + q * h * .49, z + .015), (x + w * .5, y + q * h * .49, z - bulge)], [.024] * 3, rim, WOOD, 5)
-    s.blob(x, y, z + .04, .07, rim, METAL if rim in (STEEL, IRON, BRONZE) else WOOD, .9, 7)
-def axe(s, a, b, head, blade=.2):
-    s.rod(a, b, .022, WOODC, WOOD, .018)
-    d = [j - i for i, j in zip(a, b)]; p = [i + v * .92 for i, v in zip(a, d)]
-    s.loft([(p[0], p[1], p[2] - .05), (p[0], p[1], p[2] + .05), (p[0], p[1], p[2] + blade)], [(.012, .04), (.014, .05), (.004, .13)], head, METAL, 6)
 def bag(s, x, y, z, r=.13, c='a5865c'): s.blob(x, y, z, r, c, PLAIN, 1.1, 7)
 def sandbags(s, z, w, rows=2):
     for r in range(rows):
@@ -144,7 +135,7 @@ s = foot("Maceman", 'c9a06a', SKIN[2], skin=2, sleeve=SKIN[2], skirt=.34, hat='h
 s = foot("Halberdier", 'a83a2e', 'd9b04a', hat='bowl', hatc=STEEL, armor='a6abb0', skirt=.2, right=(-.06, -.12, .26), left=(-.2, -.3, .34)); s.rod((-.27, .05, .3), (-.27, 2.75, .27), .022, WOODC, WOOD); s.loft([(-.27, 2.72, .27), (-.27, 3.08, .27)], [(.03, .02), (.004, .004)], STEEL, METAL, 5)
 s.loft([(-.27, 2.52, .29), (-.27, 2.54, .46), (-.27, 2.5, .6)], [(.012, .1), (.012, .15), (.004, .2)], STEEL, METAL, 6); s.loft([(-.27, 2.55, .24), (-.27, 2.5, .06)], [(.012, .05), (.004, .008)], STEEL, METAL, 5)
 s = foot("Line infantryman", '2f4f86', 'e6e1d4', hat='shako', hatc='1a1a1c', pack='5b4030', right=(.0, -.16, .22), left=(-.2, -.08, .5)); gun(s, -.06, 1.32, .35, 1.3, '5a3b22', '3c4043', .0); s.rod((-.06, 1.34, 1.05), (-.06, 1.34, 1.5), .012, STEEL, METAL); s.loft([(-.17, 1.5, .13), (.17, 1.05, .14)], [(.035, .01)] * 2, 'f2efe6', PLAIN, 4); s.loft([(.17, 1.5, .13), (-.17, 1.05, .14)], [(.035, .01)] * 2, 'f2efe6', PLAIN, 4)
-s = foot("Longbowman", '5a7a42', '6b5238', hat='hood', hatc='43603a', skirt=.26, right=(-.02, -.02, .02), left=(-.02, .04, .52)); s.loft([(.19, .55, .3), (.19, .95, .5), (.19, 1.48, .56), (.19, 2.0, .5), (.19, 2.4, .3)], [.012, .02, .026, .02, .012], '8a5a32', WOOD, 6, fine=2); s.rod((.19, .55, .3), (-.22, 1.42, .06), .006, 'e8e0cc'); s.rod((.19, 2.4, .3), (-.22, 1.42, .06), .006, 'e8e0cc'); s.rod((-.22, 1.42, .06), (.22, 1.48, .72), .01, 'd8c9a2', WOOD); s.box(-.12, 1.35, -.2, .12, .5, .1, '5d4029', PLAIN)
+s = foot("Longbowman", '5a7a42', '6b5238', hat='hood', hatc='43603a', skirt=.26, **BOWMAN); bow(s, .16, 1.4, .4, .95, '8a5a32'); quiver(s, '5d4029')
 for i in range(4): s.rod((-.16 + i * .03, 1.8, -.2), (-.16 + i * .03, 1.98, -.21), .012, 'e8e0cc')
 def fins(s, z, r, h, c): [s.box(q * r if w else 0, .72 + (0 if w else q * r), z, h if w else .03, .03 if w else h, .5, c, METAL, top=.7) for q in (-1, 1) for w in (0, 1)]
 def cradle(s, l, c='3a4147'): s.box(0, .1, 0, .7, .14, l, c, METAL); [s.box(0, .26, z, .5, .3, .12, c, METAL) for z in (-l * .3, l * .3)]; [s.cyl(q * .4, .02, z, .14, .14, '1e1e1d', PLAIN, 10) for q in (-1, 1) for z in (-l * .4, l * .4)]
@@ -159,11 +150,6 @@ for q in (-1, 1): s.rod((q * .28, .82, -.9), (q * .28, .82, .95), .035, '8a6cff'
 engine(s, 0, .82, -2.05, .2, 'b07aff')
 
 if __name__ == "__main__":
-    K = .029
-    bake(L, 14, reach=.22, deep=.45)
-    for s in L:
-        v = np.array(s.v); top = v[:, 1].max()
-        for i in range(len(v)): s.c[i] = s.c[i] * (.78 + .3 * min(1, max(0, v[i, 1]) / top))
-        s.v = [p * K for p in v]; s.u2 = [(a * K, b) for a, b in s.u2]
+    finish(L)
     print({s.name: s.tris() for s in L}, len(L), sum(s.tris() for s in L))
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/legion.glb"), L)

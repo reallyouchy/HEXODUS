@@ -51,22 +51,20 @@ const ENGINES = {"Sea reavers": ["Longship", 2, 0.3, 1.2, ""], "Recon drones": [
 "Galley": ["Galley", 1, 0.3, 1.5, ""], "Wa'a": ["Canoe", 2, 0.22, 1.3, ""], "Longship": ["Longship", 1, 0.3, 1.5, ""], "Frigate": ["Galleon", 1, 0.3, 1.25, ""], "Privateer": ["Galleon", 1, 0.3, 1.2, ""], "Buccaneer sloop": ["Galleon", 1, 0.3, 1.1, ""], "Barbary corsair": ["Galley", 1, 0.3, 1.5, ""], "Commerce raider": ["Ironclad", 1, 0.3, 1.4, ""], "Galleon": ["Galleon", 1, 0.3, 1.5, ""],
 "Ship of the line": ["Galleon", 1, 0.3, 1.7, ""], "Ironclad": ["Ironclad", 1, 0.3, 1.5, ""], "Destroyer": ["Destroyer", 1, 0.3, 1.35, ""], "Battleship": ["Battleship", 1, 0.3, 1.45, ""], "Submarine": ["Submarine", 1, 0.3, 1.35, ""]}
 
-const StoneAge = preload("res://src/stoneage.gd")
 func setup(globe):
  g = globe
- march = g.scape.lone_mat.duplicate()
- march.set_shader_parameter("gait", 1.0)
- g.scape.lone_mat.set_shader_parameter("gait", 0.0)
+ # One material for all: what each figure is doing travels with the figure.
+ march = g.scape.lone_mat
+ march.set_shader_parameter("gait", 0.0)
  for pack in [preload("res://art/troops.glb"), preload("res://art/uniquetroops.glb"), preload("res://art/people.glb"), preload("res://art/signature.glb"), preload("res://art/legion.glb"), preload("res://art/future.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
- StoneAge.figures(meshes)
  meshes["Dog"] = g.scape.meshes.get("Dog", null)
  meshes["~Elephantry"] = g.scape.meshes.get("~Elephantry", null)
 
 func clear():
- for s in squads.values(): s.node.queue_free()
+ for s in squads.values(): if not s.has("lost"): s.node.queue_free()
  squads = {}
  torches = []
 
@@ -127,15 +125,41 @@ func assemble(rows, parent):
   if meshes.get(k, null) == null: continue
   var mm = MultiMesh.new()
   mm.transform_format = MultiMesh.TRANSFORM_3D
+  # Colours are asked for only because figures without them come out black in the Compatibility renderer.
+  mm.use_colors = true
+  mm.use_custom_data = true
   mm.mesh = meshes[k]
   mm.instance_count = groups[k].size()
+  for j in groups[k].size():
+   mm.set_instance_color(j, Color.WHITE)
+   mm.set_instance_custom_data(j, Color(IDLE, 0.0, own(k, j), 0.0))
   var inst = MultiMeshInstance3D.new()
   inst.multimesh = mm
   inst.material_override = g.scape.lone_mat
   inst.cast_shadow = int(g.shade > 0)
   node.add_child(inst)
-  parts.append([inst, groups[k]])
+  parts.append([inst, groups[k], jointed(k), k])
  return {"node": node, "parts": parts}
+
+## What a figure is doing, as art/works.gdshader knows it, and the number that sets one apart from the next.
+const IDLE = 0.0
+const STRIKE = 1.0
+const TOIL = 2.0
+const JOLT = 3.0
+const FALL = 4.0
+const CHEER = 5.0
+func own(k, j): return fposmod(j * 0.381966 + absi(hash(k)) % 97 * 0.0103, 1.0)
+var joints = {}
+## Whether a model has limbs that bend by themselves.
+func jointed(k):
+ if not joints.has(k): joints[k] = meshes[k].surface_get_format(0) & Mesh.ARRAY_FORMAT_CUSTOM0 != 0
+ return joints[k]
+## Tells every figure of a company what to do. `gait` runs from 0 at rest over 1 at a walk to 2 at a run.
+func tell(s, act, f, gait = 0.0, spread = 0.0):
+ for part in s.parts:
+  for j in part[1].size():
+   var o = own(part[3], j)
+   part[0].multimesh.set_instance_custom_data(j, Color(act, clampf(f - o * spread, 0.0, 1.0) if act else f + o, o, gait))
 
 ## Where a hull floats: on the sea, on the level of a lake, or on the river under it. Drawn up on land, it lies on the ground.
 func float_at(v, id):
@@ -157,7 +181,10 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    var b = g.pose(v) * Basis(Vector3.UP, yaw)
    var at = (v + (b.x * a.x + b.z * a.y) * g.w.spacing).normalized()
    var own = Clash.pose(s.act.style, s.act.f, j, s.act.beat) if s.has("act") else null
-   if own: at = (at + (b.z * own[0] + b.x * own[1]) * g.w.spacing).normalized()
+   if own:
+    # Jointed figures lean, duck and swing with their own bodies.
+    if part[2]: own = [own[0], own[1], own[2] if s.act.style == "leap" else 0.0, own[3] * 0.4 if s.act.style == "gallop" else 0.0, own[4] * (1.0 if s.act.style in ["whirl", "circle", "swirl"] else 0.3)]
+    at = (at + (b.z * own[0] + b.x * own[1]) * g.w.spacing).normalized()
    var line = file
    if file > 0.0:
     var place = along(way, s.gone - (rank / 2) * 0.05 * s.grow * minf(1.0, pow(3.0 / s.grow, 0.6)))
@@ -230,6 +257,8 @@ func along(way, d):
  return [way[0], (way[1] - way[0]).normalized()]
 
 func refresh():
+ var was = squads if g.motion and not g.quick_fight and g.height() < 9.0 and DisplayServer.get_name() != "headless" else {}
+ mourn(was)
  clear()
  if posts_of != g.w:
   posts_of = g.w
@@ -249,6 +278,7 @@ func refresh():
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)
   s.at = u.at
+  if boat == "": s.last = ["Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, u.get("person", "")]
   if not facing.has(u.uid): facing[u.uid] = fposmod(u.uid * 2.4, TAU)
   squads[u.uid] = s
   if s.sea and in_river(u.at):
@@ -256,6 +286,66 @@ func refresh():
    facing[u.uid] = g.scape.yaw_to(post(u.at, true), g.w.river_at(u.at, 0.15)[0])
   stand(s, post(u.at, s.sea), u.at, facing[u.uid], s.lift)
   if sim.has("Fire", sim.players[u.owner]) and s.lift == 0.0: kindle(s, sim.players[u.owner])
+
+## Whoever is gone since the last look falls where they stood, a moment later, when the blow lands. After a whole round of
+## turns too much has changed to show, and the map only shows how things stand.
+var fallen = []
+func mourn(was):
+ var gone = []
+ var live = {}
+ for u in g.sim.units: live[u.uid] = u
+ for uid in was:
+  var s = was[uid]
+  if s.get("sea", false) or not s.at in g.sim.p.vision: continue
+  if not live.has(uid):
+   if s.has("last"): gone.append([s, {}])
+  elif s.has("last") and live[uid].hp < s.last[1] - 1.0:
+   # Those who are left close up; the rest stay behind.
+   var left = {}
+   for r in ranks(s.last[0], live[uid].hp, "", s.last[2]): left[r[0]] = left.get(r[0], 0) + 1
+   if s.parts.any(func(p): return p[1].size() > left.get(p[3], 0)): gone.append([s, left])
+ if gone.size() > 5: return
+ for e in gone:
+  var s = e[0]
+  s.lost = true
+  s.keep = e[1]
+  s.t = -0.45
+  s.erase("act")
+  s.erase("time")
+  for c in s.node.get_children(): if not c is MultiMeshInstance3D: c.queue_free()
+  for part in s.parts:
+   for j in part[1].size():
+    if j < s.keep.get(part[3], 0): part[0].multimesh.set_instance_transform(j, Transform3D(Basis().scaled(Vector3.ONE * 1e-6), part[0].multimesh.get_instance_transform(j).origin))
+  fallen.append(s)
+
+func bury(delta):
+ for s in fallen.duplicate():
+  s.t += delta
+  if s.t >= 4.2 or not g.motion:
+   s.node.queue_free()
+   fallen.erase(s)
+   continue
+  if s.t < 0.0: continue
+  tell(s, FALL, minf(1.0, s.t / 1.1), 0.0, 0.3)
+  for part in s.parts:
+   for j in part[1].size():
+    if j < s.keep.get(part[3], 0): continue
+    var mm = part[0].multimesh
+    var tr = mm.get_instance_transform(j)
+    # Engines have no knees: they settle on one side. In the end the ground takes everything.
+    var up = tr.origin.normalized()
+    if not part[2] and s.t < 0.9: tr.basis = Basis(tr.basis.z.normalized(), delta * 0.35 * (1.0 if j % 2 else -1.0)) * tr.basis
+    if s.t > 2.6: tr.origin -= up * delta * 0.05 * s.grow * g.scape.width()
+    mm.set_instance_transform(j, tr)
+
+## Whoever stands on a tile when a blow lands there staggers.
+func struck(id):
+ if not g.motion or g.quick_fight: return
+ for s in squads.values(): if s.at == id and not s.has("act") and not s.has("time"): s.jolt = 0.0
+
+## A band at work: digging, gathering, building.
+func toil(uid):
+ if squads.has(uid) and g.motion and not g.quick: squads[uid].toil = 0.0
 
 ## Once a people has fire, its companies carry their own light after dark.
 func kindle(s, f):
@@ -366,6 +456,7 @@ func walk(uid, origin):
  var s = squads[uid]
  var from = post(origin, s.sea)
  var to = post(s.at, s.sea)
+ s.old = facing.get(uid, 0.0)
  facing[uid] = g.scape.yaw_to(from, to)
  if not g.motion or g.quick:
   stand(s, to, s.at, facing[uid], s.lift)
@@ -381,8 +472,8 @@ func walk(uid, origin):
    s.way = way
    s.long = 0.0
    for k in range(1, way.size()): s.long += way[k].distance_to(way[k - 1]) / g.w.spacing
- for part in s.parts: part[0].material_override = march
- stand(s, from, origin, facing[uid], s.lift)
+ s.far = s.long if s.has("way") else from.distance_to(to) / g.w.spacing
+ stand(s, from, origin, s.old, s.lift)
 
 const Clash = preload("res://src/clash.gd")
 ## A company goes at a tile in the way of its kind, and comes back to wherever it stands now.
@@ -392,45 +483,90 @@ func fight(uid, origin, target, kind):
  var row = Clash.row(g.sim, kind)
  s.erase("time")
  s.erase("way")
- s.act = {"t": 0.0, "f": 0.0, "long": row[3], "style": row[0], "beat": Clash.beat(kind), "from": post(origin, s.sea), "to": post(target)}
+ s.act = {"t": 0.0, "f": 0.0, "long": row[3], "style": row[0], "beat": Clash.beat(kind), "from": post(origin, s.sea), "to": post(target), "target": target, "shots": row[2]}
+ s.erase("jolt")
+ s.old = facing.get(uid, 0.0)
  facing[uid] = g.scape.yaw_to(s.act.from, s.act.to)
- for part in s.parts: part[0].material_override = march
 
 func act_out(uid, s, delta):
  var e = s.act
  e.t += delta
  e.f = minf(1.0, e.t / e.long)
- var there = e.from.lerp(e.to, Clash.lead(e.style, e.f))
- var v = there.lerp(post(s.at, s.sea), smoothstep(0.68, 1.0, e.f)).normalized()
- stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
+ var lead = Clash.lead(e.style, e.f)
+ var there = e.from.lerp(e.to, lead)
+ var back = smoothstep(0.68, 1.0, e.f)
+ var v = there.lerp(post(s.at, s.sea), back).normalized()
+ # After the blow they turn their backs, go home and face the foe again.
+ var about = PI * smoothstep(0.66, 0.73, e.f) * (1.0 - smoothstep(0.92, 1.0, e.f)) if s.lift == 0.0 and not s.sea and Clash.lead(e.style, 0.66) > 0.3 else 0.0
+ stand(s, v, g.w.locate(v, s.at), lerp_angle(s.get("old", facing[uid]), facing[uid], smoothstep(0.0, 0.12, e.f)) + about, s.lift)
+ # Feet keep time with the ground that goes by under them.
+ var pace = v.distance_to(e.get("v", v)) / g.w.spacing / maxf(0.001, delta)
+ e.v = v
+ e.gone = e.get("gone", 0.0) + pace * delta * STRIDES
+ e.pace = lerpf(e.get("pace", 0.0), clampf(pace * 1.6, 0.0, 2.0), minf(1.0, delta * 14.0))
+ for part in s.parts:
+  var mm = part[0].multimesh
+  for j in part[1].size():
+   var o = own(part[3], j)
+   var blow = Clash.blow(e.style, e.f, j, e.beat, e.shots) if part[2] or part[3] in DRIVEN else -1.0
+   mm.set_instance_custom_data(j, Color(STRIKE, blow, o, 0.0) if blow >= 0.0 and blow < 1.0 else Color(IDLE, e.gone + o * 0.35, o, e.pace))
  if e.f < 1.0: return
+ var won = fallen.any(func(x): return x.at == e.target and x.keep.is_empty())
  s.erase("act")
- for part in s.parts: part[0].material_override = g.scape.lone_mat
  stand(s, post(s.at, s.sea), s.at, facing[uid], s.lift)
+ tell(s, IDLE, 0.0)
+ if won and not s.sea: s.cheer = 0.0
 
+## How many strides a figure takes to cross a tile, by the size it is drawn at.
+const STRIDES = 2.3
+## Engines whose arms, barrels and wheels answer to a blow.
+const DRIVEN = []
 var tick = 0.0
 func advance(delta):
  visible = g.height() < 16.0
+ if fallen: bury(delta)
  if not visible: return
  for uid in squads:
   var s = squads[uid]
   if s.has("act"):
    act_out(uid, s, delta)
    continue
-  if not s.has("time"): continue
-  s.time += delta
-  var f = minf(1.0, s.time / (1.15 if s.has("way") else 0.75))
-  var to = post(s.at, s.sea)
-  var v = s.from.lerp(to, smoothstep(0.0, 1.0, f)).normalized()
-  if s.has("way"):
-   var on = smoothstep(0.0, 1.0, f)
-   s.gone = on * s.long
-   var at = along(s.way, s.gone)
-   # They form up on the road, march, and open out again at the far end.
-   stand(s, at[0], g.w.locate(at[0], s.at), atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z)), 0.0, maxf(0.001, smoothstep(0.0, 0.18, on) * (1.0 - smoothstep(0.86, 1.0, on))))
-   if f >= 1.0: facing[uid] = atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z))
-  else: stand(s, v, g.w.locate(v, s.at), facing[uid], s.lift)
-  if f >= 1.0:
-   s.erase("time")
-   for part in s.parts: part[0].material_override = g.scape.lone_mat
+  if s.has("time"):
+   travel(uid, s, delta)
+   continue
+  for k in SHORT:
+   if not s.has(k): continue
+   s[k] += delta / SHORT[k][1]
+   if s[k] < 1.0: tell(s, SHORT[k][0], s[k], 0.0, SHORT[k][2])
+   else:
+    s.erase(k)
+    tell(s, IDLE, 0.0)
+   break
  carry()
+
+## Things done on the spot: which, for how long, and how far the figures fall out of step.
+const SHORT = {"jolt": [JOLT, 0.7, 0.25], "toil": [TOIL, 2.6, 0.0], "cheer": [CHEER, 1.7, 0.2]}
+func travel(uid, s, delta):
+ s.time += delta
+ var f = minf(1.0, s.time / (1.35 if s.has("way") else 0.95))
+ var on = smoothstep(0.0, 1.0, f)
+ var to = post(s.at, s.sea)
+ var v = s.from.lerp(to, on).normalized()
+ # They set off, find their pace and slow down again before they stand.
+ var gait = clampf(6.0 * f * (1.0 - f) * maxf(0.8, s.far) * 1.3, 0.0, 2.0)
+ var stride = on * s.far * STRIDES
+ for part in s.parts:
+  var mm = part[0].multimesh
+  for j in part[1].size():
+   var o = own(part[3], j)
+   mm.set_instance_custom_data(j, Color(IDLE, stride + o * 0.4, o, gait * (0.94 + 0.12 * o)))
+ if s.has("way"):
+  s.gone = on * s.long
+  var at = along(s.way, s.gone)
+  # They form up on the road, march, and open out again at the far end.
+  stand(s, at[0], g.w.locate(at[0], s.at), atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z)), 0.0, maxf(0.001, smoothstep(0.0, 0.18, on) * (1.0 - smoothstep(0.86, 1.0, on))))
+  if f >= 1.0: facing[uid] = atan2(at[1].dot(g.pose(at[0]).x), at[1].dot(g.pose(at[0]).z))
+ else: stand(s, v, g.w.locate(v, s.at), lerp_angle(s.get("old", facing[uid]), facing[uid], smoothstep(0.0, 0.3, f)), s.lift)
+ if f >= 1.0:
+  s.erase("time")
+  tell(s, IDLE, 0.0)

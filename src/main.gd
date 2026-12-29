@@ -3496,12 +3496,14 @@ func preach():
  update_map()
 
 func harvest():
+ var who = actor.uid
  var msg=sim.harvest(actor)
  if msg: toast(msg); return
  sfx("gather")
  toast(sim.p.events[0])
  let_go()
  update_map(true)
+ g.troops.toil(who)
 
 func tame():
  var msg = sim.Wildlife.tame(sim, actor)

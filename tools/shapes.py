@@ -17,6 +17,7 @@ def linear(c): return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2
 def mix(a, b, f): return hexcol(a) * (1 - f) + hexcol(b) * f
 
 class Shape:
+    carry = False
     def __init__(s, name, seed=1):
         s.name = name; s.v = []; s.n = []; s.c = []; s.u = []; s.u2 = []; s.f = []
         s.rng = random.Random(seed); s.stack = [np.eye(4)]; s.motion = (0, 0, 0); s.ao = True
@@ -108,7 +109,10 @@ class Shape:
             d = p[min(q + 1, len(p) - 1)] - p[max(q - 1, 0)]; d = d / max(1e-9, np.linalg.norm(d))
             ref = np.array(up, float)
             if abs(d @ ref) > .96: ref = np.array((0, 0, 1.)) if abs(d[2]) < .9 else np.array((1., 0, 0))
-            side = np.cross(ref, d); side /= np.linalg.norm(side); top = np.cross(d, side)
+            near = side - d * (side @ d) if s.carry and q else None
+            # Limbs carry their first ring along, so that a bend never wrings them.
+            side = near if near is not None and np.linalg.norm(near) > .3 else np.cross(ref, d)
+            side /= np.linalg.norm(side); top = np.cross(d, side)
             for i in range(n):
                 a = tau * i / n; v.append(p[q] + side * cos(a) * r[q][0] + top * sin(a) * r[q][1])
                 if cc is not None: vc.append(cc[q])
@@ -284,7 +288,7 @@ def write(path, shapes):
         if lim: e["min"] = a.min(0).tolist(); e["max"] = a.max(0).tolist()
         acc.append(e); return len(acc) - 1
     for s in shapes:
-        rows = np.hstack([np.array(s.v), np.array(s.n), linear(np.array(s.c)), np.array(s.u), np.array(s.u2)]).astype(np.float32)
+        rows = np.hstack([np.array(s.v), np.array(s.n), linear(np.array(s.c)), np.array(s.u), np.array(s.u2)] + ([s.bones] if hasattr(s, 'bones') else [])).astype(np.float32)
         uniq, inv = np.unique(np.round(rows, 5), axis=0, return_inverse=True); idx = inv.reshape(-1)[np.array(s.f).reshape(-1)]
         t = idx.reshape(-1, 3); t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
         uniq = uniq.astype(np.float32); at = {}
@@ -292,6 +296,9 @@ def write(path, shapes):
         n = uniq[:, 3:6]; at["NORMAL"] = put((n / np.maximum(1e-9, np.linalg.norm(n, axis=1))[:, None]).astype(np.float32), "VEC3", 5126, 34962)
         at["COLOR_0"] = put((np.hstack([np.clip(uniq[:, 6:9], 0, 1), np.ones((len(uniq), 1))]) * 65535 + .5).astype(np.uint16), "VEC4", 5123, 34962); acc[-1]["normalized"] = True
         at["TEXCOORD_0"] = put(uniq[:, 9:11].copy(), "VEC2", 5126, 34962); at["TEXCOORD_1"] = put(uniq[:, 11:13].copy(), "VEC2", 5126, 34962)
+        # Joints of the figures in tools/body.py. Godot hands texture coordinates 2 to 5 to the shader as CUSTOM0 and CUSTOM1.
+        if hasattr(s, 'bones'):
+            for k in range(4): at["TEXCOORD_%d" % (k + 2)] = put(uniq[:, 13 + k * 2:15 + k * 2].copy(), "VEC2", 5126, 34962)
         ind = put(t.reshape(-1).astype(np.uint16), "SCALAR", 5123, 34963) if len(uniq) < 65535 else put(t.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
         meshes.append({"name": s.name, "primitives": [{"attributes": at, "indices": ind, "material": 0}]}); nodes.append({"name": s.name, "mesh": len(meshes) - 1})
     j = {"asset": {"version": "2.0", "generator": "HEXODUS tools/shapes.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "materials": [{"name": "Works", "pbrMetallicRoughness": {"metallicFactor": 0}}], "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}

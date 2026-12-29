@@ -1,6 +1,6 @@
 extends RefCounted
-## What the first peoples made and wore: clubs and axes of stone, a dog at heel, people sitting by a fire, and the
-## great stones and mounds that outlast every camp. All of it is cut here from code, in the format of the other models.
+## A dog at heel, people sitting by a fire, and the great stones and mounds that outlast every camp. All of it is cut
+## here from code, in the format of the other models. The people and their stone tools come from tools/troops.py.
 const Arbor = preload("res://src/arbor.gd")
 const WOODEN = 3.0
 const FUR = 11.0
@@ -100,15 +100,22 @@ static func remake(mesh, form = Callable(), dye = Callable()):
  if form.is_valid(): for i in a[0].size(): a[0][i] = form.call(a[0][i])
  if dye.is_valid(): for i in a[3].size(): a[3][i] = dye.call(a[3][i], a[0][i])
  var out = ArrayMesh.new()
- out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+ # The joints of a figure travel along: see tools/body.py.
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_format(0) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
  return out
 
-## A figure with something in its hand.
-static func arm(mesh, add):
- var out = remake(mesh)
- var st = open()
- add.call(st)
- st.commit(out)
+## Someone who sits keeps the legs still, and breathes from where the hips are now.
+static func seated(mesh):
+ var out = remake(mesh, sit)
+ var a = out.surface_get_arrays(0)
+ if a[Mesh.ARRAY_CUSTOM1] == null: return out
+ for i in a[0].size():
+  a[Mesh.ARRAY_CUSTOM1][i * 4 + 1] -= 0.019
+  a[Mesh.ARRAY_CUSTOM1][i * 4 + 3] = 2.0
+  if a[Mesh.ARRAY_TEX_UV][i].y in [24.0, 25.0, 26.0]: a[Mesh.ARRAY_TEX_UV][i].y = 29.0
+ var form = out.surface_get_format(0) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM_BASE)
+ out = ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, form)
  return out
 
 static func sit(p):
@@ -117,52 +124,10 @@ static func sit(p):
  var t = (hip - p.y) / hip
  return Vector3(p.x * (1.0 + 0.5 * t), 0.003 + 0.004 * (1.0 - t) + 0.3 * maxf(0.0, p.z + 0.008), p.z + 0.021 * t)
 
-## Everything the companies wear and hold.
-static func figures(meshes):
- if not meshes.has("Settler"): return
- var grip = Vector3(0.0105, 0.027, 0.008)
- var bark = Color("6d4a2a")
- var flint = Color("5f6468")
- meshes["Stone warrior"] = arm(meshes.Settler, func(st):
-  rod(st, grip - Vector3(0, 0.006, 0.003), grip + Vector3(0.004, 0.026, 0.006), 0.0011, 0.0019, bark)
-  stone(st, grip + Vector3(0.0042, 0.021, 0.0062), Vector3(0.0048, 0.0085, 0.0042), 0.4, 3.0, flint, 0.1, 0.2, 0.1)
-  rod(st, grip + Vector3(0.0036, 0.021, 0.0052), grip + Vector3(0.0044, 0.0245, 0.0064), 0.0031, 0.0031, Color("b79a63")))
- meshes["Club bearer"] = arm(meshes["Settler woman"] if meshes.has("Settler woman") else meshes.Settler, func(st):
-  rod(st, grip - Vector3(0, 0.005, 0.002), grip + Vector3(0.002, 0.018, 0.005), 0.0011, 0.0024, bark)
-  rod(st, grip + Vector3(0.002, 0.018, 0.005), grip + Vector3(0.0032, 0.028, 0.0075), 0.0028, 0.0036, bark.lightened(0.12))
-  for j in 5: stone(st, grip + Vector3(0.0028 + 0.0032 * sin(j * 1.3), 0.0215 + 0.001 * j, 0.0065 + 0.0032 * cos(j * 1.3)), Vector3(0.0011, 0.0022, 0.0011), j, 2.0 + j, Color("cfc9b8"), 0.0, 0.1))
- meshes["Axeman"] = arm(meshes.Settler, func(st):
-  rod(st, grip - Vector3(0, 0.008, 0.002), grip + Vector3(0.001, 0.022, 0.004), 0.0011, 0.0013, bark)
-  stone(st, grip + Vector3(0.001, 0.0165, 0.0065), Vector3(0.0014, 0.0055, 0.0062), 0.0, 6.0, Color("7d8478"), 0.0, 0.1, 0.0))
- # The mace of a mail-clad foot soldier, beaten out into the broad edge of a bronze axe.
- if meshes.has("Maceman"):
-  var top = 0.0
-  for v in meshes.Maceman.surface_get_arrays(0)[0]: top = maxf(top, v.y)
-  var knob = top * 0.905
-  var mid = Vector3.ZERO
-  var many = 0
-  for v in meshes.Maceman.surface_get_arrays(0)[0]:
-   if v.y > knob:
-    mid += v
-    many += 1
-  mid /= maxi(1, many)
-  meshes["Bronze axeman"] = remake(meshes.Maceman, func(v):
-   if v.y <= knob: return v
-   var d = v - mid
-   var out = clampf(d.z / 0.0026, -1.0, 1.0)
-   return mid + Vector3(d.x * 0.22, d.y * (0.55 + 0.75 * maxf(0.0, out)), d.z * (1.0 + 1.5 * maxf(0.0, out))), func(col, v): return Color(0.8, 0.52, 0.22, col.a) if v.y > knob else col)
- meshes["Quarrier"] = arm(meshes["Huntress"] if meshes.has("Huntress") else meshes.Settler, func(st):
-  rod(st, grip - Vector3(0, 0.004, 0.002), grip + Vector3(0.001, 0.014, 0.003), 0.0011, 0.0013, bark)
-  stone(st, grip + Vector3(0.001, 0.0095, 0.003), Vector3(0.0035, 0.0065, 0.0035), 0.3, 9.0, Color("9a948a"), 0.0, 0.3, 0.0))
- meshes["Spear thrower"] = arm(meshes.Settler, func(st):
-  rod(st, grip + Vector3(-0.001, -0.022, -0.016), grip + Vector3(0.002, 0.036, 0.02), 0.0009, 0.0008, Color("8a6338"))
-  rod(st, grip + Vector3(0.002, 0.036, 0.02), grip + Vector3(0.0025, 0.0435, 0.0247), 0.001, 0.0001, Color("3a2718"))
-  for j in 2: rod(st, Vector3(-0.004 + 0.004 * j, 0.018, -0.0085), Vector3(-0.007 + 0.006 * j, 0.062, -0.0095), 0.0008, 0.0003, Color("7a5530")))
-
 ## Folk by the fire and what stays in the ground after them, for the town drawer.
 static func stage(meshes, people):
  var names = ["Settler", "Settler woman", "Huntress"]
- for j in 3: if people.has(names[j]): meshes["Sitter_%d" % j] = remake(people[names[j]], sit)
+ for j in 3: if people.has(names[j]): meshes["Sitter_%d" % j] = seated(people[names[j]])
  if meshes.has("~Wolves"): meshes["Dog"] = dog(meshes["~Wolves"])
  var st = open()
  stone(st, Vector3(0, -0.02, 0), Vector3(0.03, 0.19, 0.022), 0.3, 1.0, LICHEN, 0.05, 0.6, 0.35)

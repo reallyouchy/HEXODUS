@@ -87,6 +87,25 @@ static func pose(m, f, n, beat):
   "swirl": return [0.1 * sin(f * TAU * 1.5 + n * 2.0) * sin(f * PI), 0.13 * cos(f * TAU * 1.5 + n * 2.0) * sin(f * PI), 0.04 * swing * on, 0.3 * sin(f * PI), 0.4 * sin(f * TAU * 1.5 + n)]
  return [0.0, 0.0, 0.0, 0.0, 0.0]
 
+## How far through a single blow or shot of its own a jointed figure is, from 0 to 1, or below 0 between them.
+## A blow lands at about half way and a shot leaves at a third.
+static func blow(m, f, n, beat, shots):
+ match m:
+  "rank": return (f - (0.08 if n % 2 else 0.28)) / 0.42
+  "kneel": return (f - 0.1 - 0.045 * (n % 6)) / 0.42
+  "skirmish": return (f - 0.12 - 0.02 * n) / 0.42
+  "circle", "swirl":
+   var q = (f - 0.16 - 0.05 * (n % 5)) / 0.28
+   return fmod(q, 1.0) if q >= 0.0 and q < 2.0 else -1.0
+  "recoil", "roll", "broad":
+   var q = (f - 0.16 - 0.05 * (n % 3)) / 0.26
+   return fmod(q, 1.0) if q >= 0.0 and q < 2.0 else -1.0
+  "gallop": return (f - 0.2 - 0.02 * (n % 4)) / 0.34
+  "wall": return fmod((f - 0.36) / 0.17, 1.0) if f > 0.36 and f < 0.7 else -1.0
+ # Everyone else lays about, two or three times, never all at once.
+ var q = (f - 0.2 - 0.015 * (n % 5)) / (0.26 if beat < 4.5 else 0.18)
+ return fmod(q, 1.0) if q >= 0.0 and f < 0.72 else -1.0
+
 static func beat(kind): return 3.0 + (absi(hash(kind)) % 40) * 0.075
 
 ## Length, thickness, colour, height of the arc, whether it glows, and the size of what it leaves where it lands.
