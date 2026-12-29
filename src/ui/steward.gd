@@ -46,7 +46,7 @@ static func show(app, d, c, v):
   var no = S.charter_bar(sim, c)
   ui.btn(d, "Make it a full city", 14, y, 312, 38, (func(): S.ripen(sim, c); app.sfx("dawn"); app.update_map(true)) if not no else Callable(), 1 if not no else 0, no if no else "It stops being a colony and takes its orders from you", 16)
  y += 46
- ui.txt(d, "It never sends out settlers, colonists or hunter-gatherers and leaves wonders to you. Order one of its units yourself to take that unit back.", 14, y, 312, maxi(40, d.size.y - y - 6), 13, ui.MUTED, false, 0, true)
+ ui.txt(d, "Sends out no settlers and leaves wonders to you. Order a unit of its own to take it back.", 14, y, 312, maxi(40, d.size.y - y - 6), 13, ui.MUTED, false, 0, true)
 
 ## A button in the production list of a city the player runs, when somebody else could. Returns the room it takes.
 static func offer(app, d, c, y):
