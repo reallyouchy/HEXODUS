@@ -40,6 +40,9 @@ uniform vec4 raising_up=vec4(0.,1.,0.,0.);
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // Ready-made random values, 64 to a side; the card blends between them for us.
 global uniform sampler3D lattice : repeat_enable, filter_linear;
+// Leaves drawn by tools/foliage.py. Surface 21 cuts them out; UV2 then holds a place in the picture.
+global uniform sampler2D foliage : filter_linear_mipmap;
+varying vec2 spray;
 float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 
 // ---- Figures with joints ----
@@ -365,6 +368,7 @@ void ride(inout vec3 p,inout vec3 n,float how,vec4 doing,float t,float own){
 }
 void vertex(){
 	code=floor(UV.x+.5);
+	spray=UV2;
 	float motion=floor(UV.y+.5);
 	float r=INSTANCE_CUSTOM.r+.5;
 	bool site=lone<.5;
@@ -433,6 +437,11 @@ void vertex(){
 		VERTEX.x*=1.+.012*sin(t*1.7+seed*19.);
 		VERTEX.y+=.014*sin((t*7.5+seed*40.)*2.)*step_*UV2.x;
 	}
+	if(code==21.){
+		// Boughs stir, the higher the more.
+		float a_=t*1.3+seed*6.283+VERTEX.x*60.;
+		VERTEX.x+=(sin(a_)+.5*sin(a_*2.3))*.014*VERTEX.y;
+	}
 	person=-1.;
 	if(motion>=20.){
 		vec4 doing=site?vec4(0.,(t*1.1+seed)*step(.01,step_),seed*.83+fract(float(id)*.618),step_):INSTANCE_CUSTOM;
@@ -493,6 +502,12 @@ void fragment(){
 			if(edge<0.)discard;
 			fresh=vec3(1.,.62,.28)*exp(-edge*70.)*.5;
 		}
+	}
+	vec4 cut=vec4(1.);
+	if(code==21.){
+		cut=texture(foliage,spray);
+		vec2 far=fwidth(spray)*vec2(768.);
+		if(cut.a*(1.+.16*max(0.,log2(max(far.x,far.y))))<.45)discard;
 	}
 	vec3 n=abs(local_n);
 	// Lift the baked shade and calm the paint so built things share the land's palette.
@@ -576,6 +591,12 @@ void fragment(){
 		col=mix(col,vec3(.24,.29,.12),smoothstep(.55,.9,local_n.y)*smoothstep(.45,.8,blotch)*.35*(1.-snow));
 	}else if(code==14.)col=mix(col,ground,.45)*(.78+.4*vnoise(local_pos*160.));
 	else if(code==15.)col*=.95+.08*grain;
+	else if(code==21.){col*=.4+1.1*cut.r;rough=1.;}
+	else if(code==22.){
+		// Bark: long furrows that run up the stem.
+		float furrow=vnoise(vec3(local_pos.x*420.,local_pos.y*46.,local_pos.z*420.)+blotch*2.);
+		col*=mix(.92,.5+.95*furrow,.35+.65*close)*(.92+.16*grain);rough=1.;
+	}
 	else if(code>=16.){
 		// What people wear, in links, scales, weave and skin.
 		vec2 u=q*(code==17.?vec2(620.,700.):vec2(1150.));
@@ -651,13 +672,14 @@ void fragment(){
 		}
 	}
 	// Relief: courses, tiles, boards and grain catch the light instead of being only painted on.
-	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.){
+	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.&&code!=21.){
 		float h=.35*grain+.25*blotch;
 		if(code==1.){vec2 b=q*vec2(62.,130.);b.x+=.5*mod(floor(b.y),2.);h+=.55*(hash(vec3(floor(b),3.))*.5-max(lines(b.y,.07),lines(b.x,.05)));}
 		else if(code==2.)h+=.9*abs(sin((n.x>n.z?local_pos.z:local_pos.x)*150.*3.1416));
 		else if(code==3.)h-=.7*lines((n.y>.72?local_pos.x:local_pos.y)*170.,.1);
 		else if(code==13.)h+=1.6*vnoise(vec3(local_pos.x*30.,local_pos.y*150.+blotch*3.,local_pos.z*30.))+.8*vnoise(local_pos*140.);
 		else if(code==4.)h+=.5*smoothstep(.75,.9,rough);
+		else if(code==22.)h+=1.5*vnoise(vec3(local_pos.x*420.,local_pos.y*46.,local_pos.z*420.)+blotch*2.);
 		vec3 px_=dFdx(VERTEX),py_=dFdy(VERTEX);
 		vec3 r1=cross(py_,NORMAL),r2=cross(NORMAL,px_);
 		float det=dot(px_,r1);

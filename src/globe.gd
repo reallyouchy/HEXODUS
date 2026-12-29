@@ -179,13 +179,12 @@ func _ready():
  shell.add_child(groves)
  for i in 9:
   var mat = ShaderMaterial.new()
-  mat.shader = preload("res://art/woodland.gdshader")
+  mat.shader = preload("res://art/bird.gdshader") if i == 4 else preload("res://art/woodland.gdshader")
   mat.set_shader_parameter("leaves", preload("res://art/foliage.png"))
   mat.set_shader_parameter("leafy", 1.0 if i < 2 or i > 4 else 0.0)
   mat.set_shader_parameter("deciduous", 1.0 if i in [1, 6, 8] else 0.0)
   mat.set_shader_parameter("pole", 1.0 if i in [5, 6] else (-1.0 if i in [7, 8] else 0.0))
   mat.set_shader_parameter("graze", 1.0 if i == 3 else 0.0)
-  mat.set_shader_parameter("bird", 1.0 if i == 4 else 0.0)
   grove_mats.append(mat)
  flame_mat.shader = preload("res://art/fire.gdshader")
  smoke_mat.shader = preload("res://art/smoke.gdshader")
@@ -288,9 +287,10 @@ func _ready():
  flora.free()
  preload("res://src/botany.gd").add_species(meshes)
  preload("res://src/arbor.gd").add_species(meshes)
+ preload("res://src/stones.gd").add(meshes)
  Habitat.Trifles.add_scenes(meshes)
  Littoral.grow(meshes)
- for bird in ["Macaw", "Egret"]: meshes[bird] = plumed(meshes.Gull, bird)
+ for bird in ["Gull", "Macaw", "Egret"]: meshes[bird] = preload("res://src/birds.gd").mesh(bird)
  cloud_mesh.radius = 0.5
  cloud_mesh.height = 1
  cloud_mesh.radial_segments = 8
@@ -345,22 +345,6 @@ func mesh_node(parent, mesh, mat):
  return m
 
 ## The gull in other feathers: scarlet, gold and blue from the shoulder to the tip of the wing, or pure white.
-func plumed(gull, kind):
- var out = ArrayMesh.new()
- for s in gull.get_surface_count():
-  var a = gull.surface_get_arrays(s)
-  var at = a[Mesh.ARRAY_VERTEX]
-  var span = 0.01
-  for v in at: span = maxf(span, absf(v.x))
-  var tint = PackedColorArray()
-  for v in at:
-   var x = absf(v.x) / span
-   tint.append(Color(0.95, 0.95, 0.92) if kind == "Egret" else (Color(0.86, 0.05, 0.03) if x < 0.5 else (Color(0.98, 0.72, 0.06) if x < 0.66 else Color(0.03, 0.2, 0.75))))
-  a[Mesh.ARRAY_COLOR] = tint
-  out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-  if gull.surface_get_material(s): out.surface_set_material(s, gull.surface_get_material(s))
- return out
-
 func batch(cell, k, base, x, z, size, yaw = 0.0, factor = Vector3.ONE):
  if w:
   size *= cell_scale()

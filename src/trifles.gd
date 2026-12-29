@@ -2,6 +2,8 @@ extends RefCounted
 ## Little things that lie about in wild country: a mossy log with mushrooms, a termite mound, driftwood
 ## and shells, lilies on a pond. Each is one small scene about a unit across, sunk into the ground.
 const Arbor = preload("res://src/arbor.gd")
+const Leafage = preload("res://src/leafage.gd")
+const Stones = preload("res://src/stones.gd")
 ## Scenes found in each kind of country, most common first.
 const COUNTRY = {
  "Forest": ["Deadfall", "Mossrock", "Toadstools", "Brush", "Stump", "Burrow"],
@@ -24,19 +26,13 @@ const KINDS = ["Deadfall", "Mossrock", "Toadstools", "Brush", "Stump", "Burrow",
 const STILL = ["Deadfall", "Mossrock", "Toadstools", "Stump", "Burrow", "Termites", "Pebbles", "Bones", "Tumble", "Agave", "Cairn", "Driftwood", "Drift"]
 
 static func lump(st, at, size, low, high, rng, rough = 0.18):
- var geo = Arbor.ico()
- var pts = []
- for p in geo[0]: pts.append(at + p * size * (1.0 + rng.randf_range(-rough, rough)))
- for tri in geo[1]:
-  var a = pts[tri[0]]
-  var b = pts[tri[1]]
-  var c = pts[tri[2]]
-  var n = (b - a).cross(c - a).normalized()
-  if n.dot((a + b + c) / 3.0 - at) < 0.0: n = -n
-  if n.y < -0.5: continue
-  st.set_normal(n)
-  st.set_color(low.lerp(high, smoothstep(-0.1, 0.8, n.y) * rng.randf_range(0.75, 1.0)).srgb_to_linear())
-  for p in [a, b, c]: st.add_vertex(p)
+ # Fair round forms, uneven in slow swells and not from corner to corner.
+ var b = Stones.ball(1 if size.x + size.z > 0.1 else 0)
+ var ph = Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
+ var pts = b[0].map(func(d): return at + d * size * (1.0 + rough * (sin(d.x * 3.3 + ph.x + d.y * 2.0) * 0.7 + sin(d.z * 4.1 + ph.y + d.x * 2.3) * 0.6)))
+ Stones.skin(st, pts, b[1], func(p, n): return low.lerp(high, smoothstep(-0.2, 0.85, n.y) * (0.88 + 0.12 * sin(p.x * 37.0 + p.z * 29.0 + ph.z))), 0.92, at.y - size.y * 0.5)
+
+static func rock(st, at, size, low, high, rng, moss = null): Stones.boulder(st, at, size, [low, high] if moss == null else [low, high, moss], rng, 2 if size.x > 0.3 else (1 if size.x > 0.075 else 0), 7, 0.4)
 
 static func leaf(st, base, dir, length, width, low, high, droop = 0.4):
  var side = dir.cross(Vector3.UP).normalized() * width
@@ -53,9 +49,7 @@ static func leaf(st, base, dir, length, width, low, high, droop = 0.4):
   last = now
 
 static func blades(st, at, count, height, spread, low, high, rng, width = 0.02):
- for k in count:
-  var dir = Vector3.RIGHT.rotated(Vector3.UP, TAU * (k + rng.randf()) / count)
-  leaf(st, at + dir * spread * 0.2 * rng.randf(), (dir * spread + Vector3.UP * height).normalized(), height * rng.randf_range(0.7, 1.15), width, low, high.lerp(low, 0.4 * rng.randf()), 0.35)
+ Leafage.tuft(st, at, height * (0.3 + 0.35 * spread), height * 1.1, clampi(count / 3, 2, 5), Leafage.GRASS, low, high, rng, spread * 0.6)
 
 static func spot(rng, near, far): return Vector3.RIGHT.rotated(Vector3.UP, TAU * rng.randf()) * rng.randf_range(near, far)
 
@@ -64,29 +58,35 @@ static func scene(kind):
  rng.seed = hash(kind)
  var st = SurfaceTool.new()
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ st.set_uv2(Vector2.ZERO)
  var bark = Color("5d4a38")
  var moss = Color("6d8a34")
  var up = Vector3.UP
  match kind:
   "Deadfall":
    # A fallen trunk, broken off short, with moss along its back and brackets of fungus.
-   Arbor.tube(st, Vector3(-0.8, 0.07, -0.1), Vector3(0.1, 0.1, 0.05), 0.13, 0.115, bark, 8)
-   Arbor.tube(st, Vector3(0.1, 0.1, 0.05), Vector3(0.95, 0.06, 0.3), 0.115, 0.07, bark, 8)
-   lump(st, Vector3(-0.8, 0.07, -0.1), Vector3(0.05, 0.12, 0.12), Color("a98a5e"), Color("c9a871"), rng, 0.3)
-   Arbor.tube(st, Vector3(0.35, 0.12, 0.1), Vector3(0.55, 0.42, -0.25), 0.04, 0.012, bark, 5)
-   Arbor.tube(st, Vector3(-0.2, 0.12, 0.0), Vector3(-0.1, 0.33, 0.3), 0.035, 0.01, bark, 5)
-   for k in 6: lump(st, Vector3(-0.65 + 0.24 * k, 0.17, -0.07 + 0.06 * k), Vector3(0.15, 0.045, 0.09), moss.darkened(0.3), moss, rng, 0.25)
-   for k in 4: lump(st, Vector3(-0.5 + 0.2 * k, 0.09, 0.09 + 0.05 * k), Vector3(0.05, 0.016, 0.055), Color("b5783c"), Color("f0cf95"), rng, 0.1)
-   for k in 9: leaf(st, spot(rng, 0.2, 0.8) + up * 0.015, spot(rng, 1.0, 1.0), 0.09, 0.03, Color("8a5a2c"), Color("c08a3e"), 0.0)
-   blades(st, Vector3(0.2, 0.0, -0.25), 8, 0.32, 0.6, Color("39521f"), Color("7f9a3f"), rng, 0.03)
+   var low = Color("4a3a2c")
+   var high = Color("8d765c")
+   Stones.limb(st, [Vector3(-0.82, 0.07, -0.12), Vector3(-0.45, 0.09, -0.04), Vector3(0.05, 0.095, 0.05), Vector3(0.5, 0.075, 0.16), Vector3(0.95, 0.05, 0.3)], [0.135, 0.128, 0.115, 0.095, 0.05], low, high, 11, 0.07, 5)
+   # The broken end: pale wood in splinters round a hollow.
+   var heart = Vector3(-0.82, 0.07, -0.12)
+   for k in 9:
+    var o = Vector3(0, sin(TAU * k / 9.0), cos(TAU * k / 9.0)) * rng.randf_range(0.06, 0.11)
+    Stones.limb(st, [heart + o + Vector3(0.05, 0, 0), heart + o * 1.05 - Vector3(rng.randf_range(0.05, 0.17), 0, 0)], [0.026, 0.004], Color("9a7850"), Color("d3b283"), 4, 0.0)
+   lump(st, heart - Vector3(0.004, 0, 0), Vector3(0.012, 0.075, 0.075), Color("2a1e14"), Color("3a2a1c"), rng, 0.1)
+   for q in [[Vector3(0.35, 0.13, 0.1), Vector3(0.47, 0.32, -0.08), Vector3(0.6, 0.46, -0.3), 0.036], [Vector3(-0.2, 0.13, 0.02), Vector3(-0.17, 0.26, 0.17), Vector3(-0.05, 0.36, 0.32), 0.03], [Vector3(0.1, 0.12, 0.05), Vector3(0.16, 0.24, -0.06), Vector3(0.14, 0.31, -0.1), 0.026]]: Stones.limb(st, [q[0], q[1], q[2]], [q[3], q[3] * 0.65, q[3] * 0.2], low, high, 6, 0.0)
+   for k in 7: lump(st, Vector3(-0.68 + 0.2 * k, 0.185 - 0.008 * k, -0.08 + 0.045 * k), Vector3(0.14, 0.032, 0.085 - 0.006 * k), Color("414f25"), Color("78874a"), rng, 0.3)
+   for k in 5: lump(st, Vector3(-0.5 + 0.13 * k, 0.08 + 0.025 * (k % 2), 0.075 + 0.035 * k), Vector3(0.05, 0.014, 0.05), Color("a86a38"), Color("ecc890"), rng, 0.08)
+   for k in 9: leaf(st, spot(rng, 0.2, 0.8) + up * 0.015, spot(rng, 1.0, 1.0), 0.09, 0.03, Color("7a522e"), Color("a87c44"), 0.0)
+   blades(st, Vector3(0.2, 0.0, -0.25), 9, 0.3, 0.6, Color("3f5228"), Color("7f9148"), rng)
+   blades(st, Vector3(-0.45, 0.0, 0.28), 7, 0.22, 0.6, Color("3f5228"), Color("7f9148"), rng)
   "Mossrock":
    for k in 6:
     var p = spot(rng, 0.0, 0.62)
-    var s = rng.randf_range(0.12, 0.34) * (1.25 - p.length())
-    lump(st, p + up * s * 0.2, Vector3(s * 1.2, s * 0.8, s), Color("5b5a55"), Color("9a978c"), rng, 0.2)
-    lump(st, p + up * s * 0.52, Vector3(s * 0.95, s * 0.5, s * 0.8), moss.darkened(0.35), moss.lerp(Color("a3a955"), rng.randf() * 0.5), rng, 0.2)
-   blades(st, Vector3(0.45, 0.0, 0.2), 9, 0.26, 0.7, Color("3f5a22"), Color("8ba348"), rng, 0.025)
-   blades(st, Vector3(-0.4, 0.0, -0.3), 7, 0.22, 0.7, Color("3f5a22"), Color("8ba348"), rng, 0.025)
+    var s = rng.randf_range(0.14, 0.34) * (1.25 - p.length())
+    rock(st, p + up * s * 0.22, Vector3(s * 1.2, s * 0.85, s), Color("5b5a55"), Color("a09c90"), rng, Color("67753e"))
+   blades(st, Vector3(0.45, 0.0, 0.2), 9, 0.26, 0.7, Color("445a2a"), Color("8b9c52"), rng, 0.025)
+   blades(st, Vector3(-0.4, 0.0, -0.3), 7, 0.22, 0.7, Color("445a2a"), Color("8b9c52"), rng, 0.025)
   "Toadstools":
    for k in 11:
     var p = Vector3.RIGHT.rotated(up, TAU * k / 11.0) * rng.randf_range(0.4, 0.62)
@@ -97,22 +97,34 @@ static func scene(kind):
   "Brush":
    for k in 7:
     var p = spot(rng, 0.0, 0.5)
-    lump(st, p + up * 0.17, Vector3(0.2, 0.17, 0.2) * rng.randf_range(0.7, 1.2), Color("2f4a1e"), Color("7f9a42"), rng, 0.3)
-    if k % 2: for j in 5: lump(st, p + up * 0.2 + spot(rng, 0.12, 0.2) + up * rng.randf_range(0.0, 0.12), Vector3.ONE * 0.022, Color("8e1f2a"), Color("d8433f"), rng, 0.05)
+    var s = rng.randf_range(0.14, 0.24)
+    lump(st, p + up * s * 0.7, Vector3(s, s * 0.8, s) * 0.62, Color("26331c"), Color("3f5228"), rng, 0.2)
+    for j in 9:
+     var o = Vector3.RIGHT.rotated(up, j * 2.4) * sqrt(1.0 - pow(1.0 - j / 6.0, 2.0)) if j < 9 else up
+     o = (o + up * (1.0 - j / 6.0)).normalized()
+     Leafage.card(st, p + up * s * 0.75 + o * s * 0.85, o.cross(Vector3(0.3, 1, 0.1)).normalized() * s * 0.6, (up - o * o.y + o * 0.2).normalized() * s * 0.6, Leafage.FINE if k % 3 else Leafage.BROAD, (o + up * 0.6).normalized(), Color("3d5228"), Color("8a9c52").lerp(Color("6d8444"), rng.randf()))
+    if k % 2: for j in 6: lump(st, p + up * s * 0.9 + spot(rng, s * 0.6, s) + up * rng.randf_range(-0.03, 0.08), Vector3.ONE * 0.016, Color("7e2230"), Color("c84a48"), rng, 0.05)
   "Stump":
-   Arbor.tube(st, Vector3.DOWN * 0.05, up * 0.26, 0.24, 0.18, bark, 9)
-   for k in 9:
-    var a = Vector3.RIGHT.rotated(up, TAU * k / 9.0) * 0.18 + up * 0.26
-    var b = Vector3.RIGHT.rotated(up, TAU * (k + 1) / 9.0) * 0.18 + up * 0.26
-    for q in [[up * 0.27, "8f6b3f"], [b, "d9b47c"], [a, "d9b47c"]]:
-     st.set_normal(up)
-     st.set_color(Color(q[1]).srgb_to_linear())
-     st.add_vertex(q[0])
-   for k in 5:
-    var d = Vector3.RIGHT.rotated(up, TAU * k / 5.0 + 0.3)
-    Arbor.tube(st, d * 0.15 + up * 0.07, d * 0.5 - up * 0.04, 0.06, 0.02, bark, 5)
-   lump(st, Vector3(0.12, 0.17, 0.15), Vector3(0.11, 0.1, 0.07), moss.darkened(0.3), moss, rng, 0.2)
-   blades(st, Vector3(-0.3, 0.0, 0.2), 8, 0.3, 0.6, Color("39521f"), Color("7f9a3f"), rng, 0.026)
+   var low = Color("4a3a2c")
+   var high = Color("8d765c")
+   var ring = [Vector3.DOWN * 0.06, up * 0.03, up * 0.13, up * 0.25, up * 0.262]
+   Stones.limb(st, ring, [0.31, 0.235, 0.2, 0.19, 0.183], low, high, 16, 0.07, 7)
+   # The cut face, ring by ring.
+   for j in 5:
+    for k in 16:
+     var a0 = TAU * k / 16.0
+     var a1 = TAU * (k + 1) / 16.0
+     var r0 = 0.036 * j
+     var r1 = 0.036 * (j + 1)
+     for q in [[a0, r0], [a1, r1], [a0, r1], [a0, r0], [a1, r0], [a1, r1]]:
+      st.set_normal(up)
+      st.set_color((Color("c9a26a") if j % 2 else Color("e0c08c")).darkened(0.25 if j == 4 else 0.0).srgb_to_linear())
+      st.add_vertex(Vector3(cos(q[0]), 0, sin(q[0])) * q[1] + up * 0.264)
+   for k in 6:
+    var d = Vector3.RIGHT.rotated(up, TAU * k / 6.0 + 0.3 * sin(k * 3.0))
+    Stones.limb(st, [d * 0.14 + up * 0.1, d * 0.3 + up * 0.03, d * 0.52 - up * 0.04], [0.07, 0.048, 0.012], low, high, 6, 0.0)
+   lump(st, Vector3(0.14, 0.13, 0.16), Vector3(0.09, 0.1, 0.05), Color("414f25"), Color("78874a"), rng, 0.25)
+   blades(st, Vector3(-0.3, 0.0, 0.2), 8, 0.3, 0.6, Color("3f5228"), Color("7f9148"), rng, 0.026)
   "Burrow":
    # Fresh earth thrown out of a hole, with grass left standing behind it.
    lump(st, Vector3(0.0, 0.0, 0.1), Vector3(0.42, 0.13, 0.36), Color("6b4d31"), Color("9b7549"), rng, 0.14)
@@ -140,7 +152,7 @@ static func scene(kind):
    for k in 19:
     var p = spot(rng, 0.0, 0.85)
     var s = rng.randf_range(0.025, 0.1) * (1.15 - p.length() * 0.6)
-    lump(st, p, Vector3(s * 1.3, s * 0.75, s), Color("6f675b").lerp(Color("8f6a4c"), rng.randf()), Color("b3a78f").lerp(Color("c9a27a"), rng.randf()), rng, 0.15)
+    rock(st, p, Vector3(s * 1.3, s * 0.75, s), Color("6f675b").lerp(Color("8f6a4c"), rng.randf()), Color("b3a78f").lerp(Color("c9a27a"), rng.randf()), rng)
   "Bones":
    var bone = Color("e6dcc3")
    Arbor.tube(st, Vector3(-0.55, 0.1, 0.0), Vector3(0.35, 0.16, 0.05), 0.03, 0.035, bone, 5)
@@ -183,7 +195,7 @@ static func scene(kind):
    for k in 7:
     var p = spot(rng, 0.0, 0.65)
     var s = rng.randf_range(0.12, 0.27)
-    lump(st, p + up * 0.03, Vector3(s * 1.3, s * 0.35, s), Color("55565a"), Color("a2a3a0"), rng, 0.2)
+    rock(st, p + up * 0.03, Vector3(s * 1.3, s * 0.42, s), Color("55565a"), Color("a2a3a0"), rng)
     lump(st, p + up * (0.03 + s * 0.27) + spot(rng, 0.0, 0.05), Vector3(s * 0.55, 0.018, s * 0.42), Color("a8622a"), [Color("e0973d"), Color("c2cda0"), Color("d5c35c")][k % 3], rng, 0.3)
    var horn = Color("cbb694")
    for q in [[0.3, 0.05, 0.4, 0.5, 0.17, 0.52], [0.5, 0.17, 0.52, 0.72, 0.14, 0.42], [0.72, 0.14, 0.42, 0.88, 0.27, 0.28], [0.5, 0.17, 0.52, 0.55, 0.33, 0.62], [0.72, 0.14, 0.42, 0.8, 0.31, 0.52]]: Arbor.tube(st, Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]), 0.02, 0.012, horn, 5)
@@ -211,10 +223,10 @@ static func scene(kind):
     Arbor.tube(st, p + up * h * 0.78 + lean * 0.78, p + up * h * 0.95 + lean * 0.95, 0.024, 0.022, Color("6a3f22"), 6)
   "Driftwood":
    var grey = Color("b5a893")
-   Arbor.tube(st, Vector3(-0.75, 0.05, 0.1), Vector3(0.25, 0.09, -0.08), 0.045, 0.06, grey, 7)
-   Arbor.tube(st, Vector3(0.25, 0.09, -0.08), Vector3(0.7, 0.24, 0.12), 0.06, 0.015, grey, 6)
-   Arbor.tube(st, Vector3(0.2, 0.09, -0.08), Vector3(0.45, 0.2, -0.4), 0.04, 0.01, grey, 5)
-   Arbor.tube(st, Vector3(-0.3, 0.03, 0.5), Vector3(0.3, 0.05, 0.42), 0.025, 0.018, grey.darkened(0.1), 5)
+   var low = grey.darkened(0.35)
+   Stones.limb(st, [Vector3(-0.8, 0.03, 0.14), Vector3(-0.4, 0.07, 0.02), Vector3(0.0, 0.07, 0.0), Vector3(0.28, 0.1, -0.09), Vector3(0.5, 0.18, 0.0), Vector3(0.74, 0.27, 0.13)], [0.025, 0.05, 0.058, 0.062, 0.035, 0.008], low, grey.lightened(0.15), 9, 0.1, 3)
+   Stones.limb(st, [Vector3(0.22, 0.1, -0.09), Vector3(0.36, 0.15, -0.24), Vector3(0.45, 0.25, -0.42)], [0.04, 0.026, 0.006], low, grey.lightened(0.1), 6, 0.0)
+   Stones.limb(st, [Vector3(-0.35, 0.025, 0.52), Vector3(0.0, 0.05, 0.45), Vector3(0.34, 0.05, 0.43)], [0.012, 0.027, 0.014], low, grey, 6, 0.0)
    for k in 9: lump(st, spot(rng, 0.25, 0.85) + up * 0.01, Vector3(0.036, 0.02, 0.028), Color("d3a58e"), [Color("fff3e6"), Color("f0c9b0"), Color("e9dcc6")][k % 3], rng, 0.1)
    for j in 5: leaf(st, Vector3(-0.4, 0.03, -0.42), Vector3.RIGHT.rotated(up, TAU * j / 5.0), 0.12, 0.028, Color("e0762f"), Color("f0a050"), 0.05)
    for k in 6: leaf(st, spot(rng, 0.2, 0.7) + up * 0.012, spot(rng, 1.0, 1.0), 0.2, 0.018, Color("3d4a1e"), Color("6c7030"), 0.0)
@@ -234,12 +246,17 @@ static func outward(mesh):
  var v = data[Mesh.ARRAY_VERTEX]
  var n = data[Mesh.ARRAY_NORMAL]
  var c = data[Mesh.ARRAY_COLOR]
+ var uv = data[Mesh.ARRAY_TEX_UV2]
  for i in range(0, v.size(), 3):
+  # Leaves cut from the picture are seen from both sides as they are.
+  if uv and uv[i].x > 0.001: continue
   if (v[i + 2] - v[i]).cross(v[i + 1] - v[i]).dot(n[i] + n[i + 1] + n[i + 2]) >= 0.0: continue
   for list in [v, n, c]:
    var keep = list[i + 1]
    list[i + 1] = list[i + 2]
    list[i + 2] = keep
+ # An alpha of a half tells the shader that this lies low, out of the dusk that gathers at the foot of a tree.
+ for i in c.size(): c[i].a = 0.5
  data[Mesh.ARRAY_VERTEX] = v
  data[Mesh.ARRAY_NORMAL] = n
  data[Mesh.ARRAY_COLOR] = c

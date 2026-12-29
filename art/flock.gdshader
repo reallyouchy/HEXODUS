@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
-uniform vec3 tint : source_color;
+#include "res://art/flap.gdshaderinc"
 uniform float reach;
 uniform float high;
 uniform float pace;
@@ -13,10 +13,11 @@ void vertex(){
 	vec3 on=vec3(cos(a),0.,-sin(a));
 	// Spells of beating, then a glide.
 	float beat=smoothstep(-.3,.5,sin(TIME*.9+INSTANCE_CUSTOM.a*20.));
-	float wing=abs(VERTEX.x)*(.22+.62*beat*sin(TIME*(9.+4.*INSTANCE_CUSTOM.a)+INSTANCE_CUSTOM.a*40.));
-	vec3 p=VERTEX*size;
+	vec3 v=VERTEX,n=NORMAL;
+	flap(v,n,UV.x,TIME*(8.+3.*INSTANCE_CUSTOM.a)+INSTANCE_CUSTOM.a*40.,beat);
+	vec3 p=v*size;
 	vec3 lift=normalize(vec3(0.,1.,0.)-out_*.35);
-	VERTEX=out_*r+vec3(0.,high*INSTANCE_CUSTOM.b+.04*reach*sin(TIME*.5+phase*5.),0.)+cross(on,lift)*p.x+on*p.z+lift*(p.y+wing*size);
-	NORMAL=lift;
+	VERTEX=out_*r+vec3(0.,high*INSTANCE_CUSTOM.b+.04*reach*sin(TIME*.5+phase*5.),0.)+cross(lift,on)*p.x+on*p.z+lift*p.y;
+	NORMAL=normalize(cross(lift,on)*n.x+on*n.z+lift*n.y);
 }
-void fragment(){ALBEDO=tint;ROUGHNESS=.9;}
+void fragment(){ALBEDO=COLOR.rgb;EMISSION=COLOR.rgb*.12;ROUGHNESS=.9;}

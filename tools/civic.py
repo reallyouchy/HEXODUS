@@ -152,7 +152,7 @@ for i in range(12): a = tau * i / 12; s.box(-.025, .001 + .0175 * cos(a) - .0004
 s.box(-.025, .0215, -.026, .0065, .0014, .03, OAK, WOOD); s.box(-.025, .0226, -.026, .004, .0008, .03, '5f9aa4', WATER); s.rod((-.025, -.03, -.038), (-.025, .022, -.038), .0011, BARK, WOOD); [sack(s, .012 + i * .004, 0, .025) for i in range(3)]
 s = new("Weir")   # a sill of rough stones across a river: one unit wide along x, water falls toward +z
 for i in range(17):
-    for j in range(3): s.rock(-.5 + i / 16 + .012 * ((i * 7 + j * 3) % 5 - 2), -.022, -.008 + j * .011, .075, (.027, .023, .018)[j] + .003 * ((i * 5 + j) % 3), .016, ('8f8a7e', '7d786d', 'a09a8c')[(i + j) % 3], STONE, 7, .18)
+    for j in range(3): s.rock(-.5 + i / 16 + .012 * ((i * 7 + j * 3) % 5 - 2), -.022, -.008 + j * .011, .075, (.027, .023, .018)[j] + .003 * ((i * 5 + j) % 3), .016, ('8f8a7e', '7d786d', 'a09a8c')[(i + j) % 3], ROCK, 7, .18, detail=0)
 s = new("Harbor"); 
 # Dry stone quay behind, timber pier before it over the water, a crane at the corner where ships lie.
 s.box(-.012, -.05, -.034, .076, .052, .034, 'a99f8a', STONE); s.box(-.012, .0008, -.0165, .078, .0022, .003, STN, STONE)

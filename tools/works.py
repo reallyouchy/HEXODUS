@@ -61,13 +61,13 @@ s = new("Dates");
 for x, z, h in ((-.028, 0, .07), (.024, .018, .08), (.012, -.026, .064)): 
     s.tree(x, -.004, z, h, 'palm')
     for q in range(3): s.blob(x + h * .1 + cos(q * 2.1) * .006, h * .95, z + sin(q * 2.1) * .006, .004, 'a8602c', PLAIN, 1.4, 5)
-s = new("Haystack"); s.lathe(0, 0, 0, [(.012, -.004), (.0135, .007), (.0105, .016), (.001, .024)], STRAW, THATCH, 9)
+s = new("Haystack"); s.lathe(0, 0, 0, [(.012, -.004), (.0135, .007), (.0128, .0125), (.0098, .018), (.0045, .0225), (.001, .0245)], STRAW, THATCH, 14); [s.rod((cos(i * 1.3) * .0128, .001, sin(i * 1.3) * .0128), (cos(i * 1.3 + .2) * .0165, -.0015, sin(i * 1.3 + .2) * .0165), .0009, STRAW, THATCH, .0003, 3) for i in range(9)]; s.rod((.004, .018, 0), (.006, .031, .001), .0006, '6e5338', WOOD, .0004, 4)
 s = new("Fence"); 
 for i in range(4): s.box(-.03 + .02 * i, -.008, 0, .002, .018, .002, OAK, WOOD)
 for y in (.004, .0078): s.rod((-.031, y, 0), (.031, y, .0), .0008, OAK, WOOD, n=4)
 s = new("Hedge"); 
 for i in range(5): s.blob(-.026 + .013 * i, .003, s.rng.uniform(-.001, .001), .0082, '46622f', sy=.8)
-s = new("Stump"); s.cyl(0, -.004, 0, .0042, .009, BARK, WOOD, 7); s.cyl(0, .005, 0, .0038, .0006, 'c9a878', WOOD, 7)
+s = new("Stump"); s.stem([(0, -.004, 0), (0, .0018, 0), (0, .0052, 0)], [.0052, .0042, .004], '4a3a2c', '8a7258', 12, .06, 5, .5, 5, fine=2); s.lathe(0, .0052, 0, [(.0039, 0), (.0036, .0004), (.0002, .0005)], 'd8b888', PLAIN, 12)
 s = new("Pillar rock"); s.rock(0, -.01, 0, .03, .03, .026, '8f887a')
 
 # ---------------------------------------------------------------- houses
@@ -259,18 +259,34 @@ s.box(.026, .0105, 0, .02, .0012, .052, '7a4636', WOOD)
 
 # ---------------------------------------------------------------- deposits
 def lode(name, rock, ore, code=METAL, glint=0, k=1, sharp=False):
-    s = new(name); r = s.rng
+    """A broken outcrop with the ore showing: seams that run through the rock, a cluster of bright pieces on each block, and spill at its foot."""
+    s = new(name); r = s.rng; rk, oc = hexcol(rock), hexcol(ore); lean = r.uniform(.5, 1.1)
     for i in range(6):
-        a = tau * i / 6 + r.random() * .6; q = 0 if i == 0 else r.uniform(.018, .034) * k; w = r.uniform(.02, .036) * k * (1.3 if i == 0 else .8); x, z = cos(a) * q, sin(a) * q
-        s.rock(x, -.008, z, w, w * r.uniform(.6, .95), w * .9, mix(rock, '6b655c', r.random() * .4), n=8)
-        for j in range(4):
-            b = r.random() * tau; h = r.uniform(.25, .75); ww = r.uniform(.003, .0065) * k; px, pz = x + cos(b) * w * .44 * (1.15 - h * .5), z + sin(b) * w * .4 * (1.15 - h * .5); y = w * h * .72 - .004
+        a = tau * i / 6 + r.random() * .6; q = 0 if i == 0 else r.uniform(.019, .034) * k; w = r.uniform(.022, .034) * k * (1.45 if i == 0 else .85); h = w * r.uniform(.6, .9); x, z = cos(a) * q, sin(a) * q; n0 = len(s.v)
+        s.rock(x, -.004, z, w, h, w * r.uniform(.8, 1), mix(rock, '6b655c', r.random() * .35), n=9, rough=.24, yaw=r.random() * 6, detail=2)
+        for j in range(n0, len(s.v)):   # the seams
+            p = s.v[j]; t = p[1] * lean + p[0] * .55 + p[2] * .35; g = abs(sin(t * 260 / k + 1.4 * sin(p[0] * 210) + i)); m = max(0, (g - .8) / .2) if not sharp else max(0, (g - .9) / .1) * .6; s.c[j] = s.c[j] * (1 - .85 * m) + oc * .85 * m
+        for j in range(5 if i < 4 else 3):
+            b = a + r.uniform(-1.4, 1.4) if i else r.random() * tau; f = r.uniform(.15, .8); ww = r.uniform(.0028, .0058) * k; g = w * .5 * math.sqrt(1 - f * f * .8); px, pz = x + cos(b) * g, z + sin(b) * g; y = -.004 + h * f
             if sharp:
-                t = (px + cos(b) * ww * 1.6, y + ww * 2.4, pz + sin(b) * ww * 1.6); s.loft([(px, y - .002, pz), ((px + t[0]) / 2, (y + t[1]) / 2, (pz + t[2]) / 2), t], [ww * .5, ww * .52, .0002], ore, code, 6, False)
-            else: s.rock(px, y - ww * .4, pz, ww * 1.6, ww * 1.1, ww * 1.5, ore, code, 6, .25, rows=2)
+                for e in range(3):
+                    c = b + (e - 1) * .5; l = ww * r.uniform(1.8, 3.4); u = np.array((cos(c) * .6, 1, sin(c) * .6)); u /= np.linalg.norm(u); o = np.array((px, y - .001, pz)); s.loft([tuple(o), tuple(o + u * l * .75), tuple(o + u * l)], [ww * .36, ww * .4, .0001], mix(ore, 'ffffff', .12 * e), code, 6, False)
+            else: s.rock(px, y - ww * .45, pz, ww * 1.7, ww * 1.25, ww * 1.4, mix(ore, 'ffffff', r.random() * .18), code, 6, .34, yaw=r.random() * 6, rows=2, detail=1 if ww > .004 else 0)
+    for i in range(13):
+        a = r.random() * tau; q = r.uniform(.03, .052) * k; w = r.uniform(.002, .005) * k; s.rock(cos(a) * q, -.001, sin(a) * q, w, w * .7, w * .9, mix(rock, ore, .75 * (i % 2)), code if i % 2 and code != GLASS else ROCK, 5, .3, rows=2, detail=0)
     if glint: s.blob(0, .01, 0, glint, ore, GLOW, n=6)
+    s.c = [np.clip(c * 1.35 + .05, 0, 1) for c in s.c]; s.pale = True
 lode("Copper", '7f7466', '3f8f78'); lode("Tin", '6f6c66', 'c3c7c9'); lode("Iron", '6a5148', '9a4a2e', ROCK); lode("Coal", '3a3836', '191919', METAL); lode("Gold", '8d8574', 'e3b23c'); lode("Silver", '77777a', 'dfe4e8'); lode("Uranium", '67695c', '9fbf3c', PLAIN); lode("Gems", '6d6470', 'b23a5e', GLASS, 0, 1, True); lode("Marble", 'e4e0d8', 'f7f5f0', PLASTER, 0, 1.15); lode("Stone", '938d80', 'a8a294', ROCK, 0, 1.2); lode("Aluminium", 'a2593c', 'dfe3e6', METAL); lode("Clay", 'a8633f', 'bd7850', EARTH); lode("Salt", 'e9e4dc', 'fbfaf6', PLASTER, 0, .9, True)
-s = new("Seep"); s.sheet([(sin(tau * i / 16) * .04 * (1 + .25 * sin(i * 2.3)), .002, cos(tau * i / 16) * .032 * (1 + .2 * cos(i * 1.4))) for i in range(16)], [tuple(range(16))], '15120f', WATER, (0, 1, 0)); s.sheet([(.05 + sin(tau * i / 10) * .013, .002, .03 + cos(tau * i / 10) * .012) for i in range(10)], [tuple(range(10))], '15120f', WATER, (0, 1, 0)); 
+s = new("Seep"); s.pale = True
+# Oil lies in a lobed pool with a dull rainbow at its rim, in ground that it has stained.
+def pool(s, x, z, r, seed):
+    n = 34; g = lambda a: 1 + .2 * sin(a * 2 + seed) + .13 * sin(a * 3 + seed * 2.3) + .06 * sin(a * 7 + seed); v = [(x, .0024, z)]; cc = [hexcol('040305')]; f = []
+    for j, (k, y, c) in enumerate(((.55, .0024, '060508'), (.84, .0023, '0a090d'), (.93, .0021, '3b3350'), (1.0, .0018, '4a5a4a'), (1.18, .0012, '2e251c'), (1.42, -.001, '5a4a38'))):
+        for i in range(n): a = tau * i / n; q = r * k * (g(a) + .06 * (j > 3) * sin(a * 11 + seed)); v.append((x + cos(a) * q, y, z + sin(a) * q * .85)); cc.append(mix(c, ('6a4a7a', '4a7a72', '8a7a4a')[int((a * 2.2 + seed) % 3)], .5) if j in (2, 3) else hexcol(c))
+        for i in range(n): m = (i + 1) % n; f += [(0, 1 + m, 1 + i)] if j == 0 else [(1 + (j - 1) * n + i, 1 + (j - 1) * n + m, 1 + j * n + m, 1 + j * n + i)]
+    s.sheet(v, f, 'ffffff', PLAIN, (0, 1, 0), smooth=True, cols=np.array(cc), jitter=0)
+pool(s, 0, 0, .034, 1); pool(s, .05, .03, .012, 4); pool(s, -.04, .034, .008, 2)
+for i in range(9): a = i * 2.4; s.blob(.012 * cos(a) * (i % 3), .0022, .01 * sin(a) * (i % 3), .0016 + .0006 * (i % 2), '2a2636', METAL, .5, 7)
 for i in range(6): a = i * 1.1; s.rock(cos(a) * .044, -.004, sin(a) * .036, .014, .008, .012, '4a4239')
 def fish(s, x, y, z, k, yaw, col, pitch=0):
     with s.push(x, y, z, yaw, k, pitch):
@@ -394,5 +410,5 @@ s.ao = False
 if __name__ == "__main__":
     print(len(S), "models", sum(s.tris() for s in S), "triangles")
     if '--list' in sys.argv: print({s.name: s.tris() for s in S})
-    bake(S, 12)
+    bake([s for s in S if not hasattr(s, 'pale')], 12); bake([s for s in S if hasattr(s, 'pale')], 12, deep=.34)
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/works.glb"), S)

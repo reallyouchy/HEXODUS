@@ -1,7 +1,7 @@
 extends RefCounted
 ## Leaves for everything that grows. A card is a flat piece that carries a place in the picture art/foliage.png (tools/foliage.py)
 ## in UV2, and art/woodland.gdshader cuts the leaves out of it. Stems, rocks and all else keep UV2 at nothing.
-enum {BROAD, BOUGH, STRAND, FROND, GRASS, FINE}
+enum {BROAD, BOUGH, STRAND, FROND, GRASS, FINE, LANCE, PALM, FAN}
 
 static func open():
  var st = SurfaceTool.new()
@@ -10,7 +10,7 @@ static func open():
  return st
 
 ## Where a point of a cell lies in the whole picture. A little is left at the rim, so that no cell shows in its neighbour.
-static func place(cell, u, v): return Vector2((cell % 3 + lerpf(0.012, 0.988, u)) / 3.0, (cell / 3 + lerpf(0.012, 0.988, v)) / 2.0)
+static func place(cell, u, v): return Vector2((cell % 3 + lerpf(0.012, 0.988, u)) / 3.0, (cell / 3 + lerpf(0.012, 0.988, v)) / 3.0)
 
 static func corner(st, p, uv, n, c):
  st.set_uv2(uv)
@@ -55,3 +55,13 @@ static func tuft(st, at, wide, high, cards, cell, low, top, rng, lean = 0.35):
   var h = high * rng.randf_range(0.75, 1.15)
   var up = (Vector3.UP + dir * lean * rng.randf_range(0.5, 1.3)) * h * 0.5
   card(st, at + dir * wide * 0.35 * rng.randf() + up - Vector3.UP * h * 0.06, side, up, cell, (Vector3.UP * 1.5 + dir * 0.6).normalized(), low, top.lerp(low, 0.35 * rng.randf()))
+
+## What grows close to the ground stays out of the dusk that art/woodland.gdshader lays at the foot of a tree: an alpha of a half says so.
+static func lowly(mesh):
+ var data = mesh.surface_get_arrays(0)
+ var c = data[Mesh.ARRAY_COLOR]
+ for i in c.size(): c[i].a = 0.5
+ data[Mesh.ARRAY_COLOR] = c
+ var out = ArrayMesh.new()
+ out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+ return out

@@ -1455,7 +1455,7 @@ func even(k):
  if not fits_.has(k):
   var box = meshes[k].get_aabb()
   var grown = COVER.has(k)
-  fits_[k] = clampf(minf((0.082 if grown else 0.064) / maxf(0.001, maxf(box.size.x, box.size.z)), (0.061 if grown else 0.037) / maxf(0.001, box.end.y)), 0.35, 1.6)
+  fits_[k] = clampf(minf((0.082 if grown else 0.084) / maxf(0.001, maxf(box.size.x, box.size.z)), (0.061 if grown else 0.046) / maxf(0.001, box.end.y)), 0.35, 1.6)
  return fits_[k]
 
 func scale_of(k):

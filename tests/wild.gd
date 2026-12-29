@@ -52,6 +52,15 @@ func run():
 		var most = -1
 		for i in w.tiles.size():
 			var t = w.tiles[i]
+			# #6 is a natural wonder by its number, + a tile of sand beside the sea.
+			if kind.begins_with("#"):
+				if t.get("natural_id", -1) == int(kind.substr(1)) and (best < 0 or t.get("wonder_center", i) == i): best = i
+				continue
+			if kind == "+":
+				if not t.water and t.form == "Coast" and (bio == "Any" or t.bio == bio) and absf(t.p.y) < 0.8:
+					var seas = t.adj.filter(func(j): return w.tiles[j].water).size()
+					if seas > most and seas < 5: most = seas; best = i
+				continue
 			if kind.begins_with("=") and t.res != kind.substr(1): continue
 			if t.water or bio != "Any" and t.bio != bio or t.kind != "Plains" or t.river >= 0 or t.has("urban") or absf(t.p.y) > 0.86 or t.get("wonder", "") or sim.unit_at(i): continue
 			var n = t.adj.filter(func(j): return w.tiles[j].bio == bio and not w.tiles[j].water).size() - 3 * int(t.adj.any(func(j): return w.tiles[j].kind in ["Mountains", "Volcano"]))
@@ -65,7 +74,7 @@ func run():
 		if e.ends_with("!"):
 			w.tiles[best].improvement = "Pasture"
 			w.tiles[best].owner = 0
-		if not kind.begins_with("="):
+		if not kind[0] in "=#+":
 			w.tiles[best].res = ""
 			sim.Wildlife.add(sim, kind, best)
 		app.update_map(true)

@@ -4,6 +4,8 @@ uniform float leafy=1.;
 uniform float foreign=0.;
 uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
 varying float wood_part;
+global uniform sampler3D lattice : repeat_enable, filter_linear;
+float vnoise(vec3 q){vec3 a=floor(q),f=fract(q);f=f*f*(3.-2.*f);return textureLod(lattice,(a+f+.5)*.015625,0.).r;}
 // Leaves drawn by tools/foliage.py, cut out where a corner carries a place in UV2.
 uniform sampler2D leaves : filter_linear_mipmap, hint_default_white;
 // What grows under another star keeps the detail of what grows here and takes another build. `form` picks it: caps on
@@ -124,18 +126,25 @@ void fragment(){
 	if(leafy_card){
 		vec4 cut=texture(leaves,UV2);
 		// From afar the picture blurs; what is left of each leaf then counts for more, so that a wood keeps its fullness.
-		vec2 far=fwidth(UV2)*vec2(768.,512.);
+		vec2 far=fwidth(UV2)*vec2(768.);
 		if(cut.a*(1.+.16*max(0.,log2(max(far.x,far.y))))<.45)discard;
 		col*=.34+1.12*cut.r;
 		if(!FRONT_FACING)NORMAL=-NORMAL;
+	}
+	else if(foreign<.5&&bird<.5){
+		// Grain in stone, furrows in bark.
+		vec3 g_=local_pos+seed*7.;
+		if(leafy<.5)col*=(.6+.36*vnoise(g_*vec3(9.,17.,9.))+.44*vnoise(g_*41.));
+		else col*=.74+.5*vnoise(vec3(local_pos.x*70.,local_pos.y*7.,local_pos.z*70.));
 	}
 	// Natural foliage: pull saturated greens toward sage and olive.
 	float luma=dot(col,vec3(.3,.59,.11));
 	col=mix(vec3(luma),col,.82)*vec3(.97,1.,.93);
 	col*=mix(.81,1.15,seed);
 	col*=mix(vec3(.86,.96,1.05),vec3(1.09,1.03,.91),seed);
-	col*=mix(.64,1.04,smoothstep(.015,.5,local_pos.y)*leafy+(1.-leafy));
-	col*=1.+leafy*(tip-.5)*.38;
+	float low_=step(COLOR.a,.75);
+	col*=mix(mix(.64,1.04,smoothstep(.015,.5,local_pos.y)*leafy+(1.-leafy)),1.,low_);
+	col*=1.+leafy*(tip-.5)*.38*(1.-low_);
 	col=mix(col,col*vec3(1.4,1.,.6),max(0.,seasonal)*deciduous*tip);
 	float fall=max(0.,seasonal)*deciduous;
 	col=mix(col,mix(vec3(.68,.24,.09),vec3(.88,.62,.16),seed),fall*tip*(.35+.45*step(.3,seed)));
@@ -152,6 +161,8 @@ void fragment(){
 	float phase=mod(season+(wood_lat<0.?0.:PI),6.28319)-PI;
 	float bloom=cherry*smoothstep(-.8,-.35,phase)*(1.-smoothstep(.35,.8,phase));
 	col=mix(col,mix(vec3(.72,.16,.07),vec3(.90,.45,.13),pick)*(.75+.45*tip)*visibility,cherry*smoothstep(.02,.4,max(0.,seasonal))*.75);
+	// Stems stand in shade but are never black.
+	if(!leafy_card)col*=1.+1.7*leafy*smoothstep(1.,1.25,COLOR.r/max(.001,COLOR.g));
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.
 	float settle=snow;
 	// Deciduous trees beyond the tropics drop their leaves through winter and leaf out again
@@ -188,13 +199,13 @@ void fragment(){
 	vec3 petal=mix(vec3(.95,.62,.75),vec3(1.,.90,.94),smoothstep(.1,.9,seed*.5+tip*.35+(clump-.5)*.4));
 	col=mix(col,petal*visibility*(.94+.12*fleck),bloom*leafm*.96);
 	// Self-shadowed interior of the crown and darker understory near the ground.
-	col*=mix(1.,.55+.45*smoothstep(.0,.55,tip),leafy);
+	col*=mix(1.,.55+.45*smoothstep(.0,.55,tip),leafy*(1.-low_));
 	// Share the ground's palette: a light overall pull toward the soil colour under the plant,
 	// and a strong one at the base so trunks, rocks and stems grow out of the ground cover.
 	vec3 soil=ground*(.9+.2*seed);
 	col=mix(col,col*(.55+.9*soil/max(.08,dot(soil,vec3(.333)))),.12*site_w);
 	float base=1.-smoothstep(.0,.22,local_pos.y+.04*sin(local_pos.x*40.+seed*9.));
-	col=mix(col,soil*.8,base*(leafy>.5?.7:.85)*site_w);
+	col=mix(col,soil*.8,base*mix(leafy>.5?.7-.35*wood_part:.6,.25,low_)*site_w);
 	if(visibility<.5)col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.86+vec3(.03,.04,.06),.45);
 	float gleam=0.;
 	vec3 lift=vec3(0.);

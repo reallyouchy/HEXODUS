@@ -3,7 +3,9 @@ const Botany = preload("res://src/botany.gd")
 const MARINE = ["Mangroves", "Seagrass", "Estuary", "Kelp forest", "Coral reef"]
 const MESHES = ["RibbonGrass", "Oarweed", "Staghorn", "PlateCoral"]
 static func grow(meshes):
- for kind in MESHES:
+ meshes.Staghorn = preload("res://src/stones.gd").staghorn()
+ meshes.PlateCoral = preload("res://src/stones.gd").plates()
+ for kind in ["RibbonGrass", "Oarweed"]:
   var st = SurfaceTool.new()
   st.begin(Mesh.PRIMITIVE_TRIANGLES)
   var rng = RandomNumberGenerator.new()
@@ -13,21 +15,7 @@ static func grow(meshes):
    var side = dir.cross(Vector3.UP)
    var p = dir * rng.randf_range(0.02, 0.42) - Vector3.UP * 0.08
    var length = rng.randf_range(0.54, 1.12)
-   if kind == "PlateCoral":
-    var center = p + Vector3.UP * (0.22 + i * 0.082)
-    var radius = rng.randf_range(0.17, 0.43)
-    for j in 10:
-     var a = center + dir.rotated(Vector3.UP, j * TAU / 10.0) * radius + Vector3.UP * 0.068
-     var b = center + dir.rotated(Vector3.UP, (j + 1) * TAU / 10.0) * radius + Vector3.UP * 0.068
-     Botany.face(st, center, a, b, Color("ef9276"))
-     Botany.face(st, p, a, b, Color("b7565b"))
-   elif kind == "Staghorn":
-    var tip = p + Vector3.UP * length + dir * 0.26
-    branch(st, p, tip, 0.078, Color("cc7043"))
-    for sign_x in [-1, 1]:
-     var joint = p.lerp(tip, 0.54)
-     branch(st, joint, joint + side * 0.19 * sign_x + Vector3.UP * 0.39, 0.045, Color("ffd294"))
-   else:
+   if true:
     var tall = kind == "Oarweed"
     var leaf = Color("808535") if tall else Color("53ae6d")
     var half = side * (0.069 if tall else 0.033)
@@ -44,14 +32,6 @@ static func grow(meshes):
      last = end
      width = tip
   meshes[kind] = st.commit()
-
-static func branch(st, p, q, r, color):
- for j in 4:
-  var a = Vector3.RIGHT.rotated(Vector3.UP, j * PI * 0.5) * r
-  var b = a.rotated(Vector3.UP, PI * 0.5)
-  Botany.face(st, p + a, p + b, q + a * 0.43, color)
-  Botany.face(st, p + b, q + b * 0.43, q + a * 0.43, color.lightened(0.18))
-  Botany.face(st, q, q + a * 0.43, q + b * 0.43, Color("fff2c0"))
 
 static func bed(g, id, rng):
  var w = g.w

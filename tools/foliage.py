@@ -1,9 +1,10 @@
 """Leaves for the woods: sprays, boughs, fronds, strands and grass drawn as pictures with see-through ground.
-Run: python3.11 tools/foliage.py. Writes art/foliage.png, six cells of 256 in three columns and two rows, grey for light and
+Run: python3.11 tools/foliage.py. Writes art/foliage.png, nine cells of 256 in three columns and three rows, grey for light and
 shade; the colour comes from the plant. art/woodland.gdshader cuts them out wherever a corner carries a place in UV2.
 
 0 broad leaves   1 needled bough, root below   2 hanging strands, root above
 3 frond, root below   4 tuft of grass, root below   5 fine leaves
+6 long narrow leaves on a twig, root below   7 palm frond with parted leaflets, root below   8 fan of a palm, root below
 """
 import os, math, random
 from PIL import Image, ImageDraw, ImageFilter
@@ -55,9 +56,24 @@ def grass():
         for j in range(9): t = j / 8; X = x + lean * .3 * t * t; Y = 1 - h * t; k = w * (1 - t ** 1.6); left.append(((X - k) * N * Q, Y * N * Q)); right.append(((X + k) * N * Q, Y * N * Q))
         d.polygon(left + right[::-1], fill=(int(g), 255))
     return im
+def lances():
+    im = sheet(); d = ImageDraw.Draw(im)
+    d.line([(.5 * N * Q, N * Q * .99), (.5 * N * Q, .3 * N * Q)], fill=(120, 255), width=8)
+    for i in range(15): t = i / 14; s = 1 if i % 2 else -1; leaf(d, .5, .93 - .62 * t, s * R.uniform(.5, 1.25) * (1 - .55 * t), R.uniform(.3, .44), .017, 125 + 95 * t + R.uniform(-18, 22), True, .5)
+    return im
+def palm():
+    im = sheet(); d = ImageDraw.Draw(im)
+    for i in range(15):
+        t = i / 14; y = .97 - .8 * t; l = .5 * (sin(pi * min(1, t * .8 + .16)) ** .6)
+        for s in (-1, 1): leaf(d, .5, y + R.uniform(-.006, .006), s * (1.02 - .62 * t) + R.uniform(-.07, .07), l * R.uniform(.88, 1.06), .0125, 130 + 85 * t + R.uniform(-20, 24), False, .22)
+    d.line([(.5 * N * Q, N * Q * .99), (.5 * N * Q, .1 * N * Q)], fill=(225, 255), width=9); return im
+def fan():
+    im = sheet(); d = ImageDraw.Draw(im)
+    for i in range(23): a = -1.75 + 3.5 * i / 22; leaf(d, .5, .62, a, .5 * R.uniform(.9, 1.05), .021, 150 + 60 * (i % 2) + R.uniform(-12, 12), True, .35)
+    d.line([(.5 * N * Q, N * Q * .99), (.5 * N * Q, .62 * N * Q)], fill=(170, 255), width=12); return im
 if __name__ == "__main__":
-    out = Image.new('LA', (N * 3, N * 2), (150, 0))
-    for i, im in enumerate([broad(52, .24, .064, .4), bough(), strands(), frond(), grass(), broad(190, .12, .026, .45)]):
+    out = Image.new('LA', (N * 3, N * 3), (150, 0))
+    for i, im in enumerate([broad(52, .24, .064, .4), bough(), strands(), frond(), grass(), broad(190, .12, .026, .45), lances(), palm(), fan()]):
         # Grey runs on under the clear parts, so that no pale rim shows from afar.
         g, a = im.split(); spread = Image.composite(g, Image.new('L', g.size, 150), a).filter(ImageFilter.GaussianBlur(10)); g = Image.composite(g, spread, a); im = Image.merge('LA', (g, a)).resize((N, N), Image.LANCZOS); out.paste(im, (N * (i % 3), N * (i // 3)))
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../art/foliage.png"); out.save(p, optimize=True); print(os.path.getsize(p))

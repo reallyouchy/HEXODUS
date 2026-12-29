@@ -37,3 +37,7 @@ lattice={
 "type": "sampler3D",
 "value": "res://art/lattice.png"
 }
+foliage={
+"type": "sampler2D",
+"value": "res://art/foliage.png"
+}

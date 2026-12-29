@@ -263,7 +263,7 @@ def scriptorium(s):
 
 if __name__ == "__main__":
     out = []
-    src = open(os.path.join(ROOT, "src/rules.gd")).read(); src = src[src.index("const CIVS"):]
+    src = open(os.path.join(ROOT, "src/rules.gd")).read(); src = src[src.index("const RULERS"):]
     accents = re.findall(r'^\["[^\n]*?"([0-9a-f]{6})"', src, re.M)
     assert len(accents) == 71, len(accents)
     for i in range(71): s = Shape("Palace_%d" % i, i + 1); STYLE[i](s, mix(accents[i], '857a69', .42)); out.append(s)

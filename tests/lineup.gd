@@ -36,8 +36,11 @@ func run():
 	if flora:
 		load("res://src/botany.gd").add_species(meshes)
 		load("res://src/arbor.gd").add_species(meshes)
+		if ResourceLoader.exists("res://src/stones.gd"): load("res://src/stones.gd").add(meshes)
+		load("res://src/trifles.gd").add_scenes(meshes)
+		load("res://src/littoral.gd").grow(meshes)
 	for p in env("PACK", "troops,uniquetroops,people,signature,legion,future").split(","):
-		if flora: break
+		if flora or p == "birds": break
 		var path = p if p.begins_with("/") else "res://art/%s.glb" % p
 		var scene
 		if path.begins_with("/") or env("RAW", "") != "":
@@ -50,6 +53,10 @@ func run():
 			meshes[str(m.name)] = m.mesh
 			order.append(str(m.name))
 	if ClassDB.class_exists("ArrayMesh") and env("STONE", "") != "": load("res://src/stoneage.gd").figures(meshes)
+	if env("PACK", "") == "birds":
+		for k in load("res://src/birds.gd").KINDS:
+			meshes[k] = load("res://src/birds.gd").mesh(k)
+			order.append(k)
 	var who = Array(env("WHO", ",".join(order)).split(","))
 	var mat = ShaderMaterial.new()
 	mat.shader = load("res://art/works.gdshader")
@@ -57,7 +64,12 @@ func run():
 	if flora:
 		mat.shader = load("res://art/woodland.gdshader")
 		if ResourceLoader.exists("res://art/foliage.png"): mat.set_shader_parameter("leaves", load("res://art/foliage.png"))
-	mat.set_shader_parameter("gait", float(env("OLDGAIT", "0")))
+		mat.set_shader_parameter("leafy", float(env("LEAFY", "1")))
+	if env("PACK", "") == "birds":
+		mat = StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = 2
+	if mat is ShaderMaterial: mat.set_shader_parameter("gait", float(env("OLDGAIT", "0")))
 	var at = Array(env("AT", "").split(",", false)).map(func(x): return float(x))
 	var act = float(env("ACT", "0"))
 	var gait = float(env("GAIT", "0"))

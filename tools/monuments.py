@@ -16,7 +16,7 @@ def fresh(name, ease, seed=3):
 def again(fn, k, drop=None, dy=0):
     """An earlier model on the common scale, without the slabs and shrubs that the land itself now provides."""
     old.S.clear(); fn(); s = old.S[-1]; s.stack = [np.eye(4)]; s.k = k; s.dy = dy; OUT.append(s)
-    if drop: s.f = [f for f in s.f if not drop(sum(np.array(s.v[i]) for i in f) / 3, s.u[f[0]][0])]
+    if drop: s.f = [f for f in s.f if not drop(sum(np.array(s.v[i]) for i in f) / 3, LEAF if s.u[f[0]][0] in (SPRAY, BARK) else s.u[f[0]][0])]
     return s
 def green(p, c): return c in (LEAF, EARTH, WATER)
 def settle(s):
@@ -36,7 +36,7 @@ def lamps(s):
     """Marks the walls that floodlights and torches warm after dark. UV2.x is how high their light climbs."""
     top = max(p[1] for p in s.v)
     for i, u in enumerate(s.u):
-        if u[1] == 0 and u[0] not in (LEAF, WATER, GLOW, EARTH): s.u[i] = (u[0], LAMP); s.u2[i] = (top, 0)
+        if u[1] == 0 and u[0] not in (LEAF, SPRAY, WATER, GLOW, EARTH): s.u[i] = (u[0], LAMP); s.u2[i] = (top, 0)
 
 # Details in metres -----------------------------------------------------------------------------
 def wall(s, x, z, w, d, h, t, c, y=0, gap=0, gate=0, code=STONE):

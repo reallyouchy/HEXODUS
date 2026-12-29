@@ -90,7 +90,7 @@ func dress(g, i):
  var row = LIFE[name_].split(":")
  bed = row[1]
  for k in row[0].split(" ", false):
-  if BIRDS.has(k): flock(BIRDS[k], W, tall)
+  if BIRDS.has(k): flock(k, W, tall)
   elif k == "beacon": for q in 2: beam(W, tall * W, 0.55 * W, PI * q, 0.25, 0.45)
   elif k == "beams":
    for q in 5: beam(W, 0.04 * W, 1.1 * W, q * 1.9, 1.15, 0.2)
@@ -98,16 +98,11 @@ func dress(g, i):
   else: air(k, W, Vector3.ZERO)
  for k in ["leaf", "snow"]: air(k, W, Vector3.ZERO)
 
-func flock(row, W, tall):
- var bird = ArrayMesh.new()
- var a = []
- a.resize(Mesh.ARRAY_MAX)
- # Two swept wings and a small body; the wings beat in the shader.
- a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(0, 0, 0.45), Vector3(-1, 0, -0.15), Vector3(0, 0, -0.1), Vector3(0, 0, 0.45), Vector3(0, 0, -0.1), Vector3(1, 0, -0.15), Vector3(0, 0.02, 0.55), Vector3(-0.13, 0, -0.55), Vector3(0.13, 0, -0.55)])
- bird.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+func flock(kind, W, tall):
+ var row = BIRDS[kind]
+ var bird = preload("res://src/birds.gd").mesh(kind.capitalize())
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/flock.gdshader")
- mat.set_shader_parameter("tint", Color(row[0]))
  mat.set_shader_parameter("reach", row[4] * W)
  mat.set_shader_parameter("high", (0.35 * row[3] + minf(tall, 0.4)) * W)
  mat.set_shader_parameter("pace", row[5])

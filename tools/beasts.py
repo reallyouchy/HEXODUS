@@ -53,8 +53,8 @@ def quad(s, H, L, coat, belly=None, leg=None, dark=None, chest=.44, flank=.34, w
     neck: length, rise in degrees, radius at the shoulder and at the head. head: length, slope down in degrees, half width, half depth, build."""
     belly = mix(coat, 'ead9bc', .45) if belly is None else hexcol(belly); leg = mix(coat, '1d1712', .3) if leg is None else hexcol(leg); dark = mix(coat, '1a120d', .45) if dark is None else hexcol(dark); coat = hexcol(coat); C = coat
     hips = hips or wide * .94; h = lambda k: k * H; cd, fd = chest, flank; w = wide; t0 = len(s.v)
-    rows = [(-.5, croup * .9, croup * .74, hips * .3), (-.465, croup * .965, 1 - cd * .84, hips * .72), (-.36, croup, 1 - fd * 1.12, hips), (-.18, (croup + back) / 2, 1 - fd * 1.05, w * .97), (.0, back, 1 - (fd + cd) / 2, w * 1.03),
-            (.17, back + (1 - back) * .6 + hump * .5, 1 - cd * .98, w * 1.02), (.3, 1. + hump, 1 - cd, w * .92), (.4, .95 + hump * .72, 1 - cd * .92, w * .78), (.47, .87 + hump * .25, 1 - cd * .72, w * .54), (.505, .78, 1 - cd * .5, w * .2)]
+    rows = [(-.5, croup * .9, croup * .74, hips * .3), (-.465, croup * .965, 1 - cd * .84, hips * .72), (-.36, croup, 1 - fd * 1.12, hips), (-.18, (croup + back) / 2, 1 - fd * 1.05, w * (.97 if fd > .4 else .82)), (.0, back, 1 - (fd + cd) / 2, w * .98),
+            (.17, back + (1 - back) * .6 + hump * .5, 1 - cd * .98, w * 1.02), (.3, 1. + hump, 1 - cd, w * .98), (.4, .95 + hump * .72, 1 - cd * .92, w * .84), (.47, .87 + hump * .25, 1 - cd * .72, w * .54), (.505, .78, 1 - cd * .5, w * .2)]
     hull(s, [(z * L, h(a), h(b), h(c)) for z, a, b, c in rows], C, n, fine, bump=bump)
     zh, zf = -.355 * L, .285 * L; xh, xf = h(hips * .62) * stance, h(w * .58) * stance; g = h(legs)
     for q in (-1, 1):
@@ -121,7 +121,7 @@ def quad(s, H, L, coat, belly=None, leg=None, dark=None, chest=.44, flank=.34, w
     # Countershade: paler below, a shadow along the spine, soft mottling between.
     def shade(v, nn, c, leg_):
         y = v[1] / H; under = smooth(1 - fd * .72, 1 - cd * 1.02, y) * smooth(.45, -.35, nn[1]) * (1 if y > .4 else 0); spine = smooth(.62, 1., nn[1]) * smooth(.8, .97, y); k = 1 + .07 * sin(v[0] * 23 / H + v[2] * 9 / H) * sin(v[1] * 17 / H + v[2] * 14 / H)
-        under *= not leg_; c = c * (1 - .85 * under) + belly * .85 * under; return (c * (1 - .5 * spine) + dark * .5 * spine) * k
+        under *= not leg_; c = c * (1 - .85 * under) + belly * .85 * under; return (c * (1 - .68 * spine) + dark * .68 * spine) * k
     for i in range(t0, len(s.v)):
         if s.v[i][1] > .3 * H: s.c[i] = np.clip(shade(s.v[i], s.n[i], s.c[i], int(s.u[i][1]) == LEG), 0, 1)
     if tail:
@@ -141,7 +141,9 @@ def heads(s, a, b=None):
     A = s.at; A.setdefault('heads', set()).update(range(a, len(s.v) if b is None else b)); A['way'] = along([tuple(A['base'] - (A['poll'] - A['base']) * .1), tuple(A['poll']), tuple(A['poll'] + (A['poll'] - A['base']) * 3)])
 _quad = quad
 def quad(s, *p, **k):
-    _quad(s, *p, **k); A = s.at; i = A['a']
+    # Seen from over their backs, beasts want heads and ears a little larger than life, and no long barrels.
+    h = k.get('head', (.3, 42, .062, .072, 'hoof')); big = {'cat': 1.3, 'dog': 1.2}.get(h[4], 1.16); k['head'] = (h[0] * big, h[1], h[2] * big, h[3] * big, h[4]); e = k.get('ear', (.11, .5, 1.)); k['ear'] = (e[0] * (1.45 if h[4] == 'cat' else 1.2), *e[1:])
+    _quad(s, *p, **k); A = s.at; r = A['L'] / A['H']; s.squash = min(1, (1 + (r - 1) * .42) / r) if r > 1 else 1; i = A['a']
     while i < len(s.v) and s.u[i][1] == 0: i += 1
     heads(s, A['a'], i); return s
 
@@ -222,9 +224,11 @@ def herds():
     tone(s, 0, lambda v, n, c: c * (.93 + .14 * sin(v[2] * 31 + v[0] * 26) * sin(v[1] * 34 + v[2] * 12)) if v[1] > .34 else c); a = len(s.v); ell(s, *A['at'](.02, .7), A['hw'] * .95, A['hd'] * .6, A['hl'] * .2, 'e4dac6', FUR, 9, 5); heads(s, a); done(s)
     s = quad(beast("Aurochs"), 1.72, 2.2, '3a261c', '5c4433', leg='2a1c15', chest=.5, flank=.4, wide=.2, legs=.041, neck=(.36, 14, .2, .125), head=(.36, 40, .076, .092, 'ox'), ear=(.12, 1.2, .1), tail=(.66, .024, '1c120e', 0, .6, 1.5), muzzle='c9b8a0', hump=.05)
     tone(s, 0, lambda v, n, c: c + (hexcol('8a6a48') - c) * .5 * smooth(1.45, 1.75, v[1]) * smooth(.5, 1., n[1])); horns(s, [(0, 0, 0), (.5, .1, .04), (.86, .3, .3), (.86, .62, .62), (.66, .86, .74)], .12, 'e2d6ba', t=.0, y=.75, x=.6); a = len(s.v); A = s.at; ell(s, *A['at'](.02, .85), A['hw'] * .7, A['hd'] * .3, A['hl'] * .12, '5a3a26', FUR, 8, 5); heads(s, a); done(s)
-    s = quad(beast("Cow"), 1.36, 1.85, 'a4583a', 'e9dcc6', leg='c9a78c', chest=.52, flank=.44, wide=.215, hips=.215, legs=.039, neck=(.34, 22, .165, .105), head=(.36, 42, .072, .084, 'ox'), ear=(.15, 1.3, .05), tail=(.62, .022, 'e8dcc6', 0, .6, 1.7), muzzle='d9a898', face='eee4d2')
+    s = quad(beast("Cow"), 1.36, 1.85, '8a4e36', 'e9dcc6', leg='c9a78c', chest=.52, flank=.44, wide=.215, hips=.215, legs=.039, neck=(.34, 22, .165, .105), head=(.36, 42, .072, .084, 'ox'), ear=(.15, 1.3, .05), tail=(.62, .022, 'e8dcc6', 0, .6, 1.7), muzzle='d9a898', face='eee4d2', n=24, fine=6)
+    # White in splashes with ragged edges, never twice the same on both sides.
+    splash = [(-.62, 1.1, .1, .33), (-.1, 1.32, -.12, .3), (.05, .8, .24, .26), (-.42, .9, -.26, .24), (.42, 1.2, .2, .27), (.55, .75, -.2, .25), (-.85, 1.0, .0, .2)]
     def pied(v, n, c):
-        p = sin(v[2] * 3.6 + 1.1) + .8 * sin(v[1] * 5.2 + v[2] * 2.1 + (1.3 if v[0] > 0 else 3.9)) + .5 * sin(v[2] * 8 + v[1] * 6 + v[0] * 3); k = smooth(.55, .75, p) * (v[1] > .5) * (v[2] < .95); return c * (1 - k) + hexcol('efe6d6') * (.97 + .03 * sin(v[2] * 20)) * k
+        x, y, z = v; e = .09 * sin(z * 13 + y * 9) + .07 * sin(y * 17 - z * 7 + x * 11) + .05 * sin(z * 29 + x * 23); k = max(smooth(.05, -.02, math.dist((z, y, x), (p, q, r)) - g + e * .9) for p, q, r, g in splash) * (y > .42) * (z < .92); return c * (1 - k) + hexcol('eadfcd') * (.96 + .04 * sin(z * 20)) * k
     tone(s, 0, pied); horns(s, [(0, 0, 0), (.28, .04, .02), (.42, .22, .12)], .075, 'e6dcc2', t=.0, y=.75, x=.7); ell(s, 0, .62, -.42, .15, .13, .17, 'dba392', PLAIN, 10, 6); [ell(s, x, .5, z, .018, .045, .018, 'd08f80', PLAIN, 6, 4) for x in (-.06, .06) for z in (-.48, -.36)]; done(s)
     s = quad(beast("Bison"), 1.7, 2.15, '6e4c33', '4a3324', leg='2c1d15', chest=.54, flank=.34, wide=.2, hips=.165, legs=.036, back=.93, croup=.84, hump=.1, neck=(.24, -12, .24, .17), head=(.36, 56, .095, .115, 'ox'), ear=(.07, 1., .2), tail=(.4, .02, '1c120e', 0, .6, 1.8), muzzle='1c1310', face='2c1c14', low=.6); A = s.at
     # The woolly forequarters: a cape of dark hair over the hump, a bonnet and a beard.
@@ -317,7 +321,8 @@ def ready(shapes, rays=10):
     # One metre is 1/150 of a tile's width: larger than life beside a mountain, but in step with houses and trees.
     K = 1 / 92
     for s in shapes:
-        s.v = [np.array(p) * K for p in s.v]; s.u2 = [(a * K, b if int(u[1]) in (LEG, TAIL) else b * K) for (a, b), u in zip(s.u2, s.u)]
+        q = getattr(s, 'squash', 1)
+        s.v = [np.array(p) * (K, K, K * q) for p in s.v]; s.u2 = [(a * K, b if int(u[1]) in (LEG, TAIL) else b * K * q) for (a, b), u in zip(s.u2, s.u)]
     raw = [np.array(s.c) for s in shapes]; bake(shapes, rays, reach=.13, deep=.42)
     # Where one part grows out of another no dark ring is left.
     for s, r in zip(shapes, raw): s.c = [np.maximum(c, q * .66) for c, q in zip(s.c, r)]

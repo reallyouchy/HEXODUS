@@ -160,7 +160,7 @@ static func palm(seed_value, far = 0):
    tube(st, prev, pt, 0.045 - 0.018 * f + 0.01, 0.04 - 0.018 * f, bark.lightened(0.08 * (k % 2)), [5, 4, 3][far])
    prev = pt
   top = pt
- var fronds = [13, 9, 6][far]
+ var fronds = [17, 11, 7][far]
  var cuts = [5, 4, 3][far]
  for i in fronds:
   var young = i % 3 == 0
@@ -171,7 +171,7 @@ static func palm(seed_value, far = 0):
   var path = range(cuts).map(func(j):
    var f = j / float(cuts - 1)
    return top + dir * length * f + Vector3.UP * (lift * sin(f * PI * 0.8) - (0.2 if young else 0.42) * f * f))
-  Leafage.frond(st, path, [0.115, 0.13, 0.17][far], 0.5, Leafage.FROND, Color("3c5a26").lerp(Color("5f7a34"), rng.randf()), Color("97a14e"))
+  Leafage.frond(st, path, [0.135, 0.14, 0.15][far], 0.7, Leafage.PALM, Color("37552a").lerp(Color("567038"), rng.randf()), Color("8a9a50"))
  if far == 0:
   for i in 4:
    var c = top + Vector3(cos(i * 1.7), -0.6, sin(i * 1.7)) * 0.05
@@ -207,7 +207,7 @@ static func bamboo(seed_value, far = 0):
    var out_ = Vector3(cos(a), 0, sin(a))
    var size = rng.randf_range(0.1, 0.15) * [1.0, 1.4, 2.0][far]
    var tint = Color("4a6a28").lerp(Color("9db052"), rng.randf())
-   Leafage.card(st, base + Vector3(0, height * f, 0) + lean * f * f + out_ * size * 0.7, out_.cross(Vector3.UP) * size, (out_ * 0.8 + Vector3.UP * 0.55).normalized() * size, Leafage.FINE, (Vector3.UP * 0.8 + out_ * 0.5).normalized(), tint.darkened(0.15), tint)
+   Leafage.card(st, base + Vector3(0, height * f, 0) + lean * f * f + out_ * size * 0.7, out_.cross(Vector3.UP) * size, (out_ * 0.8 + Vector3.UP * 0.55).normalized() * size * 1.15, Leafage.LANCE, (Vector3.UP * 0.8 + out_ * 0.5).normalized(), tint.darkened(0.15), tint)
  return st.commit()
 
 ## A curtain of lianas and hanging roots, let down from the origin.
