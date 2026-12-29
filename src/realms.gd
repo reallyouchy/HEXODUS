@@ -9,6 +9,7 @@ const SCALES = {
 "stellar": ["Stellar age", "Antimatter", "Space", "Claim systems within reach of a relay and hold them against raiders."],
 "galactic": ["Galactic age", "Dark energy", "Exodus", "Open the filaments between galaxies and keep the Hush from closing them."]}
 const REACH = 7500.0
+const Groundworks = preload("res://src/groundworks.gd")
 
 ## name: [scale, discovery, components, realm currency, kinds of place, what it gives each turn, text, icon]
 const STRUCTURES = {
@@ -20,7 +21,7 @@ const STRUCTURES = {
 "Orbital habitat": ["planetary", "Artificial Gravity", 3, 12, ["Home", "Terrestrial", "Moon", "Dwarf"], {"food": 6, "prod": 3}, "+6 food and +3 production at home", "Orbit"],
 "Ice observatory": ["planetary", "Engineered Biospheres", 2, 8, ["Comet", "Dwarf", "Ice giant"], {"sch": 6}, "+6 science", "Research lab"],
 "Asteroid mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 4, ["Belt", "Dwarf", "Comet"], {"Iron": 3, "Copper": 2}, "+3 iron and +2 copper", "Mine"],
-"Surface mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 5, ["Terrestrial", "Moon"], {"Aluminium": 2, "Uranium": 1}, "+2 aluminium and +1 uranium", "Mine"],
+"Surface mine": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 5, ["Terrestrial", "Moon"], {"Aluminium": 2, "Uranium": 1}, "+2 aluminium and +1 uranium. One for each town", "Mine"],
 "Cloud scoop": ["planetary", "Fusion Power", 3, 8, ["Gas giant"], {"Helium-3": 2}, "+2 helium-3 from the upper clouds", "Refinery"],
 "Ice drill": ["planetary", "Fusion Power", 3, 8, ["Ice giant"], {"Helium-3": 1, "food": 4}, "+1 helium-3, and +4 food at home from clean water", "Refinery"],
 "Orbital battery": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Gas giant", "Ice giant", "Dwarf", "Belt", "Comet"], {}, "Guards this place: strength 90, fights beside your fleets and shields the ground below from bombardment", "Missile silo"],
@@ -29,7 +30,7 @@ const STRUCTURES = {
 "Planet ring": ["planetary", "Artificial Gravity", 10, 40, ["Home", "Terrestrial"], {"sch": 14, "prod": 6}, "Wonder   ·   a ring of land around a whole planet: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
-"Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food", "Palace"],
+"Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food. One for each town", "Palace"],
 "Deflector array": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"], {}, "Meteors, comets and storms do a third of the harm here", "Orbit"],
 "Freeport": ["planetary", "Reusable Heavy-Lift Spacecraft", 2, 6, ["Terrestrial", "Moon", "Dwarf", "Belt", "Gas giant"], {"Gold": 6}, "+6 gold from passing freighters", "Market"],
 "Fleet academy": ["planetary", "Artificial Gravity", 3, 10, ["Home", "Moon", "Terrestrial"], {"sch": 3}, "+3 science. Every warship you launch begins one rank higher", "Barracks"],
@@ -161,12 +162,15 @@ const LOAD = 8
 ## The home world by any of its names. What lies there is what its cities hold, and nothing else.
 static func home(sim, place): return place in [sim.system.bodies[2].name, sim.galaxy.systems[sim.galaxy.home].name, "Home galaxy"]
 
+## The home star is worked from the home world, so whatever is spent or made there lies in the stores of home.
+static func hearth(sim, place): return place == "Star" or home(sim, place)
+
 static func purse(sim, f, m, place = "Home galaxy"):
  var r = state(f)
  if m in CHARGE:
   var pw = lines(sim, f, m)
   return maxf(0.0, pw[0] - pw[1] - spent(sim, f, m))
- if home(sim, place): return f.stock.get(m, 0)
+ if hearth(sim, place): return f.stock.get(m, 0)
  return r.get("stores", {}).get(place, {}).get(m, 0)
 
 ## What has been used of either this turn, beyond what the works draw.
@@ -178,7 +182,7 @@ static func spent(sim, f, m):
 static func put(sim, f, place, m, n):
  var r = state(f)
  if m in CHARGE: return
- if home(sim, place):
+ if hearth(sim, place):
   # Whole units only in the cities. What is left over waits for the next load.
   if not r.has("crumbs"): r.crumbs = {}
   var all = r.crumbs.get(m, 0.0) + n
@@ -194,7 +198,7 @@ static func charge(sim, f, m, n, place = "Home galaxy"):
  if m in CHARGE:
   state(f)[SPENT[m]] = [sim.turn, spent(sim, f, m) + n]
   return
- if home(sim, place): sim.spend(f, m, n)
+ if hearth(sim, place): sim.spend(f, m, n)
  else: state(f).stores[place][m] -= n
 
 ## What lies in a place, fullest first.
@@ -493,6 +497,7 @@ static func plan_check(sim, f, k, place):
  if not sim.has(row[1], f): return "Requires " + row[1]
  var foot = footing(sim, f, row[0], place)
  if foot: return foot
+ if Groundworks.on(sim, k, place): return Groundworks.check(sim, f, k, place)
  if k in stands(f, place): return "Already built"
  if state(f).get("yard", []).any(func(j): return j.kind == k and j.place == place): return "Under construction"
  return "Built by %s" % sim.label(taken(sim, k)) if k in WONDERS and taken(sim, k) >= 0 else ""
@@ -584,12 +589,12 @@ static func buy_check(sim, f, k, place, scale):
  if f.stock.get("Gold", 0) < gold(sim, f, k): return "Needs %d gold" % gold(sim, f, k)
  return dues(sim, f, k, place)
 
-static func buy(sim, f, k, place, scale):
+static func buy(sim, f, k, place, scale, tile = -1):
  var why = buy_check(sim, f, k, place, scale)
  if why: return why
  f.stock.Gold -= gold(sim, f, k)
  pay(sim, f, k, place)
- raise(sim, f, {"kind": k, "place": place, "since": sim.turn, "due": sim.turn, "scale": scale})
+ raise(sim, f, {"kind": k, "place": place, "since": sim.turn, "due": sim.turn, "scale": scale, "tile": tile})
  return ""
 
 ## Pays off the turns that an order under way still needs.
@@ -604,23 +609,30 @@ static func rush(sim, f, j):
  start(sim, f, j.place)
  return ""
 
-static func build(sim, f, k, place):
+static func build(sim, f, k, place, tile = -1):
  var why = plan_check(sim, f, k, place)
- return why if why else order(sim, f, k, place)
+ return why if why else order(sim, f, k, place, "", tile)
 
-static func order(sim, f, k, place, scale = ""):
+static func order(sim, f, k, place, scale = "", tile = -1):
  var r = state(f)
  if not r.has("yard"): r.yard = []
  r.yard.append({"kind": k, "place": place, "since": -1, "due": -1, "scale": scale if scale else costs(sim, k)[0]})
+ # What is built on the ground is the towns' own work, beside whatever the station overhead is busy with.
+ if Groundworks.on(sim, k, place):
+  r.yard.back().ground = true
+  r.yard.back().tile = tile
  start(sim, f, place)
  return ""
 
 static func queue(f, place): return state(f).get("yard", []).filter(func(j): return j.place == place)
+## The orders of the station alone, or of the towns on the ground below it. Both are paid out of the same store.
+static func lane(f, place, ground): return queue(f, place).filter(func(j): return j.get("ground", false) == ground)
 static func costs(sim, k): return STRUCTURES[k] if STRUCTURES.has(k) else (PROJECTS[k] if PROJECTS.has(k) else [sim.Armada.age(sim, k), "", hull(sim, k), 0])
 
 ## The first order of a place begins as soon as its store can pay for it.
-static func start(sim, f, place):
- var line = queue(f, place)
+static func start(sim, f, place): for ground in [false, true]: begin_line(sim, f, place, ground)
+static func begin_line(sim, f, place, ground):
+ var line = lane(f, place, ground)
  if line.is_empty() or line[0].due >= 0: return
  if dues(sim, f, line[0].kind, place): return
  pay(sim, f, line[0].kind, place)
@@ -637,7 +649,7 @@ static func cancel(sim, f, j):
 
 static func sooner(f, j):
  var y = state(f).yard
- var line = queue(f, j.place)
+ var line = lane(f, j.place, j.get("ground", false))
  var at = line.find(j)
  if at < 2 and line[0].due >= 0 or at < 1: return
  var a = y.find(line[at - 1])
@@ -663,6 +675,7 @@ static func raise(sim, f, j):
   return sim.log_event(f.id, "%s launched at %s" % [sim.title(j.kind), j.place])
  if not r.built.has(j.place): r.built[j.place] = []
  r.built[j.place].append(j.kind)
+ if Groundworks.on(sim, j.kind, j.place): Groundworks.set_down(sim, f, j.kind, j.place, j.get("tile", -1))
  if j.kind in WONDERS: sim.honor(f, 40)
  sim.log_event(f.id, "%s raised at %s" % [j.kind, j.place])
 
@@ -835,6 +848,7 @@ static func think(sim, f):
     most = n
     best = k
   if best: open_route(sim, f, s, best)
+ if Groundworks.think(sim, f): return
  var spare = f.stock.get("Components", 0)
  if spare < 3: return
  if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return j.kind == "Settler"):
@@ -844,6 +858,7 @@ static func think(sim, f):
   var row = STRUCTURES[k]
   if row[0] != "planetary" or not sim.has(row[1], f) or spare < row[2] + 2: continue
   for place in ["Star", sim.system.bodies[2].name, "Moon", sim.system.part("Belt"), sim.system.part("Titanus"), sim.system.part("Glacier")]:
+   if Groundworks.on(sim, k, place): continue
    var why = build_check(sim, f, k, place)
    if why == "":
     build(sim, f, k, place)
@@ -1073,6 +1088,11 @@ static func turn(sim, f):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, f.id, "realms"])
  var here = sim.system.bodies[2].name
+ # What older games left lying at the home star comes home.
+ var left = r.get("stores", {}).get("Star", {})
+ if left:
+  r.stores.erase("Star")
+  for m in left: put(sim, f, here, m, left[m])
  if open(sim, f, "stellar"):
   put(sim, f, here, "Antimatter", 1.0)
   for k in r.claims.keys() + r.get("stations", {}).keys(): if sim.galaxy.find(k) >= 0 and not r.raid.has(k): put(sim, f, k, "Antimatter", 0.5)

@@ -3059,6 +3059,9 @@ Nothing is being researched"], "Knowledge"])
   rows.append(["Home", spaced[mode][1], str(n), "settled", "%d %s" % [n, spaced[mode][2]], ""])
   var pw = sim.Realms.grid(sim, p)
   rows.append(["Power", "Electricity", "%+d" % (pw[0] - pw[1]), "a turn", "Electricity %d a turn from collectors and works, %d drawn by the works it powers. It is made and used each turn, never stored" % [pw[0], pw[1]], ""])
+  var anti = p.stock.get("Antimatter", 0)
+  if anti >= 1 or sim.has("Antimatter", p):
+   rows.append(["../knowledge/antimatter", "Antimatter", str(int(anti)), "%+.1f" % sim.Realms.income(sim, p).Antimatter, "Antimatter in store at home. An antimatter ring round the home star, a moon or a dwarf world makes it, and so do starlifters and Penrose engines. It fuels reactors in your cities, claims and great works among the stars, and the worst weapons", ""])
   if sim.Realms.open(sim, p, "galactic"):
    var dk = sim.Realms.dark(sim, p)
    rows.append(["Star", "Dark energy", "%+d" % (dk[0] - dk[1]), "a turn", "Dark energy %d a turn from void wells, quasar taps and charted galaxies joined to home, %d drawn by the works it powers. It is made and used each turn, never stored" % [dk[0], dk[1]], ""])
@@ -5104,10 +5107,15 @@ func solar_input(e):
     dragging = false
     if not dragged:
      var ship = view.pick_ship(e.position) if not fleet_aim and not doom_aim else -1
+     var mark = view.plates.badge_at(e.position) if not fleet_aim and not doom_aim else null
+     if mark != null and not (mark.hub and mark.place in trade_ends()) and (mark.uid >= 0 or mark.hub) and mark.who == sim.p.id: return pick_badge(mark)
+     var plate = view.plates.plate_at(e.position)
+     # A click on the disc of a world means the world, though a ship may pass before it.
+     if ship >= 0 and mark == null and view.pick(e.position) != "" and view.on_disc(e.position, view.pick(e.position)): ship = -1
      if ship >= 0 and sim.Realms.state(sim.p).fleet.any(func(s): return s.unit.uid == ship):
       pick_fleet(ship)
       return
-     var k = view.pick(e.position)
+     var k = plate if plate else (mark.place if mark != null and mark.place else view.pick(e.position))
      if k and k in trade_ends():
       route_to(k)
       return
@@ -5122,6 +5130,7 @@ func solar_input(e):
      if not k and Controls.order == "Left" and fleet_now(): return pick_fleet(-1)
      if k:
       place_shut = false
+      hub = k if plate and view.plates.hubs.has(k) else ""
       if mode == "galaxy": star_sel = k
       elif mode == "cosmos": web_sel = k
       else: body_sel = k
@@ -5395,13 +5404,37 @@ func galaxy_panel(): RealmUI.galaxy(self)
 
 ## The menus of the chosen place can be put away to see the sky. Choosing a place brings them back.
 var place_shut = false
+## The place whose settlement is open. Otherwise the menus tell of the place itself.
+var hub = ""
 func shut_place():
  if mode == "surface": return pick_town(-1)
+ if hub == place_now():
+  hub = ""
+  return rebuild()
  place_shut = true
  rebuild()
 
+func open_station(k):
+ pick_place(k)
+ hub = k
+ sfx("tap")
+ rebuild()
+## A badge on the map: the station opens its settlement, a unit is taken in hand. Where one badge stands for several
+## units, the place is chosen first and each has a badge of its own.
+func pick_badge(e):
+ if e.hub: return open_station(e.place)
+ if e.n > 1: return pick_place(e.place)
+ pick_fleet(e.uid)
+func visit_town(place, t):
+ open_surface(place)
+ if mode != "surface": return
+ surface.focus(t)
+ pick_town(t)
+func visit_place(scale, k): fly_to(scale, k)
+
 func pick_place(k):
  place_shut = false
+ hub = ""
  if mode == "surface":
   if k == body_sel: return rebuild()
   close_surface()
@@ -5521,74 +5554,26 @@ func send_voyage(k):
  starmap.refresh()
  rebuild()
 
-const WORLD_TYPES = {"Giant": ["gas", 0.0], "Ember": ["ember", 0.0], "Veil": ["ember", 0.95], "Rust": ["rust", 0.08], "Moon": ["moon", 0.0], "Glacier": ["ice", 0.3], "Rime": ["ice", 0.2], "Wanderer": ["ice", 0.0]}
+const Worldface = preload("res://src/worldface.gd")
+const WORLD_TYPES = Worldface.TYPES
 func open_surface(name):
  # Nobody goes down to a world that no probe has looked at.
  if not sim.surface_open(sim.p, name): return toast("Send a probe to %s first" % name)
  views_open = false
- var b = sim.sky_of(name).find(name)
- var host = sim.sky_of(name).parent_of(name)
- var n = sim.nature_of(sim.p, name)
- var alive = not n.is_empty()
- var made = sim.made(sim.p, name)
- # Our own worlds are sown from home. Everywhere else life is of its own kind.
- var strange = alive and (not sim.sky_of(name).own or n.get("sterile", false))
- var base = sim.sky_of(name).base(name)
- var key = {"ember": "Ember", "sulfur": "Ember", "veil": "Veil", "rust": "Rust", "moon": "Moon"}.get(b.get("skin", ""), "Wanderer") if b.has("skin") else base if WORLD_TYPES.has(base) else ("Moon" if host else "Moon")
- # A gas or ice giant opens as a deck of banded cloud, where cities float.
- var giant = sim.Realms.kind(sim, "planetary", name) in ["Gas giant", "Ice giant"]
- if giant:
-  key = "Giant"
-  alive = false
-  strange = false
- var spec = WORLD_TYPES[key]
- # A lifeless world of another star has ground of its own kind.
- var odd = b.has("sort") and not alive and not giant and sim.Starkinds.LANDS.has(b.sort[1])
- if odd: spec = sim.Starkinds.LANDS[b.sort[1]]
- var planet = sim.Planet.new()
- var w = sim.Aliens.wild(sim, name) if strange else {}
- var plan = {"land": 1.0, "type": spec[0], "clouds": maxf(spec[1], 0.2 * made.Air), "plates": 8, "terra": 0}
- # A giant is all cloud: its deck rises and falls in zones, belts and storms, under a thick bright air.
- # Nothing grows or lies about on it.
- if giant: plan.sterile = true
- if alive:
-  plan = {"land": n.land, "heat": n.get("heat", 0.0), "sterile": n.get("sterile", false), "clouds": sim.Aliens.AIRS[w.sky][1] if w else 0.5, "plates": 6 + abs(hash(name)) % 8, "wonders": false, "minors": 0, "seats": 1}
-  plan.merge(n.opts)
-  for c in n.climes:
-   plan.heat = plan.get("heat", 0.0) + sim.StarSystem.CLIMES[c][0] / n.climes.size()
-   plan.wet = plan.get("wet", 0.0) + sim.StarSystem.CLIMES[c][1] / n.climes.size()
- plan.freq = sim.world_grid(name)
- planet.generate(abs(hash(name)) % 999999 + 1, plan)
- if alive:
-  planet.reign(n.climes)
- sim.patch_world(sim.p, name, planet)
- if strange:
-  if n.get("sterile", false):
-   # Bare ground keeps the colour the world always had.
-   var rock = {"ember": Color("6b4a35"), "sulfur": Color("a08a3c"), "veil": Color("a87c48"), "rust": Color("a4522f"), "moon": Color("8b8984")}.get(str(b.get("skin", base)).to_lower(), Color("9aa4ad"))
-   for key_ in ["leaf", "leaf2", "sand", "rock", "bark"]: w[key_] = rock
-  var bios = {}
-  for t in planet.tiles: bios[t.bio] = true
-  planet.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano"])
-  if not n.get("sterile", false):
-   planet.marvels = sim.Marvels.settle(sim, name, planet)
-   planet.wild = w
-   var fresh = sim.Marvels.find(sim, sim.p, name)
-   for k in fresh:
-    sim.honor(sim.p, 5)
-    sim.log_event(sim.p.id, "Discovered %s on %s" % [k, name])
-  # What people have planted keeps its own green on ground that is still bare.
-  var sown = {}
-  for e in sim.Terraform.patches(sim, name).values(): if e.has("life"): for k in planet.REIGN[e.life]: sown[k] = true
-  if n.get("sterile", false): for k in bios:
-   if sown.has(k): planet.palette[k] = sim.Planet.new().color({"bio": k, "kind": "Plains", "water": false, "improvement": "", "res": ""})
-   else: planet.palette[k] = w.rock.lightened(0.12 * sin(hash(k) * 0.7))
- if odd: planet.palette = sim.Starkinds.ground(b)
- if giant:
-  var hue = Color(sim.StarSystem.KINDS[sim.Realms.kind(sim, "planetary", name)])
-  if b.has("color"): hue = Color(b.color)
-  planet.palette = {"Frost": hue.lightened(0.12), "Ice sheet": hue.darkened(0.32), "Grassland": hue, "Sea": hue.darkened(0.4), "Shoal": hue.darkened(0.3)}
- if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(sim.sky_of(name).star.get("class", "G")).left(1), Color("ffeccb"))
+ # The ground comes from the same hand that paints the ball on the map of the star system.
+ var made_ = Worldface.make(sim, name)
+ var planet = made_.planet
+ var plan = made_.plan
+ var alive = made_.alive
+ var strange = made_.strange
+ var giant = made_.giant
+ var n = made_.nature
+ var b = made_.body
+ var host = made_.host
+ if strange and not n.get("sterile", false):
+  for k in sim.Marvels.find(sim, sim.p, name):
+   sim.honor(sim.p, 5)
+   sim.log_event(sim.p.id, "Discovered %s on %s" % [k, name])
  surf_tile = -1
  town_sel = -1
  shaping = []
@@ -5627,6 +5612,7 @@ func open_surface(name):
   surface.distance = 12.0
   surface.range_now = 12.0
  surface.rebuild()
+ if planet.palette.is_empty() and made_.air.a > 0.0: surface.halo.material_override.set_shader_parameter("air", Color(made_.air, 1.0))
  surface.cam.current = true
  # Two globes stand in one scene, and only one sky can rule it. The camera brings the sky of the world it looks at.
  # The sun of home must not shine here as well.
@@ -5949,7 +5935,7 @@ func ground_todo():
  var key = "%d:%d:%s" % [sim.turn, sim.active, body_sel]
  if waiting_settlers(): return ["Unit needs orders", "", next_settler]
  var mine = sim.outposts(sim.p, body_sel)
- if mine and sim.Realms.queue(sim.p, body_sel).is_empty() and not sim.worlds(sim.p).get(body_sel, {}).get("tasks", []) and not seen_todo.has(key): return ["Choose production", key, func():
+ if mine and sim.Realms.lane(sim.p, body_sel, true).is_empty() and Groundworks.list(sim, body_sel).any(func(k): return sim.Realms.plan_check(sim, sim.p, k, body_sel) == "") and not sim.worlds(sim.p).get(body_sel, {}).get("tasks", []) and not seen_todo.has(key): return ["Choose production", key, func():
   surface.focus(mine[0])
   city_tab = "Production"
   pick_town(mine[0])]
@@ -6021,6 +6007,18 @@ func place_habitats():
   if floating: Outposts.afloat(town, f.age)
   elif not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, f, body_sel, t) < 0: Outposts.roof(town, 0.3, f.age)
  lay_domes(surface, body_sel)
+ # The works of the towns, each on its own tile.
+ Groundworks.tidy(sim, body_sel, surface.w)
+ for f in sim.players: for t in Groundworks.spots(f, body_sel):
+  var work = Node3D.new()
+  surface.actors.add_child(work)
+  work.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
+  var hall = orrery.craft(Groundworks.spots(f, body_sel)[t], sim.tone(f.id))
+  work.add_child(hall)
+  # Whatever its size on paper, a work covers half a tile.
+  var bulk = Groundworks.bulk(hall)
+  hall.scale *= surface.w.spacing * surface.R * 0.5 / maxf(0.01, bulk.size.length())
+  hall.position.y -= bulk.position.y * hall.scale.y
 
 ## The controlled air over every sky dome of a world, whoever keeps it.
 const Skydome = preload("res://src/skydome.gd")
@@ -6189,6 +6187,15 @@ var brush_wide = false
 func swap_brush():
  brush_wide = not brush_wide
  rebuild()
+const Groundworks = preload("res://src/groundworks.gd")
+## A work of a town is laid on a tile, as a mine is at home.
+func ground_work(k):
+ shaping = [] if shaping == ["Works", k] else ["Works", k]
+ if shaping: toast("Click a marked tile   ·   %s" % k)
+ rebuild()
+func shape_check(i):
+ if shaping[0] == "Works": return Groundworks.tile_check(sim, sim.p, shaping[1], body_sel, i, surface.w if surface else null)
+ return sim.region_check(body_sel, shaping[0], shaping[1], i, surface.w if surface else null)
 func shape_land(k, pick):
  placing = ""
  shaping = [] if shaping == [k, pick] else [k, pick]
@@ -6213,6 +6220,11 @@ func engineer_now():
 
 ## Remaking a world, or one tile of it.
 func engineer(k, pick, tile = -1):
+ if k == "Works":
+  var R = sim.Realms
+  var why = R.buy(sim, sim.p, pick, body_sel, "planetary", tile) if paying else R.build(sim, sim.p, pick, body_sel, tile)
+  if why == "": shaping = []
+  return realm_done(why, pick + (" is ready" if paying else " ordered"))
  var place = shaped_place()
  var msg = sim.engineer(place, k, pick) if tile < 0 else sim.reshape(place, k, pick, tile, sim.world if mode == "play" else (surface.w if surface else null), brush_wide)
  if msg == "" and not Input.is_key_pressed(KEY_SHIFT): shaping = []
@@ -7069,13 +7081,17 @@ const GUIDE = [
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
+A click on a world, a star or a galaxy tells what it is, who holds it and what lies there. The station there is its settlement: click its badge, its name or its row in the list to open production, population and trade. Every craft has a badge of its own that takes it in hand.
+
 Works are built from a station: an orbital station over a world, a deep space station beside a star or a belt, an interstellar station in another star system and an intergalactic station in another galaxy. Craft of the planetary age stay within one star system, those of the stellar age within the galaxy, and those of the galactic age go anywhere. Each age has a merchant and a settler of its own.
+
+What stands on the ground of another world is built by the towns there and not by the station: surface mines, dome cities, observatories, academies and courts. Go down, open a town and choose a tile. Each town may have a mine and a dome city of its own. The station overhead is the hub of them all: it and every town below share one store, and what they make counts together.
 
 Every world keeps its own stores. A merchant trades only where someone waits for it, so a place needs a station or a town first. Goods move only when a merchant carries them: build one in a world's production list and select it in one of your settlements. Every place it can trade with is marked in gold. Point at one to see what the route would bring, and click it to start.
 
 To settle, build a settler in the same list, send it to a world or moon, choose the ground and land. Where the air is bad the town stands under a dome and needs future technology.
 
-Mines on belts and rocks yield metal, scoops on the giants yield helium-3, and an antimatter ring makes antimatter. Wonders such as the space elevator, the Dyson sphere and the ringworld each stand once."],
+Mines on belts and rocks yield metal, scoops on the giants yield helium-3, and an antimatter ring makes antimatter round the home star, a moon or a dwarf world. Starlifters and Penrose engines make more. Antimatter fuels reactors in your cities, the great works of the stellar age and the worst of its weapons, and it is kept in store like metal. Wonders such as the space elevator, the Dyson sphere and the ringworld each stand once."],
  ["Reshaping worlds", "You can walk on any solid world or moon. Technologies of the future let you work on its air, climate, water, life and ground.
 
 Cities shape the land around them. A city builds a sky dome on one of its tiles: air held warm and still, with no wall to see. Everything within 3 tiles of it is then yours to plant, warm, cool, flood, drain, raise or level, and storms and the rising sea stay out.

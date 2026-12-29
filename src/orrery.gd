@@ -10,8 +10,8 @@ var dress = {}
 var glint = {}
 var follow = true
 var light
-const SKIN = {"Ember": "ember", "Veil": "veil", "Rust": "rust", "Titanus": "titanus", "Ochre": "ochre", "Glacier": "glacier", "Rime": "rime", "Wanderer": "wanderer", "Moon": "moon", "Comet Ilar": "wanderer"}
-const AIR = {"Veil": Color(0.98, 0.86, 0.6, 0.9), "Home": Color(0.4, 0.66, 1.0, 1.0), "Rust": Color(0.95, 0.68, 0.5, 0.3), "Titanus": Color(0.95, 0.82, 0.66, 0.35), "Ochre": Color(0.98, 0.9, 0.68, 0.35), "Glacier": Color(0.66, 0.95, 1.0, 0.6), "Rime": Color(0.4, 0.6, 1.0, 0.7)}
+const Worldface = preload("res://src/worldface.gd")
+const AIR = Worldface.AIR
 const Suns = preload("res://src/suns.gd")
 const Starkinds = preload("res://src/starkinds.gd")
 const RUNS = ["Ember", "Rust", "Wanderer", "Moon"]
@@ -25,9 +25,9 @@ func world_mat(name, kind, order = 0):
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/world.gdshader")
  var b = system.find(name)
- if b and b.get("living", false): return living_mat(b)
- if b and b.has("sort"): return odd_mat(b)
- var k = b.skin if b and b.has("skin") else SKIN.get(system.base(name), ["moon", "icemoon", "sulfur"][order % 3] if kind == "Moon" else "ember")
+ if b and b.get("living", false) and painted(name) == null: return living_mat(b)
+ if b and b.has("sort") and not b.get("living", false): return odd_mat(b)
+ var k = Worldface.skin(system, name)
  mat.set_shader_parameter("map", load("res://art/space/%s.webp" % k))
  if b and b.has("tint"): mat.set_shader_parameter("tint", b.tint)
  # Craters belong on dead rock. The home world wears its own map and none of them.
@@ -42,16 +42,61 @@ func world_mat(name, kind, order = 0):
  if AIR.has(system.base(name)): mat.set_shader_parameter("air", AIR[system.base(name)])
  return mat
 
+# ---- the faces of the worlds, painted from the very ground that is walked on there (src/worldface.gd)
+var worn = {}            # {name: key of the face it wears}
+var work = null
+func painted(name): return Worldface.faces.get(Worldface.key(sim, name)) if sim and Worldface.paints(sim, name) else null
+
+## One world after another takes its true face, a few rows in each frame: the one in hand first, then those near enough to be seen.
+func paint_faces():
+ if work:
+  if Worldface.step(work):
+   if system.find(work.name): put_on(work.name, Worldface.faces[work.key], work.key)
+   work = null
+  return
+ var best = ""
+ var most = 9.0
+ for k in nodes:
+  if worn.has(k) or k == system.key or k.begins_with("_") or not Worldface.paints(sim, k): continue
+  var at = nodes[k].global_position
+  if cam.is_position_behind(at): continue
+  var wide = size_of(k) / maxf(0.01, cam.global_position.distance_to(at)) * 1100.0 + (500.0 if k == selected else 0.0)
+  if wide > most:
+   most = wide
+   best = k
+ if best == "": return
+ var key = Worldface.key(sim, best)
+ if Worldface.faces.has(key): put_on(best, Worldface.faces[key], key)
+ else: work = Worldface.begin(sim, best)
+
+func put_on(name, face, key):
+ worn[name] = key
+ var b = system.find(name)
+ var m = dress[name].ball if dress.has(name) else nodes[name]
+ var mat = m.material_override
+ var spare = mat.get_shader_parameter("map")
+ if mat.shader == preload("res://art/terra.gdshader"):
+  mat = ShaderMaterial.new()
+  mat.shader = preload("res://art/world.gdshader")
+  mat.set_shader_parameter("sunny", Color.WHITE if system.own else Suns.shine(system.star))
+  var q = sim.Aliens.of(sim, system.star.name)
+  if q and sim.Aliens.age(sim, q) > 3: mat.set_shader_parameter("lamps", Worldface.lamps(face, hash(name), sim.Aliens.age(sim, q)))
+  m.material_override = mat
+  if dress.has(name): dress[name].mat = mat
+ Worldface.wear(mat, face, spare if spare is Texture2D and not spare is ImageTexture else null)
+ if dress.has(name) and dress[name].has("shell"): dress[name].shell.set_shader_parameter("tint", face[3])
+ # The colours of those who live there lie flush with the new ground.
+ if b.get("living", false): furnish()
+
 ## A world with no life on it, by its kind in starkinds.gd.
 func odd_mat(b):
  var e = b.sort
  var mat = ShaderMaterial.new()
  mat.shader = preload("res://art/oddworld.gdshader")
  var r = RandomNumberGenerator.new()
- r.seed = hash([b.name, "skin"])
+ r.seed = hash([b.name, "look"])
  # Each leans a little to a colour of its own.
- var lean = r.randf_range(-0.035, 0.035)
- var tones = e[2].map(func(c): return Color.from_hsv(fposmod(Color(c).h + lean, 1.0), clampf(Color(c).s * r.randf_range(0.85, 1.15), 0.0, 1.0), Color(c).v))
+ var tones = Worldface.tones(b)
  for p in [["look", e[1]], ["seed", r.randf() * 60.0], ["low", tones[0]], ["mid", tones[1]], ["top", tones[2]], ["ember", Color(e[3]) if e[3] else Color.BLACK], ["air", Color(Color(e[4]), 0.75) if e[4] else Color(0, 0, 0, 0)],
   ["held", 1.0 if Starkinds.turning(b).held else 0.0], ["shape", b.get("shape", Vector3.ONE)], ["sunny", Suns.shine(system.star)]]: mat.set_shader_parameter(p[0], p[1])
  return mat
@@ -157,6 +202,7 @@ func build(sys, s):
  wipe()
  orbits = {}
  dress = {}
+ worn = {}
  glint = {}
  bounds = [0.9, 170.0]
  if not again: shown_turn = -1.0
@@ -202,6 +248,7 @@ func build(sys, s):
    var am = ShaderMaterial.new()
    am.shader = preload("res://art/air.gdshader")
    am.set_shader_parameter("tint", AIR[b.get("base", b.name)])
+   dress[b.name].shell = am
    holder.add_child(ball(r * 1.05, am, 48))
   if b.get("base", b.name) in ["Ochre", "Glacier"] or b.get("ringed", false):
    var a = r * (1.28 if b.get("base", b.name) != "Glacier" else 1.7)
@@ -375,6 +422,8 @@ func furnish():
  riders = []
  crew = {}
  if sim == null: return
+ # Land that has been changed is painted anew.
+ for k in worn.keys(): if worn[k] != Worldface.key(sim, k): worn.erase(k)
  var R = sim.Realms
  var placed = {}
  var hang = func(thing, place, size, lift = 0.0):
@@ -397,7 +446,10 @@ func furnish():
   if system.own and mine:
    if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.08)
    if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.06)
-  for place in r.get("stations", {}): if nodes.has(place) and known.call(place): hang.call(craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone), place, 0.22 if place == system.key else 0.1)
+  for place in r.get("stations", {}): if nodes.has(place) and known.call(place):
+   var hub_ = craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone)
+   if mine: plates.hubs[place] = hub_
+   hang.call(hub_, place, 0.22 if place == system.key else 0.1)
   for place in r.built:
    if place == name:
     for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else nodes[system.key].get_meta("wide", SUN), tone), k), system.key)
@@ -405,6 +457,8 @@ func furnish():
    for k in r.built[place]:
     # The home star and the home world can share a name. What belongs to the star is not hung at the world as well.
     if place == name and place != system.key and R.STRUCTURES.get(k, [""])[0] == "stellar": continue
+    # What the towns have built stands on the ground, and is seen from there.
+    if R.Groundworks.on(sim, k, place): continue
     if k == "Dyson swarm": swarm(tone)
     elif k in ["Space elevator", "Planet ring", "Dyson sphere"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
     elif k == "Dreadmoon":
@@ -427,7 +481,6 @@ func furnish():
    if s.scale != "planetary" or not nodes.has(s.at) or not (known.call(s.at) or s.to and known.call(s.to)): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    var hurt = s.unit.hp < 50
-   ship.add_child(badge(sim.Emblems.of(s.unit.kind), Color("ff8a70") if f.id in sim.p.war else tone.lightened(0.35), 0.0003, 70))
    if hurt: ship.add_child(flare(0.9, Color(1.0, 0.45, 0.2, 0.5)))
    crew[s.unit.uid] = ship
    if not s.to: hang.call(ship, s.at, 0.09)
@@ -483,7 +536,7 @@ func furnish():
   var tone = Color(sim.Starfolk.row(sim, who).color)
   var ship = Node3D.new()
   ship.add_child(stranger(who, x.unit.kind, tone))
-  ship.add_child(badge(sim.Emblems.of(x.unit.kind), Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, who) else tone.lightened(0.4), 0.0003, 70))
+  plates.guests.append({"node": ship, "kind": x.unit.kind, "name": who, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, who), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
   if not x.to: hang.call(ship, x.at, 0.09)
   elif nodes.has(x.to):
    moving.add_child(ship)
@@ -504,6 +557,9 @@ func furnish():
  var q = sim.Aliens.of(sim, name)
  var seat = system.bodies.filter(func(b): return b.get("living", false))
  if q and seat and sim.Aliens.starfaring(sim, q) and not R.held(sim, sim.p, name): for k in 3: hang.call(craft(["gate", "warship", "synchrotron"][k], Color(q.color)), seat[0].name, 0.22)
+ settled_plates()
+
+func settled_plates(): plates.settle("planetary")
 
 ## The wonders keep their names, so that the camera can find them when they are raised.
 func named(node, k):
@@ -624,6 +680,7 @@ func _process(delta):
  if shown_turn < 0.0 or absf(goal - shown_turn) > 12.0: shown_turn = float(sim.turn)
  shown_turn = move_toward(shown_turn, goal, delta * maxf(0.012, (goal - shown_turn - 0.45) * 0.9))
  place()
+ if DisplayServer.get_name() != "headless": paint_faces()
  var at = nodes[selected].global_position if follow and selected and nodes.has(selected) else Vector3.ZERO
  var near = size_of(selected) * 2.4 if follow and selected else 4.0
  bounds[0] = maxf(0.5, near)

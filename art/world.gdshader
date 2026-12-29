@@ -21,6 +21,9 @@ uniform vec3 middle = vec3(0.0);
 uniform vec3 sunny : source_color = vec3(1.0);
 // The home world is painted from its tiles. This much noise frays their edges into coasts and woods.
 uniform float fray = 0.0;
+// The picture a dead world wore before its land was painted: its craters and stains stay as the grain of the new one.
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float grainy = 0.0;
 float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) {
 	vec3 i = floor(x), f = fract(x);
@@ -88,6 +91,10 @@ void fragment() {
 		c.a = smoothstep(0.35, 0.65, c.a);
 		c.rgb *= 0.86 + 0.5 * (rough(q * 3.1) + 0.5) * c.a + 0.14 * (1.0 - c.a);
 	} else c = texture(map, UV);
+	if (grainy > 0.0) {
+		const vec3 eye = vec3(0.3, 0.59, 0.11);
+		c.rgb *= mix(1.0, clamp(dot(texture(grain, UV).rgb, eye) / max(dot(textureLod(grain, UV, 6.0).rgb, eye), 0.02), 0.45, 1.8), grainy);
+	}
 	c.rgb *= tint;
 	float raw = dot(n, l);
 	float day = smoothstep(-0.06 - air.a * 0.12, 0.22, raw);

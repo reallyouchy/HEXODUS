@@ -83,9 +83,6 @@ func ships():
    crew[s.unit.uid] = ship
    ship.scale = Vector3.ONE * 0.5
    moving.add_child(ship)
-   var mark_ = Color("ff8a70") if o.id in f.war else tone.lightened(0.4)
-   if s.to: ship.add_child(badge(sim.Emblems.of(s.unit.kind), mark_, 0.00026, 60))
-   else: plates.sign_(s.at, FLEET, mark_)
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
    if not s.to: circle(ship, a, nodes[s.at].get_meta("wide", 3.0) * 0.8 + 0.9 + 0.25 * (heap[s.at] % 4), heap[s.at])
@@ -116,6 +113,7 @@ func refresh_marks():
   var hub = craft("Intergalactic station", tone)
   moving.add_child(hub)
   hub.scale = Vector3.ONE * 0.7
+  plates.hubs[k] = hub
   circle(hub, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 0.9, 11)
  for k in r.built:
   if cosmos.find(k) < 0: continue
@@ -145,6 +143,7 @@ func refresh_marks():
  ships()
  realm.round_ = true
  realm.claim(realm.seats(sim, self, "galactic"), 6.5, 1.8)
+ plates.settle("galactic")
  var W = sim.Tempests
  for e in W.all(sim):
   if e.scale != "galactic" or cosmos.find(e.place) < 0 or not W.seen(sim, sim.p, e): continue

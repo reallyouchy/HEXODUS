@@ -414,6 +414,13 @@ func pick_ship(pt):
    best = id
  return best
 
+## Whether a point lies on the disc of a place, where a click means the place and not the ships before it.
+func on_disc(pt, k):
+ if not nodes.has(k) or cam.is_position_behind(nodes[k].global_position): return false
+ var v = nodes[k].global_position
+ var at = cam.unproject_position(v)
+ return pt.distance_to(at) <= maxf(10.0, cam.unproject_position(v + cam.global_basis.x * nodes[k].get_meta("wide", 0.0)).distance_to(at))
+
 ## The fleet in hand, which the plates point out.
 var held = -1
 ## Fire exchanged round a place, in the way of whoever struck.
@@ -440,9 +447,7 @@ func strangers(scale, spot_, size, lift, seen):
    ship.add_child(stranger(name, x.unit.kind, tone))
    ship.scale = Vector3.ONE * size
    moving.add_child(ship)
-   var mark_ = Color("ff8a70") if sim.Starfolk.hostile(sim, sim.p, name) else tone.lightened(0.4)
-   if x.to: ship.add_child(badge(sim.Emblems.of(x.unit.kind), mark_, 0.00026, 60))
-   else: plates.sign_(x.at, FLEET, mark_)
+   plates.guests.append({"node": ship, "kind": x.unit.kind, "name": name, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, name), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
    heap_[x.at] = heap_.get(x.at, 0) + 1
    ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
    var b = spot_.call(x.to) if x.to else null

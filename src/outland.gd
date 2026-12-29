@@ -87,7 +87,7 @@ func _draw():
  var sim = app.sim
  var place = app.body_sel
  boxes = {}
- var line = sim.Realms.queue(sim.p, place)
+ var line = sim.Realms.lane(sim.p, place, true)
  for f in sim.players: for t in sim.outposts(f, place):
   var pos = globe.screen(t, 0.42)
   if not Rect2(-120, -60, 1680, 930).has_point(pos): continue
@@ -138,7 +138,8 @@ func _draw():
  words += ("   ·   Sky dome" if had.get("dome", false) else ("   ·   Under a sky dome" if under.has(hovered) else ""))
  for who in app.lands: if app.lands[who][0].has(hovered): words += "   ·   " + (sim.label(who) if who is int else who)
  for f in sim.players: if hovered in sim.outposts(f, place): words += "   ·   " + sim.outpost(f, place, hovered)
+ for f in sim.players: if app.Groundworks.spots(f, place).has(hovered): words += "   ·   " + app.Groundworks.spots(f, place)[hovered]
  var box = tag(pt + Vector2(0, 40 if pt.y < 690 else -44), words, ui.LINE, ui.INK, [], 14, ui.TEXT)
  if app.shaping and not marks.has(hovered):
-  var why = sim.region_check(place, app.shaping[0], app.shaping[1], hovered, app.surface.w if app.surface else null)
+  var why = app.shape_check(hovered)
   tag(Vector2(box.get_center().x, box.end.y + 15), why if why else "Outside your land", ui.LINE, ui.INK, [], 13, Color("ff9783"))

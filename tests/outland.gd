@@ -57,7 +57,7 @@ func run():
 	var place = "Ember"
 	D.spawn(app, 0, "Settler", "planetary", place)
 	D.spawn(app, 0, "Settler", "planetary", place)
-	for m in ["Aluminium", "Energy"]: sim.Realms.put(sim, p, place, m, 300)
+	for m in ["Aluminium", "Components", "Energy"]: sim.Realms.put(sim, p, place, m, 300)
 	# Electricity is made each turn, not stored: a swarm round the sun powers the work on the land.
 	sim.Realms.state(p).built["Star"] = ["Dyson swarm"]
 	var s = p.realm.fleet.back()

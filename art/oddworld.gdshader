@@ -17,6 +17,9 @@ uniform float ring_in = 0.0;
 uniform float ring_out = 0.0;
 uniform vec3 pole = vec3(0.0, 1.0, 0.0);
 uniform vec3 middle = vec3(0.0);
+// The ground as it lies for those who walk there, and how much of it shows through.
+uniform sampler2D ground : source_color, repeat_enable, filter_linear_mipmap;
+uniform float told = 0.0;
 varying vec3 at;
 varying vec3 wp;
 varying vec3 wn;
@@ -109,6 +112,10 @@ void fragment() {
 		nb = normalize(n - turn * g * 0.62);
 		float t = smoothstep(0.12, 0.5, e);
 		col = mix(mix(low, mid, smoothstep(0.0, 0.5, t)), top, smoothstep(0.45, 1.0, t));
+		if (told > 0.0) {
+			vec2 off = vec2(fbm(p * 9.0 + 3.0, 4) - 0.47, fbm(p * 9.0 + 31.0, 4) - 0.47) * 0.05;
+			col = mix(col, texture(ground, UV + off).rgb * (0.7 + 0.6 * t), told);
+		}
 		col *= 0.8 + 0.4 * n3(p * 31.0 + seed);
 		if (look == 0) {
 			float melt = smoothstep(0.31, 0.24, e + 0.12 * (1.0 - held) - 0.13 * held * raw);

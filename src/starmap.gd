@@ -176,6 +176,7 @@ func refresh():
   var hub = craft("Interstellar station", tone)
   moving.add_child(hub)
   hub.scale = Vector3.ONE * 0.3
+  plates.hubs[k] = hub
   circle(hub, at.call(k), 0.8, 11)
  for k in r.built:
   if not here.call(k): continue
@@ -203,8 +204,6 @@ func refresh():
   crew[s.unit.uid] = ship
   ship.scale = Vector3.ONE * 0.3
   moving.add_child(ship)
-  if s.to: ship.add_child(badge(sim.Emblems.of(s.unit.kind), tone.lightened(0.4), 0.00026, 60))
-  elif here.call(s.at): mark.call(s.at, FLEET, tone.lightened(0.4))
   heap[s.at] = heap.get(s.at, 0) + 1
   # A merchant bound for another galaxy is last seen leaving home.
   if not here.call(s.at) and not (s.to and here.call(s.to)):
@@ -228,6 +227,7 @@ func refresh():
  folk()
  weather()
  realm.claim(realm.seats(sim, self, "stellar"), 3.4, 0.95)
+ plates.settle("stellar")
 
 ## The other powers: the stars they hold, free ports, the dens of corsairs and every ship of theirs in sight.
 func folk():
