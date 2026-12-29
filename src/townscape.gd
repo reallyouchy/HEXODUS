@@ -1820,7 +1820,7 @@ func town(c, out):
    if not log: a = TAU * j / 11.0
    var v = (green(c.at) + (f.x * sin(a) + f.z * cos(a)) * q * w.spacing).normalized()
    var what = "Timber" if log else "Stone"
-   if meshes.has(what): put(out, what, spot(v, w.locate(v, c.at), a, 0.5 if log else 0.24), 1)
+   if meshes.has(what): put(out, what, spot(v, w.locate(v, c.at), a, 0.6 if log else 0.38))
  # Before anyone knows how to raise a roof a camp is a fire, the people round it and the dark.
  if stage == 0 and c.owner < sim.players.size() and not sim.has("Shelter", sim.players[c.owner]):
   var hearth = green(c.at)

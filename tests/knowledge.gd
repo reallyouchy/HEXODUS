@@ -130,7 +130,7 @@ func _init():
 					assert(not a.intersects(Rect2(full.paths[two][j],Vector2.ZERO).expand(full.paths[two][j+1]).grow(1)),"the lines to "+one+" and "+two+" meet")
 	for fork in lore.Data.FORKS:
 		for k in lore.Data.FORKS[fork]:assert(lore.nodes[k].needs[0]==fork,k)
-	print("PASS • all 131 icons and discoveries, 103 further requirements, visibility, layout, game gates, saves and first fire")
+	print("PASS • all 131 icons and discoveries, 112 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.

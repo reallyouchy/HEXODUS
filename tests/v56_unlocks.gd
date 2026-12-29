@@ -85,13 +85,20 @@ func screens():
 		app.g.range_now = far
 	look.call(1.7)
 	await shot("camp_before", 30)
-	var fed = sim.income(c)[0]
 	var wood = sim.at_hand(c, "Wood")
 	check(sim.enqueue("Hearth", c), "ordered")
 	check(sim.at_hand(c, "Wood") == wood - 1, "for one wood")
 	c.prod = 999
 	sim.produce(c)
-	check("Hearth" in c.built and sim.income(c)[0] == fed + 1, "+1 food: %d then %d" % [fed, sim.income(c)[0]])
+	# A camp of one has nobody to move from the fields to other work.
+	c.pop = 1
+	var tiles = sim.work(c)
+	var fed = sim.earn(c, tiles)[0]
+	check("Hearth" in c.built, "it stands")
+	c.built.erase("Hearth")
+	check(sim.earn(c, tiles)[0] == fed - 1, "+1 food: %d then %d" % [sim.earn(c, tiles)[0], fed])
+	c.built.append("Hearth")
+	c.pop = 3
 	check(not sim.allowed("Hearth", c), "one is enough")
 	look.call(1.7)
 	await shot("camp_hearth", 30)
@@ -112,4 +119,22 @@ func screens():
 	await shot("top_bar", 10)
 	app.open("Knowledge")
 	await shot("tree", 40)
+	app.tree_focus("")
+	for k in [["Animism", "tree_stone"], ["Scholasticism", "tree_middle"], ["Interstellar Propulsion", "tree_space"]]:
+		app.find_tech(k[0])
+		await rest(3)
+		app.tree_zoom = 0.5
+		app.tree_pan = Vector2(510, app.TREE_TALL * 0.5) - Vector2(app.tree_map.pos[k[0]].x + 90, app.tree_map.size.y * 0.5) * 0.5
+		app.tree_canvas.scale = Vector2.ONE * 0.5
+		app.tree_canvas.position = app.tree_pan
+		app.place_heads()
+		await shot(k[1], 10)
+	# Beyond the planet more figures share the same bar.
 	app.close()
+	for k in sim.lore.order: if k not in p.tech: p.tech.append(k)
+	p.age = 14
+	app.realm_key = ""
+	app.open_solar()
+	await rest(30)
+	check(cells.call().size() >= 9, "in space: %s" % [cells.call()])
+	await shot("top_bar_space", 10)

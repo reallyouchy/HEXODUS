@@ -3759,7 +3759,7 @@ func campfire(i, big = 1.0):
  var s = cell_scale()
  var flame = kit.get_node("Firelight").duplicate()
  actors.add_child(flame)
- flame.transform = Transform3D(pose(v).scaled_local(Vector3.ONE * 0.042 * s * big), at)
+ flame.transform = Transform3D(pose(v).scaled_local(Vector3.ONE * 0.042 * s * big), at - up * 0.12 * 0.042 * s * big)
  flame.material_override = flame_mat
  for part in flame.get_children(): part.material_override = flame_mat
  flame.cast_shadow = 0
