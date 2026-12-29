@@ -46,7 +46,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.
 - **What city states give.** A suzerain gets half of a city state's gold and all the rest it gives. A friend gets half of the rest and no gold. Diplomatic city states have 2 votes in the council, all others 1.
 - **Diplomacy** is dark green.
-- **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many cities and people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
+- **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
 - **Hearth.** After Fire a camp can build one in its middle for 1 wood: a somewhat bigger fire in a ring of stones, and +1 food.
 - **When things open.** Forts need Masonry, courthouses Laws and manors Stirrup, in the Middle Ages. Earth mounds and earth tombs can no longer be raised after the Copper Age.
 - **Wider ages.** Every age of the knowledge tree is now at least two columns wide, because each has a discovery that needs another of its own age.
