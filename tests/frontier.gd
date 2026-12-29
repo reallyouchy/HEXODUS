@@ -82,7 +82,10 @@ func run():
 	var harbor = F.post(sim, port)
 	var clan = F.post(sim, gang)
 	check(harbor.type == "Envoy" and clan.type == "Warden" and sim.label(harbor.id) == port and p.opinion.size() > clan.id, "in the list of small powers")
-	for n in 4: check(sim.diplomacy(harbor.id, "Offer gift") == "", "gift")
+	for n in 4:
+		check(sim.diplomacy(harbor.id, "Offer gift") == "", "gift")
+		# One gift a turn is the rule, so the note of it is taken away between them.
+		p.gifted.erase(harbor.id)
 	check(C.standing(sim, p, harbor) == 1 and sim.diplomacy(harbor.id, "Become suzerain") == "" and harbor.overlord == 0 and harbor.id in p.allies, "suzerain")
 	C.quests(sim, p)
 	check(C.quest(harbor, 0) != null and C.quest(harbor, 0).text != "", "asks a favor")
@@ -102,7 +105,9 @@ func run():
 	p.opinion[clan.id] = -10
 	var court = F.id_of(sim, realm)
 	check(court >= sim.statecraft.FAR and sim.label(court) == realm, "number of an empire")
-	for n in 5: check(sim.diplomacy(court, "Offer gift") == "", "gift to an empire")
+	for n in 5:
+		check(sim.diplomacy(court, "Offer gift") == "", "gift to an empire")
+		p.gifted.erase(court)
 	check(sim.diplomacy(court, "Embassy") == "" and sim.diplomacy(court, "Embassy") != "" and sim.diplomacy(court, "Alliance") != "", "embassy first")
 	app.audience_for(court)
 	await shot("audience_empire", 40)

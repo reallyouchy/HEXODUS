@@ -97,8 +97,8 @@ void vertex(){
 	else if(motion==8.)VERTEX.y+=.5*(abs(VERTEX.x)-UV2.x)*step(UV2.x,abs(VERTEX.x))*sin(t*2.1+UV2.y+seed*20.);
 	else if(motion==9.){
 		// A whale's breath: up at once, then falling away, and nothing between.
-		float breath=fract(t*.09+seed);
-		VERTEX=mix(vec3(0.,UV2.x-.004,VERTEX.z),VERTEX,smoothstep(0.,.02,breath)*(1.-smoothstep(.05,.13,breath)));
+		float puff_=fract(t*.09+seed);
+		VERTEX=mix(vec3(0.,UV2.x-.004,VERTEX.z),VERTEX,smoothstep(0.,.02,puff_)*(1.-smoothstep(.05,.13,puff_)));
 	}
 	if(other>.5&&motion==0.){
 		// Rooted things lean and breathe in the wind, tops more than feet, each in its own time.
