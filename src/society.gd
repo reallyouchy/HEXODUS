@@ -205,14 +205,15 @@ const TURN_BACK = 0.03
 const HASTE = 0.1  # how much more freely people move with every age
 
 ## Every round people lean towards the places that would suit them better. The larger the gap and the town, the more of
-## them go, until the gap closes. What is less than a household adds up from turn to turn.
+## them go, until the gap closes. What is less than a household adds up from turn to turn. Whoever arrives has left somewhere
+## else: moving never adds anybody to the world, and nobody leaves a place with one resident.
 func migrate(sim, _rng):
  var ranked = []
  var scores = {}
  for c in sim.cities:
   if c.owner >= sim.players.size() or c.get("planetary", false): continue
   c.migration = 0
-  c.flow = sim.Colonies.ARRIVALS if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c) else 0.0
+  c.flow = 0.0
   scores[c.at] = attraction(sim, c)
   ranked.append(c)
  sim.snapshot = false
@@ -222,6 +223,15 @@ func migrate(sim, _rng):
  ranked.sort_custom(func(a, b): return scores[a.at] < scores[b.at] if scores[a.at] != scores[b.at] else a.at < b.at)
  var by = {}
  for c in ranked: by[c.at] = c
+ for c in ranked:
+  if not sim.Colonies.young(c): continue
+  var home = sim.Colonies.homeland(sim, c)
+  if home == null: continue
+  var n = minf(sim.Colonies.ARRIVALS, sim.Life.folk(home) + home.flow - 1.0)
+  if n <= 0.0: continue
+  if not home.has("drift"): home.drift = {}
+  home.drift[c.at] = home.drift.get(c.at, 0.0) + n
+  leave(sim, home, c, n, "Ships to the colony")
  for low in ranked:
   var drift = low.get("drift", {})
   for k in drift.keys(): if not by.has(k): drift.erase(k)
@@ -245,7 +255,7 @@ func migrate(sim, _rng):
    if high.owner != low.owner: gain += 5 * int(high.culture.get(low.owner, 0) > 0) + 6 * int(f.faith != "" and high.faith.get(low.owner, 0) > 0)
    if gain > 0.0: goals.append([gain * free, high])
   goals.sort_custom(func(a, b): return a[0] > b[0])
-  var room = maxf(0.3, low.pop * 0.045)
+  var room = minf(maxf(0.3, low.pop * 0.045), sim.Life.folk(low) + low.flow - 1.0)
   for e in goals.slice(0, 3):
    var n = minf(room, maxf(0.05, low.pop * FLOW * (1.0 + HASTE * f.age) * e[0]))
    room -= n
@@ -253,11 +263,7 @@ func migrate(sim, _rng):
    n -= TURN_BACK
    if n > 0.0:
     drift[e[1].at] = drift.get(e[1].at, 0.0) + n
-    low.flow -= n
-    e[1].flow += n
-    var why = reason_to_move(sim, low, e[1])
-    for m in [[low, e[1].at, -n], [e[1], low.at, n]]:
-     m[0].moves = m[0].get("moves", []).filter(func(x): return x[2] > sim.turn - 10) + [[m[1], m[2], sim.turn, why]]
+    leave(sim, low, e[1], n, reason_to_move(sim, low, e[1]))
    if room <= 0.0: break
   low.drift = drift
   for k in drift.keys():
@@ -265,10 +271,26 @@ func migrate(sim, _rng):
    if n <= 0: continue
    drift[k] -= n
    move(sim, low, by[k], n)
- for c in ranked:
-  # Those who come by ship to a young colony were counted when it was fed: see Life.demographics.
-  var sail = sim.Colonies.ARRIVALS if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c) else 0.0
-  if absf(c.flow - sail) > 0.0001: sim.Life.count(c, maxf(0.6, sim.Life.folk(c) + c.flow - sail))
+ for c in ranked: if absf(c.flow) > 0.0001: sim.Life.count(c, sim.Life.folk(c) + c.flow)
+
+## So many leave one place for another. Both keep the number in their books for ten turns.
+func leave(sim, low, high, n, why):
+ low.flow -= n
+ high.flow += n
+ for m in [[low, high.at, -n], [high, low.at, n]]:
+  m[0].moves = m[0].get("moves", []).filter(func(x): return x[2] > sim.turn - 10) + [[m[1], m[2], sim.turn, why]]
+
+## One resident from the largest city abroad comes to live here. Returns whether anybody did.
+func beckon(sim, c):
+ var from = null
+ for x in sim.cities: if x.owner != c.owner and x.owner < sim.players.size() and x.pop > 1 and not x.get("planetary", false) and (from == null or x.pop > from.pop): from = x
+ if from == null: return false
+ from.pop -= 1
+ c.pop += 1
+ move(sim, from, c, 1)
+ for m in [[from, c.at, -1.0], [c, from.at, 1.0]]:
+  m[0].moves = m[0].get("moves", []).filter(func(x): return x[2] > sim.turn - 10) + [[m[1], m[2], sim.turn, "A new life"]]
+ return true
 
 ## What weighs most with those who go from one place to another: the worst of the old home or the best of the new.
 var pulls = {}

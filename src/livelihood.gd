@@ -122,8 +122,6 @@ static func demographics(sim, c, net):
  c.births = v[0]
  c.deaths = v[1]
  count(c, folk(c) + gain(sim, c, v))
- # Ships from home bring more families to a young colony.
- if sim.Colonies.young(c) and net >= 0 and sim.Colonies.supplied(sim, c): count(c, c.people + sim.Colonies.ARRIVALS)
  for aspect in [c.culture, c.faith]:
   var excess = aspect.values().reduce(func(a, b): return a + b, 0) - c.pop
   for id in aspect:

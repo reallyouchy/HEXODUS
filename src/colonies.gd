@@ -5,7 +5,7 @@ extends RefCounted
 const LIFE = 10
 const TRUST = 60.0
 const START = 40.0
-## Residents that a route home brings each turn while the colony is young.
+## Residents that move from home by ship each turn while the colony is young and a route is open.
 const ARRIVALS = 0.12
 
 ## How far from the capital an ordinary settlement still feels at home, in tiles. It grows with every age.
@@ -40,6 +40,16 @@ static func left(sim, c): return maxi(0, LIFE - (sim.turn - c.colony)) if young(
 ## Whether a merchant is keeping the way open between this colony and another settlement of its people.
 static func supplied(sim, c):
  return sim.units.any(func(u): return u.owner == c.owner and u.has("trade") and u.trade.owner == c.owner and not u.trade.held and c.at in [u.trade.from, u.trade.to])
+
+## Where the ships fill up: the largest settlement on the colony's own routes, or the largest of its people when that one has
+## nobody to spare. Null when no route is open or only a last resident is left everywhere.
+static func homeland(sim, c):
+ if not supplied(sim, c): return null
+ var spare = sim.towns(c.owner).filter(func(x): return x != c and x.pop > 1 and not young(x) and not x.get("planetary", false))
+ var ends = []
+ for u in sim.units: if u.owner == c.owner and u.has("trade") and not u.trade.held and c.at in [u.trade.from, u.trade.to]: ends += [u.trade.from, u.trade.to]
+ var near = spare.filter(func(x): return x.at in ends)
+ return (near if near else spare).reduce(func(a, b): return b if a == null or b.pop > a.pop else a, null)
 
 ## The two things a colony needs: [what, how it stands, whether it is met]
 static func needs(sim, c):

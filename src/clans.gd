@@ -616,8 +616,7 @@ static func prosper(sim, post):
  var top = 5.0 + 2.4 * age + (4.0 if "Aqueduct" in c.built else 0.0)
  # An oasis never becomes a capital. In a scenario a town grows to the size its weight at that date allows.
  top *= post.get("weight", 1.0)
- # Births and deaths as everywhere. What its land and its age can feed decides how much food there is to spare, and strangers
- # settle where there is room.
+ # Births and deaths as everywhere. What its land and its age can feed decides how much food there is to spare.
  var Life = sim.Life
  var has = func(k): return int(k in c.built)
  var held = (Life.LEARNING.keys() + Life.CARE.keys()).filter(func(k): return sim.lore.nodes[k].age < age)
@@ -626,8 +625,8 @@ static func prosper(sim, post):
  var v = Life.parts(q).map(Life.total)
  c.births = v[0]
  c.deaths = v[1]
- c.flow = 0.02 * maxf(0.0, 0.95 * top - c.people)
- Life.count(c, minf(top, Life.folk(c) + c.pop * (v[0] - v[1]) / 100.0 + c.flow))
+ c.flow = 0.0
+ Life.count(c, minf(top, Life.folk(c) + c.pop * (v[0] - v[1]) / 100.0))
  if (sim.turn + post.id) % 9 == 0:
   for r in RAISED:
    if r[1] > age or r[0] in c.built or post.has("tech") and sim.BUILD.has(r[0]) and not knows(sim, post, sim.BUILD[r[0]][0]): continue

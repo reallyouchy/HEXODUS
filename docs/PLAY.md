@@ -41,7 +41,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.57.0
 
 - **One rule of growth** for camps, villages, cities, colonies and city states: births less deaths, in percent of the people a turn. The Population tab shows both, each with everything that adds to it or takes from it: food, health, fresh water, happiness, work, crowding, taxes, war, plague, siege, medicine and learning. A place that shrinks says when it loses its next resident.
-- **Migration** is a number of its own, with where people came from or went and what draws them or drives them off.
+- **Migration** is a number of its own, with where people came from or went and what draws them or drives them off. It only moves people: whoever arrives has left another place. Ships take the settlers of a young colony from the homeland, and the Statue of Liberty draws its newcomers from the largest cities abroad.
 - **From many births to few.** Early on many are born and many die. Engineering, Medicine, Chemistry and others, with aqueducts, bathhouses and hospitals, bring deaths down while births stay high, and a city booms. City life, factories, schools and learning such as the Printing Press, Sociology and Computers then lower births as well. The most learned cities are level or shrink a little unless people move in. Small towns keep more children than big cities.
 - **People move more freely** with every age.
 - **Gathered food counts at once** in every settlement: 5 food bring the second resident, 10 the third, 15 the next and so on. A first family finds at least 2 food to spare, and has its second resident in about 3 turns.

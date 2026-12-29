@@ -289,8 +289,7 @@ static func flee(sim, c, n):
   to.pop += 1
   to.uneasy = sim.turn + 4
   if j == 0: sim.log_event(to.owner, "Refugees from %s reached %s" % [c.name, to.name])
- c.people = float(c.pop)
- c.census = c.pop
+ sim.Life.count(c, sim.Life.folk(c))
 
 ## One turn of a razing: people driven out, buildings pulled down for what they hold.
 static func burn(sim, c):
