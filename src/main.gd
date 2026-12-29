@@ -125,6 +125,15 @@ var aliens = true
 var true_time = false
 var quick = false
 var quick_fight = false
+## The others' turns pass at once: nobody is seen walking and no fight is shown.
+var quick_turns = false
+## The row that shows whose turn it is, while the others move. Tests play a round in one go unless they ask for it.
+const Turnbar = preload("res://src/ui/turnbar.gd")
+var off_turn = null
+var staged_turns = null
+func stages_turns():
+ if staged_turns == null: staged_turns = DisplayServer.get_name() != "headless" and get_tree().get_script() == null
+ return staged_turns and not net.active() and not cine
 var turn_limit = 480
 var disasters = 1
 var reveal = false
@@ -339,8 +348,8 @@ func soundscape(delta):
  var active = mode == "play" and modal not in ["Pass", "Victory", "Remote"]
  g.motion = not calm
  g.steady = calm or not camera_shake
- g.quick = quick
- g.quick_fight = quick_fight
+ g.quick = quick or off_turn != null and off_turn.fast()
+ g.quick_fight = quick_fight or off_turn != null and off_turn.fast()
  if not is_instance_valid(presence):
   presence = preload("res://src/presence.gd").new()
   g.land.add_child(presence)
@@ -351,7 +360,7 @@ func soundscape(delta):
 func _process(delta):
  thin_life()
  soundscape(delta)
- if map_due and Time.get_ticks_msec()>map_due:
+ if map_due and Time.get_ticks_msec()>map_due and off_turn == null:
   map_due=0
   if mode=="play":g.rebuild()
  if modal == "Join" and Engine.get_process_frames() % 30 == 0:
@@ -364,7 +373,7 @@ func _process(delta):
   watch_due += delta * Watch.RATES[watch_rate]
   if watch_due > 1.3: watch_step()
  # Whoever comes into view on the map is introduced there and then.
- if mode == "play" and sim and sim.humans == 1 and not cine and modal == "" and not watching():
+ if mode == "play" and sim and sim.humans == 1 and not cine and modal == "" and not watching() and off_turn == null:
   meet_due += delta
   if meet_due > 0.8:
    meet_due = 0.0
@@ -2030,7 +2039,7 @@ func drag_lists(e):
  return false
 
 func _input(e):
- if catch_key(e): return
+ if catch_key(e) or off_turn: return
  if mode not in ["loading", "intro", "zoom"] and not cine and (drag_order(e) or drag_lists(e)): return
  if mode == "loading":
   if (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed:
@@ -2130,9 +2139,10 @@ func _unhandled_input(e):
   inspect_world(e)
   return
  if cine or mode in ["intro", "zoom", "loading"]: return
- if raid_box:
+ if raid_box or off_turn:
   if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
-   skip_raids()
+   if off_turn: off_turn.skip()
+   else: skip_raids()
    get_viewport().set_input_as_handled()
   return
  if e is InputEventKey and e.pressed and not e.echo:
@@ -2598,6 +2608,7 @@ func save():
 const AGE_LINES = ["Fire, stone and the long walk", "Tools sharpen and bands settle", "Fields, herds and the first villages", "Metal glows in the kiln", "Bronze, cities and written law", "Iron, roads and empires", "Faith and kingdoms rise from the ruins", "Castles, guilds and great cathedrals", "Plague, print and new horizons", "Sails circle the world", "Steam and steel remake the land", "Signals race around the planet", "The planet becomes one system", "The stars come within reach", "A people of many worlds"]
 
 func next_turn():
+ if off_turn: return
  ui.trace.call("end turn")
  seating = null
  var age_before = sim.p.age
@@ -2618,7 +2629,11 @@ func next_turn():
  sim.strikes.clear()
  sim.clashes.clear()
  var began = Time.get_ticks_msec()
- sim.next_turn()
+ if stages_turns(): off_turn = Turnbar.start(self)
+ await sim.next_turn()
+ if off_turn:
+  await off_turn.finish()
+  off_turn = null
  turn_ms = Time.get_ticks_msec() - began
  ui.trace.call("turn ready")
  g.season = Almanac.season(sim.turn)
@@ -2704,7 +2719,7 @@ func next_turn():
   if callers: toast("%s seeks an audience" % sim.label(callers[0].from))
  sim.save_game()
  update_map(true)
- if sim.humans == 1 and sim.p.id == who_before: play_raids(sim.clashes.filter(func(e): return e.victim == sim.p.id), queue)
+ if sim.humans == 1 and sim.p.id == who_before: play_raids([] if quick_turns else sim.clashes.filter(func(e): return e.victim == sim.p.id), queue)
 
 ## Great works, relics and artifacts that this people has just gained.
 func work_scenes():
@@ -2733,32 +2748,37 @@ var raid_go = false
 func play_raids(list, queue):
  end_raids()
  if list.is_empty() or DisplayServer.get_name() == "headless" or not g.motion or g.quick_fight or cine: return play_scenes(queue)
- # One blow after another on the same place reads best together.
- list = list.slice(0, 14)
- raid_run += 1
  raid_skip = false
- var run = raid_run
  var far = g.distance
  g.distance = clampf(g.distance, 3.6, 7.5)
  raid_screen()
+ if not await show_raids(list): return
+ g.distance = far
+ end_raids()
+ if chosen >= 0: g.focus(chosen)
+ play_scenes(queue)
+
+## False if something else took the screen meanwhile.
+func show_raids(list):
+ raid_run += 1
+ var run = raid_run
+ # One blow after another on the same place reads best together.
+ list = list.slice(0, 14)
  for n in list.size():
   if raid_skip: break
   var e = list[n]
   raid_go = false
   g.focus(e.to)
   await raid_wait(0.7, run)
-  if run != raid_run: return
+  if run != raid_run: return false
   sfx("whoosh" if e.has("strike") else "battle")
   var land = func(): atlas.battle(e.to)
   if e.has("strike"): g.sorties.fly(e.strike, land)
   elif sim.UNITS.has(e.kind): g.clash.fight(e.uid, e.from, e.to, e.kind, land)
   else: land.call()
   await raid_wait(1.9, run)
-  if run != raid_run: return
- g.distance = far
- end_raids()
- if chosen >= 0: g.focus(chosen)
- play_scenes(queue)
+  if run != raid_run: return false
+ return true
 
 func raid_wait(time, run):
  var left = time
@@ -4093,7 +4113,7 @@ func check_globe(folder):
  for i in 4: await get_tree().process_frame
  print("CHECK globe of %d tiles, %d units, turn %d" % [sim.world.tiles.size(), sim.units.size(), sim.turn])
  var turn = sim.turn
- next_turn()
+ await next_turn()
  for i in 400:
   if sim.turn > turn: break
   await get_tree().process_frame
@@ -4109,7 +4129,7 @@ func check_globe(folder):
  for i in 4: await get_tree().process_frame
  print("CHECK scenario of %d tiles, %d peoples, %d units, turn %d" % [sim.world.tiles.size(), sim.players.size(), sim.units.size(), sim.turn])
  turn = sim.turn
- next_turn()
+ await next_turn()
  for i in 400:
   if sim.turn > turn: break
   await get_tree().process_frame
@@ -4126,7 +4146,7 @@ func check_globe(folder):
  for k in 2:
   turn = sim.turn
   var began = Time.get_ticks_msec()
-  next_turn()
+  await next_turn()
   for i in 2000:
    if sim.turn > turn: break
    await get_tree().process_frame
@@ -4143,7 +4163,7 @@ func check_globe(folder):
  var alone = here.call()
  for k in 8:
   turn = sim.turn
-  next_turn()
+  await next_turn()
   for i in 2000:
    if sim.turn > turn: break
    await get_tree().process_frame
@@ -4189,10 +4209,10 @@ func capture():
  await snap(folder + "audience.png")
  close()
  harvest()
- for i in 3: next_turn()
+ for i in 3: await next_turn()
  found()
  await snap(folder + "camp.png")
- for i in 17: next_turn()
+ for i in 17: await next_turn()
  focus_city(sim.towns(0)[0])
  open("Production")
  await snap(folder + "buildings.png")
@@ -5693,7 +5713,7 @@ func fleet_land():
 func space_turn():
  if sim.p.has("dormant"): return
  var view = mode
- next_turn()
+ await next_turn()
  # A wonder that is being shown must not be redrawn under the camera. The map is drawn anew when the scene ends.
  if mode != view or modal != "" or is_instance_valid(megawork): return
  redraw_realm()
@@ -6123,7 +6143,7 @@ func ground_todo():
 
 func ground_next():
  var todo = ground_todo()
- if not todo: return space_turn()
+ if not todo: return await space_turn()
  if todo[1]: seen_todo[todo[1]] = true
  todo[2].call()
 
@@ -6629,7 +6649,7 @@ func _net_returned(bytes, seat):
  if not sim.from_bytes(bytes): return
  modal = ""
  update_map(true)
- next_turn()
+ await next_turn()
  rebuild()
 
 const Shelf = preload("res://src/ui/saves.gd")
@@ -7177,7 +7197,7 @@ func on_preset():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "visuals"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "visuals"]: cf.set_value("game", k, get(k))
  Controls.save(cf)
  cf.save("user://settings.cfg")
 
@@ -7185,7 +7205,7 @@ func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
  Controls.load_from(cf)
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "visuals"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  # Until 0.53 one switch stood for both.
  if not cf.has_section_key("game", "quick_fight"): quick_fight = quick
@@ -7210,6 +7230,7 @@ func toggle(i):
   7:
    quick_fight = not quick_fight
    g.quick_fight = quick_fight
+  8: quick_turns = not quick_turns
  save_settings()
  rebuild()
 

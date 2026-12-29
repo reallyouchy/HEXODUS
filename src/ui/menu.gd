@@ -9,11 +9,12 @@ static func settings(app):
  var head = func(name, y):
   ui.txt(d, name, 48, y, 300, 26, 15, ui.GOLD, true)
   ui.rule(d, 48, y + 28, 664)
- # Three columns, then four, each row on its own line.
+ # Four columns, then three, then four again, each row on its own line.
  head.call("Play", 80)
- flip.call("Turn guide", app.guided, 3, 48, 116, 214, "Advice through the first turns")
- flip.call("Quick moves", app.quick, 5, 273, 116, 214, "Units arrive at once, with no walk to watch")
- flip.call("Quick combat", app.quick_fight, 7, 498, 116, 214, "Fights are settled at once, and attacks on you are not shown one by one")
+ flip.call("Turn guide", app.guided, 3, 48, 116, 160, "Advice through the first turns")
+ flip.call("Quick turns", app.quick_turns, 8, 216, 116, 160, "The others move and fight at once while you wait. Your own moves and fights are still shown")
+ flip.call("Quick moves", app.quick, 5, 384, 116, 160, "Units arrive at once, with no walk to watch")
+ flip.call("Quick combat", app.quick_fight, 7, 552, 116, 160, "Fights are settled at once, and attacks on you are not shown one by one")
  flip.call("Reduce motion", app.calm, 4, 48, 164, 214, "Skip cinematics and steady the camera")
  flip.call("Camera shake", app.camera_shake, 6, 273, 164, 214, "Whether quakes, storms and explosions shake the view")
  ui.btn(d, "Controls", 498, 164, 214, 42, app.open.bind("Controls"), 0, "Mouse buttons and keys", 15)

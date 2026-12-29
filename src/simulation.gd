@@ -5239,9 +5239,12 @@ func idles(f):
  if players.size() < CROWD or (turn - f.id) % (3 if f.war.is_empty() else 2) == 0: return false
  return range(maxi(1, humans)).all(func(id): return f.id not in players[id].war and f.id not in players[id].allies and not met(players[id], f))
 
+## Called before each side moves with its id, "hordes" for the barbarians or "states" for the city states, so that a screen
+## can show whose turn it is. Left empty, a round is played in one go.
+var turn_watch = Callable()
 func next_turn():
  brisk = true
- play_round()
+ await play_round()
  brisk = false
  shifts.clear()
 
@@ -5262,6 +5265,7 @@ func play_round():
    hazards.play_round(self)
    Strata.survey(self)
    Starfolk.round_(self)
+   if turn_watch.is_valid(): await turn_watch.call("hordes")
    Wildlife.play_round(self)
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
@@ -5277,6 +5281,7 @@ func play_round():
     Market.ease(f)
     Taxes.close_books(f)
     if f.id >= humans and not f.has("dormant"): Taxes.ai(self, f)
+   if turn_watch.is_valid(): await turn_watch.call("states")
    Clans.play_round(self, srng)
    Siege.sort_out(self)
    Bands.bury(self)
@@ -5292,6 +5297,7 @@ func play_round():
    else: awaken(p)
   if active < maxi(1, humans): break
   if idles(p): continue
+  if turn_watch.is_valid(): await turn_watch.call(p.id)
   shifts.clear()
   ai()
   shifts.clear()
@@ -5326,7 +5332,9 @@ func shut_eyes():
 
 ## One round of a watched world. In observer mode the first people is led like all the others.
 func watch_round():
- if not options.get("observe", false): return next_turn()
+ if not options.get("observe", false):
+  next_turn()
+  return
  shut_eyes()
  p = players[0]
  if not p.has("dormant"):

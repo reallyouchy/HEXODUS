@@ -2789,7 +2789,7 @@ func stock():
   if shown.has(b.uid) and shown[b.uid].at != b.at:
    shown[b.uid].from = shown[b.uid].at
    shown[b.uid].at = b.at
-   shown[b.uid].time = 0.0
+   shown[b.uid].time = STRIDE if g.quick else 0.0
   elif not shown.has(b.uid): shown[b.uid] = {"at": b.at, "from": b.at, "time": 9.0, "yaw": rand(b.uid, 3) * TAU}
  for k in shown.keys(): if not live.has(k): shown.erase(k)
  draw_herds()

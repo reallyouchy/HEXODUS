@@ -598,7 +598,7 @@ func _draw():
    if q.id in game.p.war: signs.append(["../production/rebel", Color("ff5a4e")])
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
-   var tail = [[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else []
+   var tail = [[Arms.STATE, hue.lightened(0.25)]] + ([[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else [])
    var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, Color("111217ee"), tail)
    if plate_ == null: continue
    taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(36, 0)))
@@ -611,8 +611,8 @@ func _draw():
   pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 26.0, 64.0)
   # Barbarian clans fly red whatever they have agreed to.
   var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
-  var mark = "../production/rebel" if q.has("rebel") or q.type == "Warden" else ("../production/free" if q.type == "Free" else "")
-  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []))
+  var mark = "../production/rebel" if q.has("rebel") else ("../production/free" if q.type == "Free" else "")
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []), null, null, [[Arms.HORDES, tone]] if q.type == "Warden" else [])
   if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
   if box == null: continue
   taken.append(box)
@@ -634,9 +634,9 @@ func _draw():
   draw_circle(pos, 14, Color("120c0d") if b.has("tribe") else Color("2a2f1e"))
   draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
   if b.kind == "Barbarian camp":
-   picture("../production/rebel", pos, 20, Color("ffb09a"))
+   picture(Arms.HORDES, pos, 20, Color("ffb09a"))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
-   if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [["../production/rebel", Color("ff5a4e")]], null if calm else Arms.RED, Color("120c0dee"))
+   if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [], null if calm else Arms.RED, Color("120c0dee"), [[Arms.HORDES, Color("8fe0c0") if calm else Color("ff5a4e")]])
    if camp_boxes.get(b.uid): taken.append(camp_boxes[b.uid])
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))

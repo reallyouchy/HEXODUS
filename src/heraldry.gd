@@ -6,6 +6,9 @@ const SECOND = ["1c5fb8", "3a1f6e", "1f6b4a", "2a3f8f", "7a3b1c", "f2c14e", "0f3
 const BLACK = Color("15161c")
 const RED = Color("d8281f")
 const Archetypes = preload("res://src/archetypes.gd")
+## One sign for every city state and one for all barbarians, where a people shows its crest.
+const STATE = "../production/city_state"
+const HORDES = "../production/barbarian"
 ## The colours to choose from.
 const SWATCHES = ["f4f0e6", "b9c0c8", "6f7884", "2b2e36", "d0342c", "8c1f28", "f0713c", "b8602c", "f0a838", "f3cf4a", "c9d850", "7a9a34", "3fae58", "1f6b46", "41dbc1", "1f8a94", "5fb6ff", "2f78d0", "24418f", "7d6ff0", "5a2f8c", "b77af0", "e07ac8", "a02c6a", "e89aa8", "8a5a3a"]
 
