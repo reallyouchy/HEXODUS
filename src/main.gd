@@ -3117,7 +3117,7 @@ Nothing is being researched"], "Knowledge"])
 +%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
  # The other roads to victory, each from the turn it opens.
  if unlocked("Religion"): rows.append(["Religion", "Followers", "%d %s" % [realm_sum[2], "city" if realm_sum[2] == 1 else "cities"], "·  %s people" % big(realm_sum[4]), ("%s leads in %d of the world's settlements, and %d residents follow it. Faith wins once it leads in most settlements of several peoples" % [p.faith, realm_sum[2], realm_sum[4]]) if p.faith else "Nobody follows a faith of yours yet. A great prophet founds one", ""])
- if sim.statecraft.congress_open(sim): rows.append(["Diplomacy", "Votes", str(realm_sum[5]), "of %d" % realm_sum[6], "%d votes in the %s, your own and those of the city states you protect. More than half in a world election wins the game" % [realm_sum[5], sim.statecraft.title(sim).to_lower()], ""])
+ if sim.statecraft.congress_open(sim): rows.append(["Diplomacy", "Votes", str(realm_sum[5]), "", "%d of %d votes in the %s, your own and those of the city states you protect. More than half in a world election wins the game" % [realm_sum[5], realm_sum[6], sim.statecraft.title(sim).to_lower()], ""])
  if sim.has("Stone Tools"):
   var arms = roundi(sim.might(p.id))
   rows.append(["Military", "Army", big(arms), "strength", "Army strength %d   ·   what all your troops together bring to a fight. Domination takes the capitals of your rivals" % arms, ""])
