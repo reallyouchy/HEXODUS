@@ -13,13 +13,10 @@ func _init():
 	var sim = Sim.new()
 	sim.setup(78, 0, 2)
 	var lore = sim.lore
-	var names = {}
 	for k in lore.order:
 		if k == "Hunting & Gathering": continue
 		check(S.ROWS.has(k), k + " has no discovery")
 		if not S.ROWS.has(k): continue
-		check(not names.has(S.title(k)), "two discoveries are called " + S.title(k))
-		names[S.title(k)] = true
 		# It has to be possible with what is known before the technology, and is never a count of residents.
 		var open = 0
 		for code in [S.code(k)]:

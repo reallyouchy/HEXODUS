@@ -69,7 +69,7 @@ func run():
 			var n = pull.pop_back()
 			if n in p.tech: continue
 			p.tech.append(n)
-			pull.append_array(row_of(sim, n)[3])
+			pull.append_array(row_of(sim, n)[2])
 		for q in sim.CIVS.size():
 			p.civ = q
 			check(sim.allowed(k, c), "%s: %s cannot train it" % [k, sim.CIVS[q][1]])

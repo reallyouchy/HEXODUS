@@ -10,6 +10,12 @@ static func pasture(bio): return {"Jungle": "Cattle", "Swamp": "Cattle", "Marsh"
 const ANIMALS = ["Cattle", "Sheep", "Horses", "Furs", "Deer", "Bison", "Boar", "Gazelle", "Reindeer", "Camels", "Llamas", "Ivory"]
 static func game(bio): return {"Ice": "Reindeer", "Tundra": "Reindeer", "Taiga": "Reindeer", "Jungle": "Boar", "Swamp": "Boar", "Marsh": "Boar", "Bog": "Boar", "Savannah": "Gazelle", "Desert": "Gazelle", "Grassland": "Bison"}.get(bio, "Deer")
 const PLANTS = ["Rice", "Wheat", "Corn", "Barley", "Potatoes"]
+## Everything that has to be watered to grow.
+const FLORA = PLANTS + ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]
+## Open desert with no river, oasis, lake, coast or navigable river at hand. Nothing grows wild there.
+func parched(t): return t.bio == "Desert" and not t.water and t.river < 0 and not t.get("oasis", false) and not t.adj.any(func(a): return tiles[a].water or tiles[a].get("navigable", false))
+func clear_parched():
+ for i in tiles.size(): if tiles[i].res in FLORA and parched(tiles[i]): tiles[i].res = ["Camels", "Salt"][absi(hash([world_seed, i, "parched"])) % 2]
 const CASH = ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"]
 const WETLANDS = ["Swamp", "Marsh", "Bog", "Mangroves", "Wetland"]
 const Marvels = preload("res://src/marvels.gd")
@@ -944,6 +950,7 @@ func generate(s, settings = {}):
   assign_oases()
  if not drawn: thin_resources(starts)
  if opts.get("type", "earth") == "earth" and not terra_map and not drawn: share_riches(starts)
+ if not drawn: clear_parched()
  # The map maker only needs the plan of the land, not its heights.
  if opts.get("sketch", false): return
  for i in n:

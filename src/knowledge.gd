@@ -6,7 +6,6 @@ const Sparks = preload("res://src/sparks.gd")
 ## the institutions that train specialists, and the discovery that belongs to it (sparks.gd).
 ##
 const Data = preload("res://src/discoveries.gd")
-const BRANCHES = {"Science": "79d5cb", "Culture": "edbf78"}
 var nodes = {}
 var reqs = {}
 const WAIVE = 24
@@ -17,14 +16,14 @@ func _init():
  for row in Data.ROWS:
   var name = row[0]
   var ways = []
-  if row[5]:
-   for alt in row[5].split("/"):
+  if row[4]:
+   for alt in row[4].split("/"):
     ways.append(Array(alt.strip_edges().split(";")))
   var effect = ["", 0]
-  if row[6]:
-   var parts = row[6].split(":")
+  if row[5]:
+   var parts = row[5].split(":")
    effect = [parts[0], int(parts[1])]
-  nodes[name] = {"name": name, "age": row[1], "branch": row[2], "needs": row[3], "opens": Gifts.plus(row[4], "TECHS", name), "ways": ways, "effect": effect, "icon": row[7]}
+  nodes[name] = {"name": name, "age": row[1], "needs": row[2], "opens": Gifts.plus(row[3], "TECHS", name), "ways": ways, "effect": effect, "icon": row[6]}
   order.append(name)
  plan()
 
@@ -194,13 +193,26 @@ func gate_age(name): return nodes[name].age - 2 if nodes[name].age >= 2 else -1
 
 ## Everything still to learn on the way to a discovery, itself last, in an order that can be followed: its requirements,
 ## and all of the older ages that have to be finished before its own opens.
+## Of those that could be begun next, the cheapest always comes first.
 func road_to(f, name, out = []):
- if name in f.tech or name in out or not nodes.has(name): return out
- for k in nodes[name].needs: road_to(f, k, out)
- var gate = gate_age(name)
- if gate >= unfinished(f): for k in order: if nodes[k].age <= gate: road_to(f, k, out)
- if name not in out: out.append(name)
+ var left = {}
+ gather_road(f, name, out, left)
+ while left:
+  var low = left.keys().reduce(func(a, k): return mini(a, nodes[k].age), 99)
+  var next = ""
+  for k in left:
+   if gate_age(k) >= low or nodes[k].needs.any(func(d): return left.has(d)): continue
+   if next == "" or price(k) < price(next) or price(k) == price(next) and order.find(k) < order.find(next): next = k
+  if next == "": next = left.keys()[0]
+  left.erase(next)
+  out.append(next)
  return out
+func gather_road(f, name, done_, left):
+ if name in f.tech or name in done_ or left.has(name) or not nodes.has(name): return
+ left[name] = true
+ for k in nodes[name].needs: gather_road(f, k, done_, left)
+ var gate = gate_age(name)
+ if gate >= unfinished(f): for k in order: if nodes[k].age <= gate: gather_road(f, k, done_, left)
 ## The same for everything a people has queued, one after the other.
 func itinerary(f):
  var out = []
@@ -358,28 +370,18 @@ func layout():
   # Branches part halfway to the next column.
   var x = from.x + (COLUMN - CARD) * 0.5
   paths[name] = PackedVector2Array([from, to]) if is_equal_approx(from.y, to.y) else PackedVector2Array([from, Vector2(x, from.y), Vector2(x, to.y), to])
- chart = {"pos": pos, "lanes": lanes, "paths": paths, "size": Vector2(wide * COLUMN, TOP + ends * ROW), "sides": {}}
- for name in order: for src in nodes[name].needs.slice(1): chart.sides[[name, src]] = dots(side_way(src, name, column, pos))
+ chart = {"pos": pos, "lanes": lanes, "paths": paths, "size": Vector2(wide * COLUMN, TOP + ends * ROW)}
  return chart
 
-## The way of a further requirement: out of its card, along a strip that no card or name stands in, and into the other card.
-## It keeps beside the solid lines, which part in the middle between two columns.
-func side_way(src, name, column, pos):
- var from = pos[src] + Vector2(CARD, CARD * 0.5)
- var to = pos[name] + Vector2(0, CARD * 0.5)
- var mid = (COLUMN - CARD) * 0.5
- var out = from.x + mid + 12.0
- var into = to.x - mid - 12.0
- if column[name] - column[src] < 2: return [from, Vector2(out, from.y), Vector2(out, to.y), to]
- var between = order.filter(func(k): return column[k] > column[src] and column[k] < column[name]).map(func(k): return [pos[k].y - 3.0, pos[k].y + bottom(k)])
- var best = -1.0
- var y = 9.0
- while y < TOP + order.size() * ROW:
-  if between.all(func(b): return y < b[0] or y > b[1]) and (best < 0.0 or absf(y - from.y) + 1.1 * absf(y - to.y) < absf(best - from.y) + 1.1 * absf(best - to.y)): best = y
-  y += 3.0
- return [from, Vector2(out, from.y), Vector2(out, best), Vector2(into, best), Vector2(into, to.y), to]
+## The straight way between two cards, from edge to edge.
+func straight(src, name):
+ var half = Vector2.ONE * CARD * 0.5
+ var from = chart.pos[src] + half
+ var to = chart.pos[name] + half
+ var way = (to - from).normalized() * CARD * 0.5 / maxf(absf((to - from).normalized().x), absf((to - from).normalized().y))
+ return dots([from + way, to - way])
 
-## A bent line as short dashes, two points for each.
+## A line as short dashes, two points for each.
 func dots(way):
  var out = PackedVector2Array()
  for i in way.size() - 1:

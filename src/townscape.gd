@@ -78,7 +78,7 @@ func setup(globe):
  troops.free()
  StoneAge.stage(meshes, people)
  StoneAge.remains(meshes)
- for k in Strata.LOOKS: heights[k] = meshes[k].get_aabb().end.y
+ for k in Strata.LOOKS + ["Rubble", "Remains field", "Fish trap", "Clay store", "Glasshouse", "Haybarn"]: heights[k] = meshes[k].get_aabb().end.y
  # The land's own creatures stand for their resource wherever one is shown alone.
  for k in CREATURE: meshes[k] = meshes["~" + CREATURE[k][0]]
  for k in CREATURE: heights[k] = meshes[k].get_aabb().end.y
@@ -325,7 +325,9 @@ func put(out, k, tr, near = 0):
   tr.basis = tr.basis.scaled_local(Vector3.ONE * minf(1.0, TALLEST.get(k, TALLEST.get(kind)) * 0.001 * width() / (highs[k] * tr.basis.y.length())))
  out.append([k, tr, near])
 
-func age_of(id): return 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
+## The age that ruins are laid out in, while they are.
+var past_age = -1
+func age_of(id): return past_age if past_age >= 0 else 0 if id < 0 else (g.sim.players[id].age if id < g.sim.players.size() else g.sim.p.age)
 
 ## Which map of cut and filled ground each tile wears, and how built up it is. The terrain shader reads the same table.
 func write_pads(dirty):
@@ -1409,8 +1411,20 @@ func farm(i, t, res, out, crops):
  var style = climate(t)
  if level(centre, i) < 0.014 or not dry(centre, i, 0.05): centre = offset(i, -yard.x, -yard.y, turn)
  var pieces = [["Farmhouse" if style == "wood" and age_of(t.owner) in range(6, 10) else farmhouse(t, i), 0.0, 0.0, 1.35], ["Barn", 0.075, 0.02, 1.3], ["Haystack", 0.03, 0.062, 1.2], ["Haystack", 0.055, 0.075, 1.0], ["Kiosk", -0.055, 0.03, 0.9]]
+ var age = age_of(t.owner)
  if crops: pieces = [["Villa", 0.0, 0.0, 1.25], ["Barn", 0.085, 0.02, 1.1], [farmhouse(t, i), -0.06, 0.05, 1.0]]
- if age_of(t.owner) >= 7: pieces.append(["Silo", 0.1, -0.03, 1.2])
+ # The yard grows with the times: clay stores and ricks, then a timbered barn, then silos, and at last houses of glass.
+ if age < 4:
+  pieces = [[farmhouse(t, i), 0.0, 0.0, 1.3], ["Clay store", 0.07, 0.015, 1.2], ["Clay store", 0.07, -0.03, 1.0], ["Haystack", 0.03, 0.062, 1.1]]
+  if age >= 2: pieces += [["Haybarn", -0.065, 0.03, 1.1], [farmhouse(t, i + 1), 0.02, -0.07, 1.05]]
+ elif age < 7: pieces.append(["Haybarn", 0.02, -0.07, 1.2])
+ else:
+  pieces.append(["Silo", 0.1, -0.03, 1.2])
+  if age >= 9: pieces.append(["Silo", 0.128, -0.03, 1.1])
+  if age >= 11:
+   pieces = pieces.filter(func(p): return p[0] not in ["Haystack", "Kiosk"])
+   pieces += [["Glasshouse", 0.02, 0.07, 1.25], ["Glasshouse", 0.02, 0.115, 1.25]]
+  if age >= 13: pieces.append(["Glasshouse", -0.07, 0.07, 1.25])
  for p in pieces:
   var v = (centre + (g.pose(centre) * Basis(Vector3.UP, turn) * Vector3(p[1], 0, p[2])) * g.w.spacing).normalized()
   if ground_ok(v, i, 0.03, 0.8): put(out, p[0], spot(v, i, turn + PI * 0.5 * int(rand(i, p[1] * 90) * 4), p[3]))
@@ -1520,6 +1534,10 @@ func lay_works(i, t, res, out):
    bare[i] = {"Standing stone": 0.35, "Stone alignment": 0.5}.get(k, 0.8)
    put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
+  "Fish trap":
+   for j in 2: put(out, k, afloat(offset(i, 0.13 - 0.26 * j, 0.05 * j, yaw), yaw + 0.5 * j, 1.0 - 0.2 * j, i))
+   put(out, "Skiff", afloat(offset(i, 0.02, 0.2, yaw), yaw + 1.0, 1.1, i))
+   sea_life(res, [afloat(offset(i, -0.05, -0.24, yaw), yaw, 1.0, i)], out)
   "Pasture":
    bare[i] = 0.74
    var animal = {"Sheep": "Sheep", "Horses": "Horse", "Camels": "Camel", "Llamas": "Llama"}.get(res, "Cow")
@@ -1527,7 +1545,10 @@ func lay_works(i, t, res, out):
    ring_fence(i, 0.255, out, c)
    herd(i, animal, 7, 0.2, out, 0.86, c)
    var v = offset(i, 0.1, -0.31, 0.0)
-   if ground_ok(v, i, 0.03, 0.9): put(out, "Ranch", spot(v, i, 0.2, 1.4))
+   if ground_ok(v, i, 0.03, 0.9): put(out, "Haybarn" if age_of(t.owner) < 4 else "Ranch", spot(v, i, 0.2, 1.4))
+   if age_of(t.owner) >= 8:
+    v = offset(i, 0.17, -0.3, 0.0)
+    if ground_ok(v, i, 0.02, 0.9): put(out, "Silo", spot(v, i, 0.2, 1.1))
    scatter(i, "Haystack", 3, 0.28, 0.33, 1.1, out)
   "Mine":
    bare[i] = 0.6

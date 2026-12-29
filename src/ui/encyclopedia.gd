@@ -120,7 +120,7 @@ A city can do this again and again."), "", ["mesh", k])
  # Knowledge
  for k in sim.lore.order:
   var n = sim.lore.nodes[k]
-  add.call(6, sim.AGES[n.age], k, [["Branch", n.branch], ["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]] + ([["Discovery", sim.Sparks.words(sim, k)]] if sim.Sparks.ROWS.has(k) else []), G.plus(n.opens, "TECHS", k), n.get("text", ""))
+  add.call(6, sim.AGES[n.age], k, [["Needs", ", ".join(n.get("needs", [])) if n.get("needs", []) else "Nothing"]] + ([["Discovery", sim.Sparks.words(sim, k)]] if sim.Sparks.ROWS.has(k) else []), G.plus(n.opens, "TECHS", k), n.get("text", ""))
  for k in sim.GOVS: add.call(6, "Governments", k, [["Technology", sim.GOVS[k][0]], ["Policies", str(sim.GOVS[k][1])]], G.plus(sim.GOVS[k][2], "GOVS", k))
  for k in sim.POLICIES: add.call(6, "Policies", k, [["Technology", sim.POLICIES[k][0]]], G.plus(sim.POLICIES[k][1], "POLICIES", k))
  for k in sim.statecraft.RESOLUTIONS: add.call(6, "Resolutions", k, [["Voted by", sim.statecraft.TIERS[sim.statecraft.RESOLUTIONS[k].tier][0]], ["Takes effect", sim.statecraft.timing(k)]], G.plus(sim.statecraft.RESOLUTIONS[k].tip, "RESOLUTIONS", k))

@@ -8,6 +8,14 @@ const Fields = preload("res://src/fields.gd")
 
 const HURT = 1
 const FALLEN = 2
+## Works laid out and brought down, a settlement brought down, and what the grass has taken back since.
+const LAID = 3
+const OLD = 4
+const LAID_OLD = 5
+const TOWN = 6
+const TOWN_OLD = 7
+const MOSS = Color(0.2, 0.27, 0.11)
+const WEATHERED = Color(0.42, 0.4, 0.35)
 const GREEN = ["Greens", "Hedge", "Haystack", "Mulberry grove"]
 const LOOSE = ["Spoil", "Blocks", "Logs", "Stump", "Seep", "Gems", "Net buoys", "Paddy"]
 const MASTS = ["Headframe", "Derrick", "Windmill", "Turbine", "Pylon", "Crane", "Pumpjack"]
@@ -69,6 +77,10 @@ static func mangle(mesh, k, grade):
     var burn = clampf(1.5 * grain(q * 2.6 + Vector3(0, q.y, 0), salt + 3.0) - 0.2 + 0.25 * p.y / tall, 0.12, 0.86) if grade == HURT else 0.4 + 0.3 * grain(q * 2.2, salt)
     if plant: burn = 0.62 + 0.3 * grain(q * 3.0, salt)
     var d = c.lerp(soot, burn)
+    # In time soot washes off, stone goes pale, and moss covers whatever faces the sky.
+    if grade == OLD:
+     d = c.lerp(WEATHERED, 0.5 + 0.25 * grain(q * 2.2, salt))
+     d = d.lerp(MOSS, clampf(0.35 + 0.65 * ups[j].y, 0.08, 0.9) * (0.45 + 0.5 * grain(q * 3.1, salt + 7.0)))
     d.a = c.a
     tint[j] = d
    # Sails and pumps stand still.
@@ -98,6 +110,10 @@ static func ravage(s, out, from, i, grade):
   var k = base(out[n][0])
   var kind = s.plain(k)
   var luck = s.rand(i, n - from + 211)
+  # Nobody has sown here for a long time: a few stalks are all that is left of the crop.
+  if grade == OLD and growing(kind) and luck < 0.86:
+   out.remove_at(n)
+   continue
   if k.begins_with("~") or kind.begins_with("Fish") or not s.meshes.has(k):
    if not s.g.w.tiles[i].water: out.remove_at(n)
    continue
@@ -122,44 +138,52 @@ const FADES = 60
 const QUIET = ["built over", "buried under the streets", "abandoned"]
 static func violent(e): return not QUIET.any(func(q): return e.how.begins_with(q))
 
-## The one thing that an earlier people left on this tile, as [model or kind of works, state, what it was], or []. There is never more than
-## one, so that ruins do not pile up. The state is 0 for sound, 1 for damaged, 2 for fallen and 3 for works to be laid out and brought down.
+## What the people here before left on this tile, as [model or kind of works, state, what it was], or []. Only the newest layer
+## shows. Whatever lies deeper waits for the archeologists. The states are named at the top; 0 is sound.
 static func beneath(s, t):
  var list = t.get("strata", [])
  if list.is_empty() or t.water or t.get("natural_id", 0) > 0: return []
+ var e = list.back()
  var now = [t.improvement, t.get("building", ""), t.get("broken", "")]
- for n in range(list.size() - 1, -1, -1):
-  var e = list[n]
-  if e.what in now or e.what == "Earth mound": continue
-  if DERELICT.has(e.what) and e.how.begins_with("built over") and t.improvement and s.meshes.has(DERELICT[e.what]): return [DERELICT[e.what], HURT, e.what]
-  if s.meshes.has(e.what) and (e.what in Strata.LASTING or e.size > 1 or Strata.trade_of(e.what) in ["faith", "war"]): return [e.what, FALLEN if violent(e) else 0, e.what]
- if now[0] == "" and now[2] == "":
-  var e = list.back()
-  var rule = Works.INFRA.get(e.what, {})
-  if violent(e) and s.g.sim.turn - e.turn < FADES and e.size < 2:
-   if not rule.is_empty() and not rule.get("link", false) and not rule.get("water", false) and e.what not in ["Hydro dam", "Tin dredge", "Canal garden"]: return [e.what, 3, e.what]
-   if s.meshes.has(e.what): return [e.what, FALLEN, e.what]
- var old = Strata.look(t) if not mounded(t) else ""
- return [old, 0, "ruin"] if old and now[2] == "" else []
+ if e.what in now or e.what == "Earth mound" or t.has("urban"): return []
+ var free = now[0] == "" and now[1] == "" and now[2] == ""
+ var old = not violent(e) or s.g.sim.turn - e.turn >= FADES
+ if DERELICT.has(e.what) and t.improvement and s.meshes.has(DERELICT[e.what]): return [DERELICT[e.what], OLD if old else HURT, e.what]
+ if e.what == "Battlefield": return ["Remains field", 0, e.what]
+ # Great stones stand for ever, unless somebody threw them down.
+ if e.what in Strata.LASTING and s.meshes.has(e.what): return [e.what, FALLEN if violent(e) else 0, e.what]
+ var rule = Works.INFRA.get(e.what, {})
+ if free and not rule.is_empty() and not rule.get("link", false) and not rule.get("water", false) and e.what not in ["Hydro dam", "Tin dredge", "Canal garden"]: return [e.what, LAID_OLD if old else LAID, e.what]
+ var k = e.what
+ var look = s.dress(e.age)
+ if not s.meshes.has(k): k = s.LOOKS.get(k, k)
+ if look and s.meshes.has(k + look): k += look
+ if s.meshes.has(k): return [k, OLD if old else FALLEN, e.what]
+ if e.trade == "home" and free: return ["%s_%d" % ["Town" if e.size > 1 else "Camp", e.age], TOWN_OLD if old else TOWN, e.what]
+ return [Strata.LOOKS[Strata.band(e.age)], 0, "ruin"] if e.size > 0 else []
 
 ## A mound outlasts whatever is sown around it, or was done to it.
-static func mounded(t): return t.improvement in ["", "Farm", "Plantation", "Pasture"] and (t.get("broken", "") == "Earth mound" or t.get("strata", []).any(func(e): return e.what == "Earth mound" and not e.how.begins_with("drowned")))
+static func mounded(t): return t.improvement in ["", "Farm", "Plantation", "Pasture"] and (t.get("broken", "") == "Earth mound" or t.get("strata", []) and t.strata.back().what == "Earth mound" and not t.strata.back().how.begins_with("drowned"))
 
 ## Set it down on dry ground, no bigger than what people build today: in the middle where the tile is free or fields can be
 ## laid out around it, and at the edge of anything else.
 static func leave(s, i, t, what, out):
  var free = not t.improvement and not t.get("building", "")
- if what[1] == 3:
+ var e = t.strata.back()
+ if what[1] in [TOWN, TOWN_OLD]: return hamlet(s, i, t, e, FALLEN if what[1] == TOWN else OLD, out)
+ if what[1] in [LAID, LAID_OLD]:
   var from = out.size()
+  s.past_age = e.age
   var was = [t.improvement, s.dressing]
   t.improvement = what[0]
   s.dressing = s.dress(t.strata.back().age)
   s.lay_works(i, t, "", out)
   t.improvement = was[0]
   s.dressing = was[1]
+  s.past_age = -1
   s.ashore_all(i, out, from)
-  ravage(s, out, from, i, FALLEN)
-  s.bare[i] = 0.5
+  ravage(s, out, from, i, FALLEN if what[1] == LAID else OLD)
+  s.bare[i] = 0.5 if what[1] == LAID else 0.22
   return
  var k = twin(s, what[0], what[1]) if what[1] else what[0]
  var box: AABB = s.meshes[k].get_aabb()
@@ -168,6 +192,40 @@ static func leave(s, i, t, what, out):
  var size = minf(0.8, (0.2 if middle else 0.15) / wide)
  var v = Fields.plot(s, i, wide * size * 0.5, 0.0 if middle else 0.28, 0.3 if middle else 0.4)
  if v == null: return
- if free: s.bare[i] = maxf(s.bare.get(i, 0.0), 0.55)
+ if free: s.bare[i] = maxf(s.bare.get(i, 0.0), 0.55 if what[1] == FALLEN else 0.28)
  s.put(out, k, s.spot(v, i, s.rand(i, 6) * TAU, size, 0.0, 0.5))
  s.hold(v, i, wide * size * 0.5 + 0.055)
+ if what[1] in [FALLEN, OLD]: rubble(s, i, v, wide * size * 0.5, what[1], 7 if free else 3, out)
+
+## Broken masonry strewn about the foot of a ruin.
+static func rubble(s, i, v, r, grade, n, out):
+ for j in n:
+  var a = j * s.GOLDEN + s.rand(i, 88) * TAU
+  var q = (r + 0.012 + 0.03 * s.rand(i, j + 90)) * s.g.w.spacing
+  var at = (v + s.g.pose(v) * Vector3(sin(a) * q, 0, cos(a) * q)).normalized()
+  if s.ground_ok(at, i, 0.01, 0.9): s.put(out, "Rubble" if grade == FALLEN else twin(s, "Rubble", OLD), s.spot(at, i, a * 3.0, 0.7 + 0.6 * s.rand(i, j + 99), 0.0, 0.8), 1)
+
+## A settlement that is gone: the shells of its houses about an open place, in the manner of the age that built them.
+static func hamlet(s, i, t, e, grade, out):
+ s.bare[i] = maxf(s.bare.get(i, 0.0), 0.6 if grade == FALLEN else 0.3)
+ s.past_age = e.age
+ var camp = e.size < 2
+ var many = 4 if camp else 9
+ for j in many:
+  var a = j * s.GOLDEN + s.rand(i, 61) * TAU
+  var q = 0.1 + 0.2 * sqrt(float(j) / many)
+  var v = s.offset(i, sin(a) * q, cos(a) * q)
+  if not s.ground_ok(v, i, 0.035, 0.8) or s.taken_up(v, i): continue
+  var k = "Hut_%s_%d" % [s.climate(t), j % 2] if camp or e.age < 2 else s.farmhouse(t, j)
+  if not s.meshes.has(k): continue
+  s.put(out, twin(s, k, grade), s.spot(v, i, a + PI, 1.25 + 0.3 * s.rand(i, j + 62), 0.0, 0.6))
+  if not camp: rubble(s, i, v, 0.02, grade, 2, out)
+ s.past_age = -1
+ var heart = Strata.LOOKS[0 if camp else Strata.band(e.age)]
+ # In the middle, or as near to it as a river leaves room.
+ for j in 9:
+  var far = 0.0 if j == 0 else 0.16 if j < 5 else 0.26
+  var c = s.offset(i, sin(j * s.GOLDEN) * far, cos(j * s.GOLDEN) * far)
+  if not s.ground_ok(c, i, 0.05, 0.7) or s.taken_up(c, i): continue
+  s.put(out, heart if grade == FALLEN else twin(s, heart, OLD), s.spot(c, i, s.rand(i, 6) * TAU, 0.42 if camp else 0.6, 0.0, 0.5))
+  break

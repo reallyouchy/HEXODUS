@@ -38,6 +38,18 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.55.0
+
+- **Knowledge tree.** Rest the pointer on a technology for a box with what it is, costs, opens and leads to. Gold dots run straight to everything it requires and blue dots to everything it leads to. Click a technology further off and all that leads to it is queued, the cheapest first. **Shift** adds to the queue instead of replacing it. Technologies are no longer split into science and culture, and discoveries have no names, only what they ask for.
+- **Production.** Click an item to make it in place of everything ordered in that city, or **+** to add it to the end. Drag orders up and down to change their place in line.
+- **City names on the map** have a circle with the residents. It fills green toward the next one, is yellow when nothing grows, and orange or red when people go hungry. Left of it, a camp shows the turns it has left.
+- **People.** A band of hunter-gatherers costs a resident, even from your first camp, so the camp needs two. Settlers cost a resident and no materials.
+- **Supply routes** cover 3 movement a turn, starting at once, and work the moment they reach the unit.
+- **The sea.** Fishing boats work any shallow ocean. Camps can set a **Fish trap** after Seafaring: +1 food.
+- **Desert.** Crops grow wild only by a river, oasis, lake or coast.
+- **Farms** change with the ages, from clay stores and ricks to timber barns, silos and glasshouses.
+- **Ruins.** Everything that falls leaves its own ruin, from fields to towns and battlefields, which weathers and grows over. Only the newest layer shows on the map. Select an archeologist to read every layer below, all of which add to the chance of a great piece.
+
 ## New in 0.54.0
 
 - **The opening** starts in the dark. A point of light bursts, and clouds, stars and young galaxies fly outward until the galaxy of the title screen has come to rest. A deep boom replaces the old jingle. A click or a key skips it.
@@ -298,7 +310,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 1. For a repeatable opening, choose Egypt and set the map seed to 78. Explore with your hunters while your people learn. Any forest, taiga or jungle gives wood and any hills give loose stone to a camp that works them; both lie within two tiles of every start.
 2. Stone Tools and then Fire come with time. Press **K** to change direction.
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. A camp lasts 5 turns, or 10 with Shelter. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
-4. **Choose production** and train a second hunter, which costs only industry. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
+4. **Choose production** and train a second hunter once it has two residents, since the band takes one along. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter onto an animal to hunt it. A kill heals the hunter and feeds the nearest settlement. **Hunt and gather** heals a band by 10 HP for each point of food on its tile and brings no goods home.
 6. Research Language, open Culture and adopt a tradition. After Agriculture, build a farm on a camp's land: the camp becomes a village and stays for good. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
 

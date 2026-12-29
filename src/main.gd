@@ -2030,7 +2030,7 @@ func drag_lists(e):
 
 func _input(e):
  if catch_key(e): return
- if mode not in ["loading", "intro", "zoom"] and not cine and drag_lists(e): return
+ if mode not in ["loading", "intro", "zoom"] and not cine and (drag_order(e) or drag_lists(e)): return
  if mode == "loading":
   if (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed:
    get_viewport().set_input_as_handled()
@@ -3502,8 +3502,10 @@ func widen_city():
 var placing = ""
 func sited(k): return rural(k) or k in sim.WONDERS or k in sim.Works.PAIRS and (k in sim.Works.TIED or not sim.Works.building_sites(sim, settle, k).is_empty())
 
-func begin_site(k):
+var placing_only = false
+func begin_site(k, only = false):
  shaping = []
+ placing_only = only
  placing = "" if placing == k else k
  if placing and k in sim.Highways.Dykes.KINDS: toast("Click a river tile. Every tile of that river in your land gets a %s, for %d industry each" % [k.to_lower(), sim.item_cost(k)])
  elif placing and sim.Highways.link(k): toast("Click the city this %s should reach. Each tile takes %d industry" % [k.to_lower(), sim.item_cost(k)])
@@ -3531,8 +3533,10 @@ func place_at(id):
    update_map(true)
    return
   if not sim.shortage(settle, name).is_empty(): toast("Not enough materials for another %s" % k.to_lower())
-  elif not sim.enqueue(name, settle): toast("Already ordered there")
-  else: sfx("select")
+  elif not (sim.order_only(name, settle) if placing_only else sim.enqueue(name, settle)): toast("Already ordered there")
+  else:
+   sfx("select")
+   placing_only = false
   if not Input.is_key_pressed(KEY_SHIFT) and not sim.shortage(settle, name).size():
    placing = ""
    return ordered()
@@ -3546,7 +3550,8 @@ func place_at(id):
   elif sim.buy(settle, k): sfx("trade")
   update_map(true)
   return
- if sim.can_queue(k, settle): sim.enqueue(k, settle)
+ if placing_only: sim.order_only(k, settle)
+ elif sim.can_queue(k, settle): sim.enqueue(k, settle)
  sfx("select")
  ordered()
 
@@ -3651,7 +3656,7 @@ func supply():
   let_go()
  else:
   var msg=sim.establish(actor)
-  toast(msg if msg else "Supply route from %s opens in %d turns"%[sim.label_city(actor.supply),sim.supply_wait(actor)])
+  toast(msg if msg else ("Supplied from %s"%sim.label_city(actor.supply) if sim.supply_wait(actor)==0 else "Supply from %s arrives in %d turn%s"%[sim.label_city(actor.supply),sim.supply_wait(actor),"" if sim.supply_wait(actor)==1 else "s"]))
   if not msg: let_go()
  rebuild()
 
@@ -3784,6 +3789,7 @@ func city_production(d, c, v):
  y += StewardUI.offer(self, d, c, y)
  if c.job:
   var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA)
+  grab_order(now, 0)
   var short = sim.lacking(c, c.job) if not sim.paid(c, c.job) else {}
   var doing = sim.order_name(c.job)
   var bound = " to " + sim.city_at(sim.order_site(c.job)).name if sim.Highways.link(doing) and doing not in sim.Highways.Dykes.KINDS and sim.city_at(sim.order_site(c.job)) else ""
@@ -3795,9 +3801,10 @@ func city_production(d, c, v):
   ui.glyph(now, "Close", 278, 4, 28, 24, func(): sim.cancel_order(c); rebuild(), "Cancel this order   ·   its materials come back", 2, 14)
   y += 58 + 14 * int(c.job != "" and not sim.paid(c, c.job) and not sim.lacking(c, c.job).is_empty())
  if queue:
-  var h = min(78, queue.size() * 26)
+  var h = min(104, queue.size() * 26)
   var list = ui.scroll(d, 8, y, 330, h, queue.size() * 26)
   for j in queue.size():
+   grab_order(ui.put(list, Control.new(), 8, j * 26, 266, 26, true), j + 1)
    ui.txt(list, "%d." % (j + 2), 14, j * 26, 24, 24, 14, ui.MUTED)
    emblem(list, sim.order_name(queue[j]), 38, j * 26 + 1, 22)
    ui.txt(list, sim.title(sim.order_name(queue[j])), 68, j * 26, 200, 24, 14, ui.TEXT)
@@ -3861,7 +3868,13 @@ func city_production(d, c, v):
     var up = sim.Market.words(sim, sim.p, k)
     if up: tip += "\nPrice " + up
     if refused: tip += "\n" + refused
-   var b = ui.btn(a, "", 4, ry, 258, 40, action, 3 if count or placing == k else 0, tip)
+   # A click on the row makes this and nothing else. The + puts it at the end of the line.
+   var only = action
+   if not cash:
+    if sited(k) and not mends and (land or not count): only = begin_site.bind(k, true) if action.is_valid() else action
+    elif action.is_valid() or count and not land and order != c.job: only = make_only.bind(order)
+    if only.is_valid(): tip += "\nClick to make this in place of everything ordered here. + adds it to the end"
+   var b = ui.btn(a, "", 4, ry, 258, 40, only, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
    if mends:
     var mark = ui.panel(b, 20, 19, 19, 19, ui.INK, Color("ffc48a"), 9)
@@ -3882,7 +3895,7 @@ func city_production(d, c, v):
     ry += 44
     continue
    if mends and action.is_valid(): ui.glyph(a, "Repair", 266, ry, 40, 40, action, "Repair " + sim.title(k), 0, 22)
-   else: ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
+   else: ui.btn(a, "+" if action.is_valid() or missing else "✓", 266, ry, 40, 40, action, 0, "Add to the end of the queue" if action.is_valid() else ("Not enough materials" if missing else "Already ordered"), 18)
    ry += 44
  if barren:
   ui.txt(a, "WONDERS WITH UNMET CONDITIONS", 8, ry + 12, 300, 24, 13, ui.MUTED)
@@ -3905,6 +3918,65 @@ func decided():
   modal = ""
   study_open = false
  rebuild()
+
+func make_only(k):
+ if sim.order_only(k, settle): ordered()
+
+## Orders can be taken by hand and dropped at another place in line.
+var order_rows = []
+var order_grip = null
+func grab_order(row, place):
+ row.mouse_filter = Control.MOUSE_FILTER_STOP
+ row.mouse_default_cursor_shape = Control.CURSOR_DRAG
+ row.tooltip_text = "Drag to change the order of work"
+ row.set_meta("order", place)
+ if place == 0 or order_rows.is_empty() or not is_instance_valid(order_rows[0]) or order_rows[0].is_queued_for_deletion(): order_rows = []
+ order_rows.append(row)
+
+## The place in line that a pointer at this height drops an order into.
+func order_place(from, y):
+ var n = 0
+ for row in order_rows: if is_instance_valid(row) and row.get_meta("order") != from and row.get_global_rect().get_center().y < y: n += 1
+ return n
+
+func drag_order(e):
+ if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+  if e.pressed:
+   order_grip = null
+   var over = get_viewport().gui_get_hovered_control()
+   while over and not over is BaseButton:
+    if over.has_meta("order"):
+     order_grip = {"row": over, "from": over.get_meta("order"), "y": e.position.y, "ghost": null, "city": settle}
+     return true
+    over = over.get_parent() as Control
+   return false
+  if order_grip == null: return false
+  var grip_ = order_grip
+  order_grip = null
+  if grip_.ghost == null: return true
+  if is_instance_valid(grip_.ghost): grip_.ghost.queue_free()
+  var to = order_place(grip_.from, e.position.y)
+  if to != grip_.from and settle == grip_.city:
+   sim.move_order(settle, grip_.from, to)
+   sfx("select")
+  rebuild()
+  return true
+ if e is InputEventMouseMotion and order_grip != null:
+  if not e.button_mask & MOUSE_BUTTON_MASK_LEFT or not is_instance_valid(order_grip.row) or order_grip.city != settle:
+   if is_instance_valid(order_grip.ghost): order_grip.ghost.queue_free()
+   order_grip = null
+   return false
+  if order_grip.ghost == null and absf(e.position.y - order_grip.y) > 5.0:
+   var line = [settle.job] + settle.get("queue", [])
+   if order_grip.from >= line.size(): return true
+   var k = sim.order_name(line[order_grip.from])
+   order_grip.row.modulate.a = 0.35
+   order_grip.ghost = ui.panel(hud, order_grip.row.get_global_rect().position.x, e.position.y - 15, 280, 30, ui.BLUE, ui.GOLD, 4, false)
+   emblem(order_grip.ghost, k, 8, 3, 24)
+   ui.txt(order_grip.ghost, sim.title(k), 40, 2, 230, 26, 15, ui.PALE)
+  if is_instance_valid(order_grip.ghost): order_grip.ghost.position.y = e.position.y - 15
+  return true
+ return false
 
 func queue_job(k):
  if sim.enqueue(k, settle): ordered()
@@ -4359,7 +4431,47 @@ func tree_focus(name):
   line.draw_center = false
   tree_rim.add_theme_stylebox_override("panel", line)
   tree_rim.position = tree_cards[name][0].position
- show_detail(name if name else tree_sel)
+ tree_note(name)
+
+## What a technology is, beside its card while the pointer rests on it.
+var tree_tip
+func tree_note(name):
+ if is_instance_valid(tree_tip): tree_tip.queue_free()
+ tree_tip = null
+ if name == "" or not is_instance_valid(tree_dialog): return
+ var p = sim.p
+ var lore = sim.lore
+ var n = lore.nodes[name]
+ var known = name in p.tech
+ var turns = lore.turns(sim, p, name)
+ var rows = [["%s Age   ·   %d science%s" % [sim.AGES[n.age], lore.price(name), "   ·   known" if known else "   ·   %d turn%s" % [turns, "" if turns == 1 else "s"]], ui.SEA], [n.opens, ui.TEXT]]
+ var opens = lore.unlocks(sim, name)
+ if opens: rows.append(["Unlocks  " + ", ".join(opens), ui.GOLD])
+ if n.needs: rows.append(["Requires  " + ", ".join(n.needs), Color("f0c464")])
+ var next = lore.leads_to(name)
+ if next: rows.append(["Leads to  " + ", ".join(next), TREE_NEXT])
+ if sim.Sparks.ROWS.has(name):
+  var c = sim.Sparks.count(sim, p, name, tree_ctx)
+  rows.append(["Discovery  " + sim.Sparks.words(sim, name) + ("   ·   made" if sim.Sparks.made(p, name) else ("" if known or c[1] < 2 else "   ·   %d of %d" % c)), ui.PALE])
+ if not known and name not in p.get("ahead", []):
+  var road = lore.road_to(p, name)
+  if road.size() > 1: rows.append(["Click to queue %d technologies, cheapest first" % road.size(), ui.MUTED])
+ var wide = 330.0
+ var tall = 38.0
+ for r in rows:
+  r.append(ceilf(ui.BODY.get_multiline_string_size(r[0], HORIZONTAL_ALIGNMENT_LEFT, wide - 28, 14).y * 1.12) + 6)
+  tall += r[2]
+ var at = Vector2(24, 82 + TREE_HEAD) + tree_pan + tree_map.pos[name] * tree_zoom
+ var side = lore.CARD * tree_zoom
+ var x = at.x + side + 14 if at.x + side + 14 + wide < 1044 else at.x - wide - 14
+ tree_tip = ui.panel(tree_dialog, clampf(x, 24, 1044 - wide), clampf(at.y + side * 0.5 - tall * 0.5, 84, 746 - tall), wide, tall + 8, Color("0b2226f7"), ui.GOLD, 4, false)
+ tree_tip.name = "TechTip"
+ ui.txt(tree_tip, name, 14, 6, wide - 28, 28, 18, ui.PALE, true)
+ var y = 36.0
+ for r in rows:
+  ui.txt(tree_tip, r[0], 14, y, wide - 28, r[2], 14, r[1], false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+  y += r[2]
+const TREE_NEXT = Color("6db9ff")
 
 ## The square of a card. The chosen one has a pale edge.
 func trim_card(name):
@@ -4379,6 +4491,8 @@ func click_tech(hit, at):
   return
  if hit == tree_last and hit not in sim.p.tech:
   tree_last = ""
+  # It is in the queue already, so a second click only closes the window.
+  if hit in sim.p.get("ahead", []): return decided()
   return learn_tech(hit)
  tree_last = hit
  tree_spot = at
@@ -4387,7 +4501,16 @@ func click_tech(hit, at):
  tree_sel = hit
  for name in [old, hit]: if tree_cards.has(name): trim_card(name)
  tree_canvas.queue_redraw()
- show_detail(hit)
+ tree_note("")
+ tree_hover = ""
+ # What lies further off is queued at once, with everything on the way to it, the cheapest first.
+ if hit not in sim.p.tech and hit not in sim.p.get("ahead", []) and sim.lore.road_to(sim.p, hit).size() > 1:
+  sim.queue_study(hit, not Input.is_key_pressed(KEY_SHIFT))
+  sfx("select")
+  var way = sim.lore.itinerary(sim.p)
+  toast("%d technologies queued on the way to %s   ·   first %s" % [way.size(), hit, sim.p.target])
+  rebuild()
+ else: show_detail(hit)
  var to = Vector2(510, TREE_TALL * 0.5) - (tree_map.pos[hit] + Vector2.ONE * sim.lore.CARD * 0.5) * tree_zoom
  halt_tree()
  if calm: return slide_tree(to)
@@ -4483,7 +4606,7 @@ func draw_links(canvas, p):
    continue
   canvas.draw_rect(Rect2(lane[1] - 7, 0, 7, tree_map.size.y), Color(ERA_INK[era - 1], 0.9))
   canvas.draw_rect(Rect2(lane[1], 0, 7, tree_map.size.y), Color(ERA_INK[era], 0.9))
- # The whole way that leads to the chosen card goes on top. The cards of its other requirements get a frame.
+ # The whole way that leads to the chosen card goes on top.
  var way = {}
  var step = focus
  while step != "":
@@ -4491,19 +4614,16 @@ func draw_links(canvas, p):
   step = sim.lore.nodes[step].needs[0] if sim.lore.nodes[step].needs else ""
  for lit in [false, true]:
   for name in tree_cards:
-   for src in sim.lore.nodes[name].needs:
-    var first = src == sim.lore.nodes[name].needs[0]
-    if (name == focus or src == focus or first and way.has(name)) != lit: continue
-    if not first:
-     # A further requirement is a dotted line, faint until one of its two cards is looked at.
-     var dash = ui.PALE if lit else Color(ui.GOLD if src in p.tech else ui.SEA, 0.42)
-     if tree_filter_hidden(name) and tree_filter_hidden(src): dash.a *= 0.25
-     canvas.draw_multiline(tree_map.sides[[name, src]], dash, 3.0 if lit else 2.0)
-     if name == focus: canvas.draw_style_box(ui.box(Color.TRANSPARENT, ui.PALE, 9, 2), Rect2(tree_cards[src][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
-     continue
+   for src in sim.lore.nodes[name].needs.slice(0, 1):
+    if (name == focus or src == focus or way.has(name)) != lit: continue
     var col = ui.PALE if lit else (ui.GOLD if name in p.tech or name in tree_road else (ui.SEA if src in p.tech else Color("649f9f")))
     if tree_filter_hidden(name) and tree_filter_hidden(src): col.a *= 0.25
     canvas.draw_polyline(tree_map.paths[name], col, 3.0 if lit else 2.0, true)
+ # Under the pointer, dots run straight to the card: gold from all that it requires, blue to all that it leads to.
+ if not tree_hover: return
+ for e in sim.lore.nodes[tree_hover].needs.map(func(k): return [k, tree_hover, ui.GOLD, k]) + sim.lore.leads_to(tree_hover).map(func(k): return [tree_hover, k, TREE_NEXT, k]):
+  canvas.draw_multiline(sim.lore.straight(e[0], e[1]), e[2], 4.0)
+  canvas.draw_style_box(ui.box(Color.TRANSPARENT, e[2], 9, 2), Rect2(tree_cards[e[3]][0].position, Vector2.ONE * sim.lore.CARD).grow(4))
 
 func tree_filter_hidden(name):
  var p = sim.p
@@ -4542,10 +4662,8 @@ func discovery_detail(body, name, ctx, row):
  ui.rule(body, 5, row, 258)
  ui.txt(body, "DISCOVERY", 6, row + 6, 120, 22, 13, ui.GOLD)
  ui.txt(body, "Made" if made else ("Never made" if known else "Worth %d science" % roundi(sim.lore.price(name) * 0.5)), 126, row + 6, 138, 22, 13, ui.GOLD if made else ui.SEA, false, 2)
- if made: ui.icon(body, "Idea", 4, row + 29, 22, ui.GOLD)
- var from = 30 if made else 6
- ui.fit(ui.txt(body, S.title(name), from, row + 28, 264 - from, 24, 15, ui.PALE), 264 - from)
- row += 54
+ if made: ui.icon(body, "Idea", 96, row + 6, 20, ui.GOLD)
+ row += 30
  if made:
   # What it asked for stays on the card, with the way it was made.
   var via = p.found[name].get("via", "")
@@ -4584,8 +4702,7 @@ func tell_sparks():
  var fresh = sim.sparked.filter(func(e): return e[0] == sim.p.id)
  if fresh.is_empty() or sim.active >= sim.humans: return
  sim.sparked.clear()
- var S = sim.Sparks
- toast("Discovery: %s   ·   half of %s is learned" % [S.title(fresh[0][1]), fresh[0][1]] if fresh.size() == 1 else "%d discoveries   ·   %s" % [fresh.size(), ", ".join(fresh.map(func(e): return e[1]))])
+ toast("Discovery: half of %s is learned" % fresh[0][1] if fresh.size() == 1 else "%d discoveries   ·   %s" % [fresh.size(), ", ".join(fresh.map(func(e): return e[1]))])
 
 func tech_detail(d, ctx, name = ""):
  var p = sim.p
@@ -4594,10 +4711,10 @@ func tech_detail(d, ctx, name = ""):
  var n = lore.nodes[name]
  var box = ui.panel(d, 1056, 82, 300, 656, Color("12363966"), ui.LINE, 3)
  tech_box = box
- ui.block(box, 1, 1, 298, 4, Color(lore.BRANCHES[n.branch]))
+ ui.block(box, 1, 1, 298, 4, ui.SEA)
  ui.icon(box, "../knowledge/" + n.icon, 16, 16, 48, ui.SEA)
  ui.txt(box, name, 74, 5, 220, 48, 16 if name.length() > 15 else 19, ui.PALE, true, 0, true)
- ui.txt(box, n.branch + "   ·   " + sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, Color(lore.BRANCHES[n.branch]))
+ ui.txt(box, sim.AGES[n.age] + " Age", 74, 51, 216, 22, 14, ui.SEA)
  var scroll = ui.put(box, ScrollContainer.new(), 10, 78, 284, 474, true)
  scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
  var body = Control.new()
@@ -7151,7 +7268,7 @@ const GUIDE = [
  ["City states and camps", "There are two city states for every people, up to 48, unless you choose another number. City states ask favors worth 20 relations. At 45 relations and 40 gold you become suzerain: an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift, and you may annex it, make it a puppet or raze it. After 20 turns under you a city state with 30 relations can join your empire as a city, with its troops. You can send each people one gift a turn."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts bring word of discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. An attack on a settlement with troops in it falls on the settlement: they add to its defence, but not to its health, and are lost if it is taken. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
- ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
+ ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. It covers 3 movement a turn and works the moment it arrives. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A new route takes as many turns to open as the way costs in movement: six tiles of plains take six turns. It then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from technologies. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a technology brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns. Some policies contradict each other, such as Mercantilism and Free trade, and taking one gives up the other. Mercantilism triples the gold of routes between your colonies and your other settlements and shuts your colonies to all foreign trade."],
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall, which takes Mechanization to build, saves its own tile and every tile beside it, and weakens tsunamis there. It does nothing against rivers: levees and floodwalls do. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],

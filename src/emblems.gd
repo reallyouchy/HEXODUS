@@ -381,7 +381,7 @@ const ICONS = {
 "Mine": "../icons/Mine",
 "Quarry": "../icons/Stone",
 "Lumber mill": "../production/saw",
-"Fishing boats": "../production/harbor",
+"Fishing boats": "../production/harbor", "Fish trap": "../production/fish_trap",
 "Windmill": "../production/windmill",
 "Fort": "../production/ringfort",
 "Sea wall": "../production/greatwall",

@@ -45,7 +45,7 @@ static func show(app):
   var no = sim.Treasures.dig_check(sim, u)
   var old = u.kind == "Archeologist"
   var under = sim.Strata.top(sim, u.at) if old and not no else null
-  hint = no if no else ("Under this ground: %s, %s.%s" % [sim.Strata.the(under.what), under.how, "   ·   %d more below" % (sim.Strata.deep(sim, u.at) - 1) if sim.Strata.deep(sim, u.at) > 1 else ""] if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
+  hint = no if no else ("Under this ground: %s, %s.%s" % [sim.Strata.the(under.what), under.how, "   ·   %d%% chance of a great piece" % roundi(100.0 * maxf(sim.Strata.ODDS[under.size], sim.Strata.chance(sim, sim.world.tiles[u.at].get("strata", []))))] if old else "Any ground may hold bones. It takes luck. Hills, deserts and plains worn bare are the best bet.")
   actions.append(["Pin", "Excavate" if old else "Search for fossils", app.excavate if not no and u.mp else Callable(), 1, no if no else ("Open the top layer. What is found goes to your museums. %d dig%s left." % [3 - u.get("finds", 0), "" if u.get("finds", 0) == 2 else "s"] if old else "Search this tile once. Most hold nothing.")])
  elif u.kind == "Colonist":
   var no = sim.site_why(u.at, "Colonist")
@@ -139,6 +139,7 @@ static func show(app):
  else:
   ui.txt(d, heading, 56, 8, 162, 36, 18 if heading.length() < 15 else 14, ui.PALE, true).tooltip_text = heading
   ui.glyph(d, "Rename", 222, 11, 32, 31, func(): app.renaming = u.uid; app.rebuild(), "Rename this unit", 2, 17)
+ if u.kind == "Archeologist": layers(app, sim.Strata.pile(sim, u.at))
  ui.txt(d, "HP  %d" % u.hp, 16, 48, 85, 23, 15, ui.TEXT)
  var supply_label = ui.txt(d, status, 85, 48, 157, 23, 14, ui.SEA if sim.supplied(u) else Color("ecac78"), false, 2)
  supply_label.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -167,3 +168,20 @@ static func show(app):
    info.position.x = clampf(289 + x + side * 0.5 - 165.0, 289.0, 821.0)
    info.visible = true)
   b.mouse_exited.connect(func(): info.visible = false)
+
+## All that lies under an archeologist, the newest on top. What is too fresh to dig is pale.
+static func layers(app, pile):
+ if pile.is_empty(): return
+ var ui = app.ui
+ var tall = minf(300.0, 38.0 + pile.size() * 40.0)
+ var d = ui.panel(app.hud, 18, 116, 340, tall, ui.INK, ui.LINE, 4)
+ d.name = "Layers"
+ # They stand where the research box does.
+ var study = app.hud.get_node_or_null("Research")
+ if study: study.hide()
+ ui.txt(d, "%d LAYER%s UNDER THIS GROUND" % [pile.size(), "" if pile.size() == 1 else "S"], 12, 7, 310, 24, 13, ui.GOLD)
+ var a = ui.scroll(d, 4, 34, 332, tall - 38, pile.size() * 40)
+ for j in pile.size():
+  ui.block(a, 6, j * 40 + 2, 5, 36, Color("d8b080").darkened(minf(0.7, j * 0.12)))
+  ui.fit(ui.txt(a, pile[j][0], 20, j * 40, 290, 21, 15, ui.PALE if pile[j][2] else ui.MUTED), 290)
+  ui.fit(ui.txt(a, pile[j][1], 20, j * 40 + 19, 290, 18, 12, ui.TEXT if pile[j][2] else ui.MUTED), 290)

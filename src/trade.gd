@@ -276,7 +276,7 @@ static func mingle(sim, f, from, d):
   if not some: return ""
   var what = sim.Sparks.pick(f, some)
   sim.Sparks.hear(sim, f, what, 1.0, host, "trade")
-  return "word of " + sim.Sparks.title(what)
+  return "word of " + what
  var other = sim.players[d.owner]
  var kind_ = sim.Taxes.welcome_at(sim.Taxes.toll_rate(sim, other, f.id, d.city))
  f.opinion[other.id] += kind_
@@ -292,7 +292,7 @@ static func mingle(sim, f, from, d):
   if not open: continue
   var k = sim.Sparks.pick(pair[0], open)
   sim.Sparks.hear(sim, pair[0], k, 1.5, pair[1], "trade")
-  if pair[0] == f: note = "word of " + sim.Sparks.title(k)
+  if pair[0] == f: note = "word of " + k
  return note
 
 static func advance(sim, u):

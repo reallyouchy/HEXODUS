@@ -215,7 +215,8 @@ const INFRA = {
 "Mine": {"tech": "Metallurgy", "note": "+2 industry and the ore, metal or gems below. Only on a deposit that your people can name, which the map shows, and never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "dry": true},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock. Never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone", "dry": true},
 "Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
-"Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea or a great river", "water": true, "river": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
+"Fishing boats": {"tech": "Fishing", "note": "+2 food and +1 gold from any shallow sea, or from a catch in a great river", "water": true, "river": true, "open": ["Shallow ocean"], "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
+"Fish trap": {"tech": "Seafaring", "note": "+1 food from the shallow sea. A ring of stakes that a camp sets, and the tide fills", "water": true, "kinds": ["Shallow ocean"], "food": 1, "camp": true},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
 "Moai": {"tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
 "Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
@@ -400,7 +401,7 @@ static func suits(sim, id, rule):
  if rule.has("kinds") and t.kind not in rule.kinds: return "Needs " + words(rule.kinds)
  if rule.has("bios") and t.bio not in rule.bios: return "Needs " + words(rule.bios)
  if t.bio in rule.get("not_bios", []): return "Not on %s" % t.bio.to_lower()
- if rule.has("res") and sim.shown_res(t) not in rule.res: return "Needs " + words(rule.res)
+ if rule.has("res") and t.kind not in rule.get("open", []) and sim.shown_res(t) not in rule.res: return "Needs " + words(rule.res)
  if rule.has("near") and not rule.near.any(func(k): return near(sim, id, k)): return "Needs %s nearby" % words(rule.near)
  if t.heat < rule.get("warm", -9.0): return "Too cold"
  if t.heat > rule.get("cool", 9.0): return "Too warm"

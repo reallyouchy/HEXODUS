@@ -54,7 +54,7 @@ static func box(app, ready):
   var said = ui.txt(b, clue.trim_prefix("Discovery: "), from, 69, 258 - from, 22, 13, ui.GOLD if made else ui.TEXT)
   ui.fit(said, 258 - from)
   said.mouse_filter = Control.MOUSE_FILTER_STOP
-  said.tooltip_text = "%s\n%s\nIt pays half of the cost of %s%s" % [sim.Sparks.title(k), sim.Sparks.words(sim, k), k, "" if made else "\nTransmission   ·   %d%%" % int(lore.contact(sim.p, k) * 100.0)]
+  said.tooltip_text = "%s\nIt pays half of the cost of %s%s" % [sim.Sparks.words(sim, k), k, "" if made else "\nTransmission   ·   %d%%" % int(lore.contact(sim.p, k) * 100.0)]
  for j in lines.size():
   var good = lines[j][0]
   var row = ui.txt(b, ("✓  " if good else "·   ") + lines[j][1], 10, top + j * 22, 248, 22, 13, ui.SEA if good else ui.TEXT)
@@ -128,7 +128,7 @@ static func menu(app):
    var can = grp[1] == ready
    var opens = lore.unlocks(sim, name)
    var needs = lore.explain(sim, p, name, ctx).filter(func(l): return not l[0]).map(func(l): return l[1])
-   var tip = "%s   ·   %s, %s Age\n%s" % [name, n.branch, sim.AGES[n.age], n.opens]
+   var tip = "%s   ·   %s Age\n%s" % [name, sim.AGES[n.age], n.opens]
    if opens: tip += "\nUnlocks " + ", ".join(opens)
    if lore.leads_to(name): tip += "\nLeads to " + ", ".join(lore.leads_to(name))
    tip += "\n" + spark(sim, name, ctx)

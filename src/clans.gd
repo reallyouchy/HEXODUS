@@ -895,7 +895,7 @@ static func tally(sim, f, k):
   "wins": return f.get("victories", 0)
   "farms": return land.call(func(t): return t.improvement == "Farm")
   "mines": return land.call(func(t): return t.improvement == "Mine")
-  "boats": return land.call(func(t): return t.improvement in ["Fishing boats", "Reef islet", "Pearl bank"])
+  "boats": return land.call(func(t): return t.improvement in ["Fishing boats", "Fish trap", "Reef islet", "Pearl bank"])
   "wild": return land.call(func(t): return t.bio in ["Forest", "Jungle", "Taiga"] and t.improvement == "")
   "hills": return land.call(func(t): return t.kind in ["Hills", "Mountains", "Volcano"])
   "pop": return towns.reduce(func(n, c): return maxi(n, c.pop), 0)

@@ -9,10 +9,9 @@ const Treasures = preload("res://src/treasures.gd")
 ## A layer holds {what, trade, age, from, turn, who, how, size, gov, faith}. Size runs from 0, a field, to 3, a city or a wonder.
 ## Turns a layer must lie before it can be dug, in a game of 320. Shorter and longer games wait in proportion.
 const BURIAL = 40
-const DEEP = 7
 
 const TRADES = {
-"farm": ["Farm", "Pasture", "Camp", "Plantation", "Fishing boats", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
+"farm": ["Farm", "Pasture", "Camp", "Plantation", "Fishing boats", "Fish trap", "Windmill", "Canal garden", "Mulberry grove", "Garden", "Watermill", "Terrace farm", "Chinampa", "Polder mill", "Hacienda", "Reef islet"],
 "craft": ["Mine", "Quarry", "Lumber mill", "Tin dredge", "Workshop", "Sawmill", "Factory", "Foundry", "Refinery", "Electronics plant", "Iron forge", "Murex dye works", "Guild hall", "Recycling center", "Oil well", "Orbital shipyard", "Stellar shipyard", "Galactic shipyard"],
 "war": ["Fort", "Missile silo", "Barracks", "Stable", "City walls", "Trelleborg", "Motte and bailey", "Svan tower", "Ispán castle", "Ikanda", "Syssitia", "Wagon ring", "Exerzierhaus", "Orbital battery", "Bastion", "Void bastion", "Dreadmoon", "Battlefield"],
 "faith": ["Temple", "Sacred site", "Moai", "Standing stone", "Stone alignment", "Stone circle", "Earth mound", "Earth tomb", "Platform mound", "Monument", "Ziggurat", "Stupa", "Wat", "Mortuary temple", "Nemeton", "Kurgan", "Marae", "Heiau", "Gopuram", "Mahavihara", "Stele field", "Candi bentar"],
@@ -75,10 +74,6 @@ static func add(list, e):
   list.back().how = e.how
   return
  list.append(e)
- if list.size() > DEEP:
-  var least = 0
-  for k in list.size() - 1: if list[k].size < list[least].size: least = k
-  list.remove_at(least)
 
 static func lay(sim, id, e):
  var t = sim.world.tiles[id]
@@ -205,13 +200,20 @@ static func check(sim, f, id):
  return wait(sim, sim.world.tiles[id].strata) if deep(sim, id) else "Nobody has left anything here. Ground where people built, fought or settled is marked on the map"
 
 ## A find: one of the great pieces when the layer is rich and one of its age is still in the ground, or else something of its own.
-static func unearth(sim, l, where, salt):
+## Everything that lies here counts: each layer that is old enough adds its own chance, and any of them may have held the piece.
+const ODDS = [0.15, 0.35, 0.6, 1.0]
+static func chance(sim, list):
+ var none = 1.0
+ for l in list: if l.who != -9 and ripe(sim, l): none *= 1.0 - ODDS[l.size]
+ return 1.0 - none
+static func unearth(sim, l, where, salt, all = []):
+ if l not in all: all = all + [l]
  # A scenario may have hidden a piece of its own here.
  if l.has("item") and sim.legends.get(l.item, -2) < 0: return l.item
  var h = absi(hash([sim.world.world_seed, sim.turn, salt, l.what]))
- if l.who != -9 and h % 100 < [15, 35, 60, 100][l.size]:
+ if l.who != -9 and h % 100 < roundi(100.0 * maxf(ODDS[l.size], chance(sim, all))):
   # Few games last long enough to dig the last ages, so their pieces turn up a little earlier too.
-  var pool = Treasures.ERA.keys().filter(func(k): return absi(Treasures.ERA[k] - l.age) <= (2 if l.age >= 12 else 1) and not sim.legends.has(k))
+  var pool = Treasures.ERA.keys().filter(func(k): return not sim.legends.has(k) and all.any(func(e): return e.who != -9 and absi(Treasures.ERA[k] - e.age) <= (2 if e.age >= 12 else 1)))
   if pool: return pool[(h / 100) % pool.size()]
  return make(sim, l, where, h)
 
@@ -243,9 +245,10 @@ static func region(sim, id):
  for o in sim.cities: if near == null or sim.world.near(o.at, id) < sim.world.near(near.at, id): near = o
  return near.name if near and sim.world.near(near.at, id) < 9.0 else sim.world.tiles[id].get("natural", "the open country")
 static func dig(sim, f, id):
+ var all = sim.world.tiles[id].get("strata", []).duplicate()
  var l = lift(sim, id)
  var place = l.what.trim_prefix("Quarter of ").trim_suffix(" camp") if l.trade == "home" and l.size > 0 else (region(sim, id))
- turned_up(sim, f, unearth(sim, l, place, id), l)
+ turned_up(sim, f, unearth(sim, l, place, id, all), l)
 
 # ---- other worlds
 
@@ -333,9 +336,10 @@ static func sky_dig(sim, f, s):
    Treasures.acquire(sim, f, name, "Fossil found")
  else:
   var l = sky_top(sim, s.at)
+  var all = sky(sim, s.at).duplicate()
   if l.who == -9: sim.options.sky_dug = sim.options.get("sky_dug", []) + [s.at]
   else: sim.options.sky_strata[s.at].erase(l)
-  turned_up(sim, f, unearth(sim, l, s.at, s.at), l)
+  turned_up(sim, f, unearth(sim, l, s.at, s.at, all), l)
  s.unit.finds = s.unit.get("finds", 0) + 1
  if s.unit.finds >= Treasures.digs(s.unit.kind):
   sim.Realms.state(f).fleet.erase(s)
@@ -353,28 +357,14 @@ static func sky_calls(sim, f): return sim.Projects.spacefaring(f) and not sky_si
 
 # ---- on the map
 
-## The remains that still show above the ground, by model, or "". Only what was more than a field or a hut does.
+## The common look of an age that has gone, for a layer that has no model of its own.
 const LOOKS = ["Remains stones", "Remains columns", "Remains walls", "Remains slabs", "Remains slabs", "Remains ribs"]
-static func look(t):
- var list = t.get("strata", [])
- for k in range(list.size() - 1, -1, -1):
-  if list[k].size > 1 or list[k].size == 1 and not (list[k].what.ends_with(" camp") or list[k].what == "Battlefield") and not list[k].how.begins_with("built over"): return LOOKS[band(list[k].age)]
- return ""
 
-## Something of stone that was built over and still stands at the edge of what came after, or "".
-static func under(t, meshes):
- var list = t.get("strata", [])
- for k in range(list.size() - 1, -1, -1):
-  var what = list[k].what
-  if meshes.has(what) and what != t.improvement and what != t.get("building", "") and (what in LASTING or list[k].size > 1 or trade_of(what) in ["faith", "war"]): return what
- return ""
-
-static func caption(sim, f, id):
- var t = sim.world.tiles[id]
- var list = t.get("strata", [])
- if list.is_empty(): return ""
- if sim.has("Archeology", f): return "Below: %s%s" % [list.back().what, ", %d older" % (list.size() - 1) if list.size() > 1 else ""]
- return "Remains of " + list.back().what if list.back().size > 1 else ""
+## Every layer of a tile from the top down, in words: [what, when and how, old enough to dig].
+static func pile(sim, id):
+ var list = sim.world.tiles[id].get("strata", []).duplicate()
+ list.reverse()
+ return list.map(func(l): return [l.what, "%s – %s, %s" % [when(sim, l.from), when(sim, l.turn), l.how], ripe(sim, l)])
 
 ## Campaigns begun before layers were kept had one.
 static func migrate(sim):

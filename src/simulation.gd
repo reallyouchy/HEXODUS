@@ -349,7 +349,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}, "Levee": {}, "Floodwall": {"Stone": 2}}
+const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Fish trap": {"Wood": 1}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}, "Levee": {}, "Floodwall": {"Stone": 2}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -363,14 +363,15 @@ func bill(k):
   var d = UNITS[k]
   # Gatherers live off the land they walk, so a new band costs nothing but the time to raise it.
   # A merchant sets out with the goods of others, and costs nothing but the time as well.
-  if k in ["Hunter-gatherer", "Merchant"]:
+  # Settlers take nothing along but themselves: the city gives up a resident.
+  if k in ["Hunter-gatherer", "Merchant", "Settler"]:
    bills[k] = out
    return out
   # An axe is one copper head on whatever stick lies nearest.
   if k == "Axemen":
    bills[k] = {"Copper": 1}
    return bills[k]
-  out[d[5]] = 1 + int(d[1] / (45.0 if d[5] in MADE else 20.0)) + int(k == "Settler") + 2 * int(k == "Colonist")
+  out[d[5]] = 1 + int(d[1] / (45.0 if d[5] in MADE else 20.0)) + 2 * int(k == "Colonist")
   if d[7] == "Sea": out[d[5]] += 1
   elif d[7] in ["Land", "Siege"] and d[5] in ["Copper", "Iron", "Bronze"]: out["Wood"] = 1
   if d[6] in MOUNTED and k not in ["Camel archer", "Hospitaller"]: out["Horses"] = 1
@@ -449,6 +450,28 @@ func cancel_order(c, i = -1):
   c.waiting = 0
   next_in_queue(c)
  else: c.queue.remove_at(i)
+
+## Make this now, in place of everything that was ordered. Work done on the others is kept for when they are ordered again.
+func order_only(k, c):
+ var old = ([c.job] if c.job else []) + c.get("queue", [])
+ var had = k in old
+ if not had and not can_queue(k, c): return false
+ if had: old.erase(k)
+ c.queue = []
+ c.job = k if had else ""
+ c.waiting = 0
+ for x in old: refund(c, x)
+ return true if had else enqueue(k, c)
+
+## Move an order to another place in line. The order in hand has place 0.
+func move_order(c, from, to):
+ var line = ([c.job] if c.job else []) + c.get("queue", [])
+ if from < 0 or from >= line.size(): return
+ var k = line.pop_at(from)
+ line.insert(clampi(to, 0, line.size()), k)
+ if line[0] != c.job: c.waiting = 0
+ c.job = line[0]
+ c.queue = line.slice(1)
 
 ## Gold that would bring the missing materials in from the market.
 func import_price(c, k):
@@ -1181,9 +1204,10 @@ func study(key):
  return ""
 
 ## Aim at a discovery far ahead. Everything on the way to it is researched first, one after another.
-func queue_study(key):
+func queue_study(key, fresh = false):
  if key in p.tech or not lore.nodes.has(key): return "Choose a technology"
  if not p.has("ahead"): p.ahead = []
+ if fresh: p.ahead = []
  if key in p.ahead: return "Already in the queue"
  p.ahead.append(key)
  # What is in hand is finished first.
@@ -2375,8 +2399,8 @@ func allowed(k, c):
  if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
- # Whoever leaves is a resident less, so a camp of one sends nobody unless its people have no other band.
- if k == "Hunter-gatherer": return stage(c) == 0 and (c.pop >= 2 or wanderers(players[c.owner]) < 2)
+ # Whoever leaves is a resident less, so a camp of one sends nobody.
+ if k == "Hunter-gatherer": return stage(c) == 0 and c.pop >= 2
  if k in ["Settler", "Colonist"] and (stage(c) == 0 or c.pop < 2): return false
  if k == "Colonist" and Colonies.young(c): return false
  if obsolete(k): return false
@@ -3349,11 +3373,12 @@ func supply_path(u,from=-1,heed=true):
   ring_now=next
  return []
 
-## Turns to lay a route: what the way would cost this unit to walk, one turn for each movement.
+## Turns to lay a route. The carriers set out at once with 3 movement a turn, and supply begins the moment they arrive.
+const SUPPLY_PACE=3
 func supply_toil(u,path):
  var n=0
  for k in range(1,path.size()):n+=move_cost(u,path[k-1],path[k])
- return maxi(1,n)
+ return ceili(n/float(SUPPLY_PACE))-1 if n>0 else 0
 
 ## Open a supply route from whichever settlement can lay it soonest. It then stays until the unit is out of range.
 func establish(u):

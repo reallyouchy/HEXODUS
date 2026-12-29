@@ -414,7 +414,7 @@ const INFRA = {
 "Moai": "Nearly a thousand stone ancestors with their backs to the sea.",
 "Mulberry grove": "Food for silkworms, and once a state secret worth a life.",
 "Canal garden": "Beds of vegetables between narrow waters.",
-"Reef islet": "Coral stone laid by hand until there was land.",
+"Fish trap": "A fence of stakes that lets the tide in and keeps the fish.", "Reef islet": "Coral stone laid by hand until there was land.",
 "Pearl bank": "Divers went down on one breath with a stone at their feet.",
 "Tin dredge": "A floating factory that ate its way through Malaya's rivers.",
 "Platform mound": "Basket upon basket of earth until a chief could see for miles.",

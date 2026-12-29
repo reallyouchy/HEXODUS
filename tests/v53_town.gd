@@ -85,7 +85,7 @@ func run():
 		check(w.carve[i].kind == "Earth mound" and "Wheat" in names.call(got), "farm round a mound")
 		for e in got: if e[0] == "Wheat": check(e[1].origin.normalized().distance_to(t.p) > 0.21 * w.spacing, "wheat on the mound")
 		t.strata = [{"what": "Mine", "trade": "craft", "age": 0, "from": 1, "turn": 2, "who": 0, "how": "built over with a farm", "size": 0}]
-		check("Headframe!1" in names.call(lay.call(i)), "old mine under a farm")
+		check(names.call(lay.call(i)).any(func(m): return m.begins_with("Headframe!")), "old mine under a farm")
 		t.erase("strata")
 		t.improvement = ""
 		# Damaged and destroyed works look like what they were.

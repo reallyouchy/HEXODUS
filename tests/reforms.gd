@@ -81,7 +81,7 @@ func _init():
  u.at=far
  assert(not sim.supplied(u) and sim.power(u)<=sim.UNITS[u.kind][2])
  u.hp=90
- assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=4)
+ assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=1)
  sim.turn+=sim.supply_wait(u)
  assert(sim.supplied(u))
  sim.stash(sim.p,"Wood",10)

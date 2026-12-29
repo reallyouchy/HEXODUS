@@ -140,6 +140,25 @@ func covered(rect):
  if app == null or app.get("settle") == null or app.get("actor") != null: return false
  return rect.intersects(Rect2(18, 116, 344, 694)) or (app.settle.owner == game.active and rect.intersects(Rect2(1078, 114, 344, 520)))
 
+## The residents of a city in a ring. In your own it fills green toward the next one, stands yellow when nothing grows, and
+## turns orange and then red as hunger takes hold. Others wear their own colour.
+const HUNGER = [Color("67d87a"), Color("f0cd4a"), Color("f0954c"), Color("e2574c")]
+func hunger(c):
+ var spare = game.income(c)[0]
+ var grow = game.Life.growth(game, c, spare)
+ if grow[1] > 0: return [clampf(grow[0], 0.0, 1.0), HUNGER[0]]
+ if grow[1] == 0: return [1.0, HUNGER[1]]
+ # Short by more than a quarter of a meal for each resident is famine.
+ return [1.0, HUNGER[3 if -spare > maxf(1.0, c.pop * 0.25) else 2]]
+func people_ring(hub, c, tone = null):
+ draw_circle(hub, 15, Color("0d2b30e8"))
+ draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
+ if c.get("owner", -1) == game.active and tone == null:
+  var state = hunger(c)
+  if state[0] > 0.0: draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * state[0], 40, state[1], 3.5, true)
+ else: draw_arc(hub, 13, 0, TAU, 40, Color(tone if tone != null else Arms.main(game, c.owner), 0.8), 2.0, true)
+ draw_string(ui.BODY, hub + Vector2(-13, 5), str(c.pop), HORIZONTAL_ALIGNMENT_CENTER, 26, 13 if c.pop < 100 else 11, ui.PALE)
+
 func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = []):
  var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x
  var px = r + 6.0
@@ -521,7 +540,6 @@ func _draw():
   var pos = globe.screen(c.at, 0.42)
   if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
   var left = maxi(game.camp_left(c), game.Colonies.left(game, c)) if c.owner == game.active else -1
-  var extra = ""
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
@@ -533,24 +551,26 @@ func _draw():
   tail.append([Arms.crest(game, folk if folk >= 0 else c.owner), Arms.main(game, folk if folk >= 0 else c.owner).lightened(0.25)])
   var creed = Arms.leader(game, c.faith)
   if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
-  var box = tag(pos, c.name if left >= 0 else "%s   %d%s" % [c.name, c.pop, extra], ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
+  var box = tag(pos, c.name, ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
   if box:
    nameplates[c.at] = box
    # The name with the bars under it, the ring of a camp before it, and what is being made after it.
    var after = 57.0 if left < 0 and c.owner == game.active and c.job else (20.0 if asking.has(c.owner) else 0.0)
-   var before = 33.0 if left >= 0 or c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn else 0.0
+   var ill = c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn
+   var before = 36.0 + 34.0 * int(left >= 0) + 32.0 * int(ill)
    taken.append(Rect2(box.position - Vector2(before, 0), box.size + Vector2(before + after, 20.0)))
   # Under the panels of an open city there is no name, and nothing may be hung from it.
   if box == null: continue
   city_bars(c, pos)
+  people_ring(Vector2(box.position.x - 19, box.get_center().y), c)
   if left >= 0:
-   # The number of people stands in a ring that empties as the camp's days run out.
-   var hub = Vector2(box.position.x - 17, box.get_center().y)
+   # Left of its people, the turns a camp has left stand in a ring that empties.
+   var hub = Vector2(box.position.x - 53, box.get_center().y)
    var share = left / float(maxi(1, game.Colonies.LIFE if game.Colonies.young(c) else game.camp_life(game.p)))
    draw_circle(hub, 15, Color("0d2b30e8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 4.0, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * share, 40, Arms.fading(share), 4.0, true)
-   draw_string(ui.BODY, hub + Vector2(-13, 5), str(c.pop), HORIZONTAL_ALIGNMENT_CENTER, 26, 13, ui.PALE)
+   draw_string(ui.BODY, hub + Vector2(-13, 5), str(left), HORIZONTAL_ALIGNMENT_CENTER, 26, 13, Arms.fading(share))
   if c.owner == game.active and c.job:
    # What is being made, in a ring that fills, and the turns it still needs.
    var hub = Vector2(box.end.x + 19, box.get_center().y)
@@ -563,7 +583,7 @@ func _draw():
    draw_string(ui.BODY, hub + Vector2(16, 5), str(maxi(1, ceili((cost - game.progress(c)) / rate))), HORIZONTAL_ALIGNMENT_LEFT, 30, 13, ui.SEA)
   if game.p.war.has(c.owner) or c.owner == game.active:
    if game.Siege.besieged(game, c): tag(pos + Vector2(0, 66 if globe.lens in [5, 6, 7] else 44), "Under siege", Color("ff8a70"), 12)
-  if c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn: picture("../production/plague" if c.get("plague", 0) > game.turn else "../production/rebel", Vector2(box.position.x - 15, box.get_center().y), 24, Color("ff8a70"))
+  if c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn: picture("../production/plague" if c.get("plague", 0) > game.turn else "../production/rebel", Vector2(box.position.x - (87 if left >= 0 else 53), box.get_center().y), 24, Color("ff8a70"))
   if asking.has(c.owner): alarm(Vector2(box.end.x + 9, box.position.y))
   if globe.lens in [5, 6, 7]: city_lens(c, Vector2(pos.x, pos.y + (42 if game.armor_max(c) > 0 or c.hp < game.city_max(c) else 27)))
  for q in game.posts if show.names else []:
@@ -579,9 +599,10 @@ func _draw():
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
    var tail = [[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else []
-   var plate_ = tag(at, "%s   %d" % [q.label, q.city.pop], ui.PALE, 16, signs, hue, Color("111217ee"), tail)
+   var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, Color("111217ee"), tail)
    if plate_ == null: continue
-   taken.append(plate_)
+   taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(36, 0)))
+   people_ring(Vector2(plate_.position.x - 19, plate_.get_center().y), q.city, hue)
    city_bars(q.city, at)
    if game.Clans.waiting(q, game.active): alarm(Vector2(plate_.end.x + 9, plate_.position.y))
    continue
@@ -648,8 +669,6 @@ func _draw():
   for work in [t.get("wonder", ""), t.get("building", ""), t.improvement, t.get("road", ""), "Power lines" if t.get("cable", false) else "", "Water main" if t.get("pipe", false) else "", game.Highways.Dykes.named(t)]:
    if work: works.append(game.title(work, game.players[t.owner]) if t.owner >= 0 and t.owner < game.players.size() else work)
   if works: rows.append(["Built", "  ·  ".join(works), null])
-  var below = game.Strata.caption(game, game.p, hovered)
-  if below: rows.append(["Beneath", below.replace("   ·   ", "  ·  "), null])
   var scar = game.Perils.scars(t, game.turn)
   if scar and game.Perils.soil(t, game.turn): rows.append(["Fertile", scar, Color("a8d88a")])
   elif scar: rows.append(["Scarred by", scar, Color("ffb09a")])

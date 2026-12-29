@@ -254,3 +254,64 @@ static func remains(meshes):
    last = next
  for j in 5: stone(st, Vector3(0.07 * sin(j * 1.3), -0.006, 0.07 * cos(j * 1.3)), Vector3(0.026, 0.012, 0.02), j, 150.0 + j, Color("747c84"), 0.1, 0.95, 0.0)
  meshes["Remains ribs"] = st.commit()
+ # Loose broken masonry, for the foot of any ruin.
+ st = open()
+ for j in 7: stone(st, Vector3(0.014 * sin(j * 2.4) * (0.3 + 0.12 * j), -0.003, 0.014 * cos(j * 2.4) * (0.3 + 0.12 * j)), Vector3(0.0065, 0.0055 + 0.002 * (j % 3), 0.005), j * 1.7, 160.0 + j, Color("a0988a").darkened(0.05 * (j % 4)), 0.25 * sin(j * 1.9), 0.85, 0.1)
+ meshes["Rubble"] = st.commit()
+ # A field of battle: low graves, broken spears and lost shields.
+ st = open()
+ for j in 5: hill(st, 0.022, 0.036, 0.012, TURF.darkened(0.15), 3.0 + j)
+ for j in 13:
+  var at = Vector3(0.15 * sin(j * 2.4) * sqrt((j + 1) / 13.0), -0.004, 0.15 * cos(j * 2.4) * sqrt((j + 1) / 13.0))
+  rod(st, at, at + Vector3(0.018 * sin(j * 1.7), 0.03 + 0.022 * absf(sin(j * 3.1)), 0.018 * cos(j * 2.9)), 0.0017, 0.0013, Color("6f5a42"), WOODEN, 5)
+  if j % 3 == 0: rod(st, at + Vector3(0.02, 0.001, 0.008), at + Vector3(0.021, 0.004, 0.0085), 0.011, 0.009, Color("7a5138") if j % 2 else Color("77736a"), WOODEN, 10)
+ for j in 4: stone(st, Vector3(0.12 * sin(j * 1.6 + 0.5), -0.005, 0.12 * cos(j * 1.6 + 0.5)), Vector3(0.007, 0.024, 0.005), j, 170.0 + j, LICHEN, 0.08 * j, 0.8, 0.2)
+ meshes["Remains field"] = st.commit()
+ # A heart of stakes with two long arms that lead the fish in, wattle between them.
+ st = open()
+ var ring = []
+ for j in 15: ring.append(Vector3(sin(0.42 + (TAU - 0.84) * j / 14.0), 0, cos(0.42 + (TAU - 0.84) * j / 14.0)) * 0.075)
+ var arms = [[], []]
+ for s in 2: for j in 8: arms[s].append(Vector3((0.03 + 0.017 * j) * (1.0 if s else -1.0), 0, 0.069 + 0.015 * j))
+ for line in [ring] + arms:
+  for j in line.size():
+   rod(st, line[j] - Vector3(0, 0.03, 0), line[j] + Vector3(0.001, 0.021 + 0.004 * absf(sin(j * 2.2)), 0), 0.0024, 0.0018, Color("6b5138"), WOODEN, 5)
+   if j: for h in [0.003, 0.0085, 0.014]: rod(st, line[j - 1] + Vector3(0, h, 0), line[j] + Vector3(0, h, 0), 0.0015, 0.0015, Color("9a7a50"), WOODEN, 4)
+ meshes["Fish trap"] = st.commit()
+ # Grain kept off the ground in a clay jar as tall as a man, under a cap of thatch.
+ st = open()
+ for j in 4: rod(st, Vector3(0.007 * (1 if j % 2 else -1), -0.012, 0.007 * (1 if j < 2 else -1)), Vector3(0.007 * (1 if j % 2 else -1), 0.006, 0.007 * (1 if j < 2 else -1)), 0.0017, 0.0017, Color("5f4a34"), WOODEN, 5)
+ rod(st, Vector3(0, 0.005, 0), Vector3(0, 0.014, 0), 0.0095, 0.0125, Color("a87b52"), EARTHY, 12)
+ rod(st, Vector3(0, 0.014, 0), Vector3(0, 0.024, 0), 0.0125, 0.0105, Color("b0835a"), EARTHY, 12)
+ rod(st, Vector3(0, 0.023, 0), Vector3(0, 0.036, 0), 0.0165, 0.001, Color("b89a5c"), WOODEN, 12)
+ meshes["Clay store"] = st.commit()
+ # Posts, a steep roof of thatch and the hay beneath it.
+ st = open()
+ for x in [-0.02, 0.0, 0.02]: for z in [-0.012, 0.012]: rod(st, Vector3(x, -0.012, z), Vector3(x, 0.017, z), 0.0016, 0.0014, Color("5f4a34"), WOODEN, 5)
+ slab(st, 0.0, -0.01, 0.018, 0.009, 0.022, Color("c2a45a"))
+ for s in [-1.0, 1.0]:
+  var a = Vector3(-0.026, 0.0155, 0.018 * s)
+  var b = Vector3(0.026, 0.0155, 0.018 * s)
+  var c = Vector3(0.026, 0.034, 0.0)
+  var d = Vector3(-0.026, 0.034, 0.0)
+  var up = Vector3(0, 0.7, 0.72 * s).normalized()
+  for q in [a, b, c, a, c, d, a, c, b, a, d, c]: corner(st, q, up, Color("a98c52"), WOODEN)
+ for x in [-0.026, 0.026]: for q in [Vector3(x, 0.0155, -0.018), Vector3(x, 0.0155, 0.018), Vector3(x, 0.034, 0), Vector3(x, 0.0155, 0.018), Vector3(x, 0.0155, -0.018), Vector3(x, 0.034, 0)]: corner(st, q, Vector3(signf(x), 0, 0), Color("8a7042"), WOODEN)
+ meshes["Haybarn"] = st.commit()
+ # A long house of glass with its ribs showing and green within.
+ st = open()
+ slab(st, 0.0, -0.01, 0.034, 0.014, 0.014, Color("c9cfce"))
+ slab(st, 0.0, 0.0035, 0.031, 0.011, 0.004, Color("5f9a4a"))
+ for j in 8:
+  var x = -0.034 + 0.068 * j / 7.0
+  var last = Vector3(x, 0.004, -0.014)
+  for k in 6:
+   var a = PI * (k + 1) / 6.0
+   var next = Vector3(x, 0.004 + 0.016 * sin(a), -0.014 * cos(a))
+   rod(st, last, next, 0.0008, 0.0008, Color("e6ecec"), ROCKY, 4)
+   if j < 7 and k % 2 == j % 2:
+    var far = Vector3(0.068 / 7.0, 0, 0)
+    var out_ = ((last + next) * 0.5 - Vector3(x, 0.004, 0)).normalized()
+    for q in [last, next, next + far, last, next + far, last + far, last, next + far, next, last, last + far, next + far]: corner(st, q, out_, Color("a9d6d8"), ROCKY)
+   last = next
+ meshes["Glasshouse"] = st.commit()

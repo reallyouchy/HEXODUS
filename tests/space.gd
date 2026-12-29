@@ -88,6 +88,8 @@ func run():
 		print(map, " reach ", near.size(), " of ", A.places(sim, map, at).size(), "   far ", goal, " ", stops, "  ", (Time.get_ticks_msec() - began) / A.places(sim, map, at).size(), " ms a way")
 		app.weigh_course(app.space_view(), goal)
 		await shot("reach_" + map, 40)
+		# A storm that happens to rage holds every ship back.
+		sim.options.tempests = []
 		check(A.send(sim, p, ship, goal) == "", "send " + A.send_check(sim, p, ship, goal))
 		app.redraw_realm()
 		app.rebuild()
