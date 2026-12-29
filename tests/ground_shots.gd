@@ -33,7 +33,7 @@ func place(kind):
 		"lake": return best(func(i, t): return 1.0 + t.adj.filter(func(a): return sim.world.tiles[a].kind == "Lake").size() * 0.1 if t.kind == "Lake" and absf(t.p.y) < 0.75 and t.adj.all(func(a): return sim.world.tiles[a].kind not in ["Mountains", "Volcano"] and sim.world.tiles[a].get("natural_id", 0) <= 0) else 0.0)
 		"oasis": return best(func(i, t): return 1.0 if t.get("oasis", false) and not t.has("natural_id") else 0.0)
 		"dunes", "meadow", "savannah", "frost", "jungle":
-			var want = {"dunes": ["Desert"], "meadow": ["Grassland", "Meadow"], "savannah": ["Savannah"], "frost": ["Tundra", "Taiga", "Ice", "Ice sheet", "Frost"], "jungle": ["Jungle", "Rainforest"]}[kind]
+			var want = {"dunes": ["Desert"], "meadow": ["Grassland", "Meadow"], "savannah": ["Savannah"], "frost": ["Tundra", "Taiga", "Ice"], "jungle": ["Jungle", "Rainforest"]}[kind]
 			return best(func(i, t): return 1.0 + 0.1 * t.adj.filter(func(a): return sim.world.tiles[a].bio in want).size() if t.bio in want and t.kind == "Plains" and plain(t) and t.river < 0 and not t.get("oasis", false) and open_land(i, 5) else 0.0)
 		"greatwall": return best(func(i, t): return steepness(i) + 0.3 if plain(t) and t.adj.filter(func(a): return sim.world.tiles[a].water).size() == 1 and t.adj.all(func(a): return sim.world.tiles[a].get("natural_id", 0) <= 0) and absf(t.p.y) < 0.7 else 0.0)
 		"mill": return best(func(i, t): return t.flow * 0.05 + 0.3 - steepness(i) if plain(t) and t.river >= 0 and open_land(i, 5) and absf(t.p.y) < 0.7 else 0.0)
