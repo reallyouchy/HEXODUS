@@ -383,7 +383,12 @@ func state_tile(q): return tile(q.at) if q.has("at") else tile(maker.Planet.Eart
 func colour(id):
  if id == "!": return Color("d8402f")
  if id == "?": return Color("7a4fb0")
- if id.begins_with("@"): return Color(app.sim.Heraldry.STATES[int(id.trim_prefix("@")) % app.sim.Heraldry.STATES.size()]).darkened(0.25)
+ if id.begins_with("@"):
+  # A city state wears the colour of its archetype here as it will in the game.
+  var q = s.states[int(id.trim_prefix("@"))]
+  var A = app.sim.Heraldry.Archetypes
+  var kind = [q.get("archetype", ""), A.named(q.get("name", "")), A.named(q.get("look", "")), "Cultural"].filter(func(k): return A.ALL.has(k))[0]
+  return A.hue(kind).darkened(0.1)
  if not s.peoples.has(id): return Color("1c1c22")
  var f = s.peoples[id]
  if f.get("color", ""): return Color(f.color)
