@@ -33,7 +33,7 @@ static func spring(sim, c):
 ## until both are low, and in the end a very learned and ageing people has fewer children than it buries.
 const LIFE = {
  "birth": 5.1, "fed": 0.5, "lean": 0.9, "care": 0.3, "water": 0.2, "glad": 0.008, "idle": 1.5, "city": 1.2, "weary": 0.012,
- "death": 4.6, "want": 0.7, "hunger": 9.0, "health": 1.1, "clean": 0.4, "plague": 2.5, "siege": 1.0, "old": 0.4, "young": 2.0,
+ "death": 4.6, "want": 0.7, "hunger": 9.0, "health": 1.1, "clean": 0.4, "plague": 2.5, "siege": 1.0, "worldly": 12.0, "old": 0.4, "young": 2.0,
  "least_births": 0.4, "least_deaths": 0.4
 }
 ## A few families on open land with plenty to eat have many children: what that adds to births, by residents.
@@ -75,11 +75,13 @@ static func parts(q):
  var plenty = clampf(q.net / (DATA.surplus * q.pop + 1.0), 0.0, 1.0)
  var diet = clampf(q.net / (DATA.ration * q.pop), -1.0, 1.0)
  var hunger = -minf(0.0, diet)
+ # Learning changes families in the big cities first. Small towns and villages keep more of the old ways.
+ var worldly = clampf(q.pop / LIFE.worldly, 0.3, 1.0)
  var fed = diet * LIFE.fed - (1.0 - plenty) * LIFE.lean
  var born = [["Usual births", LIFE.birth], ["Hunger" if q.net < 0 else ("Food to spare" if fed > 0.0 else "Little food to spare"), fed],
   ["Few people on open land", OPEN_LAND[q.pop] * plenty if q.pop < OPEN_LAND.size() else 0.0], ["Health", q.health * 0.01 * LIFE.care], ["Fresh water", LIFE.water * int(q.water)],
   ["Happiness" if q.happy >= 50 else "Unhappiness", (q.happy - 50) * LIFE.glad], ["No work", -LIFE.idle * q.idle / maxf(1.0, q.pop)], ["City life", -LIFE.city * minf(1.0, q.pop / float(q.room))],
-  ["Factory work", -q.factories], ["Learning technologies", -q.learned], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
+  ["Factory work", -q.factories], ["Learning technologies", -q.learned * worldly], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
  floor_at(born, LIFE.least_births)
  var dead = [["Usual deaths", LIFE.death], ["Hunger" if q.net < 0 else "Little food to spare", (1.0 - plenty) * LIFE.want + hunger * LIFE.hunger], ["Health", -q.health * 0.01 * LIFE.health],
   ["Medicine and better farming", -q.care], ["Clean water and hospitals", -q.clean], ["Fresh water", -LIFE.clean * int(q.water)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]

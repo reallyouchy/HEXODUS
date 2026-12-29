@@ -63,7 +63,7 @@ func run():
 	var c = sim.towns(0)[0]
 	for t in 2: await app.next_turn()
 	if OS.get_environment("ONLY") == "": await both(c, "camp")
-	for step in [["town", 5, 7], ["late", 10, 17]]:
+	for step in [["town", 7, 10], ["late", 12, 18]]:
 		for k in sim.lore.nodes: if sim.lore.nodes[k].age < step[1] and k not in sim.p.tech: sim.p.tech.append(k)
 		sim.p.age = step[1]
 		c.roving = false
@@ -82,7 +82,7 @@ func run():
 			var s = sim.spawn(0, "Settler", far)
 			s.mp = 2
 			print("second town ", sim.found(s))
-			sim.towns(0)[-1].pop = 4
+			sim.towns(0)[-1].pop = 6
 		for t in 3:
 			sim.next_turn()
 			quiet()

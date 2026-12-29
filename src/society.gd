@@ -201,7 +201,8 @@ func openness(sim, low, high, d, linked = false, flight = false):
 const WAY = [2.4, 2.2, 1.9, 1.7, 1.5, 1.3, 1.25, 1.2, 1.1, 1.0, 0.6, 0.35, 0.3, 0.25, 0.25]
 const STAY = 8.0  # what it takes before anybody packs
 const FLOW = 0.0007
-const TURN_BACK = 0.05
+const TURN_BACK = 0.03
+const HASTE = 0.1  # how much more freely people move with every age
 
 ## Every round people lean towards the places that would suit them better. The larger the gap and the town, the more of
 ## them go, until the gap closes. What is less than a household adds up from turn to turn.
@@ -246,7 +247,7 @@ func migrate(sim, _rng):
   goals.sort_custom(func(a, b): return a[0] > b[0])
   var room = maxf(0.3, low.pop * 0.045)
   for e in goals.slice(0, 3):
-   var n = minf(room, maxf(0.05, low.pop * FLOW * e[0]))
+   var n = minf(room, maxf(0.05, low.pop * FLOW * (1.0 + HASTE * f.age) * e[0]))
    room -= n
    # A few always turn back or never leave. The others are gone at once; their culture and faith follow by the household.
    n -= TURN_BACK
