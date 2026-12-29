@@ -338,7 +338,7 @@ static func granted(sim, f, k):
 static func calling(post): return row(post)[1]
 static func about(post): return row(post)[2]
 
-## How a people stands with a small power: 0 none, 1 friend (half the bonus), 2 patron (all of it).
+## How a people stands with a small power: 0 none, 1 friend (half the bonus, but no gold), 2 patron (all of it).
 static func standing(sim, f, post):
  if post.type != "Envoy" or post.get("fallen", false) or post.id in f.war: return 0
  if post.get("overlord", -1) == f.id: return 2
@@ -805,6 +805,18 @@ static func raid(sim, post, hired = false):
   sim.log_event(best.owner, "The %s raided %s   ·   %sharvests lost" % [post.label, best.name, "%d gold and " % gold if gold else ""])
  if hired: post.target = -1
 
+## Of a city state's gold its suzerain is paid this much, and a friend none.
+const GOLD_SHARE = 0.5
+## What a city state gives in words, with the gold that truly reaches its suzerain.
+static func words(r):
+ var n = r[3].get("gold", 0)
+ return r[2].replace("+%d gold" % n, "+%s gold" % String.num(n * GOLD_SHARE, 1).trim_suffix(".0")) if n else r[2]
+## What of it falls to a friend.
+static func friendly(r):
+ if r[3].has("troops"): return "Suzerain only"
+ if not r[3].has("gold"): return "All of it for the suzerain, half for a friend at 20 relations"
+ return "Suzerain only" if r[3].size() == 1 else "All of it for the suzerain. A friend at 20 relations gets half, but no gold"
+
 ## Patrons collect what their city states give.
 static func income(sim, f):
  quests(sim, f)
@@ -816,7 +828,8 @@ static func income(sim, f):
   var y = row(post)[3]
   # Goods that cannot be halved come to a friend every other turn.
   for k in ["Components", "Antimatter"]: if y.has(k) and (rank == 2 or sim.turn % 2): sim.gain(f, k, y[k])
-  f.stock.Gold += int(y.get("gold", 0) * share)
+  # An odd coin is paid every other turn.
+  if rank == 2 and y.has("gold"): f.stock.Gold += int(y.gold * GOLD_SHARE + (sim.turn % 2) * 0.5)
   sim.honor(f, y.get("culture", 0) * share)
   f.knowledge += int(ceil(y.get("lore", 0) * share))
   if capital:

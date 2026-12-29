@@ -417,6 +417,10 @@ func wish(sim, f):
  if liked: open = liked
  return open[absi(hash([sim.turn, f.id, "wish"])) % open.size()] if open else ""
 
+## What a city state's word weighs in the hall: one vote, or as many as its archetype has here.
+const STATE_VOTES = {"Diplomatic": 2}
+func state_votes(sim, post): return STATE_VOTES.get(sim.Heraldry.Archetypes.of(post), 1)
+
 ## The benches: [{id, name, votes, voice, state}]. A people speaks for itself; a city state with a suzerain
 ## speaks with the suzerain's voice, and one without speaks for itself.
 func benches(sim):
@@ -441,12 +445,12 @@ func benches(sim):
   for k in sim.galaxy.polities.size():
    var q = sim.galaxy.polities[k]
    if sim.Aliens.radio(sim, q): out.append({"id": FAR + k, "name": q.name, "votes": maxi(1, sim.Aliens.age(sim, q) - 9) + 3 * int(q.sphere > 900.0 and sim.Aliens.starfaring(sim, q)), "voice": -1, "state": q.sphere <= 900.0 or not sim.Aliens.starfaring(sim, q), "alien": q.name})
-  for q in sim.posts: if q.has("star") and q.type == "Envoy" and not q.get("fallen", false): out.append({"id": q.id, "name": q.label, "votes": 1, "voice": q.get("overlord", -1), "state": true})
+  for q in sim.posts: if q.has("star") and q.type == "Envoy" and not q.get("fallen", false): out.append({"id": q.id, "name": q.label, "votes": state_votes(sim, q), "voice": q.get("overlord", -1), "state": true})
   return out
  for q in sim.posts:
   if q.type != "Envoy" or q.has("star") or q.get("fallen", false): continue
   var patron = q.get("overlord", -1)
-  out.append({"id": q.id, "name": q.label, "votes": 1 + int(sim.players[patron].age >= 12 if patron >= 0 else false), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
+  out.append({"id": q.id, "name": q.label, "votes": state_votes(sim, q), "voice": patron if patron >= 0 and patron < sim.players.size() else -1, "state": true})
  return out
 
 ## The presidency goes round. A president serves two sessions, then the vice president takes the chair and the next

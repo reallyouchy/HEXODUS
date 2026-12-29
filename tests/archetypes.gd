@@ -37,6 +37,26 @@ func rules():
 	for q in sim.posts: if q.type == "Envoy":
 		check(sim.Heraldry.main(sim, q.id) == A.hue(A.of(q)) and sim.tone(q.id) == A.hue(A.of(q)), "colour of " + q.label)
 		check(sim.Heraldry.second(sim, q.id) == sim.Heraldry.BLACK, "ground of " + q.label)
+		check(ResourceLoader.exists("res://art/icons/%s.svg" % A.emblem(q)), "icon of " + q.label)
+	for k in A.TOWNS: for name in A.TOWNS[k].split("; "): check(ResourceLoader.exists("res://art/icons/%s.svg" % A.icon(name)), "icon of " + name)
+	# Gold: half to the suzerain, none to a friend. Votes: two for a diplomatic one.
+	var paid = func(name, how):
+		var q = sim.posts.filter(func(x): return x.type == "Envoy")[0]
+		q.trait = sim.Clans.STATES.map(func(r): return r[0]).find(name)
+		q.label = name
+		q.overlord = 0 if how == "suzerain" else -1
+		sim.p.opinion[q.id] = 30
+		var had = sim.p.stock.Gold
+		for n in 2:
+			sim.turn += 1
+			sim.Clans.income(sim, sim.p)
+		return sim.p.stock.Gold - had
+	check(paid.call("Doha", "suzerain") == 5 and paid.call("Doha", "friend") == 0, "gold of Doha")
+	check(sim.Clans.words(sim.Clans.STATES[17]) == "+2.5 gold each turn", sim.Clans.words(sim.Clans.STATES[17]))
+	paid.call("Geneva", "friend")
+	var geneva = sim.posts.filter(func(x): return x.label == "Geneva")[0]
+	for b in sim.statecraft.benches(sim): if b.id >= sim.players.size(): check(b.votes == (2 if A.of(sim.posts[b.id - sim.players.size()]) == "Diplomatic" else 1), "votes of " + b.name)
+	check(sim.statecraft.state_votes(sim, geneva) == 2, "votes of Geneva")
 	# Older saves hold the families' former names.
 	check(sim.trad_kind("Scholarly") == "Scientific" and sim.trad_kind(1) == "Scientific" and sim.trad_kind("Agrarian") == "Agrarian", "old names")
 	check(sim.trad_options(sim.p).size() > 0, "options")
@@ -50,12 +70,17 @@ func screens():
 	app.open("Setup")
 	app.world_seed = 78
 	app.minors = 20
+	app.setup_tab = 1
+	app.gathering = true
+	app.rebuild()
+	await shot("setup", 10)
+	app.gathering = false
 	app.launch()
 	for n in 900:
 		await process_frame
 		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
 	app.arrive()
-	root.warp_mouse(Vector2(700, 20))
+	root.warp_mouse(Vector2(1108, 6))
 	var sim = app.sim
 	var p = sim.p
 	for k in ["Currency", "Writing", "Bronze", "Agriculture", "Fire", "Language", "Hierarchy"]: if k not in p.tech: p.tech.append(k)

@@ -41,6 +41,17 @@ static func of(post):
  for k in [post.get("archetype", ""), named(post.get("label", "")), named(load("res://src/clans.gd").row(post)[0])]: if ALL.has(k): return k
  return "Cultural"
 
+## The icon of its own that a city state wears (tools/state_icons.py), or else that of the city whose gift it has.
+static var icons = {}
+static func icon(name):
+ if not icons.has(name):
+  var plain = RegEx.create_from_string("[^a-z]+").sub(name.to_lower(), "_", true)
+  icons[name] = "../states/" + plain if named(name) else ""
+ return icons[name]
+static func emblem(post):
+ for name in [post.get("label", ""), load("res://src/clans.gd").row(post)[0]]: if icon(name): return icon(name)
+ return "../production/city_state"
+
 static func hue(k): return Color(ALL[k][0])
 static func sign(k): return ALL[k][1]
 static func about(k): return ALL[k][2]

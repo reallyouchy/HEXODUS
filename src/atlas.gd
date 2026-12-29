@@ -602,7 +602,7 @@ func _draw():
    if q.id in game.p.war: signs.append(["../production/rebel", Color("ff5a4e")])
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
-   var tail = [[Arms.STATE, hue.lightened(0.25)]] + ([[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else [])
+   var tail = [[Arms.Archetypes.emblem(q), hue.lightened(0.25)]] + ([[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else [])
    var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, ui.field(Arms.BLACK), tail)
    if plate_ == null: continue
    taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(36, 0)))

@@ -42,8 +42,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Whose turn it is.** While the others move, a square at the top of the middle shows the crest of the people whose turn it is, or the sign of the barbarians or the city states, with the name under it. A people you have not met shows a question mark. You see the marches in view and the attacks on you in the turn of whoever makes them. A click goes on to the next one; Escape, Space or Enter passes over the rest.
 - **Quick turns**, in the game menu, lets the others move and fight at once. Your own moves and fights are still shown.
-- **Signs.** Every city state carries a small castle on its name plate and every barbarian camp a horned helmet, where a people has its crest.
+- **Signs.** Every city state has an icon of its own, on its name plate, its leader screen, the setup list and in the encyclopedia. Every barbarian camp carries a horned helmet, where a people has its crest.
 - **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.
+- **What city states give.** A suzerain gets half of a city state's gold and all the rest it gives. A friend gets half of the rest and no gold. Diplomatic city states have 2 votes in the council, all others 1.
 - **Diplomacy** is dark green.
 - **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many cities and people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
 - **Hearth.** After Fire a camp can build one in its middle for 1 wood: a somewhat bigger fire in a ring of stones, and +1 food.

@@ -21,7 +21,7 @@ static func draw(app, d, w, h):
  var side = ui.panel(d, 56, 62, 470, 478, Color(0.03, 0.12, 0.14, 0.86), ui.GOLD if mine else ui.LINE, 6)
  # A city state shows its archetype: the sign and rim in its colour, over the black that all of them share.
  var kind = app.Arms.Archetypes.of(post) if city else ""
- if city: ui.badge(side, app.Arms.Archetypes.sign(kind), app.Arms.main(sim, id), app.Arms.second(sim, id), 20, 12, 50)
+ if city: ui.badge(side, app.Arms.Archetypes.emblem(post), app.Arms.main(sim, id), app.Arms.second(sim, id), 20, 12, 50)
  ui.fit(ui.txt(side, sim.label(id).to_upper(), 82 if city else 22, 6 if city else 12, 366 if city else 426, 40 if city else 46, 29 if city else 33, ui.PALE, true, 0), 366 if city else 426)
  if city: ui.txt(side, (kind + " city state").to_upper(), 82, 42, 366, 18, 12, app.Arms.main(sim, id).lightened(0.6), false, 0)
  var rank = sim.Clans.standing(sim, me, post) if city else 0
@@ -33,17 +33,18 @@ static func draw(app, d, w, h):
  var y = 101
  var at = [side, y]
  if city:
-  _row(app, at, "Gold", row[2], "All of it for the suzerain, half for a friend at 20 relations" if rank < 2 else "All of it comes to you", ui.GOLD)
+  _row(app, at, "Gold", sim.Clans.words(row), sim.Clans.friendly(row) if rank < 2 else "It comes to you as suzerain", ui.GOLD)
   if not post.has("star"): _row(app, at, "Legends", sim.Gifts.title(sim.Gifts.Data.STATES[row[0]]), "Suzerain only   ·   " + sim.Gifts.words("STATES", row[0]), ui.GOLD)
   _row(app, at, row[5], row[5], "Suzerain only   ·   " + row[7], ui.SEA)
-  _row(app, at, "Diplomacy", _votes(sim, post), "A suzerain casts them", ui.GOLD)
+  var votes = sim.statecraft.state_votes(sim, post)
+  if votes > 1: _row(app, at, "Diplomacy", "%d council votes" % votes, "Cast by its suzerain. Most city states have one", ui.GOLD)
  else:
   _row(app, at, "Pillage", row[2], "Raids by chance each turn on the settlements they reach", ui.GOLD)
   var truce = post.truce.get(sim.active, -1) - sim.turn
   _row(app, at, "Diplomacy", "Peace with you for %d turns" % truce if truce > 0 else ("Their raiders pass you by" if bond >= row[4] else "They may raid you"), "From %d relations their raiders leave you alone" % row[4], ui.GOLD)
   _row(app, at, "Home", "Can become a city state", "At 50 relations, under your protection", ui.GOLD)
  if post.has("star"): _row(app, at, "Space", "At " + post.star, "%s   ·   %s" % [sim.Starfolk.row(sim, post.name).leader, sim.Shadows.report(sim, id) if sim.Shadows.watching(sim, me, id) else "Send an agent to learn of its fleet"], ui.GOLD)
- _row(app, at, "Fortify", "Defense %d   ·   %d of 100 health" % [roundi(sim.Clans.guard(me, post)), post.hp], "Fields " + sim.Clans.soldier(sim, me, post).to_lower(), ui.GOLD)
+ if not city: _row(app, at, "Fortify", "Defense %d   ·   %d of 100 health" % [roundi(sim.Clans.guard(me, post)), post.hp], "Fields " + sim.Clans.soldier(sim, me, post).to_lower(), ui.GOLD)
  y = at[1]
  ui.rule(side, 22, y + 4, 426)
  ui.txt(side, "Who they lean toward", 24, y + 10, 240, 22, 14, ui.GOLD)
@@ -101,10 +102,6 @@ static func draw(app, d, w, h):
   ui.txt(b, a[3], 14, 41, each - 32, 34, 13 if each > 220 else 12, ink if style == 1 else ui.MUTED, false, 0, each <= 220)
   ui.txt(b, a[1] if open else a[2], 14, 72, each - 36, 24, 15, ink if style == 1 else (ui.GOLD if open else Color("f0a48c")), false, 0)
  if sim.has("Currency"): ui.txt(d, "Treasury   %d gold" % gold, w - 460, h - 296, 400, 26, 16, ui.GOLD, false, 2)
-
-static func _votes(sim, post):
- for b in sim.statecraft.benches(sim): if b.get("id", -1) == post.id: return "%d council %s" % [b.votes, "vote" if b.votes == 1 else "votes"]
- return "Votes in the world council"
 
 static func _row(app, at, icon, head, note, color):
  var ui = app.ui
