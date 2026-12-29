@@ -75,8 +75,11 @@ func _init():
 	sim.spawn(0,"Spearmen",c.at)
 	post=post_of(sim,"Vine people")
 	post.hp=100
+	var walls=c.hp
 	sim.Clans.raid(sim,post)
-	assert(post.hp==92 and sim.units[0].hp==78)
+	# The guard blunts the raid, but the town takes the harm.
+	print("raid on a guarded town: clan ",post.hp," guard ",sim.units[0].hp," town ",walls," to ",c.hp)
+	assert(post.hp==92 and sim.units[0].hp==100 and c.hp<walls and walls-c.hp<22)
 	# The rovers never touch the town.
 	sim.units.clear()
 	c.hp=100

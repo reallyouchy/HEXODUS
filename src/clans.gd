@@ -731,7 +731,7 @@ static func raid(sim, post, hired = false):
  if guards or "City walls" in best.built:
   if guards:
    var harm = 22 if r[1] == "Ambushers" else 14
-   if guards[0].at == best.at: best.hp = maxi(20, best.hp - harm / 2)
+   if guards[0].at == best.at: best.hp = mini(best.hp, maxi(20, best.hp - harm / 2))
    else: guards[0].hp = maxi(12, guards[0].hp - harm)
    guards[0].xp += 1
   post.hp = maxi(20, post.hp - (8 if r[1] == "Ambushers" else 20))
