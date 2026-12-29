@@ -3858,7 +3858,7 @@ func glow(id):
  if glow_ring == null:
   glow_ring = MeshInstance3D.new()
   shell.add_child(glow_ring)
- trace(glow_ring, id, Color("7fbfae", 0.9), 0.013)
+ trace(glow_ring, id, Color("35f0dc"), 0.013)
 
 func trace(node, id, color, wide):
  node.visible = id >= 0
