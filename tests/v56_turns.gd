@@ -99,7 +99,7 @@ func run():
 	app.update_map(true)
 	await shot("1_labels", 30)
 	app.g.focus(open[0], true)
-	app.notice = null
+	if is_instance_valid(app.notice): app.notice.queue_free()
 	await shot("2_camp", 30)
 	quiet()
 	# Stop at each kind of side for a picture.

@@ -20,6 +20,8 @@ static func card(app, parent, x, y, w, h, sign, title, text, state, action, foot
  var size = 12
  while size > 9 and ui.BODY.get_multiline_string_size(text, 1, w - 14, size).y > room: size -= 1
  var words = ui.txt(b, text, 7, top + 24, w - 14, room, size, ui.TEXT if state < 2 else ui.MUTED, false, 1, true)
+ # No air between the lines: the room above was measured without any, and the last words would be cut off.
+ words.add_theme_constant_override("line_spacing", 0)
  words.max_lines_visible = maxi(1, int(room / ui.BODY.get_height(size)))
  words.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
  if b.tooltip_text == "": b.tooltip_text = "%s\n%s" % [title, text]
