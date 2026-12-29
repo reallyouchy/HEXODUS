@@ -134,8 +134,13 @@ func paint(who):
  var ui = app.ui
  if bar: bar.free()
  var words = title(who) + ("" if who is int and who == viewer.id else "’ turn" if title(who).ends_with("s") else "’s turn")
- var wide = maxf(150.0, ui.ROMAN.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 36.0)
- bar = ui.panel(self, 720 - wide / 2.0, 112, wide, 88, ui.INK, ui.GOLD, 4, false)
+ # No box: only the square and the name, dark round the edge so that it reads over snow and sand.
+ bar = ui.put(self, Control.new(), 520, 116, 400, 84)
  bar.name = "Turnbar"
- square(bar, who, (wide - SIDE) / 2.0, 8, SIDE)
- ui.txt(bar, words, 8, 59, wide - 16, 24, 15, ui.PALE, true, 1)
+ square(bar, who, 200 - SIDE / 2.0, 0, SIDE)
+ var name_ = ui.txt(bar, words, 0, SIDE + 5, 400, 26, 16, ui.PALE, true, 1)
+ name_.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.08, 0.85))
+ name_.add_theme_constant_override("outline_size", 6)
+ name_.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+ name_.add_theme_constant_override("shadow_offset_y", 1)
+ name_.add_theme_constant_override("shadow_outline_size", 12)
