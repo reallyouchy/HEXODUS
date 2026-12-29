@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.56.0, 2026-12-29
+# Last asked for: 0.57.0, Dec 29 2026
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
