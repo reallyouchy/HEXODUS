@@ -599,7 +599,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
    for j in world.tiles.size(): p.seen[j] = true
  Clans.setup(self, int(options.minors))
  claim_land()
- Works.lay_veins(self)
+ Works.lay_veins(self, true)
  if options.true_time: true_time()
  Scenario.begin(self)
  Wildlife.populate(self)
