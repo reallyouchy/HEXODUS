@@ -45,7 +45,11 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Signs.** Every city state carries a small castle on its name plate and every barbarian camp a horned helmet, where a people has its crest.
 - **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.
 - **Diplomacy** is dark green.
-@@3@@
+- **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, science, culture, followers of your faith, votes in the congress and the strength of your army.
+- **Hearth.** After Fire a camp can build one in its middle for 1 wood: a bigger fire and +1 food.
+- **When things open.** Forts need Masonry, courthouses Laws and manors Stirrup, in the Middle Ages. Earth mounds and earth tombs can no longer be raised after the Copper Age.
+- **Wider ages.** Every age of the knowledge tree is now at least two columns wide, because each has a discovery that needs another of its own age.
+
 ## New in 0.55.0
 
 - **Knowledge tree.** Rest the pointer on a technology for a box with what it is, costs, opens and leads to. Gold dots run straight to everything it requires and blue dots to everything it leads to. Click a technology further off and all that leads to it is queued, the cheapest first. **Shift** adds to the queue instead of replacing it. Technologies are no longer split into science and culture, and discoveries have no names, only what they ask for.
