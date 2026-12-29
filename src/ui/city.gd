@@ -71,10 +71,8 @@ static func show(app):
  ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
  # Food is not stored. The bar shows how near the next resident is at the present surplus.
  var grow = sim.Life.growth(sim, c, v[0])
- var word = "next resident in %d turn%s" % [grow[1], "" if grow[1] == 1 else "s"] if grow[1] > 0 else ("steady" if grow[1] == 0 else "shrinking")
  ui.meter(d, 16, 98, 308, grow[0], Color("aed776") if grow[1] >= 0 else Color("ff9783"))
- var saved = sim.Life.basket(sim, c) if sim.nomadic(c) else []
- ui.txt(d, ("%d of %d food   ·   " % [roundi(saved[0]), roundi(saved[1])] if saved else "") + ((word.capitalize() if not saved else word) if grow[1] <= 0 else "%srows in %d turn%s" % ["g" if saved else "G", grow[1], "" if grow[1] == 1 else "s"]), 16, 107, 220, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
+ ui.txt(d, sim.Life.ahead(grow[1]), 16, 107, 220, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
  var taught = ui.txt(d, "Science %+d" % v[2], 170, 107, 154, 22, 13, ui.PALE, false, 2)
  taught.mouse_filter = Control.MOUSE_FILTER_STOP
  taught.tooltip_text = "Science this city makes each turn: %d from its residents, the rest from buildings, specialists, gifts and trade" % c.pop
@@ -199,11 +197,16 @@ static func figures(app, c, roles, staffed):
  var add = func(name, value, rows, more = {}): out.append({"name": name, "value": value, "rows": rows}.merged(more))
  var g = Reasons.growth(sim, c)
  var n = g.next[1]
- var soon = "Next in %d turn%s" % [n, "" if n == 1 else "s"] if n > 0 else ("Steady" if n == 0 else "Shrinking")
- # A camp grows by the food it puts aside.
- if g.basket: add.call("Population growth", soon, [["Food for the next resident", "%d of %d" % [roundi(g.basket[0]), roundi(g.basket[1])], ui.TEXT], ["Food to spare each turn", "%+d" % g.net, ui.SEA if g.net >= 0 else RED], ["Food a band gathers or hunts", "Counts at once", ui.TEXT]], {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
- else: add.call("Population growth", soon, [["Change each turn", "%+.2fk people" % g.gain, ui.SEA if g.gain >= 0.0 else RED], ["Food to spare", "%+d" % g.net, ui.SEA if g.net >= 0 else RED], ["BIRTHS   ·   %.1f OF 1,000" % g.births]] + parts.call(g.born, 1.0, "%+.1f") + [["DEATHS   ·   %.1f OF 1,000" % g.deaths]] + parts.call(g.dead, -1.0, "%+.1f"),
+ var rate = g.births - g.deaths
+ var tone = func(v): return ui.SEA if v > 0.0 else (RED if v < 0.0 else ui.TEXT)
+ add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)]],
   {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
+ add.call("Births", "%.1f%% a turn" % g.births, parts.call(g.born, 1.0, "%+.1f%%"))
+ add.call("Deaths", "%.1f%% a turn" % g.deaths, parts.call(g.dead, -1.0, "%+.1f%%"))
+ # Whoever moves in or out is no birth and no death.
+ var flow = c.get("flow", 0.0)
+ var moved = soc.traffic(sim, c)
+ add.call("Migration", "%+.2fk a turn" % flow, ([["LAST TEN TURNS"]] + moved.map(func(m): return ["%s %s   ·   %s" % ["From" if m[1] > 0 else "To", m[0].name, m[2].to_lower()], "%+.1fk" % m[1], ui.SEA if m[1] > 0 else RED]) if moved else [["Nobody has come or gone", ""]]) + [["WHAT DRAWS PEOPLE HERE, OR DRIVES THEM OFF"]] + parts.call(soc.draws(sim, c)))
  var loyal = c.get("loyalty", 100.0)
  var level = func(name, v, rows, good = true, word = ""):
   var fine = v / 100.0 if good else 1.0 - v / 100.0
@@ -213,10 +216,6 @@ static func figures(app, c, roles, staffed):
  level.call("Health", sim.health(c), parts.call(Reasons.health(sim, c)))
  level.call("Crime", soc.crime(sim, c), parts.call(Reasons.crime(sim, c), -1.0), false)
  if c.get("plague", 0) > sim.turn: add.call("Plague", "%d more turns" % (c.plague - sim.turn), [["Health", "-20", RED], ["Pull on newcomers", "-25", RED]])
- var draw = soc.draws(sim, c)
- add.call("Attraction", "%+d" % roundi(draw.reduce(func(t, r): return t + r[1], 0.0)), parts.call(draw))
- var moved = soc.traffic(sim, c)
- add.call("Migration", "%+d in ten turns" % moved.reduce(func(t, m): return t + m[1], 0), moved.map(func(m): return ["%s %s   ·   %s" % ["From" if m[1] > 0 else "To", m[0].name, m[2].to_lower()], "%+d" % m[1], ui.SEA if m[1] > 0 else RED]) if moved else [["Nobody has come or gone", ""]])
  for s in [["Culture", "culture"], ["Religion", "faith"]]:
   var folk = app.Arms.shares(sim, c, s[1])
   var sway = Reasons.sway(sim, c, s[1])
@@ -311,11 +310,16 @@ static func jobs(app, c):
   var held = mini(here, c.get("desks", {}).get(k, 0))
   var b = ui.panel(a, 4, y, 302, 50, ui.BLUE, ui.SEA if here else ui.LINE, 3, false)
   ui.txt(b, k, 10, 2, 184, 24, 16 if k.length() < 18 else 13, ui.PALE)
-  ui.txt(b, "+%d %s each" % [job[2], MADE[job[1]]] if c.pop > 1 else "Opens at two residents", 10, 25, 190, 20, 12, ui.MUTED)
-  for n in job[0]:
+  var by = sim.schooled(k)
+  var room = sim.places(c, k)
+  ui.txt(b, "+%d %s each%s" % [job[2], MADE[job[1]], "  ·  schooled" if by else ""] if c.pop > 1 else "Opens at two residents", 10, 25, 190, 20, 12, ui.MUTED)
+  if by:
+   b.mouse_filter = Control.MOUSE_FILTER_STOP
+   b.tooltip_text = "Work for people with schooling. One place, and one more for each of these in the city: %s" % ", ".join(by.map(func(o): return o.to_lower()))
+  for n in room:
    var pinned = n < held
    var tip = "Pinned here. Click to release" if pinned else ("Works here now. Click to pin" if n < here else "Free place. Click to pin a resident here")
-   var at = 262 - (job[0] - 1 - n) * 36
+   var at = 262 - (room - 1 - n) * 36
    var e = ui.btn(b, "", at, 7, 34, 36, app.toggle_desk.bind(k, not pinned) if c.pop > 1 else Callable(), 0, tip)
    ui.icon(e, "Citizen", 4, 5, 26, ui.GOLD if pinned else (ui.SEA if n < here else Color("4a6070")))
    if pinned: ui.icon(e, "Lock", 20, 22, 13, ui.PALE)

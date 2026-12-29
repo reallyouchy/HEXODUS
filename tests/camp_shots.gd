@@ -57,7 +57,7 @@ func run():
 	for t in 5:
 		if sim.allowed("Hunter-gatherer", c) and not c.job: sim.enqueue("Hunter-gatherer", c)
 		await app.next_turn()
-		print("turn ", sim.turn, " pop ", c.pop, " basket ", sim.Life.basket(sim, c), " units ", sim.troops(0).size())
+		print("turn ", sim.turn, " pop ", c.pop, " basket ", c.people, " units ", sim.troops(0).size())
 		if sim.troops(0): break
 	check(sim.troops(0).size() == 1 and c in sim.cities, "a band is out while the camp stands")
 	var u = sim.troops(0)[0]
@@ -72,13 +72,13 @@ func run():
 	app.update_map(true)
 	app.rebuild()
 	await shot("1-before")
-	var was = sim.Life.basket(sim, c)
+	var was = c.people
 	var pop = c.pop
 	app.select(-1)
 	app.actor = u
 	app.harvest()
-	print(was, " -> ", sim.Life.basket(sim, c), " pop ", pop, " -> ", c.pop, "   ", sim.p.events[0])
-	check(c.pop > pop or sim.Life.basket(sim, c)[0] > was[0], "gathered food shows at once")
+	print(was, " -> ", c.people, " pop ", pop, " -> ", c.pop, "   ", sim.p.events[0])
+	check(c.pop > pop or c.people > was, "gathered food shows at once")
 	check(sim.harvest(u) != "", "no second time")
 	quiet()
 	app.focus_city(c)

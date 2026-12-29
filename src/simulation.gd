@@ -267,12 +267,11 @@ func gain(f, k, n, c = null):
   if not f.has("pack"): f.pack = {}
   f.pack[k] = f.pack.get(k, 0) + n
 
-## Food from beyond a city's own fields, such as game or a merchant's load, counts at once. In a camp each of it fills the
-## bar as much as a turn of one spare food does. Whoever it brings is there straight away.
+## Food from beyond a city's own fields, such as game or a merchant's load, counts at once: see Life.store. Whoever it brings is
+## there straight away.
 func feed(c, n):
  var before = c.pop
- if nomadic(c): Life.store(self, c, n)
- else: Life.count(c, Life.folk(c) + 0.03 * n)
+ Life.store(c, n)
  if c.pop == before: return
  shifts.clear()
  work_cache.clear()
@@ -1265,10 +1264,9 @@ func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner]
 
 ## The figures that set the pace of the first camps and of every party that leaves for new land:
 ## order: the residents a place needs before it can order hunter-gatherers, settlers or colonists. One of them leaves with it.
-## second, more: the food a camp gathers for its second resident, and how much more each one after that takes than the last.
 ## spare: the food a family alone at its fire always finds beyond what it eats, before the hearth adds to it.
 ## band: the share of a unit's usual work that a band of hunter-gatherers takes. dearer: what each one made adds to the next.
-static var CAMP = {"order": 2, "second": 5, "more": 3, "spare": 2, "band": 0.5, "dearer": 0.25}
+static var CAMP = {"order": 2, "spare": 2, "band": 0.5, "dearer": 0.25}
 const NOMAD = 10
 const FIRESIDE = 5
 ## What hunter-gatherers found is a camp, and a camp never outlives the game around it: five turns by an open fire, ten once
@@ -1583,7 +1581,8 @@ func about(k, f = null):
  if f == null: f = p
  if k in Faiths.UNITS: return Faiths.UNITS[k][0]
  if k == "Sacred site" and f.get("site", ""): return "%s. Spreads faith and holds one work" % Faiths.SITES[f.site][0]
- return BUILD[k][2] + (". " + Boons.text(k) if Boons.DATA.has(k) else (". " + Gifts.words("BUILD", k) if Gifts.Data.BUILD.has(k) else "")) if k in BUILD else ""
+ var slows = Life.schooling(self, k)
+ return BUILD[k][2] + (". Births here fall by %.2f%% a turn, as people learn longer" % slows if slows > 0.0 else "") + (". Opens one more job here in each %s" % " and ".join(opens_jobs(k).map(func(o): return o.to_lower())) if opens_jobs(k) else "") + (". " + Boons.text(k) if Boons.DATA.has(k) else (". " + Gifts.words("BUILD", k) if Gifts.Data.BUILD.has(k) else "")) if k in BUILD else ""
 
 ## A lake city stands on ground its people made: stakes, reeds and mud heaped up until the water gave way.
 func raise_bed(i):
@@ -1950,8 +1949,6 @@ func found(u):
  # The first name of the people's own list that no settlement bears: one that is gone gives its name back.
  var name = Names.next(self, p)
  var c = {"at": u.at, "owner": p.id, "name": name, "pop": 1, "people": 1.0, "census": 1, "food": 0, "desks": {}, "prod": 0, "job": "", "built": [], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 100, "locked": [], "born": turn, "first_age": p.age, "roving": u.kind == "Hunter-gatherer"}
- # The food bar of a camp starts empty.
- if c.roving: c.people = 0.5
  if not venture: c.bound = p.id
  if u.kind == "Hunter-gatherer":
   if count == 0 and not p.get("camped", false): gain(p, "Wood", 1)
@@ -2017,7 +2014,23 @@ func material_tile(t, f):
  var key = shown_res(t, f)
  return key in industry.RAW or Works.RES.get(key, ["", 0, 0])[2] > 0 or Works.INFRA.get(t.improvement, {}).get("prod", 0) > 0 or not Planet.sources(t).is_empty()
 
-## Jobs inside a city's buildings: [places, which yield, how much each worker adds].
+## Jobs that need schooling: one place, and one more for each of these in the same city, up to three. Everything else can be done
+## by anyone: one place in early buildings, two from the Middle Ages on and three in the works of the industrial age.
+const MOST_PLACES = 3
+const SCHOOLED = {"Library": ["School", "University"], "School": ["Library", "University"], "University": ["Library", "Laboratory"], "Observatory": ["School", "University"],
+ "Bank": ["Library", "University"], "National bank": ["School", "University"], "Stock exchange": ["School", "University"], "Hospital": ["School", "University"], "Broadcast tower": ["School", "University"],
+ "Laboratory": ["School", "University"], "Electronics plant": ["University", "Laboratory"], "Research lab": ["University", "Laboratory"], "Quantum lab": ["University", "Research lab"]}
+func schooled(k): return SCHOOLED.get(Instead.WORKS.get(k, k), [])
+## How many can work in this building of this city.
+func places(c, k):
+ var job = desk(k)
+ if not job: return 0
+ var by = schooled(k)
+ return mini(MOST_PLACES, 1 + by.filter(func(o): return o in c.built).size()) if by else job[0]
+## The kinds of building that find more places when this one stands.
+func opens_jobs(k): return SCHOOLED.keys().filter(func(o): return k in SCHOOLED[o])
+
+## Jobs inside a city's buildings: [places, which yield, how much each worker adds]. See places for those that need schooling.
 ## Yields run food, industry, gold, science, culture.
 var desk_cache = {}
 func desk(k):
@@ -2026,14 +2039,15 @@ func desk(k):
  if k in BUILD and k not in WONDERS:
   var text = BUILD[k][2]
   var era = address(BUILD[k][0])[0]
-  var n = 2 + int(era >= 6) + int(era >= 10)
+  var n = 1 + int(era >= 6) + int(era >= 10)
   if "science" in text: out = [n, 3, 3]
   elif "gold" in text: out = [n, 2, 3]
   elif "food" in text: out = [n, 0, 3]
   elif "influence" in text: out = [n, 4, 2]
   elif "industry" in text or "per resident" in text or "into" in text: out = [n, 1, 3]
   elif k in ["Museum", "Sacred site"]: out = [n, 4, 2]
-  elif k == "Barracks": out = [2, 1, 2]
+  elif k == "Barracks": out = [1, 1, 2]
+  elif k == "Hospital": out = [1, 3, 2]
  desk_cache[k] = out
  return out
 
@@ -2085,7 +2099,7 @@ func assign(c):
   var v = [0, 0, 0, 0, 0, 0]
   v[d[1]] = d[2]
   if d[1] == 2 and not has("Currency", f): continue
-  for n in d[0]: spots.append([k, v])
+  for n in places(c, k): spots.append([k, v])
  var out = {}
  var pinned = c.get("desks", {})
  for hungry in 2:
@@ -2116,7 +2130,7 @@ func assign(c):
    left -= 1
   for k in pinned:
    if k not in c.built or not desk(k): continue
-   var n = mini(left, mini(pinned[k], desk(k)[0]))
+   var n = mini(left, mini(pinned[k], places(c, k)))
    if n <= 0: continue
    out.desks[k] = n
    left -= n
@@ -2130,7 +2144,7 @@ func assign(c):
     if place.x not in out.tiles or out.crew.get(place.x, 0) >= place.y: continue
     out.crew[place.x] = out.crew.get(place.x, 0) + 1
    else:
-    if out.desks.get(place, 0) >= desk(place)[0]: continue
+    if out.desks.get(place, 0) >= places(c, place): continue
     out.desks[place] = out.desks.get(place, 0) + 1
    left -= 1
   out.idle = left
@@ -2184,7 +2198,7 @@ func pin_tile(c, id):
 func pin_desk(c, k, more = true):
  if not c.has("desks"): c.desks = {}
  var n = c.desks.get(k, 0)
- if more and desk(k) and n < desk(k)[0]:
+ if more and desk(k) and n < places(c, k):
   while pins(c) >= c.pop - 1 and drop_pin(c): pass
   c.desks[k] = c.desks.get(k, 0) + 1
  elif not more and n > 0: c.desks[k] = n - 1
@@ -2576,6 +2590,8 @@ func produce(c):
  if not k: return
  # Work under water or in the fire waits for the next turn.
  if ("@" in k or Instead.repairs(self, c, k)) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return
+ # A party that has begun to make ready waits when the camp loses its second resident for a while.
+ if k in Bands.FOUNDERS and c.pop < CAMP.order and paid(c, k): return
  if not allowed(k, c):
   if k in WONDERS and wonders.has(k) and wonders[k] != p.id: log_event(p.id, "%s was finished first elsewhere   ·   %s keeps its work for the next project" % [k, c.name])
   refund(c, k)
@@ -2647,10 +2663,7 @@ func complete_item(c, k):
    p.sent[k] = p.sent.get(k, 0) + 1
   if k in Bands.FOUNDERS and c.pop >= 2:
    # The count of its people (Life.demographics) follows the residents.
-   # A camp keeps the food it had put aside.
-   var saved = Life.basket(self, c)[0] if nomadic(c) else -1.0
    c.pop -= 1
-   if saved >= 0.0: Life.count(c, c.pop - 0.5 + minf(saved / Life.need(self, c.pop), 0.999))
    shifts.clear()
    work_cache.clear()
   var fresh = spawn(p.id, k, Siege.berth(self, p.id, k, shore(c) if UNITS[k][7] == "Sea" else c.at))
@@ -4950,6 +4963,10 @@ func ai():
      c.job = c.queue.pop_back()
     continue
   if c.job: continue
+  # The last camp of a people sends out a fresh band before it breaks up, however many are lost among the beasts already.
+  if nomadic(c) and camp_left(c) <= 4 and towns(p.id).size() == 1 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() < 2:
+   c.job = "Hunter-gatherer"
+   continue
   # New settlements come before anything but the fields, one party for every three that are missing.
   var short = Rival.towns(self, p) - towns(p.id).size()
   # Before the plough a people keeps two or three camps, so that one is always feeding while another moves on.

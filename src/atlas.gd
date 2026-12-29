@@ -823,7 +823,7 @@ func draw_moves():
    if m[1] <= 0 or m[0].at not in game.p.seen: continue
    var tone = Arms.main(game, c.owner).lightened(0.15)
    var mid = bow(m[0].at, c.at, tone, clampf(1.8 + m[1] * 0.5, 2.0, 7.0))
-   if mid.x > 0 and mid.x < 1440 and mid.y > 60 and mid.y < 810: tag(mid, "%d moved   ·   %s" % [m[1], m[2].to_lower()], ui.PALE, 13, [], tone)
+   if mid.x > 0 and mid.x < 1440 and mid.y > 60 and mid.y < 810: tag(mid, "%.1fk moved   ·   %s" % [m[1], m[2].to_lower()], ui.PALE, 13, [], tone)
 
 ## Under a name: how fast a town grows, or how its people are divided.
 func city_lens(c, at):
@@ -831,7 +831,7 @@ func city_lens(c, at):
   if growing.get("key") != [game.turn, game.active]: growing = {"key": [game.turn, game.active]}
   if not growing.has(c.at): growing[c.at] = Lenses.growth(game, c)
   var g = growing[c.at]
-  var word = "next resident in %d turn%s" % [g[1], "" if g[1] == 1 else "s"] if g[1] > 0 else ("steady" if g[1] == 0 else "shrinking")
+  var word = game.Life.ahead(g[1]).to_lower()
   tag(at, "%+.1f%% a turn   ·   %s" % [g[0], word], Color("ff9783") if g[1] < 0 else (Color("b8dd7c") if g[1] > 0 else ui.MUTED), 13)
   return
  var rows = Arms.shares(game, c, "culture" if globe.lens == 6 else "faith").slice(0, 4)

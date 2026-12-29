@@ -1,11 +1,11 @@
 extends SceneTree
 ## How fast a first camp grows and sends out its band, on every kind of ground. No graphics needed:
 ## godot --headless --script tests/camp_growth.gd
-## SECOND, MORE, SPARE, ORDER and BAND (in percent) try other figures than those of the game (Sim.CAMP). HEARTH=1 lights a hearth first.
+## SPARE, ORDER and BAND (in percent) try other figures than those of the game (Sim.CAMP). HEARTH=1 lights a hearth first.
 const Sim = preload("res://src/simulation.gd")
 func env(k, d): return int(OS.get_environment(k)) if OS.get_environment(k) else d
 func _init():
-	for k in ["order", "second", "more", "spare"]: Sim.CAMP[k] = env(k.to_upper(), Sim.CAMP[k])
+	for k in ["order", "spare"]: Sim.CAMP[k] = env(k.to_upper(), Sim.CAMP[k])
 	Sim.CAMP.band = env("BAND", int(Sim.CAMP.band * 100)) / 100.0
 	var hearth = env("HEARTH", 0)
 	var bad = 0

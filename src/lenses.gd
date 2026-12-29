@@ -39,4 +39,4 @@ static func growth(sim, c):
  var g = sim.Life.growth(sim, c, net)
  var rates = sim.society.vital(sim, c)
  sim.p = was
- return [(rates[0] - rates[1]) / 10.0, g[1], net]
+ return [rates[0] - rates[1], g[1], net]

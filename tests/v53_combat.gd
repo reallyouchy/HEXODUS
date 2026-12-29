@@ -85,7 +85,7 @@ func bands():
 	a.folk = 4
 	check(sim.found(a) == "", "camp")
 	var c = sim.city_at(at)
-	check(c.pop == 1 and sim.Life.basket(sim, c)[0] == 0.0 and sim.population(0) == 2, "a new camp has one resident")
+	check(c.pop == 1 and c.people == 1.0 and sim.population(0) == 2, "a new camp has one resident")
 	# In full health the band gathers for the city.
 	var h = sim.spawn(0, "Hunter-gatherer", ring[2])
 	var t = sim.world.tiles[ring[2]]

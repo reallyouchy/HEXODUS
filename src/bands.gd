@@ -79,8 +79,7 @@ static func gather(sim, u):
  sim.world.tiles[u.at].gathered = sim.turn
  sim.act("gather")
  var tally = ""
- if got.has("Food") and sim.nomadic(c):
-  tally = "   ·   %d of %d food for the next resident" % sim.Life.basket(sim, c).map(func(n): return roundi(n)) if c.pop == before else "   ·   a new resident arrives"
+ if got.has("Food"): tally = "   ·   %d%% of the way to the next resident" % roundi(100.0 * clampf(sim.Life.folk(c) + 0.5 - c.pop, 0.0, 1.0)) if c.pop == before else "   ·   a new resident arrives"
  sim.log_event(u.owner, "Hunted and gathered for %s   ·   %s%s" % [c.name, words(got), tally], u.at)
  return ""
 

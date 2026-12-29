@@ -38,6 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.57.0
+
+- **One rule of growth** for camps, villages, cities, colonies and city states: births less deaths, in percent of the people a turn. The Population tab shows both, each with everything that adds to it or takes from it: food, health, fresh water, happiness, work, crowding, taxes, war, plague, siege, medicine and learning. A place that shrinks says when it loses its next resident.
+- **Migration** is a number of its own, with where people came from or went and what draws them or drives them off.
+- **Learning lowers births.** Writing, the Printing Press, Computers and others do so a little in all your settlements, and each library, school, university or laboratory in its own city. Medicine and engineering lower deaths by more than before.
+- **Gathered food counts at once** in every settlement: 5 food bring the second resident, 10 the third, 15 the next and so on. A first family finds at least 2 food to spare, and has its second resident in about 3 turns.
+- **Work in buildings.** No building has more than 3 workers: 1 place in the Stone and Ancient eras, 2 in the Middle Ages and early modern times, 3 from the industrial age on. Banks, hospitals, laboratories, electronics plants, broadcast towers and the schools themselves need schooled people: 1 place, and 1 more for each fitting house of learning in the city. Hospitals now have work.
+- **The first ages** cost a little more science, so that they last as long as before although peoples grow sooner.
+
 ## New in 0.56.0
 
 - **Whose turn it is.** While the others move, a square at the top of the middle shows the crest of the people whose turn it is, or the sign of the barbarians or the city states, with the name under it. A people you have not met shows a question mark. You see the marches in view and the attacks on you in the turn of whoever makes them. A click goes on to the next one; Escape, Space or Enter passes over the rest.
@@ -48,7 +57,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Diplomacy** is dark green.
 - **Top bar.** It shows the figure behind each road to victory, each from the turn it opens: gold, what a turn adds to science and culture, how many people follow your faith, votes in the congress and the strength of your army. Cities and residents of your own no longer stand there.
 - **Hearth.** After Fire a camp can build one in its middle for 1 wood: a somewhat bigger fire in a ring of stones, and +1 food.
-- **Camps grow by food.** A camp puts its spare food aside: 5 food bring the second resident, 8 more the third, 11 the next and so on. Food that a band gathers or hunts for it counts at once, so the bar moves right away. A family alone always finds at least 2 food to spare. A camp whose time is up waits up to 3 turns for a band that is nearly ready.
+- **The camp waits** up to 3 turns past its time for a band that is nearly ready.
 - **Building keeps a camp in place**, once for each kind: every structure older than Agriculture gives 1 to 3 more turns by what it costs. A hearth, earth mound or fish trap gives 1, a standing stone, earth tomb, granary, fishing boats or pearl bank 2, and a stone alignment, stone circle or reef islet 3. Göbekli Tepe and Stonehenge give 10. Paths do not count. The count goes up as soon as it is finished. Only a farm makes it stay for good.
 - **Stonehenge and Newgrange** no longer bring a prophet. No prophet comes before the Copper Age. Stonehenge no longer needs a sacred site, so a camp can raise it.
 - **Fresh ground.** Nobody can hunt and gather again on ground that has just been gathered. It takes a while to recover, so bands keep moving. The button says when a tile has already been gathered or has nothing to give.

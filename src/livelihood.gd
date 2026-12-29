@@ -4,12 +4,10 @@ const Calendar = preload("res://src/almanac.gd")
 
 
 const DATA = {
- "birth_diet": 5.0, "birth_care": 3.0, "birth_water": 2.0, "birth_crowd": 9.0, "urban_scale": 16.0,
- "min_birth": 6.0, "min_death": 4.0, "health": 11.0, "hunger": 32.0, "famine": 20.0, "min_people": 0.1,
+ "min_people": 0.1,
  "price_floor": 0.45, "price_ceiling": 2.5, "mud_rain": 0.45, "exhaustion": 60.0, "strain": 0.005,
  "mobilize": 30, "war_interval": 4, "rest": 26.0, "garrison": 8,
- "birth": 46.0, "death": 32.0, "modern": 1.1, "surplus": 0.55, "urban": 10.0, "medicine": 12.0,
- "crowd": 7.0, "water": 4.0, "cohort": 1.05, "ration": 2.0,
+ "surplus": 0.55, "ration": 2.0,
  "rotation_cycle": 3, "intensive_gain": 0.32, "intensive_cost": 2.5,
  "depletion": 0.014, "fallow": 0.021, "rotation": 0.015,
  "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
@@ -28,58 +26,82 @@ static func spring(sim, c):
  var t = sim.world.tiles[c.at]
  return t.river >= 0 or t.get("oasis", false) or t.adj.any(func(i): return sim.world.tiles[i].river == c.at or sim.world.tiles[i].kind == "Lake") or sim.world.riverside(t)
 
-static func rates(sim, c, net):
- var f = sim.players[c.owner]
- # Families grow while there is food to spare. As the surplus runs out, so does growth.
- var crowd = 1.0 - clampf(net / (DATA.surplus * c.pop + 1.0), 0.0, 1.0)
- var water = float(fresh(sim, c))
- var diet = clampf(net / (DATA.ration * c.pop), -1.0, 1.0)
- var care = sim.health(c) * 0.01
- var sanitation = 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech)
- var urban = minf(1.0, c.pop / DATA.urban_scale)
- var births = DATA.birth + diet * DATA.birth_diet + care * DATA.birth_care + water * DATA.birth_water - f.age * DATA.modern - urban * DATA.urban - crowd * DATA.birth_crowd
- var deaths = DATA.death + DATA.crowd * crowd - care * DATA.health - DATA.medicine * sanitation - water * DATA.water - minf(0.0, diet) * DATA.hunger
- births += (sim.society.happiness(sim, c) - 50) * 0.08 + sim.Taxes.births(sim, c)
- return [maxf(DATA.min_birth, births), maxf(DATA.min_death, deaths)]
+## How the people of every settlement come and go: camps, villages, cities, colonies and city states alike. Births less deaths is
+## the growth of a place; whoever moves in or out is counted apart, in society.gd. All of it in percent of its people a turn.
+const LIFE = {
+ "birth": 4.6, "fed": 0.5, "lean": 0.9, "care": 0.3, "water": 0.2, "glad": 0.008, "idle": 1.5, "crowd": 1.0, "weary": 0.012,
+ "death": 4.1, "want": 0.7, "hunger": 9.0, "health": 1.1, "medicine": 2.1, "clean": 0.4, "plague": 2.5, "siege": 1.0,
+ "least_births": 0.6, "least_deaths": 0.4
+}
+## A few families on open land with plenty to eat have many children: what that adds to births, by residents.
+const OPEN_LAND = [0.0, 15.8, 1.0, 0.5]
+## The more a people learns, the later its young marry and the fewer children they have. What each of these technologies takes off
+## births in every settlement, and each house of learning in the city that has it, in percent of the people a turn.
+const LEARNING = {"Writing": 0.08, "Literature": 0.06, "Philosophy": 0.06, "Paper": 0.06, "Algebra": 0.05, "Scholasticism": 0.08, "Printing Press": 0.12, "Newspapers": 0.08, "Scientific Method": 0.1, "Sociology": 0.1, "Pharmacology": 0.1,
+ "Telecommunications": 0.05, "Television": 0.08, "Computers": 0.12, "Internet": 0.1, "Transhumanism": 0.1, "Superintelligent Systems": 0.1, "Universal Consciousness": 0.1}
+const SCHOOLS = {"Library": 0.08, "School": 0.12, "University": 0.15, "Observatory": 0.05, "Laboratory": 0.1, "Research lab": 0.12, "Quantum lab": 0.1}
+## Any other building that makes science counts a little. One that stands for a common one is counted as that.
+static func schooling(sim, k):
+ if SCHOOLS.has(k): return SCHOOLS[k]
+ return 0.05 if sim.BUILD.has(k) and k not in sim.WONDERS and not sim.Instead.WORKS.has(k) and "science" in sim.BUILD[k][2] else 0.0
+static func schools(sim, c): return c.built.reduce(func(n, k): return n + schooling(sim, k), 0.0)
+static func learned(tech): return LEARNING.keys().reduce(func(n, k): return n + (LEARNING[k] if k in tech else 0.0), 0.0)
 
-## A handful of families fills empty land quickly. A town of six or more grows at the common pace.
-static func pace(c): return DATA.cohort * (1.0 + 2.2 * clampf((6.0 - c.pop) / 5.0, 0.0, 1.0))
+## Everything about a place that bears on births and deaths.
+static func facts(sim, c, net):
+ var f = sim.players[c.owner]
+ var has = func(k): return int(k in c.built)
+ return {"pop": c.pop, "net": net, "health": sim.health(c), "water": fresh(sim, c), "happy": sim.society.happiness(sim, c), "learned": learned(f.tech), "schools": schools(sim, c),
+  "medicine": 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech), "idle": sim.society.unemployed(sim, c), "room": 16 + 6 * has.call("Aqueduct") + 3 * has.call("Bathhouse") + 3 * has.call("Park"),
+  "weary": f.get("weariness", 0.0), "taxes": sim.Taxes.births(sim, c), "plague": c.get("plague", 0) > sim.turn, "siege": sim.Siege.besieged(sim, c)}
+
+## [births, deaths], each a list of [what, percent of the people a turn]. The lists are the rule itself, so they always add up.
+static func parts(q):
+ var plenty = clampf(q.net / (DATA.surplus * q.pop + 1.0), 0.0, 1.0)
+ var diet = clampf(q.net / (DATA.ration * q.pop), -1.0, 1.0)
+ var hunger = -minf(0.0, diet)
+ var fed = diet * LIFE.fed - (1.0 - plenty) * LIFE.lean
+ var born = [["Usual births", LIFE.birth], ["Hunger" if q.net < 0 else ("Food to spare" if fed > 0.0 else "Little food to spare"), fed],
+  ["Few people on open land", OPEN_LAND[q.pop] * plenty if q.pop < OPEN_LAND.size() else 0.0], ["Health", q.health * 0.01 * LIFE.care], ["Fresh water", LIFE.water * int(q.water)],
+  ["Happiness" if q.happy >= 50 else "Unhappiness", (q.happy - 50) * LIFE.glad], ["No work", -LIFE.idle * q.idle / maxf(1.0, q.pop)], ["Crowded homes", -LIFE.crowd * minf(1.0, q.pop / float(q.room))],
+  ["Learning technologies", -q.learned], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
+ var dead = [["Usual deaths", LIFE.death], ["Hunger" if q.net < 0 else "Little food to spare", (1.0 - plenty) * LIFE.want + hunger * LIFE.hunger], ["Health", -q.health * 0.01 * LIFE.health],
+  ["Medicine and engineering", -q.medicine * LIFE.medicine], ["Fresh water", -LIFE.clean * int(q.water)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]
+ for e in [[born, LIFE.least_births], [dead, LIFE.least_deaths]]:
+  var sum = total(e[0])
+  if sum < e[1]: e[0].append(["Never fewer than this", e[1] - sum])
+ return [born, dead]
+static func total(rows): return rows.reduce(func(n, r): return n + r[1], 0.0)
+static func rates(sim, c, net): return parts(facts(sim, c, net)).map(total)
+
 ## The people of a rival grow faster the harder the game, whenever births outrun deaths.
 static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
+## The people born less those who die in a turn.
+static func gain(sim, c, v): return c.pop * (v[0] - v[1]) * spur(sim, c, v[0] - v[1]) / 100.0
 ## The residents of a place with the share of the next one, after whatever came or went since the last count.
 static func folk(c): return c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
 static func count(c, people):
- c.people = people
- c.pop = maxi(1, floori(people + 0.5001))
+ c.people = maxf(DATA.min_people, people)
+ c.pop = maxi(1, floori(c.people + 0.5001))
  c.census = c.pop
-## A camp keeps count of its food. What its residents do not eat goes toward the next one, and what they lack is taken from it.
-static func need(sim, pop): return float(sim.CAMP.second + sim.CAMP.more * (pop - 1))
-## [food saved toward the next resident of a camp, food needed]
-static func basket(sim, c):
- var full = need(sim, c.pop)
- return [clampf(folk(c) + 0.5 - c.pop, 0.0, 1.0) * full, full]
-static func store(sim, c, n):
- count(c, folk(c))
- var saved = (c.people + 0.5 - c.pop) * need(sim, c.pop) + n
- while saved >= need(sim, c.pop) - 0.001:
-  saved -= need(sim, c.pop)
-  c.pop += 1
- while saved < -0.001 and c.pop > 1:
-  c.pop -= 1
-  saved += need(sim, c.pop)
- count(c, c.pop - 0.5 + clampf(saved / need(sim, c.pop), 0.0, 0.999))
+## Food from outside its own fields feeds new families at once: 5 for the second resident, 8 for the third, 11 for the next.
+static func need(pop): return 5.0 + 5.0 * (pop - 1)
+static func store(c, n):
+ var people = folk(c)
+ while n > 0:
+  var size = maxi(1, floori(people + 0.5001))
+  var room = (size + 0.5 - people) * need(size)
+  people += minf(n, room) / need(size)
+  if n >= room: people = size + 0.5
+  n -= room
+ count(c, people)
 static func demographics(sim, c, net):
  var v = rates(sim, c, net)
  c.births = v[0]
  c.deaths = v[1]
-
- var people = folk(c)
- if net < 0: c.deaths += DATA.famine * minf(1.0, -net / (DATA.ration * c.pop))
- if sim.nomadic(c): store(sim, c, net * spur(sim, c, net))
- else: c.people = maxf(DATA.min_people, people * (1.0 + (c.births - c.deaths) * pace(c) * spur(sim, c, c.births - c.deaths) / 1000.0))
+ count(c, folk(c) + gain(sim, c, v))
  # Ships from home bring more families to a young colony.
- if sim.Colonies.young(c) and net >= 0 and sim.Colonies.supplied(sim, c): c.people += sim.Colonies.ARRIVALS
- count(c, c.people)
+ if sim.Colonies.young(c) and net >= 0 and sim.Colonies.supplied(sim, c): count(c, c.people + sim.Colonies.ARRIVALS)
  for aspect in [c.culture, c.faith]:
   var excess = aspect.values().reduce(func(a, b): return a + b, 0) - c.pop
   for id in aspect:
@@ -88,17 +110,14 @@ static func demographics(sim, c, net):
    aspect[id] -= n
    excess -= n
 
-## [share of the way to the next resident, turns until then, or below zero while the city shrinks or stands still]
+## [share of the way to the next resident, turns until then. Below zero: the turns until one is lost]. Moving in and out counts too.
 static func growth(sim, c, net):
- var v = rates(sim, c, net)
- if sim.nomadic(c):
-  var saved = basket(sim, c)
-  return [saved[0] / saved[1], maxi(1, ceili((saved[1] - saved[0]) / (net * spur(sim, c, net)) - 0.01)) if net > 0 else (0 if net == 0 else -1)]
  var people = folk(c)
- var deaths = v[1] + (DATA.famine * minf(1.0, -net / (DATA.ration * c.pop)) if net < 0 else 0.0)
- var gain = people * (v[0] - deaths) * pace(c) / 1000.0
- var left = c.pop + 0.5 - people
- return [clampf(1.0 - left, 0.0, 1.0), ceili(left / gain) if gain > 0.0005 else (0 if gain > -0.0005 else -1)]
+ var each = gain(sim, c, rates(sim, c, net)) + c.get("flow", 0.0)
+ var share = clampf(people + 0.5 - c.pop, 0.0, 1.0)
+ if each > 0.0005: return [share, maxi(1, ceili((c.pop + 0.5 - people) / each - 0.01))]
+ return [share, 0 if each > -0.0005 or people <= DATA.min_people + 0.5 else -maxi(1, ceili((people + 0.5 - c.pop) / -each - 0.01))]
+static func ahead(turns): return "Grows in %d turn%s" % [turns, "" if turns == 1 else "s"] if turns > 0 else ("Neither grows nor shrinks" if turns == 0 else "Loses one in %d turn%s" % [-turns, "" if turns == -1 else "s"])
 
 static func watered(t):
  return t.river >= 0 or t.get("oasis", false)

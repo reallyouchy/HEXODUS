@@ -250,7 +250,7 @@ func cost_text(name): return "%d science" % price(name)
 
 ## What a discovery costs in science, and nothing else. A capable people spends most of an age's years on that age.
 const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5}
-const STEP = [5, 11, 20, 45, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000]
+const STEP = [7, 15, 27, 48, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000]
 ## However rich in schools a people is, a discovery of each age takes at least this many turns.
 const LEAST = [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]
 func least(sim, name): return maxf(1.0, LEAST[clampi(nodes[name].age, 0, LEAST.size() - 1)] / float(sim.speed)) if not EARLY.has(name) else 1.0

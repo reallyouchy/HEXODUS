@@ -10,27 +10,13 @@ static func whole(rows, total, low = -INF, high = INF, least = 0.5):
  if absf(left) >= least: rows.append(["Limit of %d" % total if (total <= low and left > 0.0) or (total >= high and left < 0.0) else "Other", left])
  return rows
 
-## Births and deaths for every 1,000 people, the change in people each turn and the turns until the next resident.
+## Births and deaths in percent of the people a turn, what each is made of, and the turns until the next resident.
 static func growth(sim, c):
- var D = sim.Life.DATA
- var f = sim.players[c.owner]
  var net = sim.income(c)[0]
- var v = sim.Life.rates(sim, c, net)
- var part = func(k): return float(D.get(k, 0.0))
- var ration = maxf(0.1, part.call("ration") * c.pop)
- var diet = clampf(net / ration, -1.0, 1.0)
- var crowd = 1.0 - clampf(net / (part.call("surplus") * c.pop + 1.0), 0.0, 1.0)
- var care = sim.health(c) * 0.01
- var water = float(sim.Life.fresh(sim, c))
- var clean = 0.5 * int("Engineering" in f.tech) + 0.5 * int("Medicine" in f.tech)
- var famine = part.call("famine") * minf(1.0, -net / ration) if net < 0 else 0.0
- var born = [["Usual rate", part.call("birth")], ["Food to spare" if diet >= 0.0 else "Hunger", diet * part.call("birth_diet")], ["Health", care * part.call("birth_care")], ["Fresh water", water * part.call("birth_water")],
-  ["Life in a later age", -f.age * part.call("modern")], ["City life", -minf(1.0, c.pop / maxf(1.0, part.call("urban_scale"))) * part.call("urban")], ["Too little food to spare", -crowd * part.call("birth_crowd")],
-  ["Happiness", (sim.society.happiness(sim, c) - 50) * 0.08], ["Taxes", float(sim.Taxes.births(sim, c))]]
- var dead = [["Usual rate", part.call("death")], ["Too little food to spare", crowd * part.call("crowd")], ["Health", -care * part.call("health")], ["Engineering and medicine", -part.call("medicine") * clean], ["Fresh water", -water * part.call("water")], ["Hunger", -minf(0.0, diet) * part.call("hunger") + famine]]
- var people = c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
- return {"net": net, "births": v[0], "deaths": v[1] + famine, "born": whole(born, v[0], D.get("min_birth", 0.0)), "dead": whole(dead, v[1] + famine, D.get("min_death", 0.0)),
-  "gain": people * (v[0] - v[1] - famine) * part.call("cohort") / 1000.0, "basket": sim.Life.basket(sim, c) if sim.nomadic(c) else [], "next": sim.Life.growth(sim, c, net)}
+ var both = sim.Life.parts(sim.Life.facts(sim, c, net))
+ var v = both.map(sim.Life.total)
+ var shown = both.map(func(rows): return rows.filter(func(r): return absf(r[1]) >= 0.05))
+ return {"net": net, "births": v[0], "deaths": v[1], "born": shown[0], "dead": shown[1], "spur": sim.Life.spur(sim, c, v[0] - v[1]), "gain": sim.Life.gain(sim, c, v), "next": sim.Life.growth(sim, c, net)}
 
 static func health(sim, c):
  var f = sim.players[c.owner]
