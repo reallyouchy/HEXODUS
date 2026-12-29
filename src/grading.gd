@@ -136,6 +136,11 @@ const SOFT_START = ["Yard_", "Gear_", "Timber", "Bulwark_", "Turret_", "Gateway_
 func hard(k):
  if feet.has(k): return feet[k] != null
  feet[k] = null
+ # A damaged building keeps the floor it was built on.
+ if "!" in k:
+  var sound = hard(k.get_slice("!", 0))
+  feet[k] = feet[k.get_slice("!", 0)]
+  return sound
  if s.plain(k) in SOFT or SOFT_START.any(func(a): return k.begins_with(a)) or s.Works.RES.has(k) or not s.meshes.has(k): return false
  # Where the walls meet the floor. Roofs and awnings reach further, and trees in a court do not count.
  var lo = Vector2(9, 9)

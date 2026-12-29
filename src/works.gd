@@ -89,20 +89,50 @@ static func vein(sim, id, k = "Mine"):
  return t[key]
 
 ## Every deposit of the world is laid down when it is made, and in older games when they are opened.
-static func lay_veins(sim):
+static func lay_veins(sim, fresh = false):
  for id in sim.world.tiles.size():
   var t = sim.world.tiles[id]
   if t.kind in ["Plains", "Hills"]: vein(sim, id)
   if t.kind in ["Plains", "Shallow ocean"]: vein(sim, id, "Oil well")
+ drain(sim, fresh)
+
+## Ground too wet to dig: a river runs through it, or it is marsh. A crater keeps its own ground dry.
+static func sodden(t): return not t.water and not t.has("crater") and (t.river >= 0 or t.bio in Planet.WETLANDS)
+
+## No shaft can be sunk in wet ground, so what the lots put there lies in the nearest dry ground instead, and nobody's
+## country grows poorer for its rivers. Salt and marble are seen from the start and move only in a new world.
+static func drain(sim, fresh):
+ var w = sim.world
+ for id in w.tiles.size():
+  var t = w.tiles[id]
+  if not sodden(t) or t.get("struck", false) or t.improvement or t.get("broken", "") in ["Mine", "Quarry", "Oil well"]: continue
+  for key in ["res", "vein", "well"]:
+   var what = t.get(key, "")
+   if not what or key == "res" and what not in ORES and not (fresh and what in ["Salt", "Marble"]): continue
+   var oil = what == "Oil"
+   var best = -1
+   var least = INF
+   for j in w.patch(id, 3):
+    var o = w.tiles[j]
+    if o.water or sodden(o) or o.has("natural_id") or o.get("struck", false) or o.improvement or o.get("wonder", "") or o.res or o.get("vein", "") or o.get("well", "") or sim.city_at(j): continue
+    if o.kind != "Plains" and (oil or o.kind != "Hills") or oil and suits(sim, j, INFRA["Oil well"]) != "": continue
+    var far = w.near(id, j) - 0.8 * int(o.kind == "Hills")
+    if far < least:
+     least = far
+     best = j
+   if best < 0 and key == "res" and not fresh: continue
+   t[key] = ""
+   if best >= 0: w.tiles[best][key] = what
 
 static func named(sim, m): return m != "" and (not sim.REVEAL.has(m) or sim.REVEAL[m] in sim.p.tech)
 
 ## The deposits still in the ground that this people can put a name to, for the map.
 static func buried(sim, id):
  var t = sim.world.tiles[id]
- if t.get("struck", false) or t.improvement or t.get("building", "") or t.get("wonder", "") or t.has("urban") or t.has("natural_id") or sim.city_at(id): return []
+ # Fields, roofs and streets over a deposit do not hide it from people who know that it is there.
+ if t.get("struck", false) or t.improvement in ["Mine", "Oil well"] or t.has("natural_id") or sodden(t) or sim.city_at(id): return []
  var out = []
- if t.kind in ["Plains", "Hills"] and sim.has(INFRA["Mine"].tech):
+ if t.kind in ["Plains", "Hills"]:
   var ore = vein(sim, id)
   if named(sim, ore): out.append(ore)
  if sim.has(INFRA["Oil well"].tech) and suits(sim, id, INFRA["Oil well"]) == "" and vein(sim, id, "Oil well") == "Oil": out.append("Oil")
@@ -182,8 +212,8 @@ const INFRA = {
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Camp": {"tech": "Agriculture", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
-"Mine": {"tech": "Metallurgy", "note": "+2 industry and the ore, metal or gems below. Only on a deposit that your people can name, which the map shows", "kinds": ["Hills", "Plains"], "prod": 2},
-"Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone"},
+"Mine": {"tech": "Metallurgy", "note": "+2 industry and the ore, metal or gems below. Only on a deposit that your people can name, which the map shows, and never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "dry": true},
+"Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock. Never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone", "dry": true},
 "Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food from the sea or a great river", "water": true, "river": true, "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
 "Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
@@ -202,7 +232,7 @@ const INFRA = {
 "Fort": {"tech": "Construction", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Engineering", "note": "Holds back the sea from this tile and every tile beside it, a city included. Floods and tsunamis strike a grade weaker there", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3}},
 "Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. No pollution gathers in the city, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
-"Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Swamp", "Marsh", "Wetland", "Bog", "Ice"], "prod": 1},
+"Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it. Never on a river or in wetland", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Ice"], "prod": 1, "dry": true},
 "Oil plant": {"tech": "Petroleum", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
 "Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
@@ -389,6 +419,9 @@ static func improve_check(sim, id, k):
   if t.get("navigable", false) and not sim.has("Engineering"): return "Bridging this river needs Engineering"
   if t.get("road", "") == k or (k in sim.Highways.GRADES and sim.Highways.ranked(t, k) >= sim.Highways.grade(k)) or t.get({"Power lines": "cable", "Water main": "pipe"}.get(k, "-"), false): return "Already built"
  elif t.improvement == k: return "Already built"
+ # What was struck down can always be mended where it stood.
+ if t.get("broken", "") == k and not t.water: return ""
+ if rule.get("dry", false) and sodden(t): return "The river runs through this tile" if t.river >= 0 else "Wetland is too soft to dig"
  var why = suits(sim, id, rule)
  if why: return why
  if k == "Farm":
