@@ -31,7 +31,7 @@ static func start(app_):
  me.sides.append("hordes")
  if sim.posts.any(func(q): return q.type == "Envoy" and not q.get("fallen", false)): me.sides.append("states")
  # Long enough to be read, and no longer when many peoples share the world.
- me.dwell = mini(220, int(2000.0 / me.sides.size()))
+ me.dwell = mini(140, int(1400.0 / me.sides.size()))
  app_.raid_skip = false
  app_.raid_go = false
  app_.layer.add_child(me)

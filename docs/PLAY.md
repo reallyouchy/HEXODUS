@@ -38,6 +38,14 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.56.0
+
+- **Whose turn it is.** While the others move, a row at the top of the middle holds a square for each people, one for the barbarians and one for the city states, and lights up whoever is moving. Peoples you have not met show a question mark. You see the marches in view and the attacks on you in the turn of whoever makes them. A click goes on to the next one; Escape, Space or Enter passes over the rest.
+- **Quick turns**, in the game menu, lets the others move and fight at once. Your own moves and fights are still shown.
+- **Signs.** Every city state carries a small castle on its name plate and every barbarian camp a horned helmet, where a people has its crest.
+- **Archetypes.** Each city state is agrarian, pastoral, coastal, military, economic, productive, scientific, cultural, religious or diplomatic, and wears the color of its archetype over black. Cultural traditions follow the same ten, with cultural and diplomatic ones new.
+- **Diplomacy** is dark green.
+@@3@@
 ## New in 0.55.0
 
 - **Knowledge tree.** Rest the pointer on a technology for a box with what it is, costs, opens and leads to. Gold dots run straight to everything it requires and blue dots to everything it leads to. Click a technology further off and all that leads to it is queued, the cheapest first. **Shift** adds to the queue instead of replacing it. Technologies are no longer split into science and culture, and discoveries have no names, only what they ask for.
@@ -408,7 +416,7 @@ Seasons reverse across the equator. They change the look of the land, not the fo
 - **Barbarian clans** each have a temper: Raiders, Sellswords, Reavers, Wanderers, Keepers or Zealots. Pay tribute for 20 turns of peace, hire them, send them against a rival, storm the camp, or win them over at 50 relations and they build a city state.
 - **Energy.** After Electricity, coal and oil plants burn fuel and each needs one resident to run.
 - **Units** have a class, armor and experience, and choose one of up to three traits at each promotion. A unit at 0 HP dies, whatever the cause.
-- **Settings.** Landscape detail runs from Low to Ultra, and *Quick moves* skips movement animation.
+- **Settings.** Landscape detail runs from Low to Ultra, and *Quick moves* skips movement animation, *Quick combat* does the same for fights, and *Quick turns* for all that the others do in their turns.
 
 ## Visual settings
 
