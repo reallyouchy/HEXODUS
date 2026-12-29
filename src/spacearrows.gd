@@ -41,6 +41,8 @@ func bow(a, b, tone, wide, head = true, both = false, dotted = false):
  for end in ([0, 1] if both else [1]):
   if not head: break
   var tip = line[-1] if end else line[0]
+  # A place almost beside the eye falls so far off the screen that no shape can be drawn there.
+  if absf(tip.x) + absf(tip.y) > 20000.0: continue
   var way = (tip - (line[-4] if end else line[3])).normalized()
   if way == Vector2.ZERO: way = Vector2.DOWN
   draw_colored_polygon(PackedVector2Array([tip + way * big * 0.5, tip - way * big + way.orthogonal() * big * 0.62, tip - way * big - way.orthogonal() * big * 0.62]), tone)
