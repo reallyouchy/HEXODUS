@@ -39,11 +39,11 @@ func _init():
   if wrong:
    print("wrong ", kind, " ", k, " ", wrong)
    tally[0] += wrong.size()
- for i in G.Data.CIVS.size(): each.call("CIVS", R.CIVS[i][1], G.Data.CIVS[i])
+ for i in G.Data.CIVS.size(): each.call("CIVS", R.RULERS[i][1], G.Data.CIVS[i])
  for kind in ["TECHS", "GOVS", "POLICIES", "TRADS", "TRADS_NOW", "BELIEFS", "PEOPLE", "STATES", "RESOLUTIONS", "SKY", "BUILD", "WORKS", "NATURALS", "INFRA", "GOVERNORS", "UNITS"]: for k in G.Data[kind]: each.call(kind, k, G.Data[kind][k])
  for k in G.Data.PROMOTIONS: each.call("PROMOTIONS", k, G.Data.PROMOTIONS[k][1])
  var bad = tally[0]
  print("gifts: %d lines, %d civs, %d wrong" % [seen.size(), G.Data.CIVS.size(), bad])
- for i in [6, 10, 50]: print(R.CIVS[i][1], ": ", G.words("CIVS", i))
+ for i in [6, 10, 50]: print(R.RULERS[i][1], ": ", G.words("CIVS", i))
  print(G.words("WORKS", "Nebra sky disc"), " | ", G.words("UNITS", "Gurkha"))
  quit(1 if bad else 0)

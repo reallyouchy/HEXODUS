@@ -206,24 +206,37 @@ static func berths(sim, seed_, civs, map, minors, humans = 1, timed = false, poo
     taken.append(v)
     return h
   return null
- var out = {"civs": [], "homes": [], "absent": [], "order": [], "names": [], "lost": [], "moved": [], "clash": {}}
- for k in civs:
+ var out = {"civs": civs.duplicate(), "homes": [], "waiting": [], "waits": [], "order": [], "names": [], "lost": [], "moved": [], "clash": {}}
+ # History settles who comes first: the oldest people takes its ground before any other, whatever its seat. Where everybody
+ # begins on the first turn, the players choose before the rest.
+ var line = range(civs.size())
+ var born = func(i): return sim.ERA.get(sim.RULERS[civs[i]][6], -3000)
+ line.sort_custom(func(a, b):
+  if not timed and (a < humans) != (b < humans): return a < humans
+  return born.call(a) < born.call(b) if born.call(a) != born.call(b) else a < b)
+ var spots = {}
+ for i in line:
+  var k = civs[i]
   # Rulers of one people follow each other on the same ground, so together they need it only once.
-  var kin = out.civs.filter(func(o): return sim.RULERS[o][0] == sim.RULERS[k][0]) if timed else []
+  var kin = spots.keys().filter(func(o): return sim.RULERS[o][0] == sim.RULERS[k][0]) if timed else []
   if kin:
-   out.civs.append(k)
-   out.homes.append(out.homes[out.civs.find(kin[0])])
+   spots[k] = spots[kin[0]]
+   if kin[0] in out.waiting: out.waiting.append(k)
+   out.waits.append(i)
    continue
   var places = [sim.HOMELANDS[k]] + Earth.SECOND.get(sim.RULERS[k][6], [])
   if timed: for o in civs: if o != k and sim.RULERS[o][0] == sim.RULERS[k][0]: places += [sim.HOMELANDS[o]] + Earth.SECOND.get(sim.RULERS[o][6], [])
   var spot = berth.call(places, 2.5 if n < 2000 else 3.3)
-  # A player is never the one left out: with every place taken, the nearest open country has to do.
-  if spot == null and out.civs.size() < humans: spot = sim.HOMELANDS[k]
-  if spot == null: out.absent.append(k)
-  else:
-   out.civs.append(k)
-   out.homes.append(spot)
-   if spot != sim.HOMELANDS[k]: out.moved.append(k)
+  # Better near a neighbor than not there at all.
+  if spot == null and n >= 2000: spot = berth.call(places, 2.5)
+  # With every place taken a player begins on the nearest open country. Anyone else waits in the wings: for free ground, or for
+  # a city in its old lands that has had enough of its rulers. See `Simulation.awaken`.
+  if spot == null and i >= humans:
+   out.waiting.append(k)
+   out.waits.append(i)
+  elif spot != null and spot != sim.HOMELANDS[k]: out.moved.append(k)
+  spots[k] = spot if spot != null else sim.HOMELANDS[k]
+ for k in civs: out.homes.append(spots[k])
  for j in draw(seed_, pool):
   var name = STATES[j][0]
   if out.names.size() < minors:

@@ -3,7 +3,7 @@ func _initialize():call_deferred("run")
 
 func run():
 	var profiles=preload("res://src/courts.gd")
-	for row in preload("res://src/rules.gd").CIVS:
+	for row in preload("res://src/rules.gd").RULERS:
 		var key=row[6]
 		if preload("res://src/stages.gd").has(key):continue
 		var director=profiles.new(key)

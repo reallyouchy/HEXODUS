@@ -3,35 +3,47 @@ extends RefCounted
 static func settings(app):
  var ui = app.ui
  var play = app.mode == "play"
- var d = app.frame("Game menu" if play else "Settings", 680, 670)
- var opts = ["Sound", "Day and night", "Weather", "First turns guide", "Reduce motion", "Quick moves"]
- var vals = [not app.muted, app.g.cycle, app.weather_on, app.guided, app.calm, app.quick]
- for i in opts.size():
-  ui.btn(d, opts[i] + "   ·   " + ("On" if vals[i] else "Off"), 48 + (i % 2) * 296, 92 + 52 * int(i / 2), 288 if i < 5 else 142, 44, app.toggle.bind(i), 3 if vals[i] else 0, ["", "", "", "", "Skip cinematics and steady the camera", "Units arrive at once, with no walk to watch"][i], 16 if i < 5 else 14)
- ui.btn(d, "Quick combat   ·   " + ("On" if app.quick_fight else "Off"), 490, 196, 142, 44, app.toggle.bind(7), 3 if app.quick_fight else 0, "Fights are settled at once, and attacks on you are not shown one by one", 14)
- ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 48, 248, 142, 44, app.cycle_quality, 2, "Next preset: detail, plants, shadows, sharpness and effects", 14)
- ui.btn(d, "Advanced visuals", 196, 248, 142, 44, app.open.bind("Visuals"), 2, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 14)
- ui.btn(d, "Camera shake   ·   " + ("On" if app.camera_shake else "Off"), 344, 248, 142, 44, app.toggle.bind(6), 3 if app.camera_shake else 0, "Whether quakes, storms and explosions shake the view", 14)
- ui.btn(d, "Controls", 492, 248, 140, 44, app.open.bind("Controls"), 2, "Mouse buttons and keys", 16)
- ui.txt(d, "Sound" if not app.muted else "Sound   ·   off", 48, 304, 300, 26, 15, ui.GOLD, true)
- ui.rule(d, 48, 332, 584)
- var y = 342
+ var d = app.frame("Game menu" if play else "Settings", 760, 690)
+ var on = func(v): return "   ·   " + ("On" if v else "Off")
+ var flip = func(name, v, i, x, y, w, tip = ""): ui.btn(d, name + on.call(v), x, y, w, 42, app.toggle.bind(i), 3 if v else 0, tip, 15)
+ var head = func(name, y):
+  ui.txt(d, name, 48, y, 300, 26, 15, ui.GOLD, true)
+  ui.rule(d, 48, y + 28, 664)
+ # Three columns, then four, each row on its own line.
+ head.call("Play", 80)
+ flip.call("Turn guide", app.guided, 3, 48, 116, 214, "Advice through the first turns")
+ flip.call("Quick moves", app.quick, 5, 273, 116, 214, "Units arrive at once, with no walk to watch")
+ flip.call("Quick combat", app.quick_fight, 7, 498, 116, 214, "Fights are settled at once, and attacks on you are not shown one by one")
+ flip.call("Reduce motion", app.calm, 4, 48, 164, 214, "Skip cinematics and steady the camera")
+ flip.call("Camera shake", app.camera_shake, 6, 273, 164, 214, "Whether quakes, storms and explosions shake the view")
+ ui.btn(d, "Controls", 498, 164, 214, 42, app.open.bind("Controls"), 0, "Mouse buttons and keys", 15)
+ head.call("Picture", 214)
+ flip.call("Day and night", app.g.cycle, 1, 48, 250, 160)
+ flip.call("Weather", app.weather_on, 2, 216, 250, 160)
+ ui.btn(d, "Graphics   ·   " + (["Low", "Medium", "High", "Ultra"][app.landscape_quality] if app.on_preset() else "Custom"), 384, 250, 160, 42, app.cycle_quality, 0, "Next preset: detail, plants, shadows, sharpness and effects", 14)
+ ui.btn(d, "Advanced visuals", 552, 250, 160, 42, app.open.bind("Visuals"), 0, "Shadows, ground detail, plants, clouds, sharpness, light and colour", 14)
+ head.call("Sound", 300)
+ ui.btn(d, "Sound" + on.call(not app.muted), 552, 296, 160, 28, app.toggle.bind(0), 3 if not app.muted else 0, "", 14)
+ var y = 338
  for row in [["Music", "vol_music"], ["Effects", "vol_fx"], ["Ambience", "vol_amb"]]:
   ui.txt(d, row[0], 48, y + 1, 130, 28, 17, ui.PALE)
-  ui.slider(d, 180, y, 452, 0.0, 1.0, 0.01, app.get(row[1]), app.hear_volume.bind(row[1]), app.set_volume.bind(row[1]))
+  ui.slider(d, 180, y, 532, 0.0, 1.0, 0.01, app.get(row[1]), app.hear_volume.bind(row[1]), app.set_volume.bind(row[1]))
   y += 36
+ ui.rule(d, 48, 454, 664)
+ var version = "HEXODUS     /     " + str(ProjectSettings.get_setting("application/config/version", ""))
  if play:
-  ui.btn(d, "Save game", 48, 462, 288, 44, app.open.bind("Saves"))
-  ui.btn(d, "Load game", 344, 462, 288, 44, app.open.bind("Saves"))
-  ui.btn(d, "Encyclopedia", 48, 514, 288, 44, app.open.bind("Field Guide"))
-  ui.btn(d, "Report", 344, 514, 288, 44, app.open.bind("Report"))
-  ui.btn(d, "Save and leave", 344, 588, 288, 52, app.leave_game)
-  ui.txt(d, "World seed   " + str(app.sim.world.world_seed), 51, 561, 578, 24, 14, ui.MUTED, false, 1)
+  ui.btn(d, "Save game", 48, 468, 214, 44, app.open.bind("Saves"))
+  ui.btn(d, "Load game", 273, 468, 214, 44, app.open.bind("Saves"))
+  ui.btn(d, "Report", 498, 468, 214, 44, app.open.bind("Report"))
+  ui.btn(d, "Encyclopedia", 48, 520, 664, 44, app.open.bind("Field Guide"), 0, "Every rule, unit, place and people")
+  ui.txt(d, version + "   ·   World seed   " + str(app.sim.world.world_seed), 48, 572, 664, 24, 14, ui.MUTED, false, 1)
+  ui.btn(d, "Return", 48, 612, 326, 52, app.close, 1, "", 20, true)
+  ui.btn(d, "Save and leave", 386, 612, 326, 52, app.leave_game)
  else:
-  ui.btn(d, "Encyclopedia", 48, 424, 584, 44, app.open.bind("Field Guide"), 0, "Every rule, unit, place and people")
-  ui.txt(d, "HEXODUS     /     " + str(ProjectSettings.get_setting("application/config/version", "")), 50, 474, 580, 46, 24, ui.GOLD, true, 1)
-  ui.txt(d, "Built with Godot and Blender", 50, 524, 580, 35, 17, ui.MUTED, false, 1)
- ui.btn(d, "Return", 48, 588, 288 if play else 584, 52, app.close, 1, "", 20, true)
+  ui.btn(d, "Encyclopedia", 48, 468, 664, 44, app.open.bind("Field Guide"), 0, "Every rule, unit, place and people")
+  ui.txt(d, version, 48, 524, 664, 40, 24, ui.GOLD, true, 1)
+  ui.txt(d, "Built with Godot and Blender", 48, 566, 664, 28, 16, ui.MUTED, false, 1)
+  ui.btn(d, "Return", 48, 612, 664, 52, app.close, 1, "", 20, true)
 
 ## Every visual setting, the world on the left and the picture on the right. "Auto" follows the preset at the top.
 static func visuals(app):

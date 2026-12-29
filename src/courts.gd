@@ -350,7 +350,8 @@ func garment(name, above, below):
    "Lash":
     mat.shader = load("res://art/lash.gdshader")
     mat.render_priority = 1
-    mat.set_shader_parameter("tex", load("res://art/court/tex/%s.png" % bits[1]))
+    # Two of the brows were never brought along. Those faces wear the nearest there is.
+    mat.set_shader_parameter("tex", load("res://art/court/tex/%s.png" % {"eyebrow005": "eyebrow004", "eyebrow008": "eyebrow009"}.get(bits[1], bits[1])))
     mat.set_shader_parameter("full", 0.92 if bits[1].begins_with("eyebrow") else 0.8)
    "Hair":
     mat.shader = load("res://art/hair.gdshader")

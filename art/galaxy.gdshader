@@ -5,6 +5,7 @@ render_mode unshaded, blend_premul_alpha, cull_front, depth_draw_never, depth_te
 uniform sampler2D chart: source_color, filter_linear_mipmap, repeat_disable;
 uniform int steps = 34;
 uniform float gain = 1.0;
+uniform float part = 1.0;
 varying vec3 spot;
 void vertex(){ spot=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -47,6 +48,6 @@ void fragment(){
 	}
 	sum=sum*.62;
 	sum=sum/(1.+.32*max(sum.r,max(sum.g,sum.b)));
-	ALBEDO=sum;
-	ALPHA=(1.-through)*.55;
+	ALBEDO=sum*part;
+	ALPHA=(1.-through)*.55*part;
 }

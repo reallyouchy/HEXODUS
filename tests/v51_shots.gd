@@ -8,7 +8,7 @@ func begin(opts):
 	app.open("Setup")
 	app.world_seed = int(OS.get_environment("SEED"))
 	app.last_seed = -1
-	if OS.get_environment("KINDS") == "Okavango": app.wanted = [51]
+	if OS.get_environment("KINDS") == "Okavango": app.wonders_drawn = false; app.wanted = [51]
 	app.start_campaign()
 	for i in 4000:
 		await process_frame

@@ -10,7 +10,7 @@ func _init():
    assert(sim.p.stock.Stone==0)
    assert(not w.tiles.any(func(t):return t.res in ["Wood","Stone"]))
    for i in w.starts.size():
-    for j in i:assert(w.near(w.starts[i],w.starts[j])>=2.4)
+    for j in i:assert(i in sim.options.map.get("waits",[]) or j in sim.options.map.get("waits",[]) or w.near(w.starts[i],w.starts[j])>=2.4)
  var sim=S.new()
  sim.setup(78,0,1,1,{})
  var w=sim.world

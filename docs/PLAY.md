@@ -38,6 +38,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.54.0
+
+- **The opening** starts in the dark. A point of light bursts, and clouds, stars and young galaxies fly outward until the galaxy of the title screen has come to rest. A deep boom replaces the old jingle. A click or a key skips it.
+- **A new game** flies from that same galaxy past your home star and down to your people, without a cut. **Reduce motion** leaves the flight out.
+- **Scenarios know their time.** Each leader begins with charts of the lands, roads and seas their people knew that year, where there used to be a circle round the capital.
+- **Taxes for the colonies.** The Economy screen has one slider for the homeland and one for the colonies, for the domestic and for the foreign tax.
+- **Random leader** is the first choice of a new game, shown as a **?**. Any seat can be a surprise.
+- **City states** can be added and taken away one at a time.
+- **Random natural wonders** stay secret until the world is made. Pick any you want for certain, and the rest are drawn.
+- **True time** gives out the homelands in the order of history, so Sumer comes before everybody who later held its ground. No people is left out. One that finds no room waits, and takes free ground or an unloyal city in its old lands as soon as there is one. The red **!** still shows who has to wait.
+- **World size** is at the top of the Map page. The **Encyclopedia** is in Settings.
+- **The small map** always shows the world you are playing.
+
 ## New in 0.53.0
 
 - **Governors run cities.** Learn Government to appoint the first. A governor chooses a city's work, fields and purchases and leads its troops, while everything it makes stays yours. Each level adds one more city joined by road, trade route or harbor. Pick what they aim for, or take a city back at any time. Colonies run themselves too, and can stay colonies or become full cities. None of them send out settlers.
@@ -147,7 +160,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.47.0
 
 - **One fighting unit to a tile.** Move a unit onto one of its own kind and size to join them: two make a division, two divisions a corps, and a corps with a corps an army.
-- **Taxes on sliders.** Domestic and foreign taxes run from 0 to 50%. A trade pact holds the foreign one to 10%.
+- **Taxes on sliders.** Domestic and foreign taxes run from 0 to 50%, each with a rate of its own for the colonies. A trade pact holds the foreign one to 10%.
 - **Supply and demand.** A merchant carries a mix of goods, whatever the other end is short of. Buying with gold raises the price of that item and what it is made of, and the rise fades by a tenth a turn.
 - **Quests.** You choose one great person and one relic to pursue at a time, and their three steps go in order.
 - **Walls.** Walls hold a city's defense and bombard attackers, and grow stronger each era.

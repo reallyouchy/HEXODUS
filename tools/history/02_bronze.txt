@@ -145,7 +145,7 @@ name A hide full of land
 about Leave Tyre with the treasure, and found a city that Rome will fear
 brief Your brother Pygmalion has killed your husband for his gold. You have the gold, a few ships and those who love you more than him.
 brief Across the sea a chief will sell you as much land as an ox hide can cover. Cut it thin. Build a harbor, then another, until the whole western sea is yours.
-ty Dido|Carthage|Dido|5|220|3|3|gov=Merchant league;tech=Seafaring,Celestial Navigation;known=45 : Carthage 4
+ty Dido|Carthage|Dido|5|220|3|3|gov=Merchant league;tech=Seafaring,Celestial Navigation : Carthage 4
 py Isabella|Tyre|Pygmalion|5|160|4|3|op=ty:-40;gov=Merchant league : Tyre 8
 nu Shaka|Numidians|Iarbas|4|40|6|0|op=ty:-5 : Cirta 4
 is David|Israel|Jehoash|5|60|4|0 : Jerusalem 5, Hebron 3

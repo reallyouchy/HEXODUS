@@ -113,6 +113,9 @@ Open unless listed above.
 
 ## 0.32
 
+- `src/opening.gd` flies the camera through the galaxy of the title screen: `birth` opens the game and `fly` begins a campaign. `art/bang.gdshader` and `art/voyage.gdshader` are laid over it, and `tools/bang.py` makes both sounds.
+- `src/charts.gd` says which lands and routes each leader of a scenario knows. `OUT=folder godot --headless --script tests/v54_charts.gd` draws them all on one sheet.
+- `tests/test.sh` runs its tests side by side (`JOBS=4` for four at once), or only those named after it.
 - `src/ui/encyclopedia.gd` builds the Encyclopedia from the rules themselves; `src/lore.gd` has the history lines, and `art/atlas/` the pictures of land and natural wonders, photographed with `tests/wonders_shots.gd`.
 - The rulers' halls are packed apart from the game by `tools/halls.gd` and fetched by `src/depot.gd` when a ruler is met, which keeps a web build under itch.io's limits. See `docs/ITCH.md`.
 - `tools/wildsong.py` makes the rain forest, floodplain and sea cliff sounds.

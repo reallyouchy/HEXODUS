@@ -859,14 +859,19 @@ func generate(s, settings = {}):
  var seats = opts.get("seats", 4)
  # Closer packing on small, crowded worlds.
  var apart = clampf(sqrt(n / float(seats + 4)) * 0.45, 3.2, 7.0)
+ # The starts that hold their ground. Those who wait for their time do not keep anyone off it.
+ var firm = []
  for k in seats + opts.get("minors", 4):
   var best = -INF
   var id = -1
+  if k in opts.get("waits", []) and home_tile(opts.homes[k]) >= 0:
+   starts.append(home_tile(opts.homes[k]))
+   continue
   if opts.has("homes") and k < opts.homes.size():
    # Neighbouring homelands collapse onto the same few cells of a small globe. A people that finds its own
    # ground taken goes to the next place it truly held, and only then to the nearest open country.
    var gap = 1.9 if opts.has("placed") else (2.5 if n < 2000 else 3.3) if k < seats else 2.4
-   var crowded = func(j): return j < 0 or starts.any(func(x): return near(j, x) < gap)
+   var crowded = func(j): return j < 0 or firm.any(func(x): return near(j, x) < gap)
    var tries = [opts.homes[k]] + (opts.seconds[k] if opts.has("seconds") and k < opts.seconds.size() else [])
    for h in tries:
     var j = home_tile(h)
@@ -883,8 +888,9 @@ func generate(s, settings = {}):
      if t.adj.filter(func(q): return not tiles[q].water).size() < (3 if k < seats else 2): continue
      bd = t.p.dot(first)
      id = j
-   if id >= 0 and id not in starts:
+   if id >= 0 and id not in firm:
     starts.append(id)
+    firm.append(id)
     spots.erase(id)
     tiles[id].res=""
     provision(id)

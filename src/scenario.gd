@@ -4,6 +4,7 @@ extends RefCounted
 ## The built-in ones lie in res://scenarios. Leaders of one date can share a world: the scenario names it and says only what is
 ## different. The maker writes the same file, whole, into user://scenarios, and that single file is what players share.
 const FORMAT = 1
+const Charts = preload("res://src/charts.gd")
 const DIR = "res://scenarios/"
 const WORLDS = "res://scenarios/worlds/"
 const MINE = "user://scenarios/"
@@ -1050,8 +1051,8 @@ static func pacify(sim, a, b):
   pair[0].opinion[pair[1].id] = maxi(pair[0].opinion[pair[1].id], -10)
  sim.truce(a, b)
 
-## Charts at the start: "all", or as many degrees round the capital. Unset, they grow with the age: a people knows its own
-## country and its neighbours, and from the age of steam a good part of the world.
+## Charts at the start: "all", or as many degrees round the capital. Unset, a people knows what its own time had heard of
+## (src/charts.gd), and on a drawn map as many degrees as its age suggests.
 static func see(sim, f, row):
  # What was painted tile by tile is all they know. Their towns and troops look out from there as in any game.
  if row.has("sight"):
@@ -1065,6 +1066,14 @@ static func see(sim, f, row):
   return
  var at = sim.world.tiles[f.home].p
  var edge = cos(deg_to_rad(float(how)))
+ var s = sim.options.scenario
+ var id = s.ids.find_key(f.id) if s.has("ids") else null
+ if not row.has("known") and id != null and s.peoples.has(id) and Charts.fits(s):
+  # What the travellers of its own time had told it, country by country.
+  f.seen.merge(Charts.seen(sim.world, s, id))
+  for c in sim.towns(f.id): for j in sim.world.patch(c.at, 3): f.seen[j] = true
+  for c in sim.cities: if c.owner in f.war + f.allies: for j in sim.world.patch(c.at, 1): f.seen[j] = true
+  return
  for i in sim.world.tiles.size(): if sim.world.tiles[i].p.dot(at) > edge: f.seen[i] = true
  for c in sim.cities: if sim.world.tiles[c.at].p.dot(at) > edge or c.owner in f.war + f.allies: for j in sim.world.patch(c.at, 1): f.seen[j] = true
 

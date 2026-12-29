@@ -28,6 +28,8 @@ var backplate
 var atlas = Atlas.new()
 var card = preload("res://src/ui/card.gd").new()
 var film
+const Opening = preload("res://src/opening.gd")
+var opener = Opening.new()
 var mode = "intro"
 var modal = ""
 var page = 0
@@ -113,6 +115,8 @@ var setup_tab = 0
 var civ_offset = 0
 var seats = [0, 1, 2, 3, 4, 5]
 ## Who leads each seat: "Historic", "Random" or one of Temperament.KINDS.
+## Peoples drawn at random for a seat. Their names stay hidden until the campaign begins.
+var veiled = []
 var characters = ["Historic", "Historic", "Historic", "Historic", "Historic", "Historic"]
 var controllers = ["Human", "AI", "AI", "AI", "AI", "AI"]
 var difficulty = 1
@@ -219,8 +223,8 @@ func _ready():
  var shader = ShaderMaterial.new()
  shader.shader = preload("res://art/bang.gdshader")
  film.material = shader
+ opener.begin(self)
  skip = ui.txt(layer, "CLICK TO SKIP", 1210, 744, 190, 30, 15, ui.MUTED, true, 2)
- sfx("dawn")
  if OS.is_debug_build() and "--capture" in OS.get_cmdline_user_args(): capture.call_deferred()
  for a in OS.get_cmdline_user_args(): if a.begins_with("--check-globe="): check_globe.call_deferred(a.trim_prefix("--check-globe="))
 
@@ -283,6 +287,7 @@ func sfx(k):
 ## Music follows the moment: title theme, the age you live in, space, or a leader's motif.
 ## Whose theme is heard, and in which age: the ruler on screen, otherwise your own, and the main theme outside a game. Empty where the people has none yet.
 func anthem_now():
+ if mode == "intro": return ["", 0]
  if mode not in ["play", "solar", "galaxy", "cosmos", "surface", "zoom"]: return ["HEXODUS", 0]
  if sim == null: return ["", 0]
  var now = clampi(sim.p.age, 0, 14)
@@ -308,7 +313,8 @@ func score():
    tune = "anthem"
    create_tween().tween_property(music, "volume_db", -60.0, 0.8)
   return
- if tune == "anthem" and music.stream_paused: return
+ # Before the first light there is no music.
+ if mode == "intro" or tune == "anthem" and music.stream_paused: return
  var want = "orbits"
  if mode in ["solar", "galaxy", "cosmos", "surface"]: want = "age_space"
  elif mode == "play":
@@ -417,15 +423,11 @@ func _process(delta):
   gauge.scale.x = move_toward(gauge.scale.x, Pace.progress, delta * 0.5)
   if Pace.note and gauge_note.text != Pace.note: gauge_note.text = Pace.note
  if mode == "intro":
-  film.material.set_shader_parameter("progress", clock / 4.5)
-  if clock >= 4.5: show_title()
+  if opener.birth(self, delta): show_title()
  if mode == "zoom":
-  var t = clamp(clock / 3.0, 0.0, 1.0)
-  g.range_now = g.distance + (78.0 - g.distance) * pow(1.0 - t, 3.2)
-  g.lon = g.focus_lon - 2.6 * pow(1.0 - t, 2.0)
-  g.lat = lerp(0.0, g.focus_lat, 1.0 - pow(1.0 - t, 2.0))
-  film.material.set_shader_parameter("warp", 0.89 * pow(1.0 - t, 1.7))
-  hud.modulate.a = 1.0 - smoothstep(0.62, 1.0, t)
+  # A lost second while shaders are made ready must not swallow the flight, so slow frames count for less.
+  clock -= maxf(0.0, delta - 0.1)
+  var t = opener.fly(self)
   if t >= 1.0: arrive()
 
 func clear_ui():
@@ -438,6 +440,8 @@ func clear_ui():
 
 func show_title(back = false):
  ui.trace.call("title")
+ var born = mode == "intro"
+ opener.close(self)
  if photo: set_photo(false)
  mode = "title"
  modal = ""
@@ -451,6 +455,10 @@ func show_title(back = false):
  if not g.title: setup_title()
  else: title_galaxy()
  if not back: title_text()
+ # Out of the opening the name rises over the galaxy that has just come to rest.
+ if born and DisplayServer.get_name() != "headless":
+  hud.modulate.a = 0.0
+  create_tween().tween_property(hud, "modulate:a", 1.0, 0.9)
 
 ## The name and the ways in, as one block in the middle of the screen. They step aside while a window is open.
 func title_text():
@@ -478,10 +486,12 @@ func title_text():
  ui.btn(hud, "Load", 724, y + 64, 177, 46, func(): open("Saves"), 0, "Saved games", 20, true)
  ui.btn(hud, "Scenarios", 539, y + 118, 177, 46, func(): open("Scenarios"), 0, "Begin at a real moment of history, or make one of your own", 20, true)
  ui.btn(hud, "Multiplayer", 724, y + 118, 177, 46, func(): open("Join"), 0, "Join a game hosted on another computer. To host one, start a new civilization and set a seat to Online", 20, true)
- ui.btn(hud, "Encyclopedia", 539, y + 172, 362, 46, func(): open("Field Guide"), 0, "", 20, true)
- ui.btn(hud, "Settings", 539, y + 226, 362, 46, func(): open("Settings"), 0, "", 20, true)
- ui.btn(hud, "Map and Scenario Maker", 539, y + 280, 362, 46, open_maker.bind(""), 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
- if not web: ui.btn(hud, "Exit", 539, y + 334, 362, 46, shutdown, 0, "Quit HEXODUS", 20, true)
+ ui.btn(hud, "Settings", 539, y + 172, 362, 46, func(): open("Settings"), 0, "", 20, true)
+ ui.btn(hud, "Map and Scenario Maker", 539, y + 226, 362, 46, open_maker.bind(""), 0, "Draw a world of your own, on a flat map or on a globe, and play on it", 20, true)
+ if not web:
+  # The way out is a word, not one more box.
+  var out = ui.btn(hud, "Exit", 660, y + 284, 120, 40, shutdown, 2, "Quit HEXODUS", 20, true)
+  for style in ["normal", "hover", "pressed"]: out.add_theme_stylebox_override(style, StyleBoxEmpty.new())
  ui.txt(hud, "ALPHA   /   " + str(ProjectSettings.get_setting("application/config/version", "0.3")), 35, 764, 325, 30, 14, ui.MUTED, true)
 
 ## The map maker lies over the title and holds its map until the game is left.
@@ -572,6 +582,32 @@ const DIFFICULTY = ["Gentle", "Standard", "Hard", "Brutal"]
 func sim_levels(): return preload("res://src/rival.gd").LEVELS.map(func(r): return r.text)
 
 var editing_seat = 0
+func hidden(i): return seats[i] in veiled
+## Gives a seat a people nobody else has, drawn at random and kept secret.
+func draw_seat(i, quiet = false):
+ var spare = range(sim.RULERS.size()).filter(func(k): return k not in seats or k == seats[i])
+ # One whose homelands nobody else at the table claims, as long as there is one.
+ var home = func(k): return sim.world.from_latlon(sim.HOMELANDS[k][0], sim.HOMELANDS[k][1])
+ var near = seats.filter(func(k): return k != seats[i]).map(home)
+ var roomy = spare.filter(func(k): return not near.any(func(v): return v.dot(home.call(k)) > 0.98))
+ veiled.erase(seats[i])
+ seats[i] = (roomy if roomy else spare).pick_random()
+ veiled.append(seats[i])
+ choice = seats[0]
+ if not quiet: rebuild()
+## A seat takes a people by name. A secret seat that held it draws another, and nobody hears of it.
+func name_seat(i, k):
+ var other = seats.find(k)
+ var secret = other >= 0 and other != i and k in veiled
+ veiled.erase(seats[i])
+ veiled.erase(k)
+ if other >= 0 and other != i: seats[other] = seats[i]
+ seats[i] = k
+ if secret: draw_seat(other, true)
+ choice = seats[0]
+ rebuild()
+## Until someone picks a leader, the first seat is a surprise.
+var unpicked = true
 
 ## The seed of the last game begun here, so the next one never repeats it unless the player types it in.
 var last_seed = -1
@@ -595,19 +631,13 @@ func setup_panel():
    4: setup_space(page_body)
  var world = drawn_name if map_world == 2 else ("Earth, true starts" if tsl else "Earth") if map_world == 1 else LAND_OPTS[map_land][0]
  ui.rule(d, 38, 667, 1074)
- ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % [sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
+ ui.txt(d, "%s   ·   %d human, %d AI   ·   %s   ·   %s   ·   seed %d" % ["Random leader" if hidden(0) else sim.CIVS[seats[0]][0], controllers.count("Human"), controllers.count("AI"), world, DIFFICULTY[difficulty], world_seed], 40, 691, 760, 40, 16, ui.MUTED, false, 0, true)
  var gone = absent_text()
  if gone: ui.txt(d, gone, 40, 722, 770, 40, 14, Color("ffb09a"), false, 0, true).tooltip_text = gone
  ui.btn(d, "Begin", 822, 683, 290, 60, embark, 1, "", 24, true)
 
 ## Another seat takes this people. Whoever held it takes the seat's old one.
-func seat_civ(i, k):
- var other = seats.find(k)
- if other == i: return
- if other >= 0: seats[other] = seats[i]
- seats[i] = k
- choice = seats[0]
- rebuild()
+func seat_civ(i, k): name_seat(i, k)
 
 func edit_civ(i):
  editing_seat = i
@@ -615,12 +645,8 @@ func edit_civ(i):
  rebuild()
 
 func select_civ(index):
- var other = seats.find(index)
- if other == editing_seat: return
- if other >= 0: seats[other] = seats[editing_seat]
- seats[editing_seat] = index
- choice = seats[0]
- rebuild()
+ unpicked = false
+ name_seat(editing_seat, index)
 
 ## Every people by name, and those that share a name by leader.
 var civ_ranks = []
@@ -634,7 +660,7 @@ func setup_civilization(d):
  # This page is for your own people. The others are chosen on the page of players.
  editing_seat = 0
  var index = seats[0]
- var list = ui.scroll(d, 38, 154, 482, 501, 42 * sim.RULERS.size())
+ var list = ui.scroll(d, 38, 154, 482, 501, 42 * (sim.RULERS.size() + 1))
  var scroll = list.get_parent()
  scroll.name = "Civilizations"
  scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
@@ -644,18 +670,29 @@ func setup_civilization(d):
  bar.add_theme_stylebox_override("grabber", ui.box(ui.GOLD, ui.PALE))
  bar.add_theme_stylebox_override("grabber_highlight", ui.box(ui.PALE, ui.GOLD))
  bar.value_changed.connect(func(v): civ_offset = int(v))
- scroll.set_deferred("scroll_vertical", clampi(civ_offset, 42 * civ_order().find(index) + 39 - 501, 42 * civ_order().find(index)))
+ var lucky = hidden(0)
+ var line = 0 if lucky else 42 * (civ_order().find(index) + 1)
+ scroll.set_deferred("scroll_vertical", clampi(civ_offset, line + 39 - 501, line))
+ var dice = ui.btn(list, "", 0, 0, 462, 39, func(): unpicked = true; draw_seat(0), 3 if lucky else 0, "Any leader who is not in play yet. You find out who when the campaign begins")
+ dice.name = "RandomLeader"
+ mystery(dice, 12, 4, 31)
+ ui.txt(dice, "Random", 54, 1, 148, 36, 18, ui.PALE if lucky else ui.TEXT, true)
+ ui.txt(dice, "A surprise", 205, 1, 205, 36, 17, ui.TEXT if lucky else ui.MUTED)
+ if lucky:
+  ui.block(dice, 0, 2, 3, 35, ui.GOLD)
+  ui.diamond(dice, 437, 20, ui.GOLD, 5.0)
  var ranks = civ_order()
  for at in ranks.size():
   var i = ranks[at]
   var civ = sim.CIVS[i]
-  var taken = seats.find(i)
-  var tip = "Swap civilizations with seat %d" % (taken + 1) if taken >= 0 and i != index else civ[1]
-  var b = ui.btn(list, "", 0, 42 * at, 462, 39, select_civ.bind(i), 3 if i == index else 0, tip)
+  var mine = i == index and not lucky
+  var taken = -1 if i in veiled else seats.find(i)
+  var tip = "Swap civilizations with seat %d" % (taken + 1) if taken >= 0 and not mine else civ[1]
+  var b = ui.btn(list, "", 0, 42 * (at + 1), 462, 39, select_civ.bind(i), 3 if mine else 0, tip)
   ui.badge(b, "../civilizations/" + civ[6], Color(hues_of(i)[0]), Color(hues_of(i)[1]), 12, 4, 31)
-  ui.txt(b, civ[0], 54, 1, 148, 36, 18, ui.PALE if i == index else ui.TEXT, true)
-  ui.txt(b, civ[1], 205, 1, 205, 36, 17, ui.TEXT if i == index else ui.MUTED)
-  if i == index:
+  ui.txt(b, civ[0], 54, 1, 148, 36, 18, ui.PALE if mine else ui.TEXT, true)
+  ui.txt(b, civ[1], 205, 1, 205, 36, 17, ui.TEXT if mine else ui.MUTED)
+  if mine:
    ui.block(b, 0, 2, 3, 35, ui.GOLD)
    ui.diamond(b, 437, 20, ui.GOLD, 5.0)
   elif taken >= 0: ui.txt(b, "P%d" % (taken + 1), 417, 1, 40, 36, 14, ui.MUTED, false, 1)
@@ -663,6 +700,12 @@ func setup_civilization(d):
   if note:
    ui.alert(b, 400, 19)
    b.tooltip_text = tip + "\n" + note
+ if lucky:
+  var blank = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
+  mystery(blank, 214, 96, 160)
+  ui.txt(blank, "Random leader", 22, 286, 544, 44, 30, ui.PALE, true, 1)
+  ui.txt(blank, "One of the %d leaders, drawn anew each time you begin. Choose a name on the left to lead a people of your own choice." % sim.RULERS.size(), 84, 338, 420, 72, 16, ui.MUTED, false, 1, true)
+  return
  var row = sim.CIVS[index]
  var accent = Color(hues_of(index)[0])
  var card = ui.panel(d, 524, 154, 588, 501, Color("164447"), ui.LINE)
@@ -703,6 +746,14 @@ func setup_civilization(d):
   var stats = "%d power   ·   %d range   ·   %d moves" % [unit[2], unit[3], unit[4]] if j == 0 else building[2]
   ui.txt(card, stats, x, 442, 266, 48, 15, ui.TEXT, false, 0, true)
 
+## The sign of a leader nobody knows yet.
+func mystery(parent, x, y, px):
+ var p = ui.put(parent, Panel.new(), x, y, px, px)
+ p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ p.add_theme_stylebox_override("panel", ui.skin(ui.field("1f5f66"), px, px, 0.0, Color(ui.GOLD, 0.95)))
+ ui.txt(p, "?", 0, -px * 0.02, px, px, int(px * 0.68), ui.GOLD, true, 1)
+ return p
+
 ## A picture of a civilization's own unit (j = 0) or building (j = 1), from tools/gallery.gd.
 func signature(parent, row, j, x, y, size):
  var edge = ui.panel(parent, x, y, size, size, ui.INK, Color(row[7]), 3)
@@ -716,6 +767,7 @@ func signature(parent, row, j, x, y, size):
 ## Take a people out of the coming campaign, or bring in one more. The first seat is your own and stays.
 func remove_seat(i):
  if i <= 0 or i >= seats.size() or seats.size() <= 2: return
+ veiled.erase(seats[i])
  for line in [seats, controllers, characters]: line.remove_at(i)
  tinting = -1
  editing_seat = 0
@@ -769,6 +821,7 @@ func set_count(n):
  while characters.size() < n: characters.append(characters.back())
  characters.resize(n)
  seats.resize(n)
+ veiled = veiled.filter(func(k): return k in seats)
  controllers.resize(n)
  # Two city states for every people, unless someone asks for another number.
  minors = mini(Sim.Clans.share(n), pool.size() if pool else Sim.Clans.STATES.size())
@@ -776,7 +829,7 @@ func set_count(n):
  rebuild()
 
 func set_minors(n):
- minors = mini(n, pool.size()) if pool else n
+ minors = clampi(n, 0, pool.size() if pool else Sim.Clans.STATES.size())
  rebuild()
 
 ## The city states that may appear in the next world. With none named, all of them may.
@@ -831,11 +884,14 @@ func setup_players(d):
   var n = presets[j]
   ui.btn(d, "All %d" % n if n == most else str(n), 330 + j * 69, 122, 92 if n == most else 63, 38, set_count.bind(n), 3 if n == seats.size() else 0, "%d peoples share the world%s" % [n, ". A crowded world suits a large map, and turns take longer" if n > 12 else ""], 16)
  ui.txt(d, "City states", 44, 170, 120, 34, 18, ui.GOLD, true)
- var towns = [0, 4, 6, 8, 12, 18, 24, 36, 48]
- if minors not in towns: towns[-1] = minors
- for j in 9:
+ var full = pool.size() if pool else Sim.Clans.STATES.size()
+ ui.btn(d, "−", 170, 168, 46, 38, set_minors.bind(minors - 1) if minors > 0 else Callable(), 0, "One city state fewer", 20).name = "FewerStates"
+ ui.txt(d, str(minors), 216, 174, 52, 28, 20, ui.PALE, true, 1)
+ ui.btn(d, "+", 268, 168, 46, 38, set_minors.bind(minors + 1) if minors < full else Callable(), 0, "One city state more, up to %d" % full, 20).name = "MoreStates"
+ var towns = [0, 4, 8, 12, 18, 24, Sim.Clans.STATES.size()]
+ for j in towns.size():
   var n = towns[j]
-  ui.btn(d, str(n), 170 + j * 72, 168, 66, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
+  ui.btn(d, str(n), 330 + j * 69, 168, 63, 38, set_minors.bind(n), 3 if n == minors else 0, "%d independent city states. Barbarian clans depend on the size of the world" % n, 16)
  var all_of = range(Sim.Clans.STATES.size()) if pool.is_empty() else pool
  var choose = ui.btn(d, "Choose   ›" if pool.is_empty() else "%d chosen   ›" % pool.size(), 826, 168, 148, 38, func(): gathering = true; rebuild(), 0, "Choose which city states may appear", 15)
  var clashing = all_of.filter(func(j): return state_note(j) != "")
@@ -856,28 +912,30 @@ func setup_players(d):
   var row = sim.CIVS[seats[i]]
   var w = 452 if two else 910
   var b = ui.panel(body, (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), w, step - 6, ui.BLUE, Color(hues_of(seats[i])[0]) if controllers[i] == "Human" else ui.LINE)
+  if hidden(i): b.add_theme_stylebox_override("panel", ui.box(ui.BLUE, ui.GOLD if controllers[i] == "Human" else ui.LINE))
   var worn = hues_of(seats[i])
-  ui.arms(b, "../civilizations/" + row[6], Color(worn[0]), Color(worn[1]), 7, 9, 38, 38, tint_seat.bind(i), "Choose the two colors of %s" % row[0])
-  ui.fit(ui.txt(b, row[0], 53, 5, 156, 28, 18, ui.PALE, true), 156)
-  ui.fit(ui.txt(b, row[1], 53, 30, 156, 22, 14, ui.MUTED), 156)
-  var note = start_note(seats[i])
+  var secret = hidden(i)
+  if secret: mystery(b, 7, 9, 38)
+  else: ui.arms(b, "../civilizations/" + row[6], Color(worn[0]), Color(worn[1]), 7, 9, 38, 38, tint_seat.bind(i), "Choose the two colors of %s" % row[0])
+  ui.fit(ui.txt(b, "Random" if secret else row[0], 53, 5, 156, 28, 18, ui.PALE, true), 156)
+  ui.fit(ui.txt(b, "A surprise" if secret else row[1], 53, 30, 156, 22, 14, ui.MUTED), 156)
+  var note = "" if secret else start_note(seats[i])
   if note:
    ui.alert(b, 44, 12)
    b.tooltip_text = note
-   if "not appear" in note: b.modulate.a = 0.55
-  if not two: ui.fit(ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 220, 28, 14, ui.TEXT), 220)
+  if not two and not secret: ui.fit(ui.txt(b, row[4] + "   ·   " + row[5], 250, 14, 220, 28, 14, ui.TEXT), 220)
   if controllers[i] == "AI":
    var born = Sim.Temperament.past(seats[i])
-   var names = kinds.map(func(k): return "Historic: " + born[0] if k == "Historic" else k)
-   var tips = kinds.map(func(k): return "%s. Admires %s" % [Sim.Temperament.KINDS[born[0]][7], Sim.Temperament.VALUES[born[1]][0]] if k == "Historic" else ("Settled when the campaign begins" if k == "Random" else Sim.Temperament.KINDS[k][7]))
+   var names = kinds.map(func(k): return "Historic: " + born[0] if k == "Historic" and not secret else k)
+   var tips = kinds.map(func(k): return "%s. Admires %s" % [Sim.Temperament.KINDS[born[0]][7], Sim.Temperament.VALUES[born[1]][0]] if k == "Historic" and not secret else ("As history remembers them" if k == "Historic" else ("Settled when the campaign begins" if k == "Random" else Sim.Temperament.KINDS[k][7])))
    var now = maxi(0, kinds.find(characters[i]))
    ui.choose(b, 50 if two else 478, 55 if two else 10, w - 60 if two else 186, 32 if two else 38, names, now, func(j): characters[i] = kinds[j]; rebuild.call_deferred(), tips[now], tips)
-  if i == 0: ui.btn(b, "Change   ›", w - 240, 10, 98, 38, edit_civ.bind(0), 0, "Choose your own civilization. " + row[3], 14)
+  if i == 0: ui.btn(b, "Change   ›", w - 240, 10, 98, 38, edit_civ.bind(0), 0, "Choose your own civilization" + ("" if secret else ". " + row[3]), 14)
   else:
-   var pick = ui.choose(b, w - 240, 10, 98, 38, civ_order().map(func(k): return "%s   ·   %s%s" % [sim.CIVS[k][0], sim.CIVS[k][1], "   ·   seat %d" % (seats.find(k) + 1) if k in seats else ""]), civ_order().find(seats[i]), func(j): seat_civ.call_deferred(i, civ_order()[j]), "Choose this seat’s civilization. One already in play changes seats")
+   var pick = ui.choose(b, w - 240, 10, 98, 38, ["?   ·   Random"] + civ_order().map(func(k): return "%s   ·   %s%s" % [sim.CIVS[k][0], sim.CIVS[k][1], "   ·   seat %d" % (seats.find(k) + 1) if k in seats and k not in veiled else ""]), 0 if secret else civ_order().find(seats[i]) + 1, func(j): (draw_seat.call_deferred(i) if j == 0 else seat_civ.call_deferred(i, civ_order()[j - 1])), "Choose this seat’s civilization. One already in play changes seats")
    pick.text = "Change"
   ui.btn(b, controllers[i], w - 136, 10, 88, 38, toggle_seat.bind(i), 3 if controllers[i] != "AI" else 0, "Human plays on this device, Online plays from another computer, AI is the computer", 14)
-  if i > 0: ui.btn(b, "×", w - 42, 10, 34, 38, remove_seat.bind(i) if seats.size() > 2 else Callable(), 5, "Take %s out of the campaign" % row[0] if seats.size() > 2 else "Two peoples are the fewest", 20)
+  if i > 0: ui.btn(b, "×", w - 42, 10, 34, 38, remove_seat.bind(i) if seats.size() > 2 else Callable(), 5, "Take %s out of the campaign" % ("this seat" if secret else row[0]) if seats.size() > 2 else "Two peoples are the fewest", 20)
  if seats.size() < most:
   var i = seats.size()
   ui.btn(body, "+   Add a civilization", (i % 2) * 458 if two else 0, step * (int(i / 2.0) if two else i), 452 if two else 910, step - 6, set_count.bind(i + 1), 0, "One more people. Change it to any of the %d afterwards" % most, 18)
@@ -928,16 +986,17 @@ func start_note(civ):
   var hour = func(k): return Sim.Scenario.HOUR.get(sim.RULERS[k][6], 9999)
   var elder = seats.filter(func(k): return k != civ and sim.RULERS[k][0] == sim.RULERS[civ][0] and hour.call(k) < hour.call(civ))
   if elder: return "Takes over from %s in %s" % [sim.RULERS[elder[0]][1], Sim.Scenario.say({"step": 12}, {"year": hour.call(civ)})]
- if civ in b.absent: return "Will not appear: every place its people held is taken in this world"
+ if civ in b.waiting: return "Its homelands are taken. It enters when some of that ground comes free, or takes over an unloyal city there"
  if civ in b.moved: return "Its first homeland is taken, so it begins at another place its people held"
  return ""
 
-## Who is missing from a world with true starts, in words.
+## Who has to wait for a place in a world with true starts, in words.
 func absent_text():
  if not true_places(): return ""
  var b = berths()
  var out = []
- if b.absent: out.append("Will not appear, for want of a free homeland: %s" % ", ".join(b.absent.map(func(k): return "%s of %s" % [sim.CIVS[k][1], sim.CIVS[k][0]])))
+ var late = b.waiting.filter(func(k): return k not in veiled)
+ if late: out.append("Waiting for room in their homelands: %s" % ", ".join(late.map(func(k): return "%s of %s" % [sim.CIVS[k][1], sim.CIVS[k][0]])))
  if b.minors < minors: out.append("%d city states found their ground taken" % (minors - b.minors))
  return "   ·   ".join(out)
 
@@ -950,12 +1009,14 @@ func option_row(d, y, label, names, current, setter, tip = ""):
 
 ## The natural wonders the next world may hold.
 var wanted = []
-# True until someone picks wonders by hand: the draw then follows the size of the world, seven on a standard one.
+# At random until someone turns that off: `wanted` then holds only those picked by hand, and the rest of the usual number is
+# drawn when the campaign begins.
 var wonders_drawn = true
 var picking = false
-func wonder_words(): return "All %d" % wanted.size() if wanted.size() == Sim.Planet.NATURALS.size() else ("None" if wanted.is_empty() else "%d of %d chosen" % [wanted.size(), Sim.Planet.NATURALS.size()])
+func wonder_words():
+ if wonders_drawn: return "Random" + ("   ·   %d chosen" % wanted.size() if wanted else "")
+ return "All %d" % wanted.size() if wanted.size() == Sim.Planet.NATURALS.size() else ("None" if wanted.is_empty() else "%d of %d chosen" % [wanted.size(), Sim.Planet.NATURALS.size()])
 func toggle_wonder(k):
- wonders_drawn = false
  if k in wanted: wanted.erase(k)
  else: wanted.append(k)
  rebuild()
@@ -963,23 +1024,24 @@ func toggle_wonder(k):
 ## How many natural wonders suit a world of the chosen size.
 func usual_wonders(): return [2, 4, 7, 12, 18][map_size]
 
-## A random draw. On the real Earth it keeps to wonders that have room beside each other and the chosen peoples.
-func some_wonders(n):
+func some_wonders():
  wonders_drawn = true
- draw_wonders(n)
+ wanted = []
  rebuild()
 
-func draw_wonders(n):
- var all = range(Sim.Planet.NATURALS.size())
- all.shuffle()
- wanted = []
- for k in all:
-  if wanted.size() >= n: break
-  wanted.append(k)
-  if map_world == 1 and lost_wonders(): wanted.erase(k)
-
-## Nobody has chosen by hand, so the usual number is drawn afresh.
-func usual_draw(): if wonders_drawn: draw_wonders(usual_wonders())
+## The wonders of the coming world: those picked by hand and, at random, others up to the usual number. The seed decides, so
+## the same choices make the same world. On the real Earth it keeps to wonders that have room beside each other and the peoples.
+func draw_wonders():
+ var out = wanted.duplicate()
+ if not wonders_drawn: return out
+ var rng = RandomNumberGenerator.new()
+ rng.seed = hash([world_seed, "wonders"])
+ var all = range(Sim.Planet.NATURALS.size()).filter(func(k): return k not in out)
+ while all and out.size() < usual_wonders():
+  var k = all.pop_at(rng.randi() % all.size())
+  out.append(k)
+  if map_world == 1 and Sim.Planet.Heritage.survey(cell_count(), out, seats if tsl else []).lost.has(k): out.erase(k)
+ return out
 
 func setup_wonders(d):
  var list = Sim.Planet.NATURALS
@@ -996,7 +1058,8 @@ func setup_wonders(d):
    b.tooltip_text = lost_text(lost[j]) + "\n" + b.tooltip_text
  ui.btn(d, "All", 44, 552, 130, 44, func(): wonders_drawn = false; wanted = range(list.size()); rebuild())
  ui.btn(d, "None", 182, 552, 130, 44, func(): wonders_drawn = false; wanted = []; rebuild())
- ui.btn(d, "Random", 320, 552, 230, 44, some_wonders.bind(usual_wonders()), 0, "%d wonders drawn at random, the usual number for a world of this size" % usual_wonders())
+ ui.btn(d, "Random", 320, 552, 230, 44, some_wonders, 3 if wonders_drawn else 0, "%d wonders drawn when the campaign begins, the usual number for a world of this size. Those you pick are certain to be among them" % usual_wonders())
+ if wonders_drawn: ui.txt(d, "Pick any to be sure of it", 560, 556, 168, 40, 13, ui.MUTED, false, 1, true)
  ui.btn(d, "Done", 734, 552, 222, 44, func(): picking = false; rebuild(), 3)
 
 func wonder_row(d, y):
@@ -1012,27 +1075,28 @@ func setup_map(d):
  if picking:
   setup_wonders(d)
   return
- option_row(d, 118, "World", ["Generated", "Earth"] + (["My map"] if drawn_map else []), map_world, func(j): map_world = j; usual_draw(); rebuild(), "A new planet from plates, wind and water, the real Earth, or the map you drew")
+ if map_world == 2: ui.txt(d, "World size", 44, 126, 220, 30, 18, ui.GOLD, true)
+ if map_world == 2: ui.txt(d, "As you drew it", 270, 126, 400, 30, 16, ui.MUTED)
+ else: option_row(d, 118, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
+ option_row(d, 168, "World", ["Generated", "Earth"] + (["My map"] if drawn_map else []), map_world, func(j): map_world = j; rebuild(), "A new planet from plates, wind and water, the real Earth, or the map you drew")
  if map_world == 2:
-  disaster_row(d, 168)
-  ui.txt(d, drawn_name, 44, 236, 900, 34, 24, ui.PALE, true)
-  ui.txt(d, "The land, rivers and resources are as you drew them. Each people begins in the country that suits it, and wood, stone and pasture are added beside the first camps where there are none.", 44, 276, 900, 60, 16, ui.MUTED, false, 0, true)
+  disaster_row(d, 218)
+  ui.txt(d, drawn_name, 44, 286, 900, 34, 24, ui.PALE, true)
+  ui.txt(d, "The land, rivers and resources are as you drew them. Each people begins in the country that suits it, and wood, stone and pasture are added beside the first camps where there are none.", 44, 326, 900, 60, 16, ui.MUTED, false, 0, true)
   return
  if map_world == 1:
-  option_row(d, 168, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
-  option_row(d, 218, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples and city states enter the world in the year they did in ours")
-  option_row(d, 268, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
+  option_row(d, 218, "True starts", ["On", "Off"], 0 if tsl else 1, func(j): tsl = j == 0; rebuild(), "Each people begins in its historical homeland")
+  option_row(d, 268, "True time", ["On", "Off"], 0 if true_time else 1, func(j): true_time = j == 0; rebuild(), "Peoples and city states enter the world in the year they did in ours")
   rich_row(d, 318)
   disaster_row(d, 368)
   wonder_row(d, 418)
   ui.txt(d, "Real coastlines, mountain ranges, plateaus and ocean floors. Climate, rivers and biomes come from the same models as generated worlds. With true starts, Egypt begins on the Nile, the Inca in the Andes, the Tang in the Yellow River valley and the Norse in Scandinavia.", 44, 480, 900, 80, 16, ui.MUTED, false, 0, true)
   return
- option_row(d, 168, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
- option_row(d, 218, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
- option_row(d, 268, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
- option_row(d, 318, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
- option_row(d, 368, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
- option_row(d, 418, "World size", SIZE_OPTS.map(func(x): return x[0]), map_size, pick_size, size_tips())
+ option_row(d, 218, "Land", LAND_OPTS.map(func(x): return x[0]), map_land, func(j): map_land = j; rebuild(), "Share of the surface above the sea")
+ option_row(d, 268, "Climate", HEAT_OPTS.map(func(x): return x[0]), map_heat, func(j): map_heat = j; rebuild(), "Shifts temperature everywhere")
+ option_row(d, 318, "Rainfall", WET_OPTS.map(func(x): return x[0]), map_wet, func(j): map_wet = j; rebuild(), "Shifts rainfall everywhere")
+ option_row(d, 368, "Tectonics", PLATE_OPTS.map(func(x): return x[0]), map_plates, func(j): map_plates = j; rebuild(), "More plates raise more mountain ranges")
+ option_row(d, 418, "Shape", SHAPE_OPTS.map(func(x): return x[0]), map_shape, func(j): map_shape = j; rebuild(), "Leans the coastlines toward fjords and gulfs, long island arcs, or great lakes and inland seas")
  rich_row(d, 468)
  disaster_row(d, 518)
  wonder_row(d, 568)
@@ -1046,7 +1110,6 @@ const SEATS = [2, 3, 6, 12, 24]
 func size_tips(): return range(5).map(func(j): return "Made for %d peoples and %d city states%s" % [SEATS[j], Sim.Clans.share(SEATS[j]), [". A duel", "", "", ". Islands and coasts in finer detail", ". Takes the longest to build, and turns take longer"][j]])
 func pick_size(j):
  map_size = j
- usual_draw()
  set_count(SEATS[j])
 
 const RICH_OPTS = [["Scarce", 0.5], ["Standard", 1.0], ["Abundant", 1.5]]
@@ -1210,8 +1273,7 @@ func start_campaign():
  map.merge(SHAPE_OPTS[map_shape][1])
  if map_world == 1: map = {"type": "terra", "tsl": tsl}
  if map_world != 2: map.merge(SIZE_OPTS[map_size][1])
- if wonders_drawn and wanted.is_empty(): usual_draw()
- map.wonders = wanted.duplicate()
+ map.wonders = draw_wonders()
  map.plenty = RICH_OPTS[riches][1]
  if map_world == 2: map = Sim.Planet.Paint.settings(drawn_map)
  var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "pool": pool.duplicate(), "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
@@ -1272,8 +1334,10 @@ func begin_campaign():
  atlas.rebuild()
  if waiting:
   await hold_gate()
-  clear_ui()
-  g.visible = true
+ # From the loading screen the way leads through the galaxy. A game opened from the map goes straight down.
+ var voyage = waiting and not calm and DisplayServer.get_name() != "headless"
+ if waiting and not voyage: clear_ui()
+ g.visible = not voyage
  mode = "zoom"
  modal = ""
  clock = 0
@@ -1284,14 +1348,11 @@ func begin_campaign():
  var at = home()
  g.focus(at, true)
  select(at, false)
- film.visible = true
- film.material.set_shader_parameter("progress", 1.0)
- ui.txt(hud, sim.label(sim.active), 270, 590, 900, 62, 44, ui.PALE, true, 1)
- ui.txt(hud, "D E S C E N T    /    " + sim.AGES[sim.p.age].to_upper(), 245, 661, 950, 37, 19, ui.TEXT, false, 1)
- sfx("dawn")
+ opener.depart(self, voyage)
 
 func arrive():
  ui.trace.call("arrive")
+ opener.land(self)
  mode = "play"
  clock = 0.0
  film.visible = false
@@ -1326,7 +1387,8 @@ func open(name):
  if watching() and name not in ["Menu", "Settings", "Visuals", "Controls", "Report", "Saves", "Field Guide", "Map"]: return
  if name == "Setup":
   roll_seed()
-  usual_draw()
+  if unpicked and 0 < seats.size(): draw_seat(0, true)
+  for i in range(1, seats.size()): if hidden(i): draw_seat(i, true)
   editing_seat = 0
   setup_tab = 0
  seating = null

@@ -8,6 +8,7 @@ func run():
 	await process_frame
 	app.show_title()
 	app.open("Setup")
+	app.wonders_drawn = false
 	app.wanted = [1, 6, 8]
 	app.launch()
 	for n in 600:

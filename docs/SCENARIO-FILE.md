@@ -15,7 +15,7 @@ actions. The maker (`src/tale.gd`, `src/ui/tale.gd`) writes the same file. Every
 - `peoples` {id: people}. `look` is the key of the ruler in rules.gd whose bonuses, troops and emblem they have; several
   peoples can share a look, and each keeps its own name and color. `face` lends another ruler's face. `name`, `ruler`, `color`, `age` (everything of earlier ages is known),
   `tech` (more to know, or `-Name` to take away), `government`, `policies`, `character`, `gold`, `stock`, `capital`, `faith` {name}, `known`
-  ("all" or degrees round the capital), `arrives` {year, month}, `overlord`, `war` [ids], `allies` [ids], `opinion` {id: n}, `pacts` {id: [names]}.
+  ("all" or degrees round the capital; left out, the countries, seas and roads its own time had heard of, from `src/charts.gd`), `arrives` {year, month}, `overlord`, `war` [ids], `allies` [ids], `opinion` {id: n}, `pacts` {id: [names]}.
   - `cities`: `name`, `at` [latitude, longitude] or a tile, `pop`, `loyalty`, `land` (border in tiles), `fixed` (the exact tile, not moved by the rules below), `built` (added to what such a town
     usually has; `bare` for only these), `colony`, `anger` and `grievance` (loyalty lost each turn while this people rules), `hearts` {id: percent}.
   - `units`: `unit`, `at` a city's name or a place, `count`, `force` 1 to 4, `xp`, `name`. `claims`: [latitude, longitude, radius].

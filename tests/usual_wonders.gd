@@ -9,26 +9,26 @@ func run():
 	var draws = {}
 	for i in 6:
 		app.open("Setup")
-		assert(app.map_size == 2 and app.wanted.size() == 7)
-		var d = app.wanted.duplicate()
+		assert(app.map_size == 2 and app.wonders_drawn and app.wanted.is_empty())
+		var d = app.draw_wonders()
+		assert(d.size() == 7)
 		d.sort()
 		draws[str(d)] = 1
 	assert(draws.size() > 1)
 	for row in [[0, 2], [1, 4], [3, 12], [4, 18], [2, 7]]:
 		app.map_size = row[0]
-		app.usual_draw()
-		assert(app.wanted.size() == row[1])
-	app.toggle_wonder(app.wanted[0])
-	var kept = app.wanted.duplicate()
+		assert(app.draw_wonders().size() == row[1])
+	# A pick is certain to be there and stays when the size changes. The rest are still drawn.
+	app.toggle_wonder(3)
 	app.map_size = 3
-	app.usual_draw()
 	app.open("Setup")
-	assert(app.wanted == kept and kept.size() == 6)
+	assert(app.wanted == [3] and app.draw_wonders().size() == 12 and app.draw_wonders()[0] == 3)
 	app.map_size = 2
-	app.some_wonders(app.usual_wonders())
+	app.some_wonders()
+	assert(app.wanted.is_empty())
 	app.launch()
 	var held = app.sim.world.naturals.size()
-	print("the standard world holds ", held, " wonders of ", app.wanted.size())
+	print("the standard world holds ", held, " wonders of 7")
 	assert(held > 0 and held <= 7)
 	print("PASS • seven random wonders on a standard world")
 	app.queue_free()

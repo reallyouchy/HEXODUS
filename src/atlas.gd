@@ -9,6 +9,7 @@ var ui
 var mini_mat
 var mini_world = null
 var mini_seen = -1
+var mini_who = -1
 var weather = []
 var elapsed = 0.0
 var hovered = -1
@@ -90,7 +91,8 @@ func rebuild(full=true):
    if game.active in last_lanes and lane.partner not in last_lanes[game.active]: flash_trade(lane.partner)
  last_lanes[game.active] = partners
  route_key = []
- if game.p.seen.size() != mini_seen: smooth_minimap()
+ # The number of tiles seen is no sign of a change by itself: a new world, or the next player, may have seen just as many.
+ if game.p.seen.size() != mini_seen or mini_world != game.world or mini_who != game.p.id: smooth_minimap()
  else: paint_holders()
  weather.clear()
  var rng = RandomNumberGenerator.new()
@@ -1212,6 +1214,7 @@ func flash_trade(id):
 ## What the minimap's shader needs: a rough index of tiles, their centres and neighbours, and a colour for each.
 func smooth_minimap():
  mini_seen = game.p.seen.size()
+ mini_who = game.p.id
  if not mini_mat:
   mini_mat = ShaderMaterial.new()
   mini_mat.shader = preload("res://art/minimap.gdshader")
@@ -1255,7 +1258,7 @@ func paint_holders():
  who.resize(tiles.size())
  who.fill(-1)
  for i in game.p.seen: who[i] = tiles[i].owner
- var mark = hash([who, game.active])
+ var mark = hash([who, game.active, game.world.get_instance_id()])
  if mark == holders_mark: return
  holders_mark = mark
  var img = Image.create(64, ceili(tiles.size() / 64.0), false, Image.FORMAT_RGBA8)

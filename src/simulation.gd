@@ -540,18 +540,14 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   if options.has("scenario"): pass
   elif options.map.get("tsl", true):
    var berths = Clans.berths(self, s, options.civs, options.map, int(options.minors), human_count, options.true_time, options.get("pool", []))
-   # Whoever found no ground of their own is not in this world.
-   var cast = options.get("characters", [])
-   options.characters = range(options.civs.size()).filter(func(i): return i < cast.size() and options.civs[i] not in berths.absent).map(func(i): return cast[i])
-   options.civs = berths.civs
-   options.absent = berths.absent
+   options.waiting = berths.waiting
    options.minors = berths.minors
-   seats = options.civs.size()
    options.map.bag = {"order": berths.order, "names": berths.names}
    options.map.homes = berths.homes
+   options.map.waits = berths.waits
    options.map.placed = true
   else:
-   for k in ["homes", "placed", "bag"]: options.map.erase(k)
+   for k in ["homes", "placed", "bag", "waits"]: options.map.erase(k)
  options.map = options.map.duplicate(true)
  options.map.start_civs = options.civs.map(root)
  options.map.seats = seats
@@ -603,6 +599,11 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  claim_land()
  Works.lay_veins(self, true)
  if options.true_time: true_time()
+ # Nobody is turned away for want of a homeland: they wait, and come as soon as history has room for them.
+ for f in players:
+  if f.id < humans or f.civ not in options.get("waiting", []) or f.has("dormant"): continue
+  f.dormant = turn + WAIT
+  units = units.filter(func(u): return u.owner != f.id)
  Scenario.begin(self)
  Wildlife.populate(self)
  active = 0
@@ -637,7 +638,7 @@ func true_time():
  var watch = (humans == 1 or options.has("crown")) and players.size() > 1
  var opens = years.min() if watch else years.slice(0, humans).min()
  # A few generations of grace lets the first people settle before its neighbors arrive.
- turn = maxi(1, turn_of(opens) - 6)
+ turn = maxi(1, turn_of(opens) - (6 if range(maxi(1, humans)).any(func(i): return years[i] == opens) else 0))
  for f in players:
   if f.get("unborn", false):
    f.dormant = turn + 100000
@@ -713,17 +714,20 @@ func awaken(f):
   if not options.reveal: f.seen.clear()
  f.vision.clear()
  var at = f.home
- var free = func(i): return i >= 0 and world.tiles[i].owner < 0 and not crowded(i)
+ var free = func(i): return i >= 0 and world.tiles[i].owner < 0 and not crowded(i) and unit_at(i) == null
  if options.map.has("placed") and not free.call(at):
   # Another place that people truly held. With none of them free it never enters history, unless a player waits for it.
   for h in [HOMELANDS[root(f.civ)]] + Planet.Earth.SECOND.get(RULERS[root(f.civ)][6], []):
    if free.call(world.home_tile(h)):
     at = world.home_tile(h)
     break
-  if not free.call(at) and f.id >= maxi(1, humans):
-   f.dormant = turn + 100000
-   f.unborn = true
-   return
+  if not free.call(at):
+   # A city of its old lands that is tired of its rulers opens the gates to it.
+   var c = ripe(f)
+   if c: return rise_in(f, c)
+   if f.id >= maxi(1, humans):
+    f.dormant = turn + WAIT
+    return
  f.erase("dormant")
  if world.tiles[at].owner >= 0 or city_at(at):
   var ring = world.rings(at, 14)
@@ -736,6 +740,46 @@ func awaken(f):
  spawn(f.id, "Hunter-gatherer", at)
  inherit(f)
  for o in players: if o != f and not o.has("dormant"): log_event(o.id, "A new people has entered history: %s" % CIVS[f.civ][0])
+
+## Turns before a people that found no room looks again.
+const WAIT = 5
+## How far from its homelands a people still counts a city as its own, in degrees.
+const OLD_LANDS = 12.0
+func old_lands(f): return [HOMELANDS[root(f.civ)]] + Planet.Earth.SECOND.get(RULERS[root(f.civ)][6], [])
+## The least loyal city in the historic lands of a people, or null. A free city has no ruler to be loyal to and goes first.
+## Nobody loses their capital this way.
+func ripe(f):
+ var near = cos(deg_to_rad(OLD_LANDS))
+ var homes = old_lands(f).map(func(h): return world.from_latlon(h[0], h[1]))
+ var best = null
+ var least = Loyalty.UNREST
+ for c in cities + posts.filter(func(q): return q.type == "Free" and not q.get("fallen", false)).map(func(q): return q.city):
+  var loose = c not in cities
+  if not homes.any(func(v): return world.tiles[c.at].p.dot(v) > near): continue
+  if not loose and (is_capital(c) or c.owner == f.id): continue
+  var l = -1.0 if loose else float(c.get("loyalty", 100.0))
+  if l < least:
+   least = l
+   best = c
+ return best
+func rise_in(f, c):
+ var loose = posts.filter(func(q): return q.type == "Free" and not q.get("fallen", false) and is_same(q.city, c))
+ var old = loose[0].get("from", -1) if loose else c.owner
+ if loose.is_empty():
+  Loyalty.secede(self, c)
+  loose = posts.filter(func(q): return q.type == "Free" and not q.get("fallen", false) and is_same(q.city, c))
+ f.erase("dormant")
+ f.erase("unborn")
+ f.home = c.at
+ Loyalty.join(self, loose[0], f.id)
+ # They were its people all along.
+ c.culture = {f.id: c.pop}
+ c.taken = -99
+ inherit(f)
+ seat()
+ redraw_borders()
+ refresh_vision(f)
+ for o in players: if not o.has("dormant"): log_event(o.id, "%s rises for %s%s, and a new people has entered history" % [c.name, CIVS[f.civ][0], " against %s" % label(old) if old >= 0 and old != f.id else ""], c.at)
 
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
 const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]

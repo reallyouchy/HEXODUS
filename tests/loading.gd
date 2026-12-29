@@ -43,7 +43,7 @@ func run():
 	await shot("gate")
 	app.gate = false
 	for i in 4: await process_frame
-	assert(app.mode == "zoom" and app.g.visible and app.sim.world.tiles.size() == 1212)
+	assert(app.mode == "zoom" and app.g.visible and app.sim.world.tiles.size() == app.cell_count())
 	app.arrive()
 	for i in 3: await process_frame
 	await shot("arrived")

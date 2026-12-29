@@ -275,6 +275,7 @@ func found():
  if f.has("sight"):
   for i in Paint.unruns(f.sight, w.tiles.size()): out[i] = true
   return out
+ if not f.has("known") and not maker.pure.is_empty() and Scenario.Charts.fits({"map": maker.pure}) and f.get("cities", []).all(func(c): return c.at is Array): return Scenario.Charts.seen(w, s, who)
  var how = f.get("known", "all" if int(f.get("age", 5)) >= 9 else 38)
  if who != s.you and how is String: how = 25
  if how is String:
