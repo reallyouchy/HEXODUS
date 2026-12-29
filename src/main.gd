@@ -868,7 +868,10 @@ func setup_states(d):
  for n in order.size():
   var j = order[n]
   var b = ui.btn(a, list[j][0], (n % 5) * 180, int(n / 5.0) * 50, 172, 43, toggle_state.bind(j), 3 if j in chosen else 0, "%s   ·   %s   ·   %s" % [Arms.Archetypes.named(list[j][0]), list[j][1], Sim.Clans.words(list[j])])
-  ui.icon(b, Arms.Archetypes.icon(list[j][0]), 5, 11, 21, Arms.Archetypes.hue(Arms.Archetypes.named(list[j][0])).lightened(0.2))
+  # Its icon on the black that city states wear, and the name in the room beside it.
+  ui.badge(b, Arms.Archetypes.icon(list[j][0]), Arms.Archetypes.hue(Arms.Archetypes.named(list[j][0])), Arms.BLACK, 6, 6, 31)
+  b.text = "       " + b.text
+  if list[j][0].length() > 12: b.add_theme_font_size_override("font_size", 15)
   if j not in chosen: b.modulate.a = 0.62
   var note = state_note(j)
   if note:
