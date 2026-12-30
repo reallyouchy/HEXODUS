@@ -15,10 +15,15 @@ const SHOCK = [0.4, 1.0, 2.1]
 const FLAME = [0.8, 0.95, 1.1]
 const GROUND = preload("res://art/omen.gdshader")
 const BURN = preload("res://src/disasters.gd").BURN
+const Motes = preload("res://src/motes.gd")
 const PUFF = preload("res://art/omenpuff.gdshader")
 const AIR = preload("res://art/omenair.gdshader")
 
 static func length(kind): return LENGTH.get(kind, 8.5)
+## How far off the eye stands: a greater one is watched from farther away, so that the land round it stays in sight.
+static func stand_off(kind, grade):
+ var far = {"Hurricane": 5.4, "Meteorite": 4.4, "Eruption": 4.6, "Tornado": 3.9, "Sandstorm": 4.2}.get(kind, 3.6)
+ return far * ([0.95, 1.1, 1.45] if kind == "Hurricane" else [1.0, 1.0, 1.2] if kind in ["Meteorite", "Eruption", "Sandstorm", "Tornado"] else [1.0, 1.0, 1.0])[grade]
 
 func clear():
  for e in live: if is_instance_valid(e.node): e.node.queue_free()
@@ -190,7 +195,8 @@ func drape(e, at, reach, kind, values = {}, from = 0.0, span = 0.0, cuts = 30, u
     fits = float(not t.water or kind == 4 and t.bio == "Ice")
     # Ground at or below the water line (shores, lakes and river beds) is water to the eye, whatever its tile is.
     if fits > 0.0 and kind != 4 and w.landscape(q, li)[0] <= 0.004: fits = 0.0
-    if only and t.bio not in only: fits = 0.0
+    # What burns gives way to what does not over a stretch of ground, not along the side of a tile.
+    if only: fits *= inside(q, li, func(j): return w.tiles[j].bio in only and not w.tiles[j].water)
     if level_only: fits *= inside(q, li, func(j): return w.tiles[j].kind not in ["Mountains", "Volcano"])
    if held_to: fits *= inside(q, w.locate(q, cell), func(j): return held_to.has(j))
    uv2.append(Vector2(ground(q, cell) - (top - 0.004 if levels else 0.0) if values.has("shoal") else 0.0, fits))
@@ -223,6 +229,7 @@ func spray(e, parent, o):
  var fx = CPUParticles3D.new()
  fx.local_coords = o.get("local", true)
  fx.amount = maxi(2, int(o.get("n", 40) * (0.4 if e.hold else 1.0) * DENSE[e.grade] * (1.0 if g.quality >= 2 else 0.6)))
+ Motes.still(fx)
  fx.lifetime = o.get("life", 2.0)
  fx.one_shot = o.get("once", false)
  fx.explosiveness = o.get("burst", 0.0)
@@ -373,6 +380,43 @@ func wall_mesh(u, wide, tall, bow, lean, cuts = 40, rows = 12, curl = 0.0):
    for i in [k, k + 1, k + cuts + 1, k + 1, k + cuts + 2, k + cuts + 1]: st.add_index(i)
  return st.commit()
 
+## How the eye leans over the land for each kind.
+static func lean(kind): return 0.82 if kind in ["Hurricane", "Flood", "Earthquake", "Drought", "Wildfire"] else 1.0
+
+## Which way to watch from, as a heading: from the south as always, unless a mountain stands in front of what is to be seen.
+## A wave is watched from the land it runs up, with the sea it comes from in sight.
+func vantage(kind, spot, grade, path = []):
+ var w = g.w
+ var n = w.tiles[spot].p
+ var east = Vector3.UP.cross(n).normalized()
+ var north = n.cross(east).normalized()
+ var tilt = lean(kind)
+ var far = stand_off(kind, grade)
+ var base = n * (g.R + ground(n, spot))
+ var out = Vector3.ZERO
+ if kind == "Tsunami":
+  var mid = epicentre({"at": spot, "n": n})
+  if mid != null: out = (mid - n).slide(n).normalized()
+ var best = 0.0
+ var least = INF
+ for k in 24:
+  var h = wrapf(k * TAU / 24.0, -PI, PI)
+  if out == Vector3.ZERO and absf(h) > (3.2 if kind == "Tornado" else 1.2): continue
+  var back = east * sin(h) - north * cos(h)
+  var hidden = 0.0
+  for s in range(1, 14):
+   var q = base + (back * sin(tilt) + n * cos(tilt)) * far * s / 13.0
+   hidden += maxf(0.0, ground(q.normalized(), spot) + 0.12 - (q.length() - g.R))
+  # Nothing that travels should run into the eye.
+  if kind == "Tornado": for i in path: hidden += 0.3 * maxf(0.0, 3.4 - (base + (back * sin(tilt) + n * cos(tilt)) * far).distance_to(w.tiles[i].p * g.R))
+  # The country behind counts too: what the wave comes over.
+  if out != Vector3.ZERO: for s in range(1, 7): hidden += 0.5 * maxf(0.0, ground((n - back * 0.03 * s).normalized(), spot) - 0.2)
+  var cost = hidden * 4.0 + absf(h) * 0.12 + (1.0 + out.dot(back)) * 0.7 * float(out != Vector3.ZERO)
+  if cost < least - 0.001:
+   least = cost
+   best = h
+ return best
+
 ## The way the open sea lies from a tile, or any way at all.
 func seaward(i):
  var w = g.w
@@ -482,8 +526,9 @@ func flood(e):
  # Timber and thatch turn over in the current.
  spray(e, e.stage, {"n": 12, "life": 3.4, "box": Vector3(0.3, 0.0, 0.2), "dir": Vector3(1, 0, 0.35), "speed": 0.12, "spread": 12.0, "lump": Vector3(0.05, 0.01, 0.014), "size": 1.0, "start": 1.0, "at": Vector3(0, (low if low < INF else 0.0) - ground(tile.p, e.at) + high * 0.8, 0), "tint": [Color(0.33, 0.24, 0.15), Color(0.4, 0.3, 0.18)], "on": 2.8, "off": 6.0})
 
+## Heavy cloud round the place that is struck, and not over it, where it would hide everything.
 func clouds_over(e, tone, n):
- spray(e, e.stage, {"n": n, "life": 4.0, "box": Vector3(1.0, 0.05, 1.0), "at": Vector3(0, 1.05 * e.u, 0), "speed": 0.07, "spread": 180.0, "size": 1.35, "start": 0.7, "tint": [fade(tone, 0.0), fade(tone, 0.85), fade(tone, 0.0)], "off": e.len - 2.6, "order": 4})
+ spray(e, e.stage, {"n": n, "life": 4.0, "ring": 2.0 / e.big, "inner": 1.25 / e.big, "at": Vector3(0, 1.05 * e.u / e.big, 0), "speed": 0.07, "spread": 180.0, "size": 1.1 / sqrt(e.big), "start": 0.7, "tint": [fade(tone, 0.0), fade(tone, 0.7), fade(tone, 0.0)], "off": e.len - 2.6, "order": 4})
 
 func hurricane(e):
  # A small eye of clear sky in the middle, a standing wall of cloud all round it, and a roof that falls away in arms.
@@ -646,10 +691,12 @@ func epicentre(e):
   if score > most:
    most = score
    best = i
- return w.tiles[best].p if best >= 0 else (e.n + seaward(e.at) * 1.8 * w.spacing).normalized()
+ return w.tiles[best].p if best >= 0 else null
 
 func tsunami(e):
  var mid = epicentre(e)
+ # Away from the open sea there is no wave to draw, only the water it leaves.
+ if mid == null: return flood(e)
  var off = mid.distance_to(e.n) / g.w.spacing
  # The wave runs to every shore that it drowned, and a little past them.
  var wet = {}
@@ -849,7 +896,7 @@ func meteorite(e):
    if hit_sound.is_valid(): hit_sound.call())
  for k in 2: drape(e, n, 1.7, 5, {"tone": tone.lightened(0.35)}, land + 0.12 * k, 1.5, 34, 0.02)
  drape(e, n, 0.95 * size, 3, {}, land, 5.0, 24, 0.012)
- spray(e, e.stage, {"n": 60, "life": 2.0, "once": true, "burst": 0.97, "speed": 1.5, "spread": 48.0, "fall": 1.5, "lump": Vector3(0.036, 0.03, 0.033), "bright": true, "size": size, "start": 1.0, "tint": [Color(1, 0.75, 0.35), Color(0.55, 0.16, 0.06), Color(0.14, 0.1, 0.09)], "on": land})
+ spray(e, e.stage, {"n": 60, "life": 2.0, "once": true, "burst": 0.97, "speed": 1.5, "spread": 48.0, "fall": 1.5, "lump": Vector3(0.036, 0.03, 0.033), "bright": true, "size": size, "start": 1.0, "tint": [Color(1, 0.75, 0.35), Color(0.36, 0.15, 0.08), Color(0.14, 0.1, 0.09), Color(0.12, 0.09, 0.08)], "on": land})
  spray(e, e.stage, {"n": 52, "life": 3.6, "once": true, "burst": 0.9, "speed": 1.15, "spread": 20.0, "drag": 0.3, "size": 0.8 * size, "start": 0.25, "from": 0.1, "tint": [Color(1, 0.6, 0.25, 1), fade(tone.darkened(0.45), 0.95), fade(tone.darkened(0.2), 0.0)], "on": land})
  spray(e, e.stage, {"n": 54, "life": 2.8, "once": true, "burst": 0.95, "ring": 0.15, "dir": Vector3.UP, "spread": 88.0, "speed": 1.2, "drag": 0.42, "size": 0.62 * size, "start": 0.35, "tint": [fade(tone, 0.95), fade(tone.lightened(0.1), 0.0)], "on": land})
  tremble(e, 2.2, land, 3.2)

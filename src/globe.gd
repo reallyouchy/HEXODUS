@@ -3630,6 +3630,7 @@ func lava_fountain(i):
  sparks.direction = Vector3.UP
  sparks.spread = 29.0
  sparks.amount = 76
+ preload("res://src/motes.gd").still(sparks)
  sparks.explosiveness = 0.56
  sparks.randomness = 0.46
  sparks.lifetime = 1.62
@@ -3715,6 +3716,7 @@ func petals(i):
  fall.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
  fall.emission_box_extents = Vector3(0.42 * R * w.spacing, 0.05 * cell_scale(), 0.42 * R * w.spacing)
  fall.amount = 160 if quality >= 1 else 70
+ preload("res://src/motes.gd").still(fall)
  fall.lifetime = 5.0
  fall.preprocess = 5.0
  fall.direction = Vector3(1, -0.4, 0.3)

@@ -438,6 +438,12 @@ void fragment(){
 		fl_own.g=step(.5,fl_own.g);
 		fl_nb.g=step(.5,fl_nb.g);
 		vec4 fl=mix(fl_own,fl_nb,.5*(1.-smoothstep(.0,.55,edge)));
+		// Burnt and ash-covered ground ends in ragged tongues, never along the side of a tile.
+		vec2 most=max(fl_own.ba,fl_nb.ba);
+		if(most.x+most.y>.01){
+			float fray=clamp(.5+1.5*(vnoise(place*11.)-.5)+.7*(f2-.5),.24,.76);
+			fl.ba=most*smoothstep(vec2(fray-.22),vec2(fray+.22),fl.ba/max(most,vec2(.001)));
+		}
 		// Wetness comes with the ground itself, blended from every tile around, and frays at its edge.
 		float marsh=0.;
 		if(bog>0.){

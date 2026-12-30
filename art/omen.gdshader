@@ -125,7 +125,9 @@ void fragment(){
 		float stone=smoothstep(.5,.62,fbm(place*13.+5.));
 		col=tone*(.45+.95*fbm(place*vec3(37.)))*mix(1.,.78+.42*smoothstep(.0,.35,c.y-c.x),stone);
 		relief=.05*fbm(place*19.)+.03*stone*smoothstep(0.,.35,c.y-c.x);
-		a=front*body*.96*(1.-smoothstep(.86,1.,age));
+		// It thins to nothing at the head and at the toe, or the sheet would end in a straight cut.
+		float along=UV.y/reach*.5+.5+.16*(n-.5)+.08*(fine-.5);
+		a=front*body*.96*(1.-smoothstep(.86,1.,age))*smoothstep(.02,.12,along)*(1.-smoothstep(.8,.94,along));
 	}else if(kind==8){
 		// Light of a fire on the ground: strongest under it, gone at the rim.
 		col=vec3(0.);
@@ -151,5 +153,6 @@ void fragment(){
 	ROUGHNESS=rough;
 	SPECULAR=kind==2?.6:.1;
 	// UV2.y is 0 over ground this cannot touch, such as open water under a fire.
-	ALPHA=clamp(a,0.,1.)*smoothstep(.35,.75,UV2.y);
+	// A fire's border is as ragged as the fire.
+	ALPHA=clamp(a,0.,1.)*smoothstep(.35,.75,UV2.y*(kind==3?1.+.7*(n-.5)+.5*(fine-.5):1.));
 }

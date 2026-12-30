@@ -61,7 +61,7 @@ void fragment(){
 		float top=UV.y+.34*(n-.5)+.12*(m-.5);
 		col=mix(tone*.55,tone*1.28,clamp(n*.7+m*.5-.12+UV.y*.25,0.,1.));
 		relief=.16*n+.06*m;
-		a=(1.-smoothstep(.62,.92,top))*smoothstep(0.,.14,UV.x)*smoothstep(1.,.86,UV.x)*.93;
+		a=(1.-smoothstep(.62,.92,top))*smoothstep(.02,.24,UV.y+.3*(m-.5))*smoothstep(0.,.14,UV.x)*smoothstep(1.,.86,UV.x)*.93;
 	}else if(part==2){
 		vec2 p=UV*2.-1.;
 		float r=length(p);

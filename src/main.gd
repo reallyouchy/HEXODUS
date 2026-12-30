@@ -1779,6 +1779,8 @@ const RAISE = 5.6
 var site_works = null
 var presence = null
 var hammer = 0.0
+var cine_grade = 1
+var cine_from = 0.0
 const SCENE_LEN = {"wonder": 17.0, "natural": 7.0, "disaster": 4.5, "person": 5.0, "work": 8.0, "nuke": 9.0, "eclipse": 13.0}
 func scene(kind, at, title, line, sound = "sting", sub = ""):
  # A find is unveiled the same way whichever world it came from.
@@ -1793,6 +1795,8 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
  cine_mode = kind
  cine_kind = sub
  cine_len = SCENE_LEN[kind]
+ cine_grade = clampi(staged.get("grade", 1), 0, 2) if kind == "disaster" and staged else 1
+ cine_from = g.calamity.vantage(sub, at, cine_grade, staged.path if staged else []) if kind == "disaster" and at >= 0 else 0.0
  if kind == "disaster" and staged and sim.hazards.GRADES.has(sub):
   # Where it stands on its own scale, from the least to the worst.
   var words = cine.get_node("Words")
@@ -1817,7 +1821,11 @@ func scene(kind, at, title, line, sound = "sting", sub = ""):
    get_tree().create_timer(0.7).timeout.connect(func(): if is_instance_valid(here) and here == cine: disaster_fx(ev))
  if kind == "disaster":
   var row = sim.hazards.KINDS.get(sub, {})
-  if row: ui.txt(cine.get_node("Words"), "%s   ·   %s" % [row.harm.capitalize() if row.harm.length() < 20 else row.harm[0].to_upper() + row.harm.substr(1), "Your people know how to soften the blow" if sim.has(row.guard) else row.guard + " would soften the blow"], 120, 682, 1200, 30, 16, ui.TEXT, false, 1)
+  if row:
+   # The longer ones run to a second line instead of off both sides.
+   var fine_print = ui.txt(cine.get_node("Words"), "%s   ·   %s" % [row.harm.capitalize() if row.harm.length() < 20 else row.harm[0].to_upper() + row.harm.substr(1), "Your people know how to soften the blow" if sim.has(row.guard) else row.guard + " would soften the blow"], 120, 682, 1200, 70, 16, ui.TEXT, false, 1)
+   fine_print.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   fine_print.vertical_alignment = VERTICAL_ALIGNMENT_TOP
  if kind == "work": gallery(sub)
  if kind == "eclipse":
   var sky = ui.put(cine, ColorRect.new(), 0, 0, 1440, 810)
@@ -1966,10 +1974,9 @@ func scene_step():
    g.heading = lerp(-0.12, 0.12, f)
   "disaster":
    # Wide enough to see it come, then in close.
-   var close = {"Hurricane": 5.4, "Meteorite": 4.4, "Eruption": 4.6, "Tornado": 3.9, "Sandstorm": 4.2}.get(cine_kind, 3.6)
-   g.distance = lerp(cine_keep, close, smoothstep(0.0, 0.18, f)) - 0.35 * f
-   g.tilt_override = 1.0 if cine_kind not in ["Hurricane", "Flood", "Earthquake", "Drought", "Wildfire"] else 0.82
-   g.heading = lerp(-0.18, 0.18, f)
+   g.distance = lerp(cine_keep, g.calamity.stand_off(cine_kind, cine_grade), smoothstep(0.0, 0.18, f)) - 0.35 * f
+   g.tilt_override = g.calamity.lean(cine_kind)
+   g.heading = cine_from * smoothstep(0.0, 0.16, f) + lerp(-0.18, 0.18, f)
    if cine_kind in ["Hurricane", "Blizzard", "Flood", "Tornado", "Plague"]: g.night_override = 0.25 * smoothstep(0.0, 0.15, f)
   "nuke":
    g.distance = lerp(4.6, 6.4, smoothstep(0.0, 1.0, f))
@@ -7266,6 +7273,7 @@ func raise_stage(key, w, h, paced):
  var motes = CPUParticles3D.new()
  motes.position = Vector3(0, 1.4, 0.2)
  motes.amount = 60
+ preload("res://src/motes.gd").still(motes)
  motes.lifetime = 6.0
  motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
  motes.emission_box_extents = Vector3(2.0, 1.2, 1.0)
@@ -7903,13 +7911,23 @@ func dbg_strike(kind, at):
  towns.sort_custom(func(a, b): return sim.world.near(a.at, at) < sim.world.near(b.at, at))
  var rng = RandomNumberGenerator.new()
  rng.randomize()
- sim.hazards.strike(sim, kind, towns[0], towns[0].at, rng.randi() % 3, rng)
+ # It falls on the town where it can happen there, and otherwise on the nearest ground of its kind: a wave needs the sea
+ # and an eruption a volcano, or there is nothing to see.
+ var spot = towns[0].at
+ var town = towns[0]
+ if kind not in ["Meteorite", "Plague"] and not sim.hazards.risk(sim.world, spot).has(kind):
+  spot = -1
+  for i in sim.world.tiles.size():
+   if sim.p.seen.has(i) and g.laid(i) and not sim.world.tiles[i].has("natural_id") and (spot < 0 or sim.world.tiles[i].p.distance_squared_to(sim.world.tiles[town.at].p) < sim.world.tiles[spot].p.distance_squared_to(sim.world.tiles[town.at].p)) and sim.hazards.risk(sim.world, i).has(kind): spot = i
+  if spot < 0: return toast("No land you know of can have this: " + kind.to_lower())
+  town = sim.hazards.nearest(sim, spot)
+ sim.hazards.strike(sim, kind, town, spot, rng.randi() % 3, rng)
  if sim.hazards.recent:
   staged = sim.hazards.recent.back()
   if kind == "Meteorite": g.reground([staged.path[0]])
   scene("disaster", stage_spot(staged), kind, staged.msg, DISASTER_SOUND[kind], kind)
   return
- toast(kind + " struck " + towns[0].name)
+ toast(kind + " struck " + (town.name if town else "in empty country"))
 func dbg_win(path):
  sim.winner = sim.active
  sim.win_path = path

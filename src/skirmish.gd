@@ -67,6 +67,7 @@ static func burst(sc, stage, p, size, col, wait):
  s.one_shot = true
  s.explosiveness = 0.95
  s.amount = 18
+ preload("res://src/motes.gd").still(s)
  s.lifetime = 0.8
  s.direction = Vector3.UP
  s.spread = 180.0
@@ -126,6 +127,7 @@ static func missile(sc, stage, a, b, size, wait, kind, col):
  stage.add_child(m)
  var trail = CPUParticles3D.new()
  trail.amount = 60
+ preload("res://src/motes.gd").still(trail)
  trail.lifetime = 0.9
  trail.local_coords = false
  trail.emitting = false

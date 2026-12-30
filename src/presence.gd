@@ -156,6 +156,7 @@ func air(k, W, where):
  var tiny = row[4] < 0.01
  var p = CPUParticles3D.new()
  p.amount = row[2]
+ preload("res://src/motes.gd").still(p)
  p.lifetime = row[3]
  p.preprocess = row[3]
  p.local_coords = true
