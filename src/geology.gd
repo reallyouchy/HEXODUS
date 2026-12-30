@@ -41,13 +41,26 @@ static func arms(t): return [0.6, 1.25, 1.95] if t.has("amazon") else [1.0]
 ## How wide a delta has spread. The Amazon parts well inland, so that whole islands stand between its arms.
 static func spread(t, f): return 0.3 * smoothstep(-0.05, 0.5, f) + 0.012 * sin(16.0 * f) if t.has("amazon") else fan(f)
 
-static func channel_width(t, q, f):
+## How much of its planned width a river is drawn with. The great falls, the Grand Canyon and the head of the Okavango are
+## shaped to their full width, and a lesser fall spreads a little at its lip. Only the look: what a world keeps of its
+## rivers is not touched, nor the height of a tile in the rules, so older games open as they were.
+const AS_PLANNED = [1, 7, 24, 25, 51]
+static func slender(t) -> float:
+ if t.get("natural_id", -1) in AS_PLANNED: return 1.0
+ return 0.86 if t.get("navigable", false) else 0.88 if t.get("falls", false) else 0.8
+
+static func channel_width(t, q, f, drawn = true):
+ var slim = slender(t) if drawn else 1.0
  var width = t.get("width", 0.062)
- var start = t.get("join_width", width)
- var end = q.get("join_width", width)
+ var start = t.get("join_width", width) * slim
+ # Where rivers meet, each has the width of the water it joins.
+ var end = q.get("join_width", width) * (slim if q.water or not drawn else slender(q))
+ width *= slim
  var here = width + (start - width) * (1.0 - smoothstep(0.0, 0.4, f)) + (end - width) * smoothstep(0.6, 1.0, f)
  # In the delta the main stream is only the first among many.
  if t.get("outlet", "") != "Delta": return here
+ # Its arms are fine enough already and keep their width, or some would be lost before the sea.
+ here *= lerpf(1.0, 1.0 / slim, smoothstep(0.15, 0.5, f))
  return here * (lerpf(1.0, 0.36, smoothstep(0.1, 0.36, f)) if t.has("amazon") else lerpf(1.0, 0.4, smoothstep(0.22, 0.55, f)) if t.get("navigable", false) else lerpf(1.0, 0.55, smoothstep(0.32, 0.65, f)))
 
 

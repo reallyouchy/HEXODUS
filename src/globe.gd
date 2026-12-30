@@ -2113,7 +2113,7 @@ func river_lines(id, incoming):
   elif not incoming.has(id): width *= 0.45 + 0.55 * smoothstep(0.0, 0.5, f)
   if outlet == "Estuary": width += w.spacing * Planet.Geology.fan(f) * 0.5
   elif ends and outlet not in ["Wetland", "Delta"] and not t.has("amazon"): width *= 1.0 + 0.9 * smoothstep(0.45, 1.0, f)
-  var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
+  var h = maxf(vis_h(w.river_height(t, q, f)) + w.draught(t, q, f) * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   h = scape.Waters.sunk(w, id, at[0], h)
   # A wonder, a hollow or a cutting can lie lower than the river was planned to run. Water never stands over its banks, nor
@@ -2139,7 +2139,7 @@ func river_lines(id, incoming):
   if outlet == "Wetland": strength = 1.0 - smoothstep(0.5, 0.9, f)
   # The Okavango runs whole and full into the head of its fan.
   if outlet == "Wetland" and q.get("natural_id", -1) == 51: strength = 1.0 - smoothstep(0.6, 0.98, f)
-  var deep = 1.0 if t.get("navigable", false) else 0.3
+  var deep = 1.0 if t.get("navigable", false) else 0.22
   if ends: deep = lerpf(deep, 0.45, smoothstep(0.35, 0.9, f))
   # Fast water quietens as it nears the level of what it joins.
   if meets: churn *= 1.0 - 0.6 * smoothstep(0.2, 0.6, f)
@@ -2153,7 +2153,7 @@ func river_lines(id, incoming):
     var at = w.river_at(id, f)
     var v = (at[0] + at[1] * w.spacing * direction * Planet.Geology.spread(t, f)).normalized()
     var r = w.spacing * (0.03 if t.has("amazon") else 0.03 + 0.2 * t.width) * (1.0 - 0.3 * k / 14.0)
-    var h = lerpf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004, smoothstep(0.12 if t.has("amazon") else 0.29, 0.65, f))
+    var h = lerpf(vis_h(w.river_height(t, q, f)) + w.draught(t, q, f) * w.lay, floor_h + 0.004, smoothstep(0.12 if t.has("amazon") else 0.29, 0.65, f))
     arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3, 0.0] + (into + [smoothstep(0.02, 0.62, f)] if meets else []))
    lines.append(arm)
  return lines

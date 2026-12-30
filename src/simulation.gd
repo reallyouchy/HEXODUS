@@ -5767,6 +5767,7 @@ func apply_state(a):
  world.opts.type = options.get("map", {}).get("type", "earth")
  world.restore()
  if not world.tiles[0].has("navigable"): world.shape_rivers()
+ else: world.shoal_rivers()
  for t in world.tiles:
   t.cooldown = 0
   if t.kind in ["Mountains", "Volcano"] or t.res in ["Wood", "Stone", "Clay"]: t.res = ""

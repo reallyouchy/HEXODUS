@@ -1294,6 +1294,29 @@ func settle_beds():
   var open = not t.get("navigable", false) and not t.get("canyon", false) and not t.has("amazon") and not (tiles[t.river].water and tiles[t.river].kind != "Lake")
   t.falls = open and t.kind == "Hills" and drop >= FALL_DROP
   if open and not t.falls and drop >= RAPID_DROP: t.rapids = true
+ shoal_rivers()
+
+## Lesser rivers are drawn shallower than their beds were settled: `shoal` is how much of the cut is left as ground. They
+## still fall all the way to their mouths, and what the rules ask of a bed (falls, rapids, dams) goes by the settled one.
+func shoal_rivers():
+ var waiting = {}
+ for t in tiles:
+  t.erase("shoal")
+  if t.river >= 0: waiting[t.river] = waiting.get(t.river, 0) + 1
+ var limit = {}
+ var order = range(tiles.size()).filter(func(i): return tiles[i].river >= 0 and not waiting.has(i))
+ var k = 0
+ while k < order.size():
+  var i = order[k]
+  k += 1
+  var t = tiles[i]
+  var bed = channel_floor(t)
+  if not t.water and not t.get("navigable", false) and not t.get("falls", false) and not t.has("amazon") and t.get("natural_id", -1) <= 0:
+   var spare = minf(minf(0.5 * (t.base - bed), 0.02), limit.get(i, INF) - bed)
+   if spare > 0.0: t.shoal = spare
+  limit[t.river] = minf(limit.get(t.river, INF), bed + t.get("shoal", 0.0))
+  waiting[t.river] -= 1
+  if waiting[t.river] == 0 and tiles[t.river].river >= 0: order.append(t.river)
  clear_courses()
 
 ## No river touches a wonder but the one it is made of, which enters it at the head. Any other stream that
@@ -1751,9 +1774,17 @@ func channel_floor(t):
  elif t.get("navigable", false): cut = 0.024
  return maxf(0.009, t.base - cut - t.get("deep", 0.0))
 
-func river_height(t, q, f):
+## The bed as it is drawn, and how deep the water stands in it.
+func river_floor(t): return channel_floor(t) + (t.get("shoal", 0.0) if t.river >= 0 and not t.water else 0.0)
+func draught(t, q, f): return lerpf(0.007 if t.has("shoal") else 0.011, 0.007 if q.has("shoal") else 0.011, f)
+
+func river_height(t, q, f, drawn = true):
  var a = channel_floor(t)
  var b = channel_floor(q)
+ if drawn:
+  # Toward a sea or a lake the bed goes down as it was settled, so that the mouth stays open.
+  a += (river_floor(t) - a) * (1.0 - smoothstep(0.0, 0.35, f) if q.water else 1.0)
+  b = river_floor(q)
  if t.get("falls", false) and a > b:
   # The great falls stand well inside their own tile, with their gorge below them.
   f = 0.1 * f + 0.9 * smoothstep(0.3, 0.33, f) if t.get("natural_id", -1) in FALLS else 0.12 * f + 0.88 * smoothstep(0.455, 0.495, f)
@@ -3464,7 +3495,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var ck = mini(int(f * 32.0), 31)
   var center = course[ck].lerp(course[ck + 1], f * 32.0 - ck)
   d /= spacing
-  var width: float = Geology.channel_width(t, tiles[t.river], f)
+  var width: float = Geology.channel_width(t, tiles[t.river], f, visual)
   # A stream begins as a trickle and cuts deeper as it goes.
   var young: float = 1.0 - smoothstep(0.0, 0.4, f) if brook[4] else 0.0
   width *= 1.0 - 0.85 * young
@@ -3492,7 +3523,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
     var far_out = 0.16 if t.has("amazon") else 0.0
     var bar = 0.016 + 0.03 * far_out + (0.007 if t.has("amazon") else 0.018) * detail.get_noise_3dv(v * 5.0) + 0.008 * levee - 0.042 * channel - 0.05 * smoothstep(0.62 + far_out, 1.0 + far_out, f)
     # Where the river still stands above the sea, its islands stand above the river.
-    if t.has("amazon"): bar += river_height(t, tiles[t.river], f) * (1.0 - smoothstep(0.3, 0.7, f))
+    if t.has("amazon"): bar += river_height(t, tiles[t.river], f, visual) * (1.0 - smoothstep(0.3, 0.7, f))
     if terminal == "Wetland": bar = hsum / wsum + 0.004 + 0.006 * detail.get_noise_3dv(v * 5.0)
     var low = 1.0 - smoothstep(0.05, 0.18, h - bar)
     var shape = mask * lobe * low
@@ -3515,13 +3546,18 @@ func sample(v: Vector3, c: int, visual: bool = false):
   elif terminal in ["", "Lake"] and tiles[t.river].water: drawn *= 1.0 + 0.42 * smoothstep(0.6, 1.0, f)
   if d > maxf(reach, maxf(width * 3.0, drawn * 1.8)): continue
   var q = tiles[t.river]
-  var bed: float = river_height(t, q, f)
+  var bed: float = river_height(t, q, f, visual)
   var canyon = t.get("natural_id", -1) == 7
-  var bank_width: float = maxf(0.079, width) if canyon or t.get("falls", false) else width
+  var bank_width: float = maxf(0.07 if visual and not canyon else 0.079, width) if canyon or t.get("falls", false) else width
   var plain = t.kind == "Plains" and not canyon
 
   var flat_w: float = maxf(bank_width * (1.25 if plain else (0.93 if canyon else 1.15)), drawn * 1.08)
   var k2: float = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (1.72 if canyon else ((2.1 if t.get("navigable", false) else 2.6) if plain else (1.45 if t.get("navigable", false) else 2.35)))), d)
+
+  # A lesser river is slim and shallow, but its banks lie back as far as they would beside a broad one.
+  if visual and t.has("shoal"):
+   var back: float = 1.0 - smoothstep(0.0, 0.35, f) if q.water else 1.0
+   k2 = smoothstep(flat_w, maxf(flat_w * 1.5, bank_width * (lerpf(2.6, 3.2, back) if plain else lerpf(2.35, 2.9, back))), d)
 
   # The rock on either side of a fall stands as high as its lip and drops sheer beside the water. Downstream the
   # same walls come down little by little until they are the banks of the river.
