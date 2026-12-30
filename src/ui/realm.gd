@@ -285,8 +285,8 @@ class Chamber extends Control:
   {"kind": "iron", "wall": Color("33383f"), "dark": Color("14171b"), "pit": Color("23201f"), "low": Color("4a1c1f"), "high": Color("7b2c2e"), "desk": Color("2c2f35"), "edge": Color("8a919a"), "line": Color("d9a04c"), "stairs": Color("3a3f46"), "dais": Color("2a2d33"), "chair": Color("511d1e")},
   {"kind": "screens", "wall": Color("c9b79a"), "dark": Color("3a4652"), "pit": Color("22384f"), "low": Color("2b4d70"), "high": Color("5386b5"), "desk": Color("d8c6a6"), "edge": Color("f7ecd6"), "line": Color("7fc6f2"), "stairs": Color("2a5f92"), "dais": Color("23486e"), "chair": Color("2f4256")},
   {"kind": "star", "wall": Color("dcdcd6"), "dark": Color("2f4650"), "pit": Color("15323f"), "low": Color("1f5264"), "high": Color("4fa3b4"), "desk": Color("e6e2d6"), "edge": Color("ffffff"), "line": Color("8ff0f0"), "stairs": Color("1f7486"), "dais": Color("1c4a5a"), "chair": Color("27464f")},
-  {"kind": "spiral", "wall": Color("17585c"), "dark": Color("0a0922"), "pit": Color("08071c"), "low": Color("14113f"), "high": Color("2d2578"), "desk": Color("3f8f90"), "edge": Color("7fd8cf"), "line": Color("3fb3aa"), "stairs": Color("124a50"), "dais": Color("0f0d33"), "chair": Color("121033")},
-  {"kind": "web", "wall": Color("8c90b4"), "dark": Color("030408"), "pit": Color("020308"), "low": Color("080a14"), "high": Color("12152a"), "desk": Color("8c90b4"), "edge": Color("7c84b4"), "line": Color("6a5aa6"), "stairs": Color("0c0e1c"), "dais": Color("05060e"), "chair": Color("11142a")}]
+  {"kind": "spiral", "wall": Color("eceef3"), "dark": Color("a87c2c"), "pit": Color("0b1734"), "low": Color("d2d3d6"), "high": Color("f0efec"), "desk": Color("fbfaf7"), "edge": Color("ffffff"), "line": Color("d8a23a"), "stairs": Color("dfe3ea"), "dais": Color("f4f5f8"), "chair": Color("b98f3c")},
+  {"kind": "web", "wall": Color("7a4fd0"), "dark": Color("050308"), "pit": Color("050308"), "low": Color("0a0612"), "high": Color("1c1030"), "desk": Color("3a2070"), "edge": Color("a06cf0"), "line": Color("9a5cff"), "stairs": Color("160c28"), "dais": Color("08040f"), "chair": Color("22143c")}]
  ## The halls of the space ages are built otherwise, each in its own way. See halls.gd.
  const BEYOND = ["star", "spiral", "web"]
  const FLAGS = [Color("b23a3a"), Color("2f6fb0"), Color("d8a93a"), Color("3f8a55"), Color("7a4a9a"), Color("d77a35")]
@@ -837,4 +837,4 @@ static func seat_all(app, hall, benches, c, open):
   var pt = mid + Vector2(0, -44 + 84 * j)
   if officers[j] >= 0 and officers[j] < sim.players.size(): place.call(officers[j], pt, 30.0 if j == 0 else 24.0)
   else: hall.spots.append([pt, {"tint": Color("7d7253"), "votes": 0, "known": false}, 30.0 if j == 0 else 24.0, null, true])
-  ui.txt(hall, ["President", "Vice president"][j], mid.x - 80, pt.y + (31 if j == 0 else 25), 160, 20, 12, ui.GOLD, false, 1)
+  ui.txt(hall, ["President", "Vice president"][j], mid.x - 80, pt.y + (31 if j == 0 else 25), 160, 20, 12, Color("2f3a52") if Chamber.LOOKS[clampi(hall.age, 0, Chamber.LOOKS.size() - 1)].kind == "spiral" else ui.GOLD, false, 1)
