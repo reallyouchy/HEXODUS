@@ -17,6 +17,8 @@ var flash
 var start = 0.0
 var sound = Callable()
 var rang = false
+var sky = null
+var bright = 1.0
 
 func setup(v, k):
  view = v
@@ -26,6 +28,12 @@ func setup(v, k):
  v.add_child(self)
  v.film = self
  v.clear_marks()
+ # The heart of a galaxy is too bright to film as it is.
+ if k in preload("res://src/grandworks.gd").AROUND:
+  sky = v.cam.environment
+  if sky:
+   bright = sky.tonemap_exposure
+   sky.tonemap_exposure = bright * 0.4
  var rng = RandomNumberGenerator.new()
  rng.seed = hash(k)
  # How far it reaches as it is drawn on this map, where some are shown larger or smaller than they were made.
@@ -63,6 +71,7 @@ func busy(): return t < RAISE
 func done(): return smoothstep(0.0, 1.0, clampf(t / RAISE, 0.0, 1.0))
 
 func finish():
+ if sky: sky.tonemap_exposure = bright
  for e in parts: if is_instance_valid(e[0]):
   e[0].visible = true
   e[0].position = e[1]
