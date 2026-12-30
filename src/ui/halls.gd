@@ -90,11 +90,11 @@ static func gilded(h, mid, wide):
  var k_ = h.look
  var foot = wide - 15.0
  h.half(mid, foot + 3, k_.dark)
- # A polished floor: broad panels of deep blue, a shade apart, that brighten toward the gold in the middle.
+ # A polished floor: broad panels of deep purple, a shade apart, that turn teal toward the middle.
  for j in 14:
   var c = k_.low if j % 2 else k_.low.darkened(0.2)
-  wash(h, mid, 100.0, foot + 2.0, PI + PI * j / 14.0, PI + PI * (j + 1) / 14.0, c.lerp(k_.high, 0.75).lerp(k_.wall, 0.1), k_.pit.lerp(c, 0.3), 5)
- # Tiers edged with gold, and a small lozenge between each seat and the next.
+  wash(h, mid, 100.0, foot + 2.0, PI + PI * j / 14.0, PI + PI * (j + 1) / 14.0, c.lerp(k_.wall, 0.62), k_.pit.lerp(c, 0.45), 5)
+ # Tiers edged with teal, and a small lozenge between each seat and the next.
  for side in 2:
   var rows = h.rings[side].size()
   for j in rows:
@@ -107,7 +107,7 @@ static func gilded(h, mid, wide):
     var u = Vector2.from_angle(at[0] + at[1] * x)
     var g = mid + u * r
     h.draw_colored_polygon(PackedVector2Array([g + u * 9, g + u.orthogonal() * 5, g - u * 9, g - u.orthogonal() * 5]), Color(k_.line, 0.55))
- # The wall is a plain band of gold.
+ # The wall is a plain band of teal.
  h.draw_arc(mid, wide - 7, PI, TAU, 180, k_.wall, 13.0, true)
  h.draw_arc(mid, wide - 13, PI, TAU, 180, k_.wall.darkened(0.35), 2.0, true)
  h.draw_line(mid - Vector2(wide, -2), mid + Vector2(wide, 2), k_.wall.darkened(0.25), 7.0, true)
@@ -137,12 +137,16 @@ static func afloat(h, mid, wide):
  var k_ = h.look
  # No wall and no edge. The dark thins out until nothing is left of it.
  for j in 24: h.half(mid, wide - 1.0 - j * 1.2, Color(k_.pit, 0.095))
- # The floor is only light: pale round the rings in the middle, blue on one side and rose on the other, gone before the rim.
+ # The floor is deep space: near black, with a breath of violet and blue about the rings and a thin dust of stars.
  for j in 40:
-  var c = Color("5c7fd0").lerp(Color("b57cc4"), smoothstep(0.15, 0.85, (j + 0.5) / 40.0))
-  wash(h, mid, 90.0, wide * 0.5, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lightened(0.18), c.lerp(k_.pit, 0.55), 1)
-  wash(h, mid, wide * 0.5, wide - 14.0, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lerp(k_.pit, 0.55), k_.pit, 1)
- # Pale tiers that rest on nothing, each with its shadow far below it and a blade of light for a desk.
+  var c = Color("1d2f5c").lerp(Color("44245c"), smoothstep(0.15, 0.85, (j + 0.5) / 40.0))
+  wash(h, mid, 90.0, wide * 0.55, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c, c.lerp(k_.pit, 0.7), 1)
+  wash(h, mid, wide * 0.55, wide - 14.0, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lerp(k_.pit, 0.7), k_.pit, 1)
+ for j in 150:
+  var u = Vector2.from_angle(PI + PI * fposmod(j * 0.61803 + sin(j * 3.7) * 0.03, 1.0))
+  var q = mid + u * lerpf(128.0, wide - 22.0, sqrt(fposmod(j * 0.75488 + 0.13, 1.0)))
+  h.draw_circle(q, [0.8, 1.1, 0.8, 1.6, 0.9][j % 5], Color(k_.edge, [0.35, 0.55, 0.25, 0.8, 0.4][j % 5]), true, -1.0, true)
+ # Dark tiers that rest on nothing, each with its shadow far below it and a blade of light for a desk.
  for side in 2:
   var rows = h.rings[side].size()
   for j in rows:
