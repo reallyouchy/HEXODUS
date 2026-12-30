@@ -42,7 +42,7 @@ static func row(h, mid, ring, side, deck, desk, edge, lit):
 static func hull(h, mid, wide):
  var k_ = h.look
  h.half(mid, wide - 8, k_.pit)
- # The floor: staggered plates, light and dark, with guide lights let into the seams.
+ # The floor: staggered plates that meet without a seam, told apart only by their shade, and a few guide lights.
  var rows = maxi(4, int((wide - 154.0) / 46.0))
  for j in rows:
   var r0 = lerpf(118.0, wide - 14.0, j / float(rows))
@@ -50,12 +50,12 @@ static func hull(h, mid, wide):
   var n = 8 + j * 3
   for x in n:
    var a = PI + PI * x / n
-   sector(h, mid, r0 + 1.2, r1 - 1.2, a + 1.6 / r0, a + PI / n - 1.6 / r0, k_.pit.lightened([0.07, 0.13, 0.1][(x + j * 2) % 3]), 5)
+   sector(h, mid, r0 - 0.4, r1 + 0.4, a - 0.4 / r0, a + PI / n + 0.4 / r0, k_.pit.lightened([0.07, 0.13, 0.1][(x + j * 2) % 3]), 5)
   if j % 2 == 1: for x in n * 2: h.draw_arc(mid, r0, PI + PI * (x + 0.3) / (n * 2.0), PI + PI * (x + 0.7) / (n * 2.0), 6, Color(k_.line, 0.5), 2.0, true)
  # The hull: one thick, plain band.
  sector(h, mid, wide - 14, wide, PI, TAU, k_.wall, 90)
  h.draw_arc(mid, wide - 14, PI, TAU, 160, k_.dark, 2.0, true)
- # Tiers with plate seams, and a screen let into the desk before every seat.
+ # Smooth tiers, and a screen let into the desk before every seat.
  for side in 2:
   var n = h.rings[side].size()
   for j in n:
@@ -66,14 +66,11 @@ static func hull(h, mid, wide):
    row(h, mid, ring, side, k_.low.lerp(k_.high, float(n - j) / n), k_.desk, k_.edge, k_.line)
    for x in ring[2]:
     var a = at[0] + at[1] * x
-    if x: h.draw_line(mid + Vector2.from_angle(a) * (r - px), mid + Vector2.from_angle(a) * (r + px + 12), Color(0, 0, 0, 0.22), 2.0, true)
     var m = a + at[1] / 2.0
     h.draw_arc(mid, r - px - 7, m - 15.0 / r, m + 15.0 / r, 8, k_.stairs.darkened(0.35), 7.0, true)
     h.draw_arc(mid, r - px - 7, m - 12.0 / r, m + 12.0 / r, 8, k_.line, 2.2, true)
- # The sill of the hull, in blocks.
- for side in [-1, 1]: for j in 9:
-  var x0 = lerpf(112.0, wide, j / 9.0)
-  h.draw_rect(Rect2(mid.x + (x0 + 1.5 if side > 0 else -x0 - (wide - 112.0) / 9.0 + 1.5), mid.y - 5, (wide - 112.0) / 9.0 - 3, 11), k_.wall if j % 2 else k_.wall.darkened(0.15))
+ # The sill of the hull.
+ h.draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), k_.wall, 10.0, true)
  # A gangway of grating between two rails.
  h.draw_line(mid + Vector2(0, -112), mid + Vector2(0, -wide + 14), k_.dark, 34.0)
  for y in range(116, int(wide) - 16, 7): h.draw_line(mid + Vector2(-13, -y), mid + Vector2(13, -y), k_.stairs, 3.0)
