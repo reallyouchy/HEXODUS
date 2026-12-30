@@ -156,21 +156,20 @@ static func shell(h, mid, wide):
  glow(h, mid, 0.0, 74.0, 0.0, TAU, Color("ffe9b8", 0.95), Color("ffe9b8", 0.0), 60)
 
 # ---------------------------------------------------------------- Galactic: black space and purple light
-## Rings of light laid round the dais. Each is broken into its own count of pieces, and some pieces are left dark.
-static func lights(h, mid, r0, r1, a0, a1, c, strong):
- var r = r0
- var j = 0
- while r < r1 - 6.0:
-  var thick = [8.0, 1.6, 3.0, 1.6, 9.0, 2.0, 1.6, 4.0][j % 8]
-  var n = [30, 96, 48, 12, 40, 72, 20, 60][j % 8]
-  var fade = strong * (1.0 - 0.72 * (r - r0) / maxf(1.0, r1 - r0))
-  for k in n:
-   if fposmod(sin(k * 12.9898 + j * 78.233) * 43.7585, 1.0) < 0.42: continue
-   var s = lerpf(a0, a1, (k + 0.1) / n)
-   var e = lerpf(a0, a1, (k + 0.9) / n)
-   h.draw_arc(mid, r, s, e, 8, Color(c, fade * (0.5 if thick < 2.0 else 0.85 if k % 3 else 1.0)), thick, true)
-  r += thick * 0.5 + [12.0, 10.0, 12.0, 22.0, 20.0, 12.0, 14.0, 26.0][j % 8]
-  j += 1
+## A band of stars and lit dust that crosses the floor from low on the left to high on the right, thick in the middle and thin at its ends.
+static func stream(h, mid, wide):
+ var along = func(t): return mid + Vector2(lerpf(-0.8, 0.62, t), -(0.17 + 0.4 * t + 0.14 * sin(t * PI))) * wide
+ for j in 22:
+  var t = (j + 0.5) / 22.0
+  var body = sin(t * PI)
+  var at = along.call(t) + Vector2(sin(j * 5.3), cos(j * 3.1)) * wide * 0.03
+  glow(h, at, 0.0, wide * (0.09 + 0.13 * body), 0.0, TAU, Color(Color("7434c8").lerp(Color("b04fd0"), 0.5 + 0.5 * sin(j * 2.3)), 0.2), Color("7434c8", 0.0), 36)
+  glow(h, at, 0.0, wide * (0.03 + 0.055 * body), 0.0, TAU, Color("e6c4ff", 0.2), Color("e6c4ff", 0.0), 30)
+ for j in 620:
+  var t = fposmod(j * 0.61803, 1.0)
+  var off = Vector2(fposmod(j * 0.75488, 1.0) + fposmod(j * 0.56984, 1.0) - 1.0, fposmod(j * 0.32471, 1.0) + fposmod(j * 0.81917, 1.0) - 1.0)
+  var q = along.call(t) + off * wide * (0.06 + 0.1 * sin(t * PI))
+  h.draw_circle(q, 0.6 + 0.9 * pow(fposmod(j * 0.41421, 1.0), 5.0), Color("f0e2ff", 0.25 + 0.6 * fposmod(j * 0.23607, 1.0)), true, -1.0, true)
 
 static func afloat(h, mid, wide):
  var k_ = h.look
@@ -179,11 +178,8 @@ static func afloat(h, mid, wide):
  # Violet light stands over the middle and dies away toward the rim, and the floor under it is deep space with a dust of stars.
  wash(h, mid, 90.0, wide * 0.55, PI, TAU, Color("451c82"), Color("150a28"))
  wash(h, mid, wide * 0.55, wide - 14.0, PI, TAU, Color("150a28"), k_.pit)
- for b in [[PI * 1.14, 0.62, 0.22], [PI * 1.3, 0.55, 0.26], [PI * 1.68, 0.58, 0.24], [PI * 1.86, 0.64, 0.2]]:
-  glow(h, mid + Vector2.from_angle(b[0]) * wide * b[1], 0.0, wide * b[2], 0.0, TAU, Color("7a3fd0", 0.22), Color("7a3fd0", 0.0), 40)
- dust(h, mid, 128.0, wide - 24.0, 210, Color("dccbff"))
- # The way in stays dark, so that its steps stand out.
- h.draw_colored_polygon(PackedVector2Array([mid + Vector2(-20, -118), mid + Vector2(-46, -wide + 20), mid + Vector2(46, -wide + 20), mid + Vector2(20, -118)]), k_.pit)
+ dust(h, mid, 128.0, wide - 24.0, 260, Color("dccbff"))
+ stream(h, mid, wide)
  # Dark tiers that rest on nothing, purple where the light reaches them.
  for side in 2:
   var rows = h.rings[side].size()
@@ -198,24 +194,26 @@ static func afloat(h, mid, wide):
    wash(h, mid, r0, r1, a0, a1, c.lightened(0.08), c.darkened(0.45))
    glow(h, mid, r0, r0 + 16.0, a0, a1, Color(k_.edge, 0.55), Color(k_.edge, 0.0))
    h.draw_arc(mid, r0, a0, a1, 120, k_.edge, 2.4, true)
- # Steps of light, wider as they climb.
- var y = 136.0
- var x = 0
+ # Steps of soft light that hang over the stars, wider as they climb.
+ var y = 138.0
  while y < wide - 20.0:
-  var half = 11.0 + (y - 136.0) * 0.03
-  h.draw_line(mid + Vector2(-half - 3, -y), mid + Vector2(half + 3, -y), Color(k_.line, 0.2), 13.0, true)
-  h.draw_line(mid + Vector2(-half, -y), mid + Vector2(half, -y), k_.line.lerp(k_.edge, clampf((y - 136.0) / wide, 0.0, 1.0)), 5.0, true)
-  y += 19.0
-  x += 1
+  h.draw_set_transform(mid + Vector2(0, -y), 0.0, Vector2(1.0, 0.4))
+  var r = 15.0 + (y - 138.0) * 0.025
+  glow(h, Vector2.ZERO, 0.0, r * 1.5, 0.0, TAU, Color(k_.line, 0.5), Color(k_.line, 0.0), 36)
+  h.draw_circle(Vector2.ZERO, r, Color("8a5ad8").lerp(Color("4a2a86"), clampf((y - 138.0) / wide, 0.0, 1.0)), true, -1.0, true)
+  h.draw_set_transform(Vector2.ZERO)
+  y += 24.0
  # The line of the floor fades as it leaves the middle.
  for side in [-1, 1]:
   h.draw_polygon(PackedVector2Array([mid + Vector2(side * 120.0, -1.2), mid + Vector2(side * (wide - 10.0), -1.2), mid + Vector2(side * (wide - 10.0), 1.2), mid + Vector2(side * 120.0, 1.2)]), PackedColorArray([Color(k_.edge, 0.9), Color(k_.edge, 0.0), Color(k_.edge, 0.0), Color(k_.edge, 0.9)]))
- # The dais: a dark round floor in a halo of violet, ringed with the same broken light.
+ # The dais: a dark round floor in a halo of violet, with the same stars under it.
  glow(h, mid, 116.0, 140.0, 0.0, TAU, Color(k_.edge, 0.4), Color(k_.edge, 0.0), 90)
  h.draw_circle(mid, 119, k_.dais, true, -1.0, true)
  glow(h, mid, 0.0, 119.0, 0.0, TAU, Color("6a30c0", 0.5), Color("6a30c0", 0.04), 80)
  h.draw_arc(mid, 119, 0, TAU, 120, k_.edge, 2.2, true)
- lights(h, mid, 96.0, 122.0, 0.0, TAU, k_.line, 1.0)
+ for j in 90:
+  var q = Vector2.from_angle(j * 2.39996) * 113.0 * sqrt((j + 0.5) / 90.0) + Vector2(sin(j * 7.1), cos(j * 4.3)) * 3.0
+  h.draw_circle(mid + q, [0.8, 1.2, 0.7, 1.5][j % 4], Color("e6d6ff", [0.4, 0.6, 0.3, 0.75][j % 4]), true, -1.0, true)
 
 ## Seats are round as in every hall. Only the frame round them tells the ages apart.
 static func frame(h, pt, rim, known):
