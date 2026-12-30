@@ -66,6 +66,7 @@ static func war_prompt(app):
 
 ## ---------------------------------------------------------------- governors
 const Troupe = preload("res://src/cast.gd")
+const Halls = preload("res://src/ui/halls.gd")
 static func governors(app, d):
  var sim = app.sim
  var ui = app.ui
@@ -242,6 +243,11 @@ class Chamber extends Control:
   var wide = size.x / 2.0 - 4.0
   var k = LOOKS[clampi(age, 0, LOOKS.size() - 1)]
   look = k
+  if k.kind in BEYOND:
+   Halls.draw(self, mid, wide)
+   for s in spots: seat(s, mid)
+   for s in spots: if s[1].known: plates(s)
+   return
   # The outer wall.
   half(mid, wide, k.dark)
   draw_arc(mid, wide - 7, PI, TAU, 160, k.wall, 11.0, true)
@@ -281,8 +287,10 @@ class Chamber extends Control:
   {"kind": "star", "wall": Color("dcdcd6"), "dark": Color("2f4650"), "pit": Color("15323f"), "low": Color("1f5264"), "high": Color("4fa3b4"), "desk": Color("e6e2d6"), "edge": Color("ffffff"), "line": Color("8ff0f0"), "stairs": Color("1f7486"), "dais": Color("1c4a5a"), "chair": Color("27464f")},
   {"kind": "spiral", "wall": Color("c9a86a"), "dark": Color("1a2044"), "pit": Color("141a3c"), "low": Color("1f2c66"), "high": Color("4c60b4"), "desk": Color("dccdb0"), "edge": Color("fff0cf"), "line": Color("ffd78a"), "stairs": Color("34479c"), "dais": Color("1f2a5c"), "chair": Color("28325c")},
   {"kind": "web", "wall": Color("f6f3fb"), "dark": Color("2a3152"), "pit": Color("161c38"), "low": Color("6272a0"), "high": Color("b4c1e4"), "desk": Color("f2eef8"), "edge": Color("ffffff"), "line": Color("f3c8f0"), "stairs": Color("7d8cc0"), "dais": Color("252e58"), "chair": Color("3c4670")}]
- ## Each space hall grows out of the hall of screens: its panels lengthen, join, and end as one band of light.
- const LIT = ["screens", "star", "spiral", "web"]
+ ## The halls of the space ages are built otherwise, each in its own way. See halls.gd.
+ const BEYOND = ["star", "spiral", "web"]
+ ## What their walls take from the depth of the hall.
+ func depth(): return 26.0 if LOOKS[clampi(age, 0, LOOKS.size() - 1)].kind in BEYOND else 0.0
  const FLAGS = [Color("b23a3a"), Color("2f6fb0"), Color("d8a93a"), Color("3f8a55"), Color("7a4a9a"), Color("d77a35")]
 
  func fan(mid, r0, r1, a0, a1, c):
@@ -364,32 +372,6 @@ class Chamber extends Control:
      fan(mid, wide - 17, wide - 3, a - 0.1, a + 0.1, Color("101a26"))
      fan(mid, wide - 15, wide - 5, a - 0.095, a + 0.095, [Color("2f8fd0"), Color("3aa6a0"), Color("5a7fd6")][j % 3])
      for x in 3: fan(mid, wide - 13, wide - 11 + x * 2, a - 0.07 + x * 0.045, a - 0.045 + x * 0.045, Color(1, 1, 1, 0.65))
-   "star":
-    # The screens grow longer, and a strip of light runs between them. They show the orbits of the home system.
-    draw_arc(mid, wide - 10, PI, TAU, 180, Color(line, 0.55), 2.0, true)
-    for j in 9:
-     var a = PI + PI * (j + 0.5) / 9.0
-     fan(mid, wide - 18, wide - 2, a - 0.135, a + 0.135, Color("0c1c24"))
-     fan(mid, wide - 16, wide - 4, a - 0.13, a + 0.13, [Color("2a94a8"), Color("3fb0a6"), Color("3f86b8")][j % 3])
-     for x in 3: draw_arc(mid, wide - 13 + x * 3, a - 0.1, a + 0.1, 12, Color(1, 1, 1, 0.4), 1.0, true)
-     for x in 3: draw_circle(mid + Vector2.from_angle(a + [-0.06, 0.03, 0.075][(j + x) % 3]) * (wide - 13 + x * 3), 1.9, Color(1, 1, 1, 0.95), true, -1.0, true)
-   "spiral":
-    # Slender panes set in gilded ribs, and a lamp on every rib.
-    for j in 20:
-     var a = PI + PI * (j + 0.5) / 20.0
-     fan(mid, wide - 17, wide - 3, a - 0.064, a + 0.064, Color("120f2a"))
-     fan(mid, wide - 15, wide - 5, a - 0.059, a + 0.059, [Color("3f62c4"), Color("5a5cc8"), Color("3a80c0")][j % 3])
-     draw_line(mid + Vector2.from_angle(a - 0.045) * (wide - 13), mid + Vector2.from_angle(a + 0.045) * (wide - 7), Color(1, 1, 1, 0.5), 1.2, true)
-    for j in 21:
-     var at = mid + Vector2.from_angle(PI + PI * j / 20.0) * (wide - 10)
-     draw_circle(at, 7.5, Color(line, 0.16), true, -1.0, true)
-     draw_circle(at, 3.6, Color("fff0c8"), true, -1.0, true)
-   "web":
-    # The panes have joined into one band of light, held by white joints.
-    draw_arc(mid, wide - 10, PI, TAU, 180, Color("232b50"), 15.0, true)
-    for j in 60: fan(mid, wide - 15, wide - 5, PI + PI * j / 60.0, PI + PI * (j + 1.03) / 60.0, Color("c78fdc").lerp(Color("6fa4f0"), 0.5 + 0.5 * sin(j * 0.42)))
-    for x in 2: draw_arc(mid, wide - 15 + x * 10, PI, TAU, 180, Color(1, 1, 1, 0.75), 1.4, true)
-    for j in 31: draw_circle(mid + Vector2.from_angle(PI + PI * j / 30.0) * (wide - 10), 2.6 if j % 5 else 5.0, Color(1, 1, 1, 0.9), true, -1.0, true)
    _: post.call(48, 4, 1.5, 3.0)
 
  ## One tier of seats. Each is a step higher than the one before it, so it catches more light and drops a shadow inward.
@@ -413,11 +395,7 @@ class Chamber extends Control:
    draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(look.line, 0.6), 1.2, true)
    if look.kind == "marble": for g in 2: draw_arc(mid, r + px * (0.3 + 0.5 * g), a0, a1, 120, Color(1, 1, 1, 0.28), 1.5, true)
    if look.kind == "glaze": for j in 40: if j % 2: draw_arc(mid, r - px - 7.0, lerpf(a0, a1, j / 40.0), lerpf(a0, a1, (j + 1) / 40.0), 6, Color("2f74b8"), 6.0, true)
-   if look.kind in LIT: draw_arc(mid, r - px - 15.0, a0, a1, 120, Color(look.line, 0.45), 2.4, true)
-   if age >= 12:
-    # Light under the desk and along the back of the tier, a little more with each age.
-    draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(look.line, 0.1 + 0.05 * (age - 12)), 6.0, true)
-    draw_arc(mid, r + px + 12.0, a0, a1, 120, Color(look.line, 0.3 + 0.12 * (age - 12)), 1.4, true)
+   if look.kind == "screens": draw_arc(mid, r - px - 15.0, a0, a1, 120, Color(look.line, 0.45), 2.4, true)
    var u = Vector2.from_angle(a1 if side == 0 else a0)
    draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), look.edge.darkened(0.15), 5.0, true)
 
@@ -473,25 +451,7 @@ class Chamber extends Control:
   elif look.kind == "iron":
    for j in 32: fan(mid, 84, 92, TAU * j / 32.0, TAU * (j + 0.5) / 32.0, Color(look.line, 0.7))
   else:
-   var c = Color(look.line, 0.38)
-   if look.kind == "star":
-    # The star of home and the paths round it.
-    for j in 3: draw_arc(mid, 36 + j * 15, 0, TAU, 80, c, 1.2, true)
-    for e in [[36, 0.3], [51, 2.8], [66, 5.6], [66, 3.6]]: draw_circle(mid + Vector2.from_angle(e[1]) * e[0], 3.0, Color(look.line, 0.75), true, -1.0, true)
-    for j in 16: draw_line(mid + Vector2.from_angle(TAU * j / 16.0) * 14, mid + Vector2.from_angle(TAU * j / 16.0) * (30 if j % 2 == 0 else 23), c, 1.3, true)
-   elif look.kind == "spiral":
-    for arm in 4:
-     var arc = PackedVector2Array()
-     for j in 40: arc.append(mid + Vector2.from_angle(TAU * arm / 4.0 + j / 39.0 * 3.4) * lerpf(8.0, 70.0, j / 39.0))
-     draw_polyline(arc, Color(c, 0.5 if arm % 2 == 0 else 0.28), 1.8 if arm % 2 == 0 else 1.2, true)
-   elif look.kind == "web":
-    var knots = range(24).map(func(k): return Vector2.from_angle(k * 2.39996) * 70.0 * sqrt((k + 0.6) / 24.0) + Vector2(sin(k * 7.1), cos(k * 4.3)) * 4.0)
-    for j in knots.size():
-     var near = range(knots.size())
-     near.sort_custom(func(a, b): return knots[a].distance_squared_to(knots[j]) < knots[b].distance_squared_to(knots[j]))
-     for i in near.slice(1, 4): draw_line(mid + knots[j], mid + knots[i], Color(c, 0.3), 1.1, true)
-    for q in knots: draw_circle(mid + q, 1.9, Color(look.line, 0.7), true, -1.0, true)
-   elif look.kind == "screens":
+   if look.kind == "screens":
     # The globe on the emblem of the nations.
     for j in 3: draw_arc(mid, 24 + j * 22, 0, TAU, 70, Color(look.line, 0.35), 1.2, true)
     for j in 4: draw_line(mid - Vector2.from_angle(PI * j / 4.0) * 68, mid + Vector2.from_angle(PI * j / 4.0) * 68, Color(look.line, 0.35), 1.2, true)
@@ -512,13 +472,14 @@ class Chamber extends Control:
   var over = out.orthogonal()
   # The chair, seen from straight above: an even rim round whoever sits in it, on the very same centre.
   var rim = px + maxf(4.0, px * 0.12)
-  draw_circle(pt, rim, look.chair if officer or row.known else Color("2a2f33"), true, -1.0, true)
-  draw_arc(pt, rim, 0, TAU, 64, Color(look.line, 0.75) if officer else look.chair.lightened(0.22) if row.known else Color("4b555a"), 1.5, true)
+  if look.kind in BEYOND: Halls.frame(self, pt, px, rim, officer or row.known, out.angle())
+  else: draw_circle(pt, rim, look.chair if officer or row.known else Color("2a2f33"), true, -1.0, true)
+  if look.kind not in BEYOND: draw_arc(pt, rim, 0, TAU, 64, Color(look.line, 0.75) if officer else look.chair.lightened(0.22) if row.known else Color("4b555a"), 1.5, true)
   # Tablets of clay from the first cities on, then parchment, paper, and screens at last.
-  if not officer and age >= 3:
+  if not officer and age >= 3 and look.kind not in BEYOND:
    var desk = pt - out * (px + 8.0)
    var u = clampf(px / 30.0, 0.45, 1.0)
-   for x in [-1, 1]: draw_colored_polygon(PackedVector2Array([desk + over * x * px * 0.62 - over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 4 * u + out * 3.5 * u, desk + over * x * px * 0.62 - over * 4 * u + out * 3.5 * u]), (Color("e9e2cf") if age < 12 else look.line.lightened(0.35)) if row.known else Color("8d8f88"))
+   for x in [-1, 1]: draw_colored_polygon(PackedVector2Array([desk + over * x * px * 0.62 - over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 4 * u + out * 3.5 * u, desk + over * x * px * 0.62 - over * 4 * u + out * 3.5 * u]), Color("e9e2cf") if row.known else Color("8d8f88"))
   if not row.known:
    # Someone sits here whom you have not met.
    draw_circle(pt, px, look.pit.darkened(0.2), true, -1.0, true)
@@ -860,7 +821,7 @@ static func seat_all(app, hall, benches, c, open):
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
  # The aisle always runs down the middle, however many sit on either side.
  var arc = hall.SWEEP - 0.045
- var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arc, most)
+ var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0 - hall.depth(), arc, most)
  # Both halves seat faces of one size, so that their tiers meet across the aisle, unless one side is so much fuller
  # that the other would stand half empty.
  var one = int(minf(rows.call(0, 44)[0][1], rows.call(1, 44)[0][1]))

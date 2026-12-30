@@ -1,5 +1,6 @@
 extends "res://tests/food_names_shots.gd"
-## Pictures of what 0.63 changed: the council halls of the three space ages and the page of a structure that goes out of use. OUT is the folder.
+## Pictures of the council halls from the Information age on. OUT is the folder, AGES a few of 0 to 14. FULL=1 keeps the seats of the world's
+## peoples in every hall, so that only the halls differ.
 ## OUT=/tmp/shots xvfb-run -a -s "-screen 0 1440x810x24" godot --fixed-fps 60 --rendering-driver opengl3 --script tests/v63_halls.gd
 func run():
 	RenderingServer.render_loop_enabled = false
@@ -17,15 +18,15 @@ func run():
 	await ready_()
 	app.close()
 	var sim = app.sim
-	for f in sim.players:
-		for i in sim.world.tiles.size(): f.seen[i] = true
+	var full = OS.get_environment("FULL") == "1"
+	for f in sim.players: for i in sim.world.tiles.size(): f.seen[i] = true
 	var ages = Array(OS.get_environment("AGES").split(",", false)).map(func(x): return int(x))
-	for age in ages if ages else [12, 13, 14]:
-		for k in sim.lore.order: if sim.lore.nodes[k].age <= age and not sim.has(k): sim.p.tech.append(k)
+	for age in ages if ages else [11, 12, 13, 14]:
+		for k in sim.lore.order: if sim.lore.nodes[k].age <= (mini(age, 11) if full else age) and not sim.has(k): sim.p.tech.append(k)
 		sim.p.age = age
 		app.open("Diplomacy")
 		for n in 90: await process_frame
-		await snap("hall_%d" % age)
+		await snap("%s_%d" % ["full" if full else "hall", age])
 	app.close()
 	print("OK v63_halls")
 	quit()
