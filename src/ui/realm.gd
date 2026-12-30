@@ -120,9 +120,9 @@ static func governors(app, d):
  if live: ui.txt(edge, "“" + app.Stages.line(key, "greet") + "”", 356, 190, 296, 44, 13, ui.TEXT, false, 0, true)
  var S = sim.Stewards
  # What they are told to aim for, and which cities they run. Worlds and stars are looked after by their crafts alone.
- if not g.has("place"):
+ if not g.has("place") or S.worldly(sim, g):
   var runs = S.cities(sim, p, g).map(func(c): return c.name)
-  ui.fit(ui.txt(edge, "Runs %d of %d   ·   %s" % [runs.size(), S.reach(sim, g), ", ".join(runs)] if runs else ("Runs no city yet" if not seat or not G.seated(sim, g) else "You run this city yourself"), 356, 112, 296, 20, 13, ui.PALE), 296)
+  ui.fit(ui.txt(edge, ("Runs all %d   ·   %s" % [runs.size(), ", ".join(runs)] if S.worldly(sim, g) else "Runs %d of %d   ·   %s" % [runs.size(), S.reach(sim, g), ", ".join(runs)]) if runs else ("Runs no city yet" if not seat or not G.seated(sim, g) else "You run this city yourself"), 356, 112, 296, 20, 13, ui.PALE), 296)
  var goal = G.LEVELS[G.level(g) - 1] if G.level(g) <= G.LEVELS.size() else 0
  ui.txt(d, "Level %d   ·   %s" % [G.level(g), "%d of %d experience" % [g.xp, goal] if goal else "mastered"], x + 356, 324, 296, 24, 14, ui.GOLD)
  if goal: ui.meter(d, x + 356, 350, 280, float(g.xp) / goal)
@@ -148,7 +148,7 @@ static func governors(app, d):
    ui.txt(e, row[0], 44, 4, 164, 24, 14, ui.PALE, true)
    ui.txt(e, row[1], 44, 26, 164, 26, 12, ui.TEXT, false, 0, true)
   y += 160
- if not g.has("place"):
+ if true:
   var aim = g.get("focus", "Balanced")
   ui.txt(d, "Aim   ·   " + aim, x, y, 170, 34, 15, ui.GOLD)
   preload("res://src/ui/steward.gd").aims(app, d, x + 170, y, 330, aim, func(k):
@@ -159,20 +159,20 @@ static func governors(app, d):
   ui.btn(d, "May buy" if not p.get("thrift", false) else "May not buy", x + 510, y, 140, 34, func(): p.thrift = not p.get("thrift", false); app.rebuild(), 3 if not p.get("thrift", false) else 0, "Whether governors may pay to finish work, at most a tenth of the treasury and one purchase a turn", 14)
   y += 44
  # Cities are chosen on the map itself. Worlds, which the map does not show, are listed here.
- ui.txt(d, "Takes %d turns to settle in, then runs the city. Each level adds one more city joined to it by road or trade" % G.SETTLE, x + 330, y, 330, 42, 13, ui.MUTED, false, 0, true)
+ ui.txt(d, "Takes %d turns to settle in, then runs everything there. In a city, each level adds one more joined to it by road or trade" % G.SETTLE, x + 330, y, 330, 42, 13, ui.MUTED, false, 0, true)
  var towns = app.seat_towns(g)
  var pick = ui.btn(d, "Choose a city on the map", x, y, 310, 42, app.pick_seat.bind(g) if towns else Callable(), 1 if towns and not seat else 0, "" if towns else "No city can take a governor", 17)
  pick.name = "PickCity"
- if not sim.Heavens.away(sim, p): return
- var far = sim.Heavens.places(sim, p)
- far.sort_custom(func(m, n): return sim.Heavens.folk(sim, p, m) > sim.Heavens.folk(sim, p, n))
+ var far = G.posts(sim, p)
+ if far.is_empty(): return
+ far.sort_custom(func(m, n): return G.folk(sim, p, m) > G.folk(sim, p, n))
  var a = ui.scroll(d, x - 4, y + 52, 672, 734 - y - 66, ceili(far.size() / 3.0) * 48)
  for j in far.size():
   var place = far[j]
   var who = G.of_place(p, place)
-  var b = ui.btn(a, "", (j % 3) * 216, int(j / 3) * 48, 210, 42, post_far.bind(app, g, place), 3 if who == g else 0, "Takes office in %d turns%s" % [G.away(sim, place), ".  Held by %s, who would wait for a new post" % who.name if who and who != g else ""])
-  ui.fit(ui.txt(b, place, 10, 1, 128, 40, 15, ui.PALE), 126)
-  ui.fit(ui.txt(b, who.name if who and who != g else "%d" % sim.Heavens.folk(sim, p, place), 140, 1, 62, 40, 13, ui.MUTED, false, 2), 60)
+  var b = ui.btn(a, "", (j % 3) * 216, int(j / 3) * 48, 210, 42, post_far.bind(app, g, place), 3 if who == g else 0, "%s\nTakes office in %d turns%s" % [G.post_label(sim, p, place), G.SETTLE if place == G.world(sim) else G.away(sim, place), ".  Held by %s, who would wait for a new post" % who.name if who and who != g else ""])
+  ui.fit(ui.txt(b, "All cities of " + place if place == G.world(sim) else place, 10, 1, 128, 40, 15, ui.PALE), 126)
+  ui.fit(ui.txt(b, who.name if who and who != g else ("station" if G.folk(sim, p, place) < 1 else "%d" % G.folk(sim, p, place)), 140, 1, 62, 40, 13, ui.MUTED, false, 2), 60)
 
 static func portrait(app, parent, g, x, y, px):
  var edge = app.ui.panel(parent, x, y, px, px, Color("2f9a955c"), app.ui.GOLD, 4, false)

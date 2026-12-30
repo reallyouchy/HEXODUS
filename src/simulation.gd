@@ -1614,7 +1614,11 @@ func buy(c, k):
  if not paid(c, k):
   if not c.has("paid"): c.paid = {}
   c.paid[k] = 1
+ var last = uid
  complete_item(c, k)
+ # Whoever was paid for musters this turn and marches from the next. Only hired swords come ready for the road.
+ if k in UNITS and k not in Intrigue.FLAGLESS: for u in units: if u.uid > last and u.owner == c.owner: u.mp = 0
+ if k in UNITS and not Stewards.acting: for u in units: if u.uid > last: u.erase("steward")
  if k not in UNITS:
   if c.has("queue"): c.queue.erase(k)
   if c.job == k:
@@ -2469,8 +2473,6 @@ const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium", "Hussars": "Hunga
 func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
 var own_orders = {}
 func allowed(k, c):
- # Nobody leaves for new land from a city that runs itself.
- if c and k in Stewards.LEAVERS and Stewards.run(c): return false
  # Nothing is mended where the water stands or the fire burns.
  if c and Instead.repairs(self, c, k) and Perils.barred(world.tiles[order_site(k) if "@" in k else c.get("sites", {}).get(k, c.at)], turn): return false
  if "@" in k: return improve_check(c, order_name(k), order_site(k)) == ""
@@ -2531,7 +2533,11 @@ func enqueue(k, c):
  if k in WONDERS and place_choice(c, k) < 0: return false
  if "@" in k and towns(c.owner).any(func(o): return ([o.job] + o.get("queue", [])).any(func(x): return order_site(x) == order_site(k) and Highways.link(order_name(x)) == Highways.link(order_name(k)) and (o == c or not Highways.link(order_name(k))))): return false
  if not pay_order(c, k): return false
- if not c.job: c.job = k
+ if not Stewards.acting and k in UNITS and Stewards.run(c):
+  if not c.has("by_hand"): c.by_hand = {}
+  c.by_hand[k] = true
+ # Steady work never ends, so whatever the player orders in a city that runs itself takes its place at once.
+ if not c.job or c.job in Projects.STEADY and Stewards.run(c): c.job = k
  else:
   if not c.has("queue"): c.queue = []
   c.queue.append(k)
@@ -2671,7 +2677,9 @@ func complete_item(c, k):
   var fresh = spawn(p.id, k, Siege.berth(self, p.id, k, shore(c) if UNITS[k][7] == "Sea" else c.at))
   if UNITS[k][2] > 0: fresh.xp += 6 * int("Barracks" in c.built) + Governors.sum(self, c, "xp")
   Civics.trained(self, c, fresh)
-  if Stewards.run(c): fresh.steward = c.at
+  # A unit that the player ordered here waits for the player. The governor's own go under the governor.
+  if c.get("by_hand", {}).has(k): c.by_hand.erase(k)
+  elif Stewards.run(c) and k not in Stewards.LEAVERS: fresh.steward = c.at
   act("train")
   if UNITS[k][7] == "Sea": act("ships")
   if Warfare.arm(k) != "": act("arm " + Warfare.arm(k))
@@ -2821,7 +2829,7 @@ func tick_city(c):
  Life.demographics(self, c, v[0])
  if Works.cores(c).size() < Works.core_limit(self, c):
   # Players choose where their megacities spread. Everyone else takes the best tile.
-  if c.owner >= humans or p.get("autopilot", false):
+  if c.owner >= humans or p.get("autopilot", false) or Stewards.run(c):
    var wider = Works.core_choice(self, c)
    if wider >= 0: Works.urbanize(self, c, wider)
  # Walls are patched whenever a turn passes without a blow, even under siege. The people mend only when it lifts.
@@ -4478,8 +4486,6 @@ func settle_check(s, tile = -1):
  if s.to: return "Still under way"
  if s.scale != "planetary" or Realms.kind(self, "planetary", name) not in ["Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"]: return "Nowhere to land here"
  if not surface_open(p, name): return "Send a probe to %s first" % name
- # Settlers go down only where a station of yours already circles.
- if not Realms.station_at(p, name): return "Establish an orbital station over %s first" % name
  var giant = Realms.kind(self, "planetary", name) in ["Gas giant", "Ice giant"]
  if giant and not has("Engineered Biospheres"): return "Floating cities in the clouds require Engineered Biospheres"
  if not giant and not breathable(p, name) and not has("Engineered Biospheres") and (tile < 0 or Terraform.dome_over(self, p, name, tile) < 0): return "Nobody can breathe here. Dome cities require Engineered Biospheres"

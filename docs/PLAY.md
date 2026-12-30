@@ -38,6 +38,20 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.60.0
+
+- **Governors everywhere.** From the Planetary Age a governor can run a whole world and all its cities. Orbital, stellar and galactic stations take governors too. A governor looks after everything at their scale: work, purchases, land, new districts, wonders, troops, trade and craft. Take a single city or place back whenever you like.
+- **Your orders in a governed city.** Its Production panel has Governor, Queue and Buy. What you queue goes first, and the units you order are yours to command.
+- **Settlers need no station.** Once you have landed on the Moon they can set out for any world you know.
+- **Bought units** cannot move on the turn you buy them, on the ground or in space. Mercenaries march at once.
+- **Towns on other worlds** stand on the ground and grow like those at home, under a dome of glass. Only gas and ice giants still have platforms.
+- **Stations work like cities.** Their buildings are docked to the station itself. Infrastructure orbits on its own.
+- **Space maps.** The small map has the same lenses and map options as on the ground. Craft and works circle more slowly, routes show only for the craft in hand or under the pointer, and the view stays with the craft you pick, even under way.
+- **Great waterfalls** show their curtains and spray as soon as you come near. A far tile still being prepared could keep them hidden.
+- **Rivers and dams.** Rivers lie in their beds beside canyons, falls and other wonders. A dam is set into the hills at both ends, its lake narrows into the river, and no levee or sea wall shares its tile.
+- **Forts** of every age have the size of the Middle Age fort.
+- **Culture** in the top bar's summary shows your share of the world's culture.
+
 ## New in 0.59.0
 
 - **New games.** Rivals are drawn at random unless you name them.

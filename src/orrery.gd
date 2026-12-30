@@ -431,7 +431,14 @@ func furnish():
   thing.scale = Vector3.ONE * size
   var k = placed.get(place, 0)
   placed[place] = k + 1
-  riders.append({"node": thing, "place": place, "far": size_of(place) * (1.42 + 0.11 * (k % 5)) + 0.07 + 0.012 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.42 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
+  riders.append({"node": thing, "place": place, "far": size_of(place) * (1.42 + 0.11 * (k % 5)) + 0.07 + 0.012 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.09 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
+ # A station grows as a city does: its buildings are joined to it, and its infrastructure flies by itself.
+ var hubs = {}
+ var hub_at = func(place, tone):
+  if not hubs.has(place):
+   hubs[place] = craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone)
+   hang.call(hubs[place], place, 0.22 if place == system.key else 0.1)
+  return hubs[place]
  var fix = func(thing, place):
   moving.add_child(thing)
   riders.append({"node": thing, "fixed": place, "spin": 0.05})
@@ -441,15 +448,15 @@ func furnish():
   if not mine and not f.has("realm"): continue
   var tone = sim.hue(f)
   var r = R.state(f)
+  hubs.clear()
   var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
   for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.08)
   if system.own and mine:
    if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.08)
    if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.06)
   for place in r.get("stations", {}): if nodes.has(place) and known.call(place):
-   var hub_ = craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone)
+   var hub_ = hub_at.call(place, tone)
    if mine: plates.hubs[place] = hub_
-   hang.call(hub_, place, 0.22 if place == system.key else 0.1)
   for place in r.built:
    if place == name:
     for k in r.built[place]: if k in ["Ringworld", "Stellar engine"]: fix.call(named(monument(k, system.ring_at if k == "Ringworld" and system.ring_at > 0.0 else nodes[system.key].get_meta("wide", SUN), tone), k), system.key)
@@ -470,7 +477,8 @@ func furnish():
      if out <= 0.0: out = size_of(place) * 2.6 + 0.12
      var m = named(monument(k, size_of(place) * (0.8 if host_ else 0.45), tone), k)
      moving.add_child(m)
-     riders.append({"node": m, "place": giant.name if host_ else place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.12, "lift": 0.0})
+     riders.append({"node": m, "place": giant.name if host_ else place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.03, "lift": 0.0})
+    elif R.hall(k): dock(hub_at.call(place, tone), named(craft(work_kind(k), tone), k), tone)
     else: hang.call(named(craft(work_kind(k), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
@@ -491,7 +499,6 @@ func furnish():
     burn.position = Vector3(0, 0, 0.6)
     ship.add_child(burn)
     riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
-    path(s.at, s.to, s.since, s.due, tone)
   if not mine: continue
   for m in f.space.get("missions", []):
    if not nodes.has(m.target): continue
@@ -500,7 +507,6 @@ func furnish():
    probe.scale = Vector3.ONE * 0.1
    probe.add_child(badge(sim.Emblems.of("Satellite"), Color("ffdc78"), 0.00026, 70))
    riders.append({"node": probe, "trip": [system.home_body(), m.target, m.launched, m.arrive]})
-   path(system.home_body(), m.target, m.launched, m.arrive, Color("ffdc78"))
   for w in r.work:
    if R.PROJECTS[w.kind][0] != "planetary" or not nodes.has(w.place): continue
    var home = system.home_body()
@@ -516,12 +522,11 @@ func furnish():
     rock.position = Vector3(0, 0, 0.9)
     tug.add_child(rock)
     riders.append({"node": tug, "round": [home, w.place, since, w.due], "rock": rock})
-    path(w.place, home, (since + w.due) / 2.0, w.due, Color("ffb765"))
    elif w.kind == "Giant skimming":
     riders.append({"node": tug, "skim": w.place})
     tug.add_child(flare(1.6, Color(1.0, 0.7, 0.4, 0.8)))
    elif w.kind == "Grand tour" and system.own: riders.append({"node": tug, "tour": [since, w.due]})
-   else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.8, "lift": 0.0})
+   else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.2, "lift": 0.0})
   if system.own and (r.get("guard", 0) or "Planetary defense" in r.done):
    var am = ShaderMaterial.new()
    am.shader = preload("res://art/air.gdshader")
@@ -542,7 +547,6 @@ func furnish():
    moving.add_child(ship)
    ship.scale = Vector3.ONE * 0.11
    riders.append({"node": ship, "trip": [x.at, x.to, x.since, x.due]})
-   path(x.at, x.to, x.since, x.due, tone)
  for e in sim.Tempests.all(sim): if e.scale == "planetary" and nodes.has(e.place) and sim.Tempests.seen(sim, sim.p, e):
   var row = sim.Tempests.KINDS[e.kind]
   var sign_ = Node3D.new()
@@ -656,7 +660,7 @@ func place():
    if back: fly(e.node, between(r[1], r[0], half, r[3], here), between(r[1], r[0], half, r[3], here + 0.05), spot_of(r[0], r[3]))
    else: fly(e.node, between(r[0], r[1], r[2], half, here), between(r[0], r[1], r[2], half, here + 0.05), spot_of(r[1], half))
   elif e.has("skim"):
-   var a = spin * 0.9
+   var a = spin * 0.25
    var r = size_of(e.skim) * (1.03 + 0.35 * absf(sin(a * 0.5)))
    e.node.position = nodes[e.skim].global_position + Vector3(cos(a), 0.15, sin(a)) * r
    e.node.look_at(e.node.position + Vector3(-sin(a), 0, cos(a)))

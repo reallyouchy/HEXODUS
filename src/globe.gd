@@ -632,6 +632,8 @@ var lens_tex
 var scatter = {}
 var spots = {}
 var grid = 0.17
+## The ground of another world: no game is played on this globe itself, but its lenses and its grid can be shown.
+var abroad = false
 
 ## The ground read for a band of settlers, as {tile: color}. While a band is in hand it takes the place of the chosen lens
 ## and is painted by the same hand.
@@ -843,6 +845,11 @@ var fine_rest = []
 func refine(budget = 4000, only_wonders = false):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
+ # Work begun on far country gives way to a wonder that came into view, or its water and spray would wait for all the rest.
+ if fine_job != null and not fine_job.haste and range_now < 9.0:
+  know_middles()
+  var eye = shell.basis.inverse() * Vector3.BACK
+  if sights.any(func(i): return not fine_grade.has(i) and i != fine_job.id and eye.distance_to(middles[i]) < 0.5 and laid(i) and not w.carve.has(i)): fine_job = null
  if fine_job == null:
   var axis = shell.basis.inverse() * Vector3.BACK
   # Once everything in view is as fine as it should be, there is nothing to look for until something moves.
@@ -1382,6 +1389,7 @@ func build_world():
  surface_heights.resize(w.tiles.size())
  deck_cache.clear()
  brinks.clear()
+ ledges.clear()
  for child in land.get_children():
   land.remove_child(child)
   child.queue_free()
@@ -2090,6 +2098,7 @@ func river_lines(id, incoming):
  if t.get("falls", false) and t.get("natural_id", -1) not in Planet.FALLS:
   marks.append_array([0.46, 0.468, 0.476, 0.484, 0.492])
   marks.sort()
+ var brink = INF
  for f in marks:
   var at = w.river_at(id, f)
   var width = w.spacing * Planet.Geology.channel_width(t, q, f)
@@ -2100,6 +2109,15 @@ func river_lines(id, incoming):
   var h = maxf(vis_h(w.river_height(t, q, f)) + 0.011 * w.lay, floor_h + 0.004)
   if ends: h = lerpf(h, floor_h + 0.004, smoothstep(0.3, 0.7, f))
   h = scape.Waters.sunk(w, id, at[0], h)
+  # A wonder, a hollow or a cutting can lie lower than the river was planned to run. Water never stands over its banks, nor
+  # climbs again on its way down.
+  # A great fall is shaped to its own lip and gorge.
+  if t.get("falls", false): brink = INF
+  elif out.size() % 3 == 0 or f == 1.0: brink = brim(id, at, width)
+  h = minf(h, maxf(brink, floor_h + 0.004) if outlet != "Wetland" else brink)
+  if out and not t.get("navigable", false) and not t.get("falls", false): h = minf(h, out[-1][2])
+  # Nor does it sink into its own bed.
+  if outlet not in ["Estuary", "Delta", "Wetland"] and not t.get("falls", false): h = maxf(h, w.landscape(at[0], id)[0] + 0.0035)
   if out:
    var seg = maxf(0.001, out[-1][0].distance_to(at[0]) * R)
    grade = lerpf(grade, clampf((out[-1][2] - h) / seg * 2.0, 0.0, 1.0), 0.75)
@@ -2132,6 +2150,27 @@ func river_lines(id, incoming):
     arm.append([v, r, h, 1.0 - smoothstep(6.0, 13.0, k), at[0].cross(at[1]).normalized(), t.heat, 0.25, 0.0, 0.3, 0.0] + (into + [smoothstep(0.02, 0.62, f)] if meets else []))
    lines.append(arm)
  return lines
+
+## Tiles whose river passes the edge of a cliff, where the water must fall with the ground and not reach out over it.
+var ledges = {}
+## Whether a tile holds a fall or the gorge right below one.
+func below_fall(i): return w.tiles[i].get("falls", false) or w.tiles[i].adj.any(func(j): return w.tiles[j].get("falls", false) and w.tiles[j].river == i)
+## How high water can stand at a station of a river before it runs over: the lower of its two banks, though never under the bed.
+func brim(id, at, width):
+ var bed = w.landscape(at[0], id)[0]
+ var least = INF
+ for dir in [-1.0, 1.0]:
+  var top = -INF
+  for q in [1.15, 1.55, 2.0]:
+   var v = (at[0] + at[1] * dir * width * q).normalized()
+   var o = w.locate(v, id)
+   if w.tiles[o].water:
+    top = INF
+    break
+   top = maxf(top, w.landscape(v, o)[0])
+  least = minf(least, top)
+ if least < bed - 0.015: for i in [id] + Array(w.tiles[id].adj): ledges[i] = true
+ return maxf(least - 0.001, bed + 0.0035)
 
 ## Rivers are sheets of water laid over the cut ground. Every corner of a fine mesh asks how far it lies
 ## from the nearest streams and takes its level, flow and depth from them, so bends never fold,
@@ -2252,11 +2291,16 @@ func river_corner(flat, segs, c, edge, known):
   var whole = lerpf(strength, smoothstep(0.0, 0.3, strength), clampf(still * 2.0, 0.0, 1.0) * (1.0 - smoothstep(0.85, 1.0, best)))
   # Where that water also stands beside the stream, no bank parts the two.
   acc[1] = total * lerpf(whole, strength * (1.0 - smoothstep(0.45, 1.0, best) * clampf(still * 2.0, 0.0, 1.0)), there)
+ if best > 0.25 and best <= 0.92 and ledges.has(c) and not w.carve.has(c) and not below_fall(c):
+  # Beside a drop the water follows the rock down.
+  var floor_ = w.landscape(v, c)[0]
+  if h > 0.012: h = lerpf(h, maxf(floor_ + 0.012, 0.004), smoothstep(0.03, 0.1, (h - floor_) / w.lay) * smoothstep(0.25, 0.65, best))
  # Water lies level in its cut bed; only the damp bank climbs with the ground.
  if best > 0.92:
   var ground = w.landscape(v, c)[0] + 0.004
   # It climbs a bank and not a cliff: against a wall it stays level and ends in the rock.
   var climb = (ground - h) / w.lay
+  if ledges.has(c) and not w.carve.has(c) and not below_fall(c) and h > 0.012: h = lerpf(h, maxf(ground + 0.008, 0.004), smoothstep(0.03, 0.1, (h - ground) / w.lay))
   h = maxf(h, minf(ground, h + 0.02 * w.lay)) if best < 1.05 else lerpf(h, minf(ground, h + 0.02 * w.lay), smoothstep(1.05, 1.5, best))
   acc[1] *= 1.0 - smoothstep(0.02, 0.045, climb)
  var out = [v * (R + h), best * best, acc[2].normalized(), Color(acc[3] / total, acc[1] / total, acc[4] / total, acc[5] / total), acc[6] / total, acc[7] / total, still, tone]
@@ -2923,7 +2967,7 @@ func paint(brief = false):
    var r = 2.6 if on else 1.6
    var got = w.rings(c.at, ceili(r) + 1)
    for i in got: if w.tiles[i].owner == c.owner and w.near(c.at, i) < r: bright[i] = maxi(bright.get(i, 0), c.pop)
- var tinted = (lens != 0 or not survey.is_empty()) and not title
+ var tinted = (lens != 0 or not survey.is_empty()) and (not title or abroad)
  for i in w.tiles.size():
   var t = w.tiles[i]
   var seen = laid(i)
@@ -2960,7 +3004,7 @@ func paint(brief = false):
   oc.a = (1.0 if sim.has("Electricity", sim.players[k]) else 0.0) if sim and k < sim.players.size() else 0.0
   owners.append(oc)
  terrain_mat.set_shader_parameter("owners", owners)
- terrain_mat.set_shader_parameter("grid", 0.0 if title or staging else grid)
+ terrain_mat.set_shader_parameter("grid", 0.0 if title and not abroad or staging else grid)
  # Another world opened from space is seen whole from the first frame, even while its ground is still being cut,
  # so no fog of clouds lies over it while it loads.
  var all_seen = 1.0 if showcase or (title or full_sight) and shown.size() == w.tiles.size() else 0.0

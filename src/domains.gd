@@ -4,6 +4,7 @@ const Arms = preload("res://src/heraldry.gd")
 ## holds the nearest place, and a line in their colour runs round the outside, with light falling inward from it.
 ## Neighbouring places of one people join into one realm. Where two peoples share a place, they share the cells round it.
 const TAN = 1.7320508
+const Lens = preload("res://src/ui/skylens.gd")
 static var paint
 var map
 var asked = []
@@ -35,6 +36,8 @@ func claim(seats, far, size):
  was = []
 
 func _process(_d):
+ body.visible = Lens.show.borders
+ held_bubbles.visible = Lens.show.borders
  if not map.visible: return
  # A galaxy with nobody in it, as on the title screen, keeps no borders from the last one that was drawn.
  if map.nodes.is_empty():

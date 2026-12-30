@@ -63,6 +63,8 @@ func write(m, box, tone):
 var marks = []
 var chart_key = []
 func key():
+ # The ground of another world keeps its towns on the globe itself.
+ if not "game" in atlas or atlas.game == null: return [size]
  var game = atlas.game
  return [size, game.turn, game.active, game.p.seen.size(), hash(game.cities.map(func(c): return [c.at, c.name, c.owner])), hash(states().map(func(q): return [q.at, q.label]))]
 ## City states this people has found, still standing.
@@ -71,6 +73,7 @@ func states(): return atlas.game.posts.filter(func(q): return q.type in ["Envoy"
 func chart():
  chart_key = key()
  marks.clear()
+ if not "game" in atlas or atlas.game == null: return
  var game = atlas.game
  for c in atlas.by_weight():
   if c.at not in game.p.seen: continue

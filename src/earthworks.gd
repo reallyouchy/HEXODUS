@@ -175,7 +175,13 @@ static func work(w, g, v, c, s):
    var bed = minf(h, preload("res://src/waters.gd").sunk(w, c, v, h + 0.012) - 0.012)
    # Desert walls stand in ledges; elsewhere the valley sides are smooth and green.
    y = lerpf(bed, rim, lerpf(q, bench, 0.75) if g.kind == "Hoover Dam" else smoothstep(0.0, 1.0, q))
-   if g.kind == "Hydro dam": y = lerpf(y, h, smoothstep(0.1, 0.4, z + 0.1 * n1) * q)
+   if g.kind == "Hydro dam":
+    y = lerpf(y, h, smoothstep(0.1, 0.4, z + 0.1 * n1) * q)
+    # Both ends of the crest are bedded in the hillside, whatever the country, and the power house stands on a shelf of its own.
+    var shelf = maxf(absf(x - 0.15) - 0.055, z - 0.105)
+    y = lerpf(minf(y, g.base + 0.012 * W), y, maxf(smoothstep(0.0, 0.06, shelf), 1.0 - smoothstep(0.03, 0.045, z)))
+    var grip = smoothstep(0.165, 0.215, absf(x) + 0.012 * n2) * (1.0 - smoothstep(0.3, 0.46, absf(x) + 0.05 * n1)) * (1.0 - smoothstep(0.045, 0.18, absf(z + 0.01) + 0.03 * n1))
+    y = lerpf(y, maxf(y, g.base + W * (0.124 + 0.008 * n1)), grip)
    cut = maxf((1.0 - smoothstep(0.05, 0.1, absf(z))) * 0.5, 0.25 * (1.0 - q)) * float(q > 0.0) * (1.0 if g.kind == "Hoover Dam" else 0.3)
    hold = smoothstep(0.0, 0.14, depth(t, v))
  s[0] = lerpf(h, y, hold)

@@ -104,15 +104,49 @@ static func post(sim, f, g, c):
 
 ## The same for a world, a star or a galaxy. The way there takes as long as it takes to haul goods.
 static func away(sim, g): return SETTLE + (sim.Realms.haul(sim, sim.system.bodies[2].name, g) if g else 0)
+## The home world. Whoever is posted there governs every city on it that has no governor of its own.
+static func world(sim): return sim.system.bodies[2].name
+const WORLD_AGE = 12
+## Everywhere beyond a single city that can take a governor: the home world as a whole from the Planetary Age on, each world,
+## star and galaxy where people of yours live, and each station, whether over a world, by a star or between the galaxies.
+static func posts(sim, f):
+ var out = [world(sim)] if f.age >= WORLD_AGE and sim.towns(f.id) else []
+ if f.has("space") and f.has("stars"):
+  for k in sim.Heavens.places(sim, f) + sim.Realms.stations(f).keys(): if k not in out: out.append(k)
+ return out
+static func folk(sim, f, place): return sim.towns(f.id).reduce(func(n, c): return n + c.pop, 0) if place == world(sim) else int(sim.Heavens.folk(sim, f, place))
+## What a post is called: "All cities of Home", "Orbital station   ·   Rust" or the bare name of a settled place.
+static func post_label(sim, f, place):
+ if place == world(sim): return "All cities of " + place
+ return place if not sim.Realms.station_at(f, place) or sim.Heavens.folk(sim, f, place) >= 1.0 else "%s   ·   %s" % [place, sim.Realms.station_name(sim, sim.Heavens.scale_of(sim, place), place).to_lower()]
+## The governor in office over the home world, or null.
+static func warden(sim, f):
+ var g = of_place(f, world(sim))
+ return g if g != null and seated(sim, g) else null
+## The governor whose word counts at a place: its own, else the one of its star, else the one of its galaxy.
+static func over(sim, f, place):
+ var g = of_place(f, place)
+ if g != null or not f.get("governors", []).any(func(x): return x.has("place")): return g
+ if place == world(sim): return null
+ var star = place
+ if sim.cosmos.find(place) >= 0: return null
+ if sim.galaxy.find(place) < 0:
+  star = sim.star_of(place)
+  g = of_place(f, star)
+  if g != null: return g
+ return of_place(f, sim.galaxy.place_of(star))
 static func post_far(sim, f, g, place):
- if place not in sim.Heavens.places(sim, f): return "Governors serve where your people live"
+ if place not in posts(sim, f): return "Governors serve where your people live or a station of yours stands"
  if g.get("place", "") == place: return ""
  for x in list(f): if x != g and x.get("place", "") == place: x.erase("place")
  g.city = -1
  g.place = place
- g.ready = sim.turn + away(sim, place)
+ g.ready = sim.turn + (SETTLE if place == world(sim) else away(sim, place))
+ # To send somebody is to hand the place over to them.
+ if f.has("realm"): f.realm.get("kept", {}).erase(place)
  sim.work_cache.clear()
- sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, place, g.ready])
+ sim.Stewards.settle(sim, f)
+ sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, post_label(sim, f, place), g.ready])
  return ""
 static func of_place(f, place):
  for g in f.get("governors", []): if g.get("place", "") == place: return g
@@ -120,7 +154,7 @@ static func of_place(f, place):
 static func post_name(sim, g): return sim.city_at(g.city).name if g.city >= 0 and sim.city_at(g.city) else g.get("place", "")
 ## What a governor in office does for a place, in the words of a city: garrisons and walls become its defense.
 static func at(sim, f, place, key):
- var g = of_place(f, place)
+ var g = over(sim, f, place)
  if g == null or g.ready > sim.turn: return 0
  return g.traits.reduce(func(n, t): return n + trait_row(t)[2].get(key, 0), sim.Gifts.flat("GOVERNORS", g.name, key))
 
@@ -131,8 +165,13 @@ static func of(sim, c):
 
 static func seated(sim, g): return (g.city >= 0 or g.has("place")) and g.ready <= sim.turn
 
-static func sum(sim, c, key):
+## Whose crafts help a city: the governor who sits in it, or the one who governs the whole world.
+static func helper(sim, c):
  var g = of(sim, c)
+ return g if g != null or c.owner >= sim.players.size() else warden(sim, sim.players[c.owner])
+
+static func sum(sim, c, key):
+ var g = helper(sim, c)
  var n = sim.Boons.sum(sim, c, key)
  if g == null or not seated(sim, g): return n
  for t in g.traits: n += trait_row(t)[2].get(key, 0)
@@ -141,7 +180,7 @@ static func sum(sim, c, key):
 ## [food, industry, science, gold, influence] with a governor in office.
 static func yields(sim, c, v):
  v = sim.Boons.yields(sim, c, v)
- var g = of(sim, c)
+ var g = helper(sim, c)
  if g == null or not seated(sim, g): return v
  for t in g.traits:
   var e = trait_row(t)[2]
@@ -155,14 +194,14 @@ static func play(sim, f):
   if g.city >= 0 and (sim.city_at(g.city) == null or sim.city_at(g.city).owner != f.id or sim.Siege.puppet(sim.city_at(g.city))):
    sim.log_event(f.id, "Governor %s returned without a city" % g.name)
    g.city = -1
-  if g.has("place") and g.place not in sim.Heavens.places(sim, f):
+  if g.has("place") and g.place not in posts(sim, f):
    sim.log_event(f.id, "Governor %s came home. %s is no longer yours to govern" % [g.name, g.place])
    g.erase("place")
   if not seated(sim, g): continue
   if g.ready == sim.turn: sim.log_event(f.id, "Governor %s took office in %s" % [g.name, post_name(sim, g)])
   var was = level(g)
-  g.xp += 1 + int((sim.city_at(g.city).pop if g.city >= 0 else sim.Heavens.folk(sim, f, g.place)) / 8.0)
-  if level(g) > was: sim.log_event(f.id, "Governor %s has earned a promotion%s" % [g.name, "   ·   can run %d cities joined by road or trade" % level(g) if f.id < sim.humans else ""])
+  g.xp += 1 + int((sim.city_at(g.city).pop if g.city >= 0 else mini(40, folk(sim, f, g.place))) / 8.0)
+  if level(g) > was: sim.log_event(f.id, "Governor %s has earned a promotion%s" % [g.name, "   ·   can run %d cities joined by road or trade" % level(g) if f.id < sim.humans and g.city >= 0 else ""])
  if f.id >= sim.humans: ai(sim, f)
 
 static func ai(sim, f):

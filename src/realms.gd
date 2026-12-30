@@ -159,6 +159,11 @@ static func state(f):
 ## Electricity and dark energy are not kept anywhere. What is spare this turn may be used anywhere, and is gone next turn.
 const CHARGE = ["Energy", "Dark energy"]
 const LOAD = 8
+## The works that are rooms of a station, built onto it as buildings are built in a city. Everything else is infrastructure:
+## it stands by itself and goes its own way round the world.
+const HALLS = ["Orbital shipyard", "Orbital habitat", "Orbital sanctum", "Orbital bank", "Fleet academy", "World academy", "Gallery of worlds", "Colonial court", "Freeport", "Atmosphere plant", "Seed vault", "Ice observatory", "Far-side observatory", "Star cathedral", "Stellar university", "Star theater", "Regional capital", "Stellar shipyard", "Interstellar bank", "Star exchange", "Colony hub", "War college", "Star nursery", "Void temple", "Galactic memory", "Intergalactic bank", "Galactic shipyard", "Galactic archive", "Galactic bazaar", "Cradle worlds"]
+static func hall(k): return k in HALLS
+
 ## The home world by any of its names. What lies there is what its cities hold, and nothing else.
 static func home(sim, place): return place in [sim.system.bodies[2].name, sim.galaxy.systems[sim.galaxy.home].name, "Home galaxy"]
 
@@ -595,7 +600,13 @@ static func buy(sim, f, k, place, scale, tile = -1):
  f.stock.Gold -= gold(sim, f, k)
  pay(sim, f, k, place)
  raise(sim, f, {"kind": k, "place": place, "since": sim.turn, "due": sim.turn, "scale": scale, "tile": tile})
+ moor(sim, f, k)
  return ""
+
+## A craft that was paid for lies at its berth for the turn it was bought. Only hired crews are ready at once.
+static func moor(sim, f, k):
+ if STRUCTURES.has(k) or PROJECTS.has(k) or sim.Armada.HIRE.has(k): return
+ state(f).fleet.back().berth = sim.turn
 
 ## Pays off the turns that an order under way still needs.
 static func rush_price(sim, f, j): return gold(sim, f, j.kind, clampf(float(j.due - sim.turn) / maxf(1.0, j.due - j.since), 0.1, 1.0))
@@ -606,6 +617,7 @@ static func rush(sim, f, j):
  f.stock.Gold -= n
  state(f).yard.erase(j)
  raise(sim, f, j)
+ moor(sim, f, j.kind)
  start(sim, f, j.place)
  return ""
 
@@ -1083,7 +1095,7 @@ static func income(sim, f):
  return out
 
 static func turn(sim, f):
- if not sim.Projects.spacefaring(f): return
+ if not sim.Projects.stargazing(f): return
  var r = state(f)
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, f.id, "realms"])

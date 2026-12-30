@@ -184,6 +184,9 @@ func refresh():
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b) and b not in ["Ringworld", "Stellar engine"])
   for j in great.size():
    var m = named(craft(work_kind(great[j]), tone), great[j])
+   if R.hall(great[j]) and is_instance_valid(plates.hubs.get(k)):
+    dock(plates.hubs[k], m, tone)
+    continue
    m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
    moving.add_child(m)
    # Clear of the glare of a black hole.
@@ -193,7 +196,7 @@ func refresh():
   if not here.call(k): continue
   mark.call(k, "../production/rebel", Color("ff7a5a"))
  for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and here.call(w.place): mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"))
- for v in st.get("voyages", []): if here.call(v.target) and gal == "Home galaxy": moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
+ for v in st.get("voyages", []): if here.call(v.target) and gal == "Home galaxy" and selected == v.target: moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
  var all = []
  for o in sim.players: if o.id == f.id or o.has("realm"): for s in R.state(o).fleet: if s.scale == "stellar" and (o.id == f.id or f.stars.probed.has(s.at)): all.append([o, s])
  var heap = {}
@@ -291,7 +294,7 @@ func follow(delta):
 var orbiters = []
 func circle(node, mid, far, k, pace = 0.0):
  var plane = Basis(Vector3.UP, k * 2.4) * Basis(Vector3.RIGHT, 0.32 + 0.22 * (k % 3))
- orbiters.append([node, mid, far, k * 2.4, pace if pace else 0.34 / pow(maxf(far, 0.3), 0.7), plane])
+ orbiters.append([node, mid, far, k * 2.4, pace if pace else 0.08 / pow(maxf(far, 0.3), 0.7), plane])
  turn_round()
 func turn_round():
  var t = Time.get_ticks_msec() * 0.001

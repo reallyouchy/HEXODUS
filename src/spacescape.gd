@@ -460,6 +460,36 @@ func work_kind(k): return k if HullWork.book(k) else Shipwright.WORKS.get(k, Shi
 func craft_kind(k): return k if HullWork.book(k) else Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Interstellar merchant": "freighter", "Intergalactic merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Interstellar settler": "ark", "Intergalactic settler": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
+## The reach of a model from its middle, in its own measure.
+func breadth(n, turn = Transform3D.IDENTITY):
+ var far = 0.0
+ for c in n.get_children():
+  if not c is Node3D or c is Sprite3D or c is Label3D: continue
+  var at = turn * c.transform
+  if c is MeshInstance3D and c.mesh and not c.mesh is QuadMesh:
+   var b = at * c.mesh.get_aabb()
+   far = maxf(far, maxf(b.position.abs()[b.position.abs().max_axis_index()], b.end.abs()[b.end.abs().max_axis_index()]))
+  far = maxf(far, breadth(c, at))
+ return far
+
+## Builds a room onto a station: it stands at the end of a short arm, and the next one takes the next place round the hull.
+func dock(hub, piece, tone):
+ var n = hub.get_meta("rooms", 0)
+ hub.set_meta("rooms", n + 1)
+ if not hub.has_meta("reach"): hub.set_meta("reach", maxf(0.4, breadth(hub)))
+ var wide = hub.get_meta("reach")
+ var size = wide * 0.62
+ var tier = n / 6
+ var a = n * TAU / 6.0 + tier * PI / 6.0
+ var way = Vector3(cos(a), 0.0, sin(a))
+ var far = wide * (0.98 + 0.5 * tier) + size * 0.55
+ beam(hub, way * wide * 0.12, way * far, wide * 0.045, skin(Color("8d99a3"), 0.6))
+ part(hub, tube(wide * 0.1, wide * 0.1), skin(tone, 0.3, 0.5), way * (far - size * 0.62))
+ hub.add_child(piece)
+ piece.scale = Vector3.ONE * size / maxf(0.2, breadth(piece))
+ piece.position = way * far
+ piece.rotation.y = -a + PI / 2.0
+
 ## The great works that are part of a place instead of circling it. `r` is the size of the world or star they belong to.
 func collector(reach):
  var m = ShaderMaterial.new()
@@ -774,11 +804,18 @@ var last_at = Vector3.ZERO
 var last_key = "-"
 ## A scene that has taken over the camera, or null.
 var film
+## Set when a fleet is taken in hand: the camera keeps to the craft itself, also while it is between two places.
+var chase = false
 func aim(delta, at):
  if is_instance_valid(film): return film.frame(cam, delta)
+ var key = selected
+ var ship = crew.get(held) if chase else null
+ if is_instance_valid(ship) and ship.is_inside_tree() and ship.visible:
+  at = ship.global_position
+  key = "·%d" % held
  # A world that moves takes the camera with it, so that only a new choice needs any easing.
- if selected == last_key: middle += at - last_at
- last_key = selected
+ if key == last_key: middle += at - last_at
+ last_key = key
  last_at = at
  var k = 1.0 - exp(-delta * 4.5)
  middle = middle.lerp(at, k)

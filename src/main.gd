@@ -3062,6 +3062,7 @@ func pick_lens(j):
  update_map(true)
 
 func change_lens():
+ if mode in ["solar", "galaxy", "cosmos", "surface"]: return RealmUI.Lens.next(self)
  g.lens = (g.lens + 1) % LENSES.size()
  update_map(true)
 
@@ -3110,7 +3111,7 @@ func realm_bar(bar):
  var key = str([sim.turn, p.id, mode, mine.size(), p.tech.size(), p.gov, p.policies.size(), mine.map(func(c): return [c.pop, c.built.size(), c.focus, c.locked.size()]), sim.population(p.id)])
  if key != realm_key:
   realm_key = key
-  realm_sum = [0, 0, 0, 0, 0, 0, 0]
+  realm_sum = [0, 0, 0, 0, 0, 0, 0, 0]
   for c in mine:
    var v = sim.income(c)
    realm_sum[0] += v[3]
@@ -3119,6 +3120,7 @@ func realm_bar(bar):
   realm_sum[0] += sim.Money.flow(sim, p)
   realm_sum[0] -= sim.Economy.Bank.due(p, realm_sum[0])
   realm_sum[1] = sim.science()
+  realm_sum[7] = culture_share()
   if p.faith:
    realm_sum[2] = sim.cities.filter(func(c): return c.faith.get(p.id, 0) * 2 >= maxi(1, c.pop)).size()
    realm_sum[4] = sim.cities.reduce(func(n, c): return n + int(c.faith.get(p.id, 0)), 0)
@@ -3132,8 +3134,8 @@ func realm_bar(bar):
  rows.append(["Knowledge", "Science", "%+d" % roundi(realm_sum[1]), "", "Science %+d a turn   ·   one for every resident, and more from libraries, schools, specialists and trade%s" % [roundi(realm_sum[1]), "
 %s learned in %d turns" % [goal, sim.lore.turns(sim, p, goal)] if goal else "
 Nothing is being researched"], "Knowledge"])
- if unlocked("Culture"): rows.append(["Culture", "Culture", "%+d" % roundi(realm_sum[3]), "", "Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
-+%d%% and the lead in most settlements bring a cultural victory" % [roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
+ if unlocked("Culture"): rows.append(["Culture", "Your culture", culture_words(realm_sum[7]), "", "%s of all residents in the world follow your culture. Influence %d a turn from every city, %+d%% against the average people. It wins residents over to your culture
++%d%% and the lead in most settlements bring a cultural victory" % [culture_words(realm_sum[7]), roundi(realm_sum[3]), sim.influence_lead(p), sim.Life.DATA.influence_lead], ""])
  # The other roads to victory, each from the turn it opens.
  if unlocked("Religion"): rows.append(["Religion", "Followers", big(realm_sum[4]), "", ("%s leads in %d of the world's settlements, and %d residents follow it. Faith wins once it leads in most settlements of several peoples" % [p.faith, realm_sum[2], realm_sum[4]]) if p.faith else "Nobody follows a faith of yours yet. A great prophet founds one", ""])
  if sim.statecraft.congress_open(sim): rows.append(["Diplomacy", "Votes", str(realm_sum[5]), "", "%d of %d votes in the %s, your own and those of the city states you protect. More than half in a world election wins the game" % [realm_sum[5], realm_sum[6], sim.statecraft.title(sim).to_lower()], ""])
@@ -3169,6 +3171,16 @@ Nothing is being researched"], "Knowledge"])
   ui.icon(cell, r[0], left, 13 if tight else 10, px)
   ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] and not tight else ""), left + px + 6, 3, wide - px - 6, 24, 16, ui.PALE), wide - px - 7)
   ui.fit(ui.txt(cell, r[3] if tight and r[3] and r[3][0] in "+-" else r[1], left + px + 6, 24, wide - px - 6, 17, 11, ui.MUTED), wide - px - 7)
+
+## The share of the world's residents who follow your culture, in percent.
+func culture_share():
+ var all = 0.0
+ var mine = 0.0
+ for c in sim.cities:
+  all += c.pop
+  mine += minf(c.pop, c.culture.get(sim.p.id, 0))
+ return 100.0 * mine / all if all > 0.0 else 0.0
+func culture_words(n): return "%d%%" % roundi(n) if n >= 10.0 or n == 0.0 else "%.1f%%" % n
 
 func big(n): return str(int(n)) if absi(int(n)) < 10000 else "%.1fk" % (n / 1000.0)
 
@@ -3719,6 +3731,8 @@ var city_tab = "Production"
 var prod_tab = "All"
 ## Production pays in industry over time, or at once in money while this is on.
 var paying = false
+## In a city that runs itself: whether the player is adding orders of their own.
+var ordering = false
 func buying(): return paying and settle != null and settle.owner == sim.active and city_tab == "Production" and sim.has("Currency")
 var city_scroll = 0
 ## Which figures of the population tab are unfolded.
@@ -3827,20 +3841,25 @@ func city_production(d, c, v):
    ui.btn(d, "Annex", 50, 330, 240, 42, func(): sim.Siege.decide(sim, c, "annex"); update_map(true), 1, "Rule it directly after a brief revolt")
    ui.btn(d, "Raze", 50, 380, 240, 42, func(): sim.Siege.decide(sim, c, "raze"); update_map(true), 5, "Burn it down over several turns")
   return
- if sim.Stewards.run(c) and not buying(): return StewardUI.show(self, d, c, v)
+ if sim.Stewards.run(c) and not buying() and not ordering: return StewardUI.show(self, d, c, v)
  var queue = c.get("queue", [])
  var rate = sim.city_means(c)
  var minted = sim.has("Currency")
  var cash = buying()
  var base = "%d residents × %d means = %d industry   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate]
  # One switch: work for it, or pay for it.
- if minted: ui.btn(d, "Governor" if sim.Stewards.run(c) else "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
- if minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once, no materials needed. Prices on the map buy land" if minted else "Needs Currency", 14)
+ # In a city that runs itself there is a third: back to whoever runs it, who goes on after your orders.
+ var ruled = sim.Stewards.run(c) != ""
+ if ruled: ui.btn(d, "Governor" if sim.Stewards.chief(sim, c) else "Colony", 14, 144, 100, 28, func(): paying = false; ordering = false; rebuild(), 0, "Who runs this city and what they aim for", 14)
+ if ruled: ui.btn(d, "Queue", 118, 144, 100 if minted else 208, 28, func(): paying = false; ordering = true; rebuild(), 3 if not cash else 0, "Your orders come before the governor's own   ·   " + base, 14)
+ if ruled and minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold), 222, 144, 104, 28, func(): paying = true; ordering = false; rebuild(), 3 if cash else 0, "Pay with money and have it at once, no materials needed", 13)
+ if minted and not ruled: ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
+ if minted and not ruled: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once, no materials needed. Prices on the map buy land" if minted else "Needs Currency", 14)
  if cash:
   var choices = sim.border_choices(c)
   var eta = maxi(1, ceili((sim.border_cost(c) - c.get("border", 0.0)) / sim.border_rate(c)))
   for id in choices: atlas.land_marks[id] = [sim.land_price(c, id), eta if id == choices[0] else 0]
- var y = 178 if minted else 146
+ var y = 178 if minted or ruled else 146
  y += StewardUI.offer(self, d, c, y)
  if c.job:
   var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA)
@@ -5368,6 +5387,7 @@ func solar_input(e):
      # A click on empty sky puts the ship down.
      if not k and Controls.order == "Left" and fleet_now(): return pick_fleet(-1)
      if k:
+      view.chase = false
       place_shut = false
       hub = k if plate and view.plates.hubs.has(k) else ""
       if mode == "galaxy": star_sel = k
@@ -5482,6 +5502,8 @@ func pick_fleet(id):
  elif want == "cosmos" and mode != "cosmos": open_cosmos()
  sfx("tap")
  pick_place(s.at)
+ # The map keeps to the craft itself, wherever it is on its way.
+ for v in [orrery, starmap, webmap]: v.chase = true
 ## To a place on any of the maps beyond the planet.
 func fly_to(scale, place):
  match scale:
@@ -5675,6 +5697,7 @@ func visit_town(place, t):
 func visit_place(scale, k): fly_to(scale, k)
 
 func pick_place(k):
+ for v in [orrery, starmap, webmap]: v.chase = false
  place_shut = false
  hub = ""
  if mode == "surface":
@@ -5831,6 +5854,7 @@ func open_surface(name):
  surface.sim = sim
  surface.w = planet
  surface.title = true
+ surface.abroad = true
  surface.streaming = true
  surface.showcase = true
  surface.halo.visible = plan.clouds > 0.0 or alive or giant
@@ -6237,17 +6261,15 @@ func place_habitats():
  var wd = sim.worlds(sim.p).get(body_sel, {})
  var floating = sim.Realms.kind(sim, "planetary", body_sel) in ["Gas giant", "Ice giant"]
  for t in wd.get("habitats", []): 
-  var town = new_town(t, wd.habitats.find(t))
-  if floating:
-   Outposts.afloat(town, sim.p.age)
+  if not floating:
+   grow_town(t, sim.p)
    continue
-  # Where nobody can breathe, a town keeps to closed halls until it has a sky of its own.
-  if not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, sim.p, body_sel, t) < 0: Outposts.roof(town, 0.3, sim.p.age)
+  var town = new_town(t, wd.habitats.find(t))
+  Outposts.afloat(town, sim.p.age)
  # The towns of other peoples on the same world.
  for f in sim.players: if f.id != sim.p.id: for t in f.get("space", {}).get("worlds", {}).get(body_sel, {}).get("habitats", []):
-  var town = new_town(t, 0, f.id)
-  if floating: Outposts.afloat(town, f.age)
-  elif not sim.breathable(sim.p, body_sel) and sim.Terraform.dome_over(sim, f, body_sel, t) < 0: Outposts.roof(town, 0.3, f.age)
+  if floating: Outposts.afloat(new_town(t, 0, f.id), f.age)
+  else: grow_town(t, f)
  lay_domes(surface, body_sel)
  # The works of the towns, each on its own tile.
  Groundworks.tidy(sim, body_sel, surface.w)
@@ -6275,7 +6297,49 @@ func lay_domes(globe, place):
   globe.shell.add_child(air)
  air.lay(globe, stand)
 
-## A town of ours, or of a rival, on another world.
+## What a town on another world has built by the time it has so many people.
+const FAR_HALLS = ["Monument", "Library", "Market", "Temple", "School", "Hospital", "Theater", "University", "Bank", "Museum"]
+## A town on solid ground is laid out by the same hand as a city at home, on the land as it lies: streets, homes and halls of
+## its people's age and land, spreading as more people come. Where nobody can breathe a sky dome of glass stands round it.
+func grow_town(t, f):
+ var scape = surface.scape
+ var many = sim.Townships.people(sim, f, "planetary", body_sel) / maxf(1.0, sim.Townships.towns(sim, f, body_sel))
+ var pop = clampi(roundi(3.0 + many * 1.6), 4, 36)
+ var c = {"at": t, "owner": f.id, "name": "", "pop": pop, "people": float(pop), "built": FAR_HALLS.slice(0, pop / 3), "land": surface.w.tiles[t].adj.duplicate(), "urban": [], "works": [], "locked": [], "culture": {}, "faith": {}, "sites": {}, "hp": 100}
+ var reach = sim.Works.reach(sim, c)
+ # The woods give way to it, as they do round a city.
+ for i in [t] + surface.w.tiles[t].adj:
+  var wide = 1.0 if i == t else clampf((reach - 0.42) * 0.72, 0.0, 0.8)
+  if wide <= 0.0 or scape.towns.get(i, 0.0) >= wide: continue
+  scape.towns[i] = wide
+  surface.scatter[i] = []
+  surface.wood_cache.erase(i)
+ var out = []
+ scape.town(c, out)
+ var kinds = {}
+ for e in out:
+  if not scape.meshes.has(e[0]): continue
+  if not kinds.has(e[0]): kinds[e[0]] = []
+  kinds[e[0]].append([e[1], t, 0, 0.0])
+ for k in kinds:
+  var many_ = scape.swarm(k, kinds[k], scape.mat)
+  many_.set_meta("town", t)
+  surface.actors.add_child(many_)
+ if sim.breathable(f, body_sel) or sim.Terraform.dome_over(sim, f, body_sel, t) >= 0: return
+ # The glass goes down into the ground all the way round, however the land falls.
+ var hub = Node3D.new()
+ surface.actors.add_child(hub)
+ hub.transform = Transform3D(surface.pose(surface.w.tiles[t].p), surface.place(t))
+ var wide = (reach + 0.1) * scape.width()
+ var low = 0.0
+ for k in 24:
+  var v = (hub.transform * (Vector3(cos(k * TAU / 24.0), 0, sin(k * TAU / 24.0)) * wide)).normalized()
+  var foot = hub.transform.affine_inverse() * (v * (surface.R + maxf(0.0, surface.w.landscape(v, surface.w.locate(v, t))[0])))
+  low = minf(low, foot.y)
+ hub.position += hub.transform.basis.y * (low - 0.01)
+ Outposts.roof(hub, sqrt(wide * wide + low * low), f.age)
+
+## A town of ours, or of a rival, that floats in the clouds of a giant.
 func new_town(t, _order, who = sim.p.id):
  var hub = Node3D.new()
  surface.actors.add_child(hub)
@@ -7317,7 +7381,7 @@ const GUIDE = [
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. A camp can be your first capital. A red ! on the capital button says when you may choose."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it. Settlements you found more than 7 tiles from the capital, and one more for each age, lose loyalty fast, and colonies lose only a quarter as much. The settling lens shows the loss on each tile; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing.\n\nA colony runs itself for as long as it is one. It chooses its own work and leads its own troops, and all it makes is yours. Once it stands for good you can leave it so, or make it a full city from its panel."],
- ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there, and their gifts help it. The city is still run by you until you hand it over with the button on its Governor page. From then on they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it, and run the merchants and trade routes based there. You can still buy things there yourself. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and they leave wonders to you. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
+ ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there, and their gifts help it. The city is still run by you until you hand it over with the button on its Governor page. From then on they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it, and run the merchants and trade routes based there. They also buy land, spread the city's centre into new districts and begin wonders they can finish in good time. You can still queue and buy things there yourself: press Queue or Buy in its Production panel, and your order goes first. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nFrom the Planetary Age a governor can take a whole world, and then runs every city on it. Orbital, stellar and galactic stations take governors too, who order their buildings, works and craft. Send one from the Governors screen or from the panel of the place.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and all units you order there stay yours to command. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. A flood runs along the river, farther the worse it is, and a navigable river floods the level ground beside it too. Levees stop the least floods, floodwalls the middling ones, and both soften the rest. A tsunami drowns every low shore within its reach. Ground that a flood, ash or fire has crossed gives more food for some turns once it has healed. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there, and sets out again as a new band when the camp breaks up. It starts with one resident. A people that has no settlement and no hunter-gatherers, settlers or colonists left is out of the game, whatever troops it still has. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter, and waits up to 3 turns more for a band that is nearly ready.\n\nA family alone on open land always finds at least 2 food to spare each turn, a hearth adds 1, and its second resident comes within 3 turns or so. With two residents a camp can send out hunter-gatherers, and a village or city settlers and colonists. One resident leaves with them, and each one you make takes a quarter more work than the first.\n\n After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. What a camp builds keeps it there longer, once for each kind. Every structure older than Agriculture counts, for 1 to 3 turns by what it costs: a hearth, an earth mound or a fish trap 1, a standing stone, an earth tomb, a granary or fishing boats 2, a stone alignment or a stone circle 3. Göbekli Tepe and Stonehenge keep it there 10 turns longer. Paths do not count. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
@@ -7357,13 +7421,15 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall, which takes Mechanization to build, saves its own tile and every tile beside it, and weakens tsunamis there. It does nothing against rivers: levees and floodwalls do. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Storms and snow blunt every attack, and arrows and aircraft most of all. If a large world runs slowly, lower Render distance, Zoom distance and Landscape detail in the settings. Observer mode, on the Game tab of a new game, lets you watch the peoples play by themselves on any map."],
- ["Space", "Three projects lead there from a launch pad: a Satellite to see the whole globe, a Moon landing to see the solar system, and an Orbital station to begin work in it. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
+ ["Space", "Three projects lead there from a launch pad: a Satellite to see the whole globe, a Moon landing to see the solar system, which also lets settlers set out for any world you know, and an Orbital station to begin building in it. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
 A click on a world, a star or a galaxy tells what it is, who holds it and what lies there. The station there is its settlement: click its badge, its name or its row in the list to open production, population and trade. Every craft has a badge of its own that takes it in hand.
 
-Works are built from a station: an orbital station over a world, a deep space station beside a star or a belt, an interstellar station in another star system and an intergalactic station in another galaxy. Craft of the planetary age stay within one star system, those of the stellar age within the galaxy, and those of the galactic age go anywhere. Each age has a merchant and a settler of its own.
+A station behaves like a city. Its buildings are docked to the station itself, while infrastructure circles the world on its own. Settlers need no station, neither where they leave nor where they land, and their towns grow on the ground under a dome. A craft you buy sets out the turn after.
+
+Things are built from a station: an orbital station over a world, a deep space station beside a star or a belt, an interstellar station in another star system and an intergalactic station in another galaxy. Craft of the planetary age stay within one star system, those of the stellar age within the galaxy, and those of the galactic age go anywhere. Each age has a merchant and a settler of its own.
 
 What stands on the ground of another world is built by the towns there and not by the station: surface mines, dome cities, observatories, academies and courts. Go down, open a town and choose a tile. Each town may have a mine and a dome city of its own. The station overhead is the hub of them all: it and every town below share one store, and what they make counts together.
 

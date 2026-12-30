@@ -83,7 +83,7 @@ static func left(app, scale, place, heading, under, facts):
   y = Realms.squares(app, a, lies, y + 32, place) + 6
  y = Realms.spot(app, a, scale, place, facts, y + 8, true)
  if not ours:
-  ui.txt(a, "A probe of yours has looked here. Send a station to settle it, then production opens." if seen else "Build a probe in a settlement of yours and send it here to learn more, or to see its surface.", 8, y + 6, 288, 66, 13, ui.SEA if seen else ui.MUTED, false, 0, true)
+  ui.txt(a, "A probe of yours has looked here. Send settlers to live here or a station to work from orbit, then production opens." if seen else "Build a probe in a settlement of yours and send it here to learn more, or to see its surface.", 8, y + 6, 288, 66, 13, ui.SEA if seen else ui.MUTED, false, 0, true)
   y += 72
  a.custom_minimum_size.y = y + 10
 
@@ -183,7 +183,7 @@ static func right(app, scale, place):
    y += 48
   for e in works:
    var ground = sim.Groundworks.on(sim, e[0], place)
-   row(app, a, y, Realms.mark(sim, e[0]), e[0], ("On the ground" if ground else "In orbit" if scale == "planetary" and place != "Star" else R.STRUCTURES[e[0]][6]) + ("" if e[1] == f else "   ·   " + sim.label(e[1].id)), "", Realms.tint(sim, e[0]) if e[1] == f else sim.hue(e[1]), Callable(), R.STRUCTURES[e[0]][6], false)
+   row(app, a, y, Realms.mark(sim, e[0]), e[0], ("On the ground" if ground else "Docked to the station" if R.hall(e[0]) and scale == "planetary" else "In orbit" if scale == "planetary" and place != "Star" else R.STRUCTURES[e[0]][6]) + ("" if e[1] == f else "   ·   " + sim.label(e[1].id)), "", Realms.tint(sim, e[0]) if e[1] == f else sim.hue(e[1]), Callable(), R.STRUCTURES[e[0]][6], false)
    y += 48
  if ours and not ships and not guests:
   ui.txt(a, "No craft lies here. Build one at the station.", 4, y + 2, 306, 24, 13, ui.MUTED)

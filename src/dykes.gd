@@ -8,8 +8,11 @@ const RUN = [2, 4, 7]
 const LEAK = [1.0, 0.6, 0.3]
 
 static func slot(k): return k.to_lower()
-static func rank(t): return 2 if t.get("floodwall", false) else int(t.get("levee", false))
+## A dam holds its river by itself, so neither bank nor wall stands on its tile.
+static func dammed(t): return t.improvement == "Hydro dam" or t.get("broken", "") == "Hydro dam" or t.get("wonder", "") == "Hoover Dam"
+static func rank(t): return 0 if dammed(t) else 2 if t.get("floodwall", false) else int(t.get("levee", false))
 static func raise(t, k):
+ if dammed(t): return
  t[slot(k)] = true
  if k == "Floodwall": t.erase("levee")
 
@@ -52,7 +55,7 @@ static func missing(sim, c, k, id):
  var want = KINDS.find(k) + 1
  var own = {}
  for i in sim.territory(c): own[i] = true
- return course(sim.world, id).filter(func(i): return own.has(i) and rank(sim.world.tiles[i]) < want and not sim.world.hallowed(i))
+ return course(sim.world, id).filter(func(i): return own.has(i) and rank(sim.world.tiles[i]) < want and not dammed(sim.world.tiles[i]) and not sim.world.hallowed(i))
 
 static func check(sim, c, k, id):
  if id not in sim.territory(c): return "Outside this city's land"

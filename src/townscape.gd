@@ -544,6 +544,7 @@ func reservoir(i, e, crest):
  st.begin(Mesh.PRIMITIVE_TRIANGLES)
  var t = w.tiles[i]
  var prev = null
+ var wide = [0.0, 0.0]
  var open_from = -1.0
  for k in 25:
   var f = k / 24.0
@@ -563,16 +564,19 @@ func reservoir(i, e, crest):
   var shut = true
   for q in 2:
    var x = 0.0
-   while x < 0.34 and w.landscape((e.at + (e.ex * (mid + x * (q * 2 - 1)) + e.ez * z) * w.spacing).normalized(), i)[0] < y: x += 0.012
+   while x < 0.44 and w.landscape((e.at + (e.ex * (mid + x * (q * 2 - 1)) + e.ez * z) * w.spacing).normalized(), i)[0] < y: x += 0.012
    side[q] = x + 0.012
-   if x >= 0.34: shut = false
+   if x >= 0.44: shut = false
   if not shut and open_from < 0.0: open_from = f
   if open_from >= 0.0:
    # Where the valley lies open the lake has narrowed to the river that feeds it.
-   var end = smoothstep(open_from - 0.04, open_from + 0.16, f)
+   var end = smoothstep(open_from - 0.05, open_from + 0.3, f)
    if end >= 1.0: break
-   side = [e.floor * 1.1, e.floor * 1.1]
+   for q in 2: side[q] = lerpf(minf(side[q], maxf(wide[q], e.floor * 1.1)), e.floor * 1.1, end)
    y = lerpf(y, Waters.level(self, i, (e.at + (e.ex * mid + e.ez * z) * w.spacing).normalized()), end)
+  # Its shore runs on from row to row and never steps.
+  if prev: for q in 2: side[q] = clampf(side[q], wide[q] - 0.05, wide[q] + 0.05)
+  wide = side
   var row = []
   for n in 9:
    var v = (e.at + (e.ex * (mid + (side[0] if n < 4 else side[1]) * (n - 4) / 4.0) + e.ez * (z - 0.05 * (1.0 - pow((n - 4) / 4.0, 2.0)) * (1.0 - f))) * w.spacing).normalized()
@@ -1180,6 +1184,14 @@ func farmhouse(t, n):
  if age < 2: return "Home_1_%d" % (n % 3)
  return "Home_%d_2" % age if age >= 10 else "Home_%d_%s_%d" % [age, climate(t), 2 if n % 3 else 1]
 
+## Every fort covers as much ground as the one of the Middle Era does, whatever measure its model was made in.
+const FORT = 2
+func fort_size(era):
+ var wide = func(k):
+  var b = meshes[k].get_aabb()
+  return maxf(0.001, maxf(b.size.x, b.size.z))
+ return wide.call("Fort_%d" % FORT) / wide.call("Fort_%d" % era)
+
 func model_for(k, owner = -1):
  if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.root(g.sim.players[owner].civ)
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
@@ -1689,7 +1701,7 @@ func lay_works(i, t, res, out):
    # A fort looks like the age of whoever holds it.
    var era = g.sim.era_of(age_of(t.owner))
    bare[i] = 0.72
-   put(out, "Fort_%d" % era, spot(t.p, i, yaw, 1.75))
+   put(out, "Fort_%d" % era, spot(t.p, i, yaw, 1.75 * fort_size(era)))
    if era < 3: scatter(i, "Hut_%s_0" % climate(t), 4, 0.27, 0.32, 1.0, out)
   "Airport":
    bare[i] = 0.85

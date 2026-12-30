@@ -34,7 +34,7 @@ const CRAFT = {
 # Civilian craft of the space ages. A probe looks at a place before anyone goes there; a station settles into orbit,
 # becomes your settlement over it, opens its production and lets settlers land.
 "Probe": ["Rocketry", 24, 0, 0, 14, "Components", "corvette", "Space", "planetary", "Civilian. Flies to a world, moon or belt and surveys it: its ground, its riches and its surface"],
-"Orbital station": ["Rocketry", 54, 0, 0, 7, "Components", "liner", "Space", "planetary", "Civilian. Settles into orbit over a world, or beside a star, a belt or a comet as a deep space station. It becomes your settlement there: works can be built and settlers can land"],
+"Orbital station": ["Rocketry", 54, 0, 0, 7, "Components", "liner", "Space", "planetary", "Civilian. Settles into orbit over a world, or beside a star, a belt or a comet as a deep space station. It becomes your settlement there: things can be built there"],
 "Interstellar merchant": ["Interstellar Propulsion", 80, 0, 0, 9, "Components", "liner", "Space", "stellar", "Civilian. Works a route between star systems where stations or people wait"],
 "Star probe": ["Interstellar Propulsion", 44, 0, 0, 15, "Components", "corvette", "Space", "stellar", "Civilian. Flies to a star system and surveys it and its worlds"],
 "Interstellar station": ["Interstellar Propulsion", 96, 0, 0, 7, "Components", "liner", "Space", "stellar", "Civilian. Settles over a world of a star system and becomes your settlement there. Production opens and settlers can follow"],
@@ -235,11 +235,13 @@ static func send_check(sim, f, s, goal, path = null):
  var R = sim.Realms
  if s.has("route"): return "Close its trade route first"
  if s.to: return "Already under way"
+ if s.get("berth", -1) == sim.turn: return "Bought this turn. It can set out next turn"
  if goal == s.at: return "Already there"
  if sim.Tempests.grounded(sim, s.at): return "Nothing can set out until the %s has passed" % sim.Tempests.here(sim, s.at)[0].kind.to_lower()
  if s.scale == "planetary" and R.kind(sim, "planetary", goal) not in ["Home", "Moon", "Star"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
  if s.scale == "planetary" and sim.sky_of(goal) != sim.sky_of(s.at): return "In another star system. Leave for the stars first"
- if not R.open(sim, f, s.scale): return {"planetary": sim.Projects.waits(f), "stellar": "Requires Interstellar Propulsion", "galactic": "Requires Black Hole Singularity"}[s.scale]
+ # Settlers need no station over their own world to set out: the way to the Moon is enough.
+ if not R.open(sim, f, s.scale) and not (s.scale == "planetary" and R.settler(s) and sim.Projects.stargazing(f)): return {"planetary": sim.Projects.waits(f), "stellar": "Requires Interstellar Propulsion", "galactic": "Requires Black Hole Singularity"}[s.scale]
  if R.kind(sim, s.scale, goal) in ["", "Void"]: return "Nothing to orbit there"
  if path == null: path = way(sim, f, s, goal)
  if path.is_empty(): return "No way there"
@@ -416,6 +418,7 @@ static func strike_check(sim, f, s, place):
  var once = role(s.unit.kind) == "Ballistic"
  if not warship(sim, s) and not once: return "Carries no guns"
  if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
+ if s.get("berth", -1) == sim.turn: return "Bought this turn. It can fight next turn"
  if s.to: return "Still under way"
  if not in_guns(sim, s, place): return "Out of range"
  return "" if foes(sim, f, s, place) or not once and place == s.at and s.scale == "stellar" and sim.Realms.natives(sim, f, place) else "No enemy there"

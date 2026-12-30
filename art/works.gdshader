@@ -54,8 +54,8 @@ void swing(inout vec3 p,inout vec3 n,vec3 c,float a){
 	// About the axis from left to right. Whatever hangs swings forward, whatever stands leans back.
 	float s=sin(a),k=cos(a);vec2 q=p.yz-c.yz;p.yz=c.yz+vec2(q.x*k+q.y*s,q.y*k-q.x*s);n.yz=vec2(n.y*k+n.z*s,n.z*k-n.y*s);
 }
-void twist(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);vec2 q=p.xz-c.xz;p.xz=c.xz+vec2(q.x*k+q.y*s,q.y*k-q.x*s);n.xz=vec2(n.x*k+n.z*s,n.z*k-n.x*s);}
-void tilt(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);vec2 q=p.xy-c.xy;p.xy=c.xy+vec2(q.x*k-q.y*s,q.y*k+q.x*s);n.xy=vec2(n.x*k-n.y*s,n.y*k+n.x*s);}
+void wring(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);vec2 q=p.xz-c.xz;p.xz=c.xz+vec2(q.x*k+q.y*s,q.y*k-q.x*s);n.xz=vec2(n.x*k+n.z*s,n.z*k-n.x*s);}
+void cant(inout vec3 p,inout vec3 n,vec3 c,float a){float s=sin(a),k=cos(a);vec2 q=p.xy-c.xy;p.xy=c.xy+vec2(q.x*k-q.y*s,q.y*k+q.x*s);n.xy=vec2(n.x*k-n.y*s,n.y*k+n.x*s);}
 float bump(float a,float b,float c,float d,float x){return smoothstep(a,b,x)*(1.-smoothstep(c,d,x));}
 // The way a horse's back goes: how high, and how it rocks.
 vec2 canter(float ph,float go){
@@ -104,7 +104,7 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 				float a=dip*.7+.035*sin(t*1.1+s)*still-walk*(1.-run)*.06*sin(ph*2.+1.)-run*(.09*sin(ph-.4)-.04)-rear*.25;
 				vec3 poll=vec3(joint.x,1.84*METRE,joint.z+.42*METRE);
 				swing(p,n,poll,-up*(dip*.35+run*.3+.03*sin(t*.9+s*4.)+.25*rear));
-				twist(p,n,joint.xyz,w*.22*still*sin(t*.27+s*5.));
+				wring(p,n,joint.xyz,w*.22*still*sin(t*.27+s*5.));
 				swing(p,n,joint.xyz,-a*w);
 			}else if(part==33){
 				float w=joint.w;
@@ -244,7 +244,7 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 				swing(p,n,vec3(0.,sho.y,sho.z),up);
 			}else if(part==21){
 				vec3 neck=root+vec3(0.,.62*METRE,0.);
-				swing(p,n,neck,nod);twist(p,n,neck,look-turn_*.7);
+				swing(p,n,neck,nod);wring(p,n,neck,look-turn_*.7);
 			}else if(part==27){
 				float w=joint.w;
 				float blow=walk*.12+run*.42+mounted*(walk*.1+run*.3);
@@ -254,7 +254,7 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 			}
 			if(part!=29){
 				vec3 c=waist;
-				twist(p,n,c,turn_);swing(p,n,c,-lean);tilt(p,n,c,side);
+				wring(p,n,c,turn_);swing(p,n,c,-lean);cant(p,n,c,side);
 			}
 			p.x+=shift*METRE*(1.-mounted);
 			p.yz+=vec2(feet>.5?drop_:0.,feet>.5?step_:0.)*METRE;
@@ -270,8 +270,8 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 		float fall=smoothstep(.25,.8,dead);fall*=fall;
 		float way_=fract(own*3.);
 		float flat_=(mounted>.5||horse)?1.35:1.5;
-		if(mounted>.5||horse)tilt(p,n,vec3(0.),flat_*fall*(fract(own*9.)>.5?1.:-1.));
-		else{swing(p,n,vec3(0.),flat_*fall*(way_>.5?-1.:1.));tilt(p,n,vec3(0.),.5*fall*(own-.5));}
+		if(mounted>.5||horse)cant(p,n,vec3(0.),flat_*fall*(fract(own*9.)>.5?1.:-1.));
+		else{swing(p,n,vec3(0.),flat_*fall*(way_>.5?-1.:1.));cant(p,n,vec3(0.),.5*fall*(own-.5));}
 		p.y+=METRE*fall*.1;
 	}
 }
@@ -298,15 +298,15 @@ void machine(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,f
 		p.z-=METRE*way.x*back_;p.y+=METRE*.12*way.x*back_*back_;
 	}else if(part==37){
 		p-=joint.xyz*boom;
-		if(way.y>.5)twist(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
+		if(way.y>.5)wring(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
 	}else if(part==43){
-		twist(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
+		wring(p,n,rootf.xyz,(1.-strike)*(.42*sin(t*.23+s*3.)*still));
 	}else if(part==38){
 		// Oars reach forward, bite, and come out dripping; at rest they trail.
 		float ph=gone*5.2-way.y*1.5;
 		float sweep=.5*sin(ph)*rolling-.22*still+.04*sin(t*.8+s+way.y*9.)*still;
 		float lift=(.13+.19*cos(ph))*rolling+.07*still;
-		twist(p,n,joint.xyz,-way.x*sweep);tilt(p,n,joint.xyz,way.x*lift);
+		wring(p,n,joint.xyz,-way.x*sweep);cant(p,n,joint.xyz,way.x*lift);
 	}else if(part==39){
 		float w=joint.w,wind=.18*sin(t*.9+s+p.y*14.)+.05*sin(t*5.3+p.y*160.+p.x*90.)-.12*still+.22*rolling;
 		p+=joint.xyz*w*wind;
@@ -317,7 +317,7 @@ void machine(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,f
 		n=normalize(n+vec3(0.,.35*cos(a),0.));
 	}else if(part==42){
 		float a=t*way.y+s;
-		if(way.x<.5)twist(p,n,joint.xyz,a);else if(way.x<1.5)tilt(p,n,joint.xyz,a);else swing(p,n,joint.xyz,a);
+		if(way.x<.5)wring(p,n,joint.xyz,a);else if(way.x<1.5)cant(p,n,joint.xyz,a);else swing(p,n,joint.xyz,a);
 	}else if(part==46){
 		float ph=(act<.5?f*6.2831:t*6.)+way.x,run=clamp(go-1.,0.,1.),walk=act<.5?rolling:0.;
 		float a=sin(ph)*way.y*walk*(1.+.45*run),fold_=pow(max(0.,cos(ph+.45)),1.4)*way.y*2.1*walk*(1.+.5*run);
@@ -336,7 +336,7 @@ void machine(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,f
 		swing(p,n,rootf.xyz,-nod);
 	}else if(part==48){
 		float rage=strike*bump(.05,.2,.6,.9,f);
-		twist(p,n,joint.xyz,way.x*(.16*sin(t*1.25+s)+.12*sin(t*.4+s*3.)-.12*rolling-.45*rage));
+		wring(p,n,joint.xyz,way.x*(.16*sin(t*1.25+s)+.12*sin(t*.4+s*3.)-.12*rolling-.45*rage));
 		swing(p,n,rootf.xyz,-(.05*sin(t*.5+s)*still+.05*sin(gone*6.28*2.)*rolling-.32*rage));
 	}
 	if(kick>0.&&boom>0.){p.z-=METRE*kick*boom;p.y+=METRE*kick*.22*boom*smoothstep(0.,.6,p.z/METRE+1.2);}
@@ -348,22 +348,22 @@ void ride(inout vec3 p,inout vec3 n,float how,vec4 doing,float t,float own){
 	if(how<.5){
 		p.y+=METRE*.014*go*(sin(f*44.+s)+sin(f*27.));
 		if(act<.5)swing(p,n,vec3(0.),.006*go*sin(f*23.+s));
-		if(fall>0.){tilt(p,n,vec3(0.),.3*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),-.12*fall);p.y-=METRE*.25*fall;}
+		if(fall>0.){cant(p,n,vec3(0.),.3*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),-.12*fall);p.y-=METRE*.25*fall;}
 	}else if(how<1.5){
-		tilt(p,n,vec3(0.),.035*sin(t*.8+s)+.05*boom*sin(f*30.));
+		cant(p,n,vec3(0.),.035*sin(t*.8+s)+.05*boom*sin(f*30.));
 		swing(p,n,vec3(0.),.018*sin(t*.63+s*2.)+.028*go*(.6+.4*sin(f*7.)));
 		p.y+=METRE*.06*sin(t*.93+s*3.);
-		if(fall>0.){tilt(p,n,vec3(0.),.95*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),.35*fall);p.y-=METRE*2.2*fall*fall;}
+		if(fall>0.){cant(p,n,vec3(0.),.95*fall*(own>.5?1.:-1.));swing(p,n,vec3(0.),.35*fall);p.y-=METRE*2.2*fall*fall;}
 	}else if(how<2.5){
-		tilt(p,n,vec3(0.),.07*sin(t*.7+s)+.10*go*sin(f*3.+s));
+		cant(p,n,vec3(0.),.07*sin(t*.7+s)+.10*go*sin(f*3.+s));
 		swing(p,n,vec3(0.),.03*sin(t*.53+s*2.)-.10*go);
 		p.y+=METRE*.18*sin(t*.9+s*3.);
-		if(fall>0.){tilt(p,n,vec3(0.),fall*fall*4.);swing(p,n,vec3(0.),-.8*fall);p.y-=METRE*4.5*fall*fall;}
+		if(fall>0.){cant(p,n,vec3(0.),fall*fall*4.);swing(p,n,vec3(0.),-.8*fall);p.y-=METRE*4.5*fall*fall;}
 	}else{
 		float ph=f*6.2831;
-		if(act<.5){p.y+=METRE*.045*go*sin(ph*2.);tilt(p,n,vec3(0.),.028*go*sin(ph));}
+		if(act<.5){p.y+=METRE*.045*go*sin(ph*2.);cant(p,n,vec3(0.),.028*go*sin(ph));}
 		p.y+=METRE*.008*sin(t*1.2+s)*smoothstep(.5,1.5,p.y/METRE);
-		if(fall>0.){float k=smoothstep(.3,1.,fall);tilt(p,n,vec3(0.),1.3*k*k*(own>.5?1.:-1.));p.y+=METRE*(.5*k-.25*fall*(1.-k));}
+		if(fall>0.){float k=smoothstep(.3,1.,fall);cant(p,n,vec3(0.),1.3*k*k*(own>.5?1.:-1.));p.y+=METRE*(.5*k-.25*fall*(1.-k));}
 	}
 }
 void vertex(){
@@ -423,7 +423,7 @@ void vertex(){
 		float a=w*(dip*(1.25+.05*sin(t*3.1+seed*9.))+.06*sin(t*1.3+seed*9.)*(1.-dip)+step_*.09*sin(t*15.+seed*80.+.8));
 		float look=w*(1.-dip)*(1.-.7*step_)*.38*(smoothstep(.3,.8,sin(t*.33+seed*23.))-smoothstep(.3,.8,sin(t*.27+seed*51.)));
 		vec3 c=vec3(0.,UV2.x,UV2.y);
-		twist(VERTEX,NORMAL,c,look);swing(VERTEX,NORMAL,c,-a);
+		wring(VERTEX,NORMAL,c,look);swing(VERTEX,NORMAL,c,-a);
 		VERTEX.y+=.014*sin((t*7.5+seed*40.)*2.)*step_*UV2.x;
 	}else if(motion==4.){
 		float w=fract(UV.y+.5)-.5;w=w>.01?(w-.02)*2.5:1.;

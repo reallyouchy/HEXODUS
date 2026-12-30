@@ -1,6 +1,7 @@
 extends Control
 ## The names on the space maps, drawn like the name plates of cities on the ground: one plate for each place, with its signs
 ## in a row behind the name. A plate never covers another. The more a place means to you, the sooner its plate is set.
+const Lens = preload("res://src/ui/skylens.gd")
 var map
 var ui
 ## Each place: name, colour of its owner, rank (the lowest is set first, 5 and over is a bare name) and signs [icon, colour, count].
@@ -77,11 +78,11 @@ func lay_badges():
  for k in hubs: if map.nodes.has(k): add.call({"node": hubs[k] if hubs[k] else map.nodes[k], "uid": -1, "hub": true, "place": k, "icon": sim.Emblems.of(sim.Armada.STATIONS[map.realm_scale()]), "col": Color("ffdc78"), "deep": Arms.deep(sim, sim.p.id), "hp": 100, "n": 1, "force": 1, "who": sim.p.id,
   "words": "%s   ·   click to open it" % preload("res://src/ui/bodyinfo.gd").station(sim, map.realm_scale(), k)})
  for f in sim.players: if f.has("realm"): for s in sim.Realms.state(f).fleet:
-  if not map.crew.has(s.unit.uid): continue
+  if not map.crew.has(s.unit.uid) or not Lens.show.units and s.unit.uid != map.held: continue
   var foe = f.id != sim.p.id and (f.id in sim.p.war or sim.p.id in f.war)
   add.call({"node": map.crew[s.unit.uid], "uid": s.unit.uid, "hub": false, "place": "" if s.to else s.at, "icon": sim.Emblems.of(sim.title(s.unit.kind)), "col": ENEMY if foe else sim.hue(f), "deep": Color("5a1814") if foe else Arms.deep(sim, f.id), "hp": s.unit.hp, "n": 1, "force": s.unit.get("force", 1), "who": f.id,
    "words": "%s%s   ·   %d HP%s" % [sim.unit_name(s.unit), "" if f.id == sim.p.id else "   ·   " + sim.label(f.id), s.unit.hp, "   ·   to " + sim.Armada.goal_of(s) if s.to else ""]})
- for g in guests: add.call({"node": g.node, "uid": -2, "hub": false, "place": g.place, "icon": sim.Emblems.of(g.kind), "col": ENEMY if g.foe else g.col, "deep": Color("5a1814") if g.foe else g.col.darkened(0.7), "hp": g.hp, "n": 1, "force": 1, "who": g.name, "words": "%s   ·   %s   ·   %d HP" % [sim.title(g.kind), g.name, g.hp]})
+ if Lens.show.units: for g in guests: add.call({"node": g.node, "uid": -2, "hub": false, "place": g.place, "icon": sim.Emblems.of(g.kind), "col": ENEMY if g.foe else g.col, "deep": Color("5a1814") if g.foe else g.col.darkened(0.7), "hp": g.hp, "n": 1, "force": 1, "who": g.name, "words": "%s   ·   %s   ·   %d HP" % [sim.title(g.kind), g.name, g.hp]})
  var order = by.keys()
  order.sort_custom(func(a, b): return int(a == map.selected) > int(b == map.selected))
  for k in order:
@@ -205,6 +206,14 @@ func _draw():
  set_down = []
  plates_at = {}
  if ui == null: return
+ # The colours of the chosen lens lie round the places themselves.
+ var tone = Lens.tints(map.sim, map, map.realm_scale()) if map.sim else {}
+ for k in tone: if map.nodes.has(k) and not map.cam.is_position_behind(map.nodes[k].global_position):
+  var mid = map.cam.unproject_position(map.nodes[k].global_position)
+  if not Rect2(-40, -40, 1520, 890).has_point(mid): continue
+  var r_ = map.clearance(k) - 4.0
+  draw_circle(mid, r_, Color(tone[k], 0.12))
+  draw_arc(mid, r_, 0, TAU, 40, Color(tone[k], 0.9), 2.4, true)
  lay_badges()
  for e in badges: set_down.append(Rect2(e.at - Vector2.ONE * 17.0, Vector2.ONE * 34.0))
  if map.nodes.has(pointed) and not map.cam.is_position_behind(map.nodes[pointed].global_position):
@@ -231,7 +240,8 @@ func _draw():
   var off = map.clearance(k)
   var done = false
   # With its signs if there is room, else the name alone, else nothing until the camera comes nearer.
-  for signs in [r.signs, []] if r.signs else [[]]:
+  if not Lens.show.names and k != chosen and k != pointed: continue
+  for signs in [r.signs, []] if r.signs and Lens.show.signs else [[]]:
    var w = wide(r, signs)
    for d in [Vector2(0, -off - 16), Vector2(0, off + 16), Vector2(off + w / 2 + 6, 0), Vector2(-off - w / 2 - 6, 0), Vector2(off + w / 2, -off - 30), Vector2(-off - w / 2, -off - 30), Vector2(off + w / 2, off + 30), Vector2(-off - w / 2, off + 30)]:
     var box = Rect2(pt + d - Vector2(w / 2, 13), Vector2(w, 26))

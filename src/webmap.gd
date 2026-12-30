@@ -91,7 +91,6 @@ func ships():
     var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
     ship.position = a.lerp(b, part_) + Vector3(0, 2.0, 0)
     if absf((b - a).normalized().y) < 0.98: ship.look_at(b + Vector3(0, 2.0, 0))
-    moving.add_child(lane(a, b, tone, part_))
 
 func realm_scale(): return "galactic"
 func strike(place, _down = false):
@@ -120,6 +119,9 @@ func refresh_marks():
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
   for j in great.size():
    var m = named(craft(work_kind(great[j]), tone), great[j])
+   if R.hall(great[j]) and is_instance_valid(plates.hubs.get(k)):
+    dock(plates.hubs[k], m, tone)
+    continue
    # In a ring round the galaxy, each with room of its own.
    m.scale = Vector3.ONE * (0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
    moving.add_child(m)
@@ -135,7 +137,8 @@ func refresh_marks():
   plates.sign_(w.place, sim.Emblems.of(w.kind), Color("ffdc78"))
  for e in sim.p.get("stars", {}).get("expeditions", []):
   var i = cosmos.find(e.target)
-  if i >= 0: moving.add_child(lane(Vector3.ZERO, cosmos.galaxies[i].pos, Color("ffdc78"), 0.5))
+  # The way there shows only while its galaxy is picked.
+  if i >= 0 and selected == e.target: moving.add_child(lane(Vector3.ZERO, cosmos.galaxies[i].pos, Color("ffdc78"), 0.5))
  # People of yours who live out there.
  for k in sim.p.get("stars", {}).get("galaxies", {}):
   if cosmos.find(k) < 0: continue

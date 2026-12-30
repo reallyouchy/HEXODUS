@@ -56,8 +56,8 @@ static func show(app):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
  elif sim.Stewards.run(c):
-  var who = ui.txt(d, "Runs itself" if sim.Stewards.run(c) == "Colony" else sim.Stewards.title(sim, c), 160, 34, 168, 24, 14, ui.SEA, false, 2)
-  ui.fit(who, 168)
+  var who = ui.txt(d, "Runs itself" if sim.Stewards.run(c) == "Colony" else sim.Stewards.title(sim, c), 206, 34, 122, 24, 14, ui.SEA, false, 2)
+  ui.fit(who, 122)
  elif c.has("holy"): 
   var holy = ui.icon(d, "../production/holycity", 306, 36, 24)
   holy.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -78,7 +78,7 @@ static func show(app):
  taught.tooltip_text = "Science this city makes each turn: %d from its residents, the rest from buildings, specialists, gifts and trade" % c.pop
  var pair = sim.Works.partner(sim, c)
  var whole = sim.Works.planet_check(sim, c) == ""
- if pair or whole or widens(app, c):
+ if pair or whole or widens(app, c) and (app.ordering or app.placing == "City centre" or not sim.Stewards.run(c)):
   var join = ui.panel(app.hud, 18, 116 + tall + 6, 340, 38, ui.INK, ui.GOLD, 4)
   if whole: ui.btn(join, "Raise the ecumenopolis", 3, 3, 334, 32, app.planet_city, 1, "All your cities on this planet have grown into one", 16)
   elif not pair or app.placing == "City centre": ui.btn(join, "Choose where the city centre spreads" if app.placing != "City centre" else "Cancel", 3, 3, 334, 32, app.widen_city, 1, "A megacity can grow over a neighbouring tile, up to three in all", 15)
@@ -230,7 +230,7 @@ static func figures(app, c, roles, staffed):
  if chief:
   craft = [["Level %d" % sim.Governors.level(chief), "In office" if sim.Governors.seated(sim, chief) else "Arrives in %d" % (chief.ready - sim.turn), ui.SEA], ["Runs the city" if sim.Stewards.run(c) == chief.name else "You run the city", "", ui.SEA]]
   for t in chief.traits: craft.append([sim.Governors.trait_row(t)[0], sim.Governors.trait_row(t)[1], ui.TEXT])
- add.call("Governor", chief.name if chief else (sim.Stewards.run(c) + "   ·   from their seat" if sim.Stewards.chief(sim, c) else "None posted"), craft if craft else [["Nobody governs here", ""]])
+ add.call("Governor", chief.name if chief else (sim.Stewards.run(c) + ("   ·   over all the world" if sim.Stewards.worldly(sim, sim.Stewards.chief(sim, c)) else "   ·   from their seat") if sim.Stewards.chief(sim, c) else "None posted"), craft if craft else [["Nobody governs here", ""]])
  var left = maxf(0.0, sim.border_cost(c) - c.get("border", 0.0))
  add.call("Border", "Next tile in %s" % app.turns_left(left, sim.border_rate(c)), [["Saved for the next tile", "%d of %d" % [c.get("border", 0.0), sim.border_cost(c)], ui.TEXT], ["GROWTH EACH TURN"]] + parts.call(Reasons.border(sim, c), 1.0, "%+.1f"))
  add.call("Upkeep", "%.1f gold" % (c.get("wages", 0.0) + c.get("maintenance", 0.0)), [["Wages of those who staff buildings", "%.1f" % c.get("wages", 0.0), ui.TEXT], ["Care of %d buildings" % c.built.size(), "%.1f" % c.get("maintenance", 0.0), ui.TEXT]])

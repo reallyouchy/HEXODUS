@@ -4,6 +4,7 @@ extends RefCounted
 ## in the corner and the same bar and menus along the top as on the ground.
 const Stores = preload("res://src/ui/stores.gd")
 const Info = preload("res://src/ui/bodyinfo.gd")
+const Lens = preload("res://src/ui/skylens.gd")
 const VIEWS = {"planetary": "solar", "stellar": "galaxy", "galactic": "cosmos"}
 
 static func turns(n): return "%d turn%s" % [n, "" if n == 1 else "s"]
@@ -158,11 +159,19 @@ static func corner(app):
   m.z_index = 30
   ui.block(m, 3, 3, box.size.x - 6, box.size.y - 6, Color("0d2f33"))
  var w = box.size.x
- ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web", "surface": app.body_sel}.get(app.mode, ""), 14, 5, w - 160, 28, 16, ui.TEXT)
- if not shut: ui.glyph(m, "Expand", w - 137, 2, 39, 32, func(): app.mini_big = not app.mini_big; app.rebuild(), "Make the small map smaller again" if big else "Open the small map large", 3 if big else 2, 18)
- ui.glyph(m, "Target", w - 92, 2, 39, 32, app.space_home, "Go to your home", 2, 20)
- ui.glyph(m, "Atlas", w - 47, 2, 39, 32, func(): app.mini_shut = not app.mini_shut; app.mini_big = false; app.rebuild(), "Collapse or expand the small map", 2, 21)
+ Lens.head(app, m, w)
+ Lens.menus(app, box)
  if shut: return
+ if big: ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web", "surface": app.body_sel}.get(app.mode, ""), 170, 5, w - 340, 28, 18, ui.PALE, true, 1)
+ corner_map(app, m, box, big)
+ # The same two buttons inside the map as on the ground.
+ var foot = box.size.y - 36
+ ui.glyph(m, "Expand", 13, foot, 26, 24, func(): app.mini_big = not app.mini_big; app.rebuild(), "Make the small map smaller again" if big else "Open the small map large", 3 if big else 2, 16)
+ ui.glyph(m, "Target", w - 39, foot, 26, 24, app.space_home, "Go to your home", 0, 18)
+
+static func corner_map(app, m, box, big):
+ var ui = app.ui
+ var w = box.size.x
  if app.mode == "surface":
   var land = ui.put(m, preload("res://src/minimap.gd").new(), 40 if big else 10, 52 if big else 38, w - (80 if big else 20), box.size.y - (92 if big else 46), true)
   land.atlas = app.outland
@@ -232,11 +241,11 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
  elif place == "Star":
   ui.txt(d, "The home star   ·   worked from the home world", 4, y0, 332, 24, 13, ui.SEA, false, 1)
   ui.txt(d, "It draws on the stores of home", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
- elif R.station_at(f, place): ui.txt(d, "Your station circles here   ·   send settlers to live here", 4, y0, 332, 24, 13, ui.SEA, false, 1)
+ elif R.station_at(f, place): ui.txt(d, "Your station circles here   ·   settlers can live here", 4, y0, 332, 24, 13, ui.SEA, false, 1)
  else:
   var seen_ = R.probed(sim, f, scale, place)
   ui.txt(d, "Surveyed   ·   no station of yours here" if seen_ else "Not yet surveyed", 4, y0, 332, 24, 14, ui.MUTED, false, 1)
-  ui.txt(d, "Send a probe to look, then a station to settle it" if not seen_ else "Send a station to make it a settlement of yours", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
+  ui.txt(d, "Send a probe to look before anyone settles" if not seen_ else "Send settlers to live here, or a station to work from orbit", 4, 98, 332, 22, 13, ui.MUTED, false, 1)
  # Without a station or people of yours, only what can be seen from afar: no production, no trade, no close detail.
  if not stationed:
   var a = ui.scroll(d, 8, 132, 330, tall - 138, 10)
@@ -286,7 +295,7 @@ static func basic(app, a, scale, place, facts, y):
   ui.txt(a, w, 8, y, 288, h, 14, ui.TEXT, false, 0, true)
   y += h
  y += 6
- var hint = "A probe of yours has looked here. Send a station to settle it, then production opens." if seen_ else "Build a probe in a settlement of yours and send it here to learn more, or to see its surface."
+ var hint = "A probe of yours has looked here. Send settlers to live here or a station to work from orbit, then production opens." if seen_ else "Build a probe in a settlement of yours and send it here to learn more, or to see its surface."
  ui.txt(a, hint, 8, y, 288, 66, 13, ui.SEA if seen_ else ui.MUTED, false, 0, true)
  return y + 70
 
@@ -308,6 +317,24 @@ static func focus(app, d, scale, place):
  for k in many: ui.block(d, 14 + k * wide, 230, maxf(2.0, wide - 3.0), 7, ui.GOLD if k < busy else Color("24505a"))
  return 244
 
+## Who governs this place, and the switch between their hand and yours. Orders of yours come first either way.
+static func governed(app, d, place, y):
+ var ui = app.ui
+ var sim = app.sim
+ var f = sim.p
+ if sim.Realms.home(sim, place): return 0
+ var g = sim.Governors.over(sim, f, place)
+ if g == null: return 0
+ var name_ = "Governor " + g.name
+ if not sim.Governors.seated(sim, g):
+  ui.txt(d, "%s arrives in %s" % [name_, turns(g.ready - sim.turn)], 14, y, 312, 24, 14, ui.SEA)
+  return 28
+ var rules = sim.Stewards.far_chief(sim, f, place) != null
+ ui.fit(ui.txt(d, name_ + (" runs this   ·   " + g.get("focus", "Balanced").to_lower() if rules else " waits"), 14, y + 2, 190, 24, 14, ui.SEA if rules else ui.MUTED), 188)
+ var b = ui.btn(d, "Run it yourself" if rules else "Hand it over", 208, y, 118, 26, func(): sim.Stewards.far_keep(sim, f, place, rules); app.sfx("select"); app.rebuild(), 0, "They choose the work, trade and guard of this place whenever nothing of yours is waiting. Set their aim under Governors" if not rules else "You alone choose what is made here. Their crafts go on helping", 13)
+ b.name = "FarHand"
+ return 32
+
 ## What is being made, what waits behind it, and everything this place could take on.
 static func produce(app, d, scale, place, missions, tall):
  var ui = app.ui
@@ -321,6 +348,7 @@ static func produce(app, d, scale, place, missions, tall):
   ui.btn(d, "Work", 14, 168, 154, 28, func(): app.paying = false; app.rebuild(), 3 if not cash else 0, "Orders take turns and join the queue", 14)
   ui.btn(d, "Buy   ·   " + sim.Money.sum(f, f.stock.Gold), 172, 168, 154, 28, func(): app.paying = true; app.rebuild(), 3 if cash else 0, "Pay with money and have it at once. What it is built of must lie here", 14)
   y = 202
+ y += governed(app, d, place, y)
 
  # The station overhead makes craft and works in orbit. The towns on the ground make what stands on the ground.
  var town = app.mode == "surface"
@@ -379,19 +407,23 @@ static func produce(app, d, scale, place, missions, tall):
  # Five kinds, each under a tab of its own: civilian units, combat units, structures, projects and wonders.
  var groups = [["Civilian units", ships.filter(func(k): return A.civilian(sim, k)), false], ["Combat units", ships.filter(func(k): return not A.civilian(sim, k)) + arms, false], ["Structures", works.filter(func(k): return k not in R.WONDERS), false], ["Projects", [] if cash else R.PROJECTS.keys().filter(func(k): return R.PROJECTS[k][0] == scale and kind in R.PROJECTS[k][4]), true], ["Wonders", [] if cash else works.filter(func(k): return k in R.WONDERS), false]]
  if town: for g in groups: if g[0] in ["Projects", "Wonders"]: g[1] = []
+ # A station is built up like a city: what is joined to it are its buildings, what flies by itself is its infrastructure.
+ if not town:
+  groups[2] = ["Station buildings", works.filter(func(k): return R.hall(k) and k not in R.WONDERS), false]
+  groups.insert(3, ["Infrastructure in orbit", works.filter(func(k): return not R.hall(k) and k not in R.WONDERS), false])
  if scale == "planetary" and not cash:
   # Whole worlds are the work of the station overhead, and the land round a town is the work of the town.
   if app.mode == "surface":
    groups[2] = ["Structures", groups[2][1], true, dome_row(app, place)]
    groups.insert(3, ["Under the sky dome", [], true, remaking(app, place, true)])
-  else: groups.insert(3, ["Remake this world", [], true, remaking(app, place, false)])
- var sorts = [["All", "Everything that can be made here"], ["Civil", "Civilian units: settlers, merchants, probes and stations"], ["Combat", "Combat units and great weapons"], ["Works", "Structures"], ["Project", "Projects"], ["Wonder", "Wonders"]]
+  else: groups.insert(4, ["Remake this world", [], true, remaking(app, place, false)])
+ var sorts = [["All", "Everything that can be made here"], ["Civil", "Civilian units: settlers, merchants, probes and stations"], ["Combat", "Combat units and great weapons"], ["Works", "Buildings of the station and infrastructure around it" if not town else "Structures"], ["Project", "Projects"], ["Wonder", "Wonders"]]
  if app.prod_tab not in sorts.map(func(e): return e[0]): app.prod_tab = "All"
  for j in sorts.size():
   var t_ = sorts[j][0]
   ui.btn(d, t_, 14 + j * 52, y + 4, 49, 26, func(): app.prod_tab = t_; app.city_scroll = 0; app.rebuild(), 3 if app.prod_tab == t_ else 0, sorts[j][1], 10)
  y += 32
- var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Projects": "Project", "Under the sky dome": "Project", "Remake this world": "Project", "Wonders": "Wonder"}
+ var tab_of = {"Civilian units": "Civil", "Combat units": "Combat", "Structures": "Works", "Station buildings": "Works", "Infrastructure in orbit": "Works", "Projects": "Project", "Under the sky dome": "Project", "Remake this world": "Project", "Wonders": "Wonder"}
  if app.prod_tab != "All": groups = groups.filter(func(g): return tab_of[g[0]] == app.prod_tab)
  var a = ui.scroll(d, 8, y + 4, 330, tall - 12 - y, 10)
  app.keep_scroll(a)
@@ -755,7 +787,7 @@ static func fleet(app, scale):
  if A.station(s):
   if not s.to: words = "A station. Send it to a place a probe has looked at, then establish it there as your settlement."
   var bar = R.establish_check(sim, f, s)
-  acts.append(["Home", "Establish station", app.fleet_establish if bar == "" else Callable(), 1, bar if bar else "Settles into orbit over %s. Production opens there and settlers can land." % s.at])
+  acts.append(["Home", "Establish station", app.fleet_establish if bar == "" else Callable(), 1, bar if bar else "Settles into orbit over %s. Production opens there." % s.at])
  if arm:
   var bar = sim.Doom.ready(sim, f, s)
   var row = sim.Doom.ARMS[s.unit.kind]

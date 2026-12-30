@@ -90,6 +90,9 @@ func run():
 		await shot("reach_" + map, 40)
 		# A storm that happens to rage holds every ship back.
 		sim.options.tempests = []
+		# What was bought waits a turn.
+		check(A.send(sim, p, ship, goal) != "", "a bought craft waits")
+		ship.berth = -1
 		check(A.send(sim, p, ship, goal) == "", "send " + A.send_check(sim, p, ship, goal))
 		app.redraw_realm()
 		app.rebuild()

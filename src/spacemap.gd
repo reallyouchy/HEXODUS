@@ -1,5 +1,6 @@
 extends Control
 ## The small map beyond the planet: orbits from above, the disc of the galaxy, or the web. Click it to choose a place.
+const Lens = preload("res://src/ui/skylens.gd")
 var app
 var spots = []
 
@@ -79,16 +80,20 @@ func _draw():
     var at = mid + Vector2(g.pos.x, g.pos.z) * k * flat
     draw_circle(at, 1.5 * minf(u, 2.0), Color("7deedb") if g.name == "Home galaxy" else Color(0.9, 0.86, 1.0, 0.7))
     spots.append([at, g.name])
- territory({"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic"))
+ var tone = Lens.tints(sim, view, view.realm_scale())
+ for e in spots: if tone.has(e[1]):
+  draw_circle(e[0], 6.5 * minf(u, 1.6), Color(tone[e[1]], 0.35))
+  draw_circle(e[0], 3.2 * minf(u, 1.6), tone[e[1]])
+ if Lens.show.borders: territory({"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic"))
  # Your fleets, and whoever you are fighting.
- for o in sim.players: if o.has("realm") and (o.id == f.id or o.id in f.war): for s in o.realm.fleet:
+ if Lens.show.units: for o in sim.players: if o.has("realm") and (o.id == f.id or o.id in f.war): for s in o.realm.fleet:
   if s.scale != {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic"): continue
   for e in spots: if e[1] == s.at: draw_rect(Rect2(e[0] + Vector2(4, -6), Vector2(4, 4)), Color("ffdc78") if o.id == f.id else Color("ff6a50"))
  var scale_ = {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic")
  for n in sim.Starfolk.ours(sim, scale_): if sim.Starfolk.known(sim, f, n):
   var row = sim.Starfolk.row(sim, n)
   for e in spots: if e[1] in row.stars or e[1] == row.seat: draw_circle(e[0], 2.6, Color(row.color))
- for t in sim.Tempests.all(sim): if t.scale == scale_ and sim.Tempests.seen(sim, f, t): for e in spots: if e[1] == t.place: draw_arc(e[0], 8.0, 0, TAU, 24, Color(sim.Tempests.KINDS[t.kind][10]), 2.0, true)
+ if Lens.show.storms: for t in sim.Tempests.all(sim): if t.scale == scale_ and sim.Tempests.seen(sim, f, t): for e in spots: if e[1] == t.place: draw_arc(e[0], 8.0, 0, TAU, 24, Color(sim.Tempests.KINDS[t.kind][10]), 2.0, true)
  for e in spots: if e[1] == view.selected: for j in 4:
   # The same four pointers as on the map itself.
   var way = Vector2.from_angle(j * PI / 2.0 + PI / 4.0)

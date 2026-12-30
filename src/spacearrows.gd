@@ -59,6 +59,9 @@ func _draw():
  if view == null or not view.visible: return
  var sim = app.sim
  var scale = {"solar": "planetary", "galaxy": "stellar"}.get(app.mode, "galactic")
+ # Only the craft in hand and the one under the pointer show where they are bound.
+ var shown = [app.fleet_sel, view.pick_ship(get_local_mouse_position())]
+ if view.plates.pointed_at != null: shown.append(view.plates.pointed_at.uid)
  # Fleets under way: their own people's colour, red when they go to attack. Merchants on routes go both ways.
  for f in sim.players:
   if not f.has("realm"): continue
@@ -66,7 +69,7 @@ func _draw():
   if not mine and not (f.id in sim.p.war or sim.met(sim.p, f)): continue
   var tone = sim.hue(f).lightened(0.25)
   for s in f.realm.fleet:
-   if s.scale != scale: continue
+   if s.scale != scale or s.unit.uid not in shown: continue
    if s.has("route") and mine:
     var a = at(view, s.route.a)
     var b = at(view, s.route.b)
@@ -78,6 +81,11 @@ func _draw():
    if from == null or to == null: continue
    var done = clampf(float(sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.0, 1.0)
    var here = from.lerp(to, done)
+   # It starts at the craft itself, wherever that is drawn.
+   var craft = view.crew.get(s.unit.uid)
+   if is_instance_valid(craft) and craft.is_inside_tree():
+    var p = screen(view, craft.global_position)
+    if p != null: here = p
    var col = Color("ff6a50") if s.get("strike", false) or f.id in sim.p.war else tone
    if here.distance_to(to) > 10.0: bow(here, to, col, 3.0 if mine else 2.0)
    var last = to
