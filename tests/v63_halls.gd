@@ -19,7 +19,8 @@ func run():
 	var sim = app.sim
 	for f in sim.players:
 		for i in sim.world.tiles.size(): f.seen[i] = true
-	for age in [12, 13, 14]:
+	var ages = Array(OS.get_environment("AGES").split(",", false)).map(func(x): return int(x))
+	for age in ages if ages else [12, 13, 14]:
 		for k in sim.lore.order: if sim.lore.nodes[k].age <= age and not sim.has(k): sim.p.tech.append(k)
 		sim.p.age = age
 		app.open("Diplomacy")
