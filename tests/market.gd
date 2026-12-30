@@ -32,7 +32,7 @@ func _initialize():
 	b.stock.Wood = 30
 	assert(not sim.Market.load(sim, a, b, room).has("Wood"))
 	# Prices.
-	a.stock = {"Wood": 90, "Stone": 90, "Copper": 90, "Iron": 90, "Horses": 90, "Bronze": 90, "Tin": 90}
+	a.stock = {"Wood": 90, "Stone": 90, "Copper": 90, "Iron": 90, "Horses": 90, "Bronze": 90}
 	p.stock.Gold = 90000
 	var k = "Archers" if sim.allowed("Archers", a) else sim.UNITS.keys().filter(func(x): return sim.allowed(x, a) and sim.buy_check(a, x) == "")[0]
 	var first = sim.gold_cost(k, a)

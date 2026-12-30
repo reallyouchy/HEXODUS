@@ -172,7 +172,7 @@ func run():
 				most = n
 				best = i
 		var spots = w.patch(best, 2).filter(fits)
-		var ORE = ["Gold", "Diamonds", "Iron", "Emeralds", "Copper", "Rubies", "Coal", "Sapphires", "Silver", "Jade", "Tin", "Opals", "Uranium", "Aluminium", "Oil", "Obsidian", "Amber", "Meteorite"]
+		var ORE = ["Gold", "Diamonds", "Iron", "Emeralds", "Copper", "Rubies", "Coal", "Sapphires", "Silver", "Jade", "Opals", "Uranium", "Aluminium", "Oil", "Obsidian", "Amber", "Meteorite"]
 		for j in w.patch(best, 4):
 			w.tiles[j].res = ""
 			p.seen[j] = true

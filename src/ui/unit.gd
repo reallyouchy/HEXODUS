@@ -26,7 +26,7 @@ static func show(app):
   actions.append(["Gather", day[0], app.harvest if u.mp > 0 and day[1] else Callable(), 3 if day[1] else 0, day[2]])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good." % sim.camp_life(sim.p)])
+  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good. When it breaks up a band of hunter-gatherers sets out from it." % sim.camp_life(sim.p)])
  elif u.kind == "Merchant":
   if u.has("trade"):
    var tr = u.trade
@@ -118,6 +118,16 @@ static func show(app):
  elif S.can_enlist(sim, u):
   var lord = S.lord(sim, u)
   actions.append(["Government", "Leave to " + (S.title(sim, lord) if S.run(lord) != "Colony" else lord.name), func(): S.enlist(sim, u, lord); app.rebuild(), 0, "Guards and patrols %s without asking you. It stays yours." % lord.name])
+ if u.has("beat"):
+  status = "On patrol"
+  hint = "Roams this land and fights whoever enters it. Any order you give ends the patrol."
+  actions.append(["Patrol", "End patrol", app.on_duty.bind(""), 3, "The unit waits for your orders again."])
+ elif S.can_patrol(sim, u): actions.append(["Patrol", "Patrol", app.on_duty.bind("beat"), 0, "Roams the land you hold here, without a break, and fights intruders on its own until you give it another order."])
+ if u.has("roam"):
+  status = "Exploring"
+  hint = "Finds its own way through the unknown. Any order you give calls it back."
+  actions.append(["Atlas", "Stop exploring", app.on_duty.bind(""), 3, "The unit waits for your orders again."])
+ elif S.scout(sim, u): actions.append(["Atlas", "Explore", app.on_duty.bind("roam"), 0, "Explores the world on its own, turn after turn, until nothing it can reach is unknown."])
  actions.append(["Skip", "Skip turn", app.skip_unit if u.mp > 0 and u.get("skip", -1) != sim.turn else Callable(), 0, "No orders for this unit this turn."])
  actions.append(["Delete", "Press again to disband" if app.confirming == u.uid else "Disband unit", app.delete_unit, 5, "Removes this unit for good. Nothing is refunded."])
  var d = ui.panel(app.hud, 289, 652, 862, 140, ui.INK, ui.LINE, 6)

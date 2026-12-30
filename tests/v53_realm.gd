@@ -51,7 +51,7 @@ func _init():
 	var e = town(f, place(f, a.at, 2.5, 8.0), "Third")
 	sim.crown(b)
 	for c in [a, b, e]:
-		c.stock = {"Wood": 40, "Stone": 40, "Copper": 20, "Tin": 20, "Iron": 20, "Food": 20}
+		c.stock = {"Wood": 40, "Stone": 40, "Copper": 20, "Iron": 20, "Food": 20}
 	sim.claim_land()
 	sim.refresh_vision(f)
 	var g = f.governors[0]
@@ -59,6 +59,8 @@ func _init():
 	ok(S.run(a) == "", "nobody rules on the way")
 	sim.turn += 5
 	S.settle(sim, f)
+	ok(S.run(a) == "", "the player still runs the city")
+	S.hand_over(sim, a)
 	ok(S.run(a) == g.name and S.run(e) == "", "in office: %s" % S.run(a))
 	ok(not sim.allowed("Settler", a) and sim.allowed("Settler", b), "no settlers from a governed city")
 	# A level more and a road reach another city.
@@ -68,7 +70,7 @@ func _init():
 	for i in sim.lane_path(a, e): sim.world.tiles[i].road = "Path"
 	if S.joined(sim, f, a).size() < 2:
 		for c in [a, e]: c.built.append("Harbor")
-	S.settle(sim, f)
+	S.hand_over(sim, e)
 	ok(S.run(e) == g.name, "a joined city follows")
 	# It works on its own, for its owner.
 	S.set_focus(sim, a, "Science")
@@ -77,7 +79,7 @@ func _init():
 	S.tend(sim, a)
 	ok(a.job != "" and sim.order_name(a.job) not in S.LEAVERS, "it chose " + a.job)
 	print("science picks ", a.job, "   next ", S.choose(sim, a))
-	e.stock = {"Wood": 60, "Stone": 40, "Copper": 20, "Tin": 20, "Iron": 20, "Food": 20}
+	e.stock = {"Wood": 60, "Stone": 40, "Copper": 20, "Iron": 20, "Food": 20}
 	ok(sim.complete_item(e, "Archers"), "trained: %s" % [sim.lacking(e, "Archers")])
 	var u = sim.units.back()
 	ok(u.get("steward", -1) == e.at, "its troops are its own")

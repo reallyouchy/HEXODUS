@@ -2,6 +2,12 @@ extends RefCounted
 ## Every great work, relic and artifact. All of them exist, or existed, in our own world.
 ## name: [kind, maker or where it comes from, about, date, size of the original or where it is kept, words from it]
 const ITEMS = {
+# ---- pieces that belong to one wonder and are found nowhere else
+"The Pinakes": ["Writing", "Callimachus of Cyrene", "The catalogue of the Great Library: every author and every work, with its first line and its length", "c. 245 BC", "120 scrolls, now lost", ""],
+"Codex Athous Lavrensis": ["Writing", "The Great Lavra", "The whole New Testament in small capitals. It has never left the mountain where it is read", "8th or 9th century", "172 leaves   ·   Mount Athos", ""],
+"The Eighth Wonder": ["Music", "Alan John", "An opera about the building of the opera house in which it was first sung", "1995", "Opera in two acts", ""],
+"The Arrival of Lohengrin": ["Painting", "August von Heckel", "The knight of the swan comes ashore. It was painted for the living room of a king who dreamed of being him", "1880s", "Wall painting   ·   Neuschwanstein", ""],
+"Vulture Stone": ["Artifact", "Göbekli Tepe", "A vulture, a scorpion and a disc, carved on a pillar six thousand years before writing", "c. 9500 BC", "Pillar 43   ·   Şanlıurfa", ""],
 # ---- writing
 "The Iliad": ["Writing", "Homer", "Fifty days in the ninth year of a war over Troy, and one man's anger", "8th century BC", "24 books of verse", "Sing, O goddess, the anger of Achilles son of Peleus, that brought countless ills upon the Achaeans."],
 "The Odyssey": ["Writing", "Homer", "Ten years of storms, monsters and longing on the way home from war", "8th century BC", "24 books of verse", "Tell me, O Muse, of that ingenious hero who travelled far and wide after he had sacked the famous town of Troy."],

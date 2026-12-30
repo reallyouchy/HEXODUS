@@ -85,7 +85,7 @@ func setup(globe):
  var made = meshes.keys()
  preload("res://src/menagerie.gd").fill(meshes)
  for k in meshes: if k not in made: heights[k] = meshes[k].get_aabb().end.y
- for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb"]: if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
+ for k in ["Sitter_0", "Sitter_1", "Sitter_2", "Dog", "Standing stone", "Tomb door"] + range(15).map(func(j): return "Row stone_%d" % j) + range(16).map(func(j): return "Ring stone_%d" % j) + range(3).map(func(j): return "Kerb stone_%d" % j): if meshes.has(k): heights[k] = meshes[k].get_aabb().end.y
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
   heights["Liana_%d" % n] = 0.0
@@ -150,6 +150,18 @@ func reset():
 # Geometry -------------------------------------------------------------------------------------
 
 func width(): return g.R * g.w.spacing
+
+## The driest open ground on a tile for something as wide as a stone circle: its middle, and how much of its full size fits.
+func dry_seat(i):
+ var e = {}
+ Earthworks.dry_seat(self, i, e)
+ return [local_to(i, e.at), e.fit]
+
+## Where a place lies from the middle of its tile, in the measure that `offset` takes.
+func local_to(id, v):
+ var b = g.pose(g.w.tiles[id].p)
+ var d = v - g.w.tiles[id].p
+ return Vector2(d.dot(b.x), d.dot(b.z)) / g.w.spacing
 
 func offset(id, x, z, yaw = 0.0):
  var t = g.w.tiles[id]
@@ -232,7 +244,12 @@ func stream(id):
  streams[id] = out
  return out
 
+## The pool of an oasis is water like any other: nothing is built in it.
+const POOL = 0.2
+func pool(id): return g.w.tiles[id].get("oasis", false)
+
 func dry(v: Vector3, id: int, margin: float) -> bool:
+ if pool(id) and v.distance_to(g.w.tiles[id].p) / g.w.spacing < POOL + margin: return false
  for p: Array in stream(id):
   if v.distance_to(p[0]) / g.w.spacing < p[1] + margin: return false
  return true
@@ -290,7 +307,7 @@ func ashore(v: Vector3, id: int, r: float) -> Vector3:
  for n in 4:
   var short: float = 0.0
   var by: Vector3 = Vector3.ZERO
-  for p in stream(id):
+  for p in stream(id) + ([[g.w.tiles[id].p, POOL]] if pool(id) else []):
    var lack: float = p[1] + r - v.distance_to(p[0]) / S
    if lack > short:
     short = lack
@@ -396,7 +413,8 @@ func carving(id, t):
   if w.carve.has(id) and w.carve[id].kind == k: return w.carve[id]
   w.carve.erase(id)
   return Estates.seat(self, id, k)
- elif made in ["Quarry", "Earth mound", "Hydro dam", "Tin dredge", "Canal garden"]: kind = made
+ elif made == "Earth tomb": kind = "Earth mound"
+ elif made in ["Quarry", "Earth mound", "Hydro dam", "Gold dredge", "Canal garden"]: kind = made
  elif made == "Mine" and t.kind == "Hills": kind = "Mine"
  elif made in ["Farm", "Plantation"] and t.kind == "Hills":
   kind = "Paddy" if Fields.flooded(t, g.sim.shown_res(t)) else "Terrace"
@@ -408,7 +426,10 @@ func carving(id, t):
  var yaw = uphill(id)
  var e = {"kind": kind, "width": W, "at": t.p, "seed": rand(id, 8) * TAU, "base": w.landscape(t.p, id)[0]}
  match kind:
-  "Earth mound": Earthworks.dry_seat(self, id, e)
+  "Earth mound":
+   Earthworks.dry_seat(self, id, e)
+   # A tomb is a smaller heap than the mounds that whole peoples raised.
+   if made == "Earth tomb": e.fit = minf(e.fit, 0.72)
   "Quarry", "Mine":
    # The face is worked back into the hill, so the pit sits a little below the high ground.
    if kind == "Mine": e.at = offset(id, sin(yaw) * 0.05, cos(yaw) * 0.05)
@@ -424,9 +445,9 @@ func carving(id, t):
    var mean = 0.0
    for j in 8: mean += w.landscape(offset(id, 0.4 * sin(j * TAU / 8.0), 0.4 * cos(j * TAU / 8.0)), id)[0] / 8.0
    e.base = mean / W + 0.27
-  "Tin dredge", "Canal garden":
+  "Gold dredge", "Canal garden":
    if stream(id).is_empty(): return null
-   return Waters.pond(self, id, e) if kind == "Tin dredge" else Waters.garden(self, id, e)
+   return Waters.pond(self, id, e) if kind == "Gold dredge" else Waters.garden(self, id, e)
   "Hoover Dam", "Hydro dam":
    var pts = stream(id)
    if pts.is_empty(): return null
@@ -794,7 +815,7 @@ func w_mound(i): return g.w.carve.has(i) and g.w.carve[i].kind == "Earth mound"
 
 ## Whatever was added to a tile since `from` steps out of the river, by as much as its own foot needs.
 func ashore_all(i, out, from):
- if stream(i).is_empty(): return
+ if stream(i).is_empty() and not pool(i): return
  for n in range(from, out.size()):
   var e = out[n]
   if e[2] == 1 or not meshes.has(e[0]): continue
@@ -1488,7 +1509,7 @@ func infrastructure(i, t, res, out):
  if t.improvement in LANDED: ashore_all(i, out, from)
  if t.improvement in GEARED: gear(i, "Gear_%d" % clampi(age, 0, 14), out, from)
 
-const GEARED = ["Farm", "Plantation", "Pasture", "Mine", "Quarry", "Lumber mill", "Camp", "Windmill", "Fort", "Sky dome", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Hydro dam", "Tin dredge", "Mulberry grove"]
+const GEARED = ["Farm", "Plantation", "Pasture", "Mine", "Quarry", "Lumber mill", "Camp", "Windmill", "Fort", "Sky dome", "Launch pad", "Missile silo", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm", "Hydro dam", "Gold dredge", "Mulberry grove"]
 ## Works that belong on solid ground, wherever a river crosses their tile.
 const LANDED = ["Mine", "Quarry", "Lumber mill", "Camp", "Fort", "Airport", "Launch pad", "Missile silo", "Mulberry grove", "Platform mound", "Moai", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Windmill", "Sky dome", "Oil well", "Coal plant", "Nuclear plant", "Geothermal plant", "Oil plant", "Wind farm", "Solar farm"]
 ## The tools of the trade, which change with every age, stand on open ground beside the works.
@@ -1530,9 +1551,34 @@ func lay_works(i, t, res, out):
    bare[i] = 0.9
    put(out, k, spot(t.p, i, yaw, 1.15))
   "Earth mound": bare[i] = 0.4
-  "Standing stone", "Stone alignment", "Stone circle", "Earth tomb":
-   bare[i] = {"Standing stone": 0.35, "Stone alignment": 0.5}.get(k, 0.8)
-   put(out, k, spot(t.p, i, yaw if k != "Stone alignment" else sunward(i), 1.3 if k != "Standing stone" else 1.5, 0.0, 0.0 if k == "Standing stone" else 0.55))
+  "Standing stone":
+   bare[i] = 0.35
+   put(out, k, spot(offset(i, dry_seat(i)[0].x, dry_seat(i)[0].y), i, yaw, 0.95))
+  # Every stone of a ring, a row or a tomb stands on its own piece of ground, wherever that rises or falls.
+  "Stone alignment":
+   bare[i] = 0.5
+   var seat = dry_seat(i)
+   var east = sunward(i)
+   for j in 15:
+    var row = Vector2((int(j / 5) - 1) * 0.075, (j % 5 - 2) * 0.088).rotated(-east) * seat[1] + seat[0]
+    put(out, "Row stone_%d" % j, spot(offset(i, row.x, row.y), i, east, 0.85 * lerpf(0.5, 1.0, seat[1])))
+  "Stone circle":
+   bare[i] = 0.45
+   var seat = dry_seat(i)
+   for j in 16:
+    var a = TAU * j / 14.0 + yaw
+    var far = (0.13 if j < 14 else (0.19 if j == 14 else 0.0)) * seat[1]
+    put(out, "Ring stone_%d" % j, spot(offset(i, seat[0].x + sin(a) * far, seat[0].y + cos(a) * far), i, a, 0.55 * lerpf(0.5, 1.0, seat[1])))
+  "Earth tomb":
+   bare[i] = 0.45
+   var heap = g.w.carve.get(i, {})
+   var mid = local_to(i, heap.at) if heap.has("at") else Vector2.ZERO
+   var wide = 0.24 * heap.get("fit", 1.0)
+   var way_in = sunward(i)
+   put(out, "Tomb door", spot(offset(i, mid.x + sin(way_in) * wide * 0.74, mid.y + cos(way_in) * wide * 0.74), i, way_in, 0.8))
+   for j in 20:
+    var a = way_in + 0.36 + (TAU - 0.72) * j / 19.0
+    put(out, "Kerb stone_%d" % (j % 3), spot(offset(i, mid.x + sin(a) * wide * 0.92, mid.y + cos(a) * wide * 0.92), i, a, 0.75))
   "Reef islet", "Pearl bank": put(out, k, afloat(t.p, yaw, 1.15))
   "Fish trap":
    for j in 2: put(out, k, afloat(offset(i, 0.13 - 0.26 * j, 0.05 * j, yaw), yaw + 0.5 * j, 1.0 - 0.2 * j, i))
@@ -1685,7 +1731,7 @@ func lay_works(i, t, res, out):
    bare[i] = 0.55
    put(out, k, Transform3D((g.pose(e.at) * Basis(Vector3.UP, e.yaw)).scaled_local(Vector3.ONE * width() * 1.5), e.at * (g.R + e.base + 0.02 * width())))
    reservoir(i, e, 0.078)
-  "Tin dredge":
+  "Gold dredge":
    var e = w.carve.get(i)
    if e == null: return
    bare[i] = 0.6
@@ -1733,12 +1779,12 @@ func lay_works(i, t, res, out):
    for j in 6: if masts[j] != null and masts[j + 1] != null: chain("Cables", joints([masts[j], masts[j + 1]], i, false), i, out, 2, 1.472, 1, 1.0)
 
 ## A place on the water of a navigable river: how far along it, and how far across from its middle.
-func adrift(i, along, across, yaw, size):
+func adrift(i, along, across, yaw, size, lift = 0.004):
  var line = g.river_lines(i, {i: true})[0]
  var at = line[clampi(roundi(along * (line.size() - 1)), 0, line.size() - 1)]
  var side = at[4].cross(at[0]).normalized()
  var v = (at[0] + side * at[1] * across).normalized()
- return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + at[2] + 0.004))
+ return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + at[2] + lift))
 
 func afloat(v, yaw, size, id = -1):
  return Transform3D((g.pose(v) * Basis(Vector3.UP, yaw)).scaled_local(Vector3.ONE * size * width()), v * (g.R + 0.004 + (maxf(0.0, g.water_top(v, id)) if id >= 0 else 0.0)))
@@ -1759,7 +1805,8 @@ func deposit(i, t, res, out):
   sea_life(res, spots, out)
   return
  if res == "Fish":
-  sea_life(res, range(3).map(func(j): return adrift(i, 0.25 + 0.24 * j, 0.3 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 0.75)), out)
+  # Shoals near the surface, along the whole reach, so that the water shows what it holds.
+  sea_life(res, range(5).map(func(j): return adrift(i, 0.12 + 0.19 * j, 0.7 * (rand(i, j) - 0.5), rand(i, j + 9) * TAU, 1.15, 0.011)), out)
   return
  match res:
   "Cattle": herd(i, "Aurochs" if age_of(t.owner) < 2 else "Cow", much.call(4), 0.36, out)

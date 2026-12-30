@@ -91,7 +91,7 @@ static func hill(st, rx, rz, h, col, seed_value, steep = 1.0):
   return n if n.y > 0.0 else -n
  for i in rings:
   for j in sides:
-   for k in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]:
+   for k in [[i, j], [i + 1, j + 1], [i + 1, j], [i, j], [i, j + 1], [i + 1, j + 1]]:
     corner(st, at.call(k[0], k[1]), way.call(k[0], k[1]), col * Color(1, 1, 1) * (0.94 + 0.1 * absf(sin(k[1] * 2.3 + k[0]))), EARTHY)
 
 ## A copy of a finished model with its points moved by `form` and its colours by `dye`.
@@ -133,21 +133,21 @@ static func stage(meshes, people):
  stone(st, Vector3(0, -0.02, 0), Vector3(0.03, 0.19, 0.022), 0.3, 1.0, LICHEN, 0.05, 0.6, 0.35)
  for j in 5: stone(st, Vector3(0.05 * sin(j * 1.35), -0.006, 0.045 * cos(j * 1.35)), Vector3(0.012, 0.018, 0.011), j, 4.0 + j, LICHEN.darkened(0.12), 0.0, 0.3)
  meshes["Standing stone"] = st.commit()
- st = open()
+ # The rows, one stone at a time, so that each can stand on the ground where it is.
  for row in 3:
   for k in 5:
    var f = k / 4.0
    var tall = lerpf(0.062, 0.03, f) * (0.86 + 0.28 * absf(sin(row * 5.1 + k * 2.7)))
-   stone(st, Vector3((row - 1) * 0.082 + 0.008 * sin(k * 2.1 + row), -0.012, (k - 2) * 0.098 + 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.012, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
- meshes["Stone alignment"] = st.commit()
- st = open()
- for j in 14:
-  var a = TAU * j / 14.0
-  var tall = 0.1 + 0.03 * absf(sin(j * 2.9))
-  stone(st, Vector3(sin(a) * 0.24, -0.014, cos(a) * 0.24), Vector3(0.026, tall, 0.013), a, 20.0 + j, LICHEN.lerp(Color("9a8f7a"), 0.5 * absf(sin(j * 1.7))), 0.05 * sin(j * 4.0), 0.6, 0.3)
- stone(st, Vector3(0, -0.012, 0.02), Vector3(0.05, 0.034, 0.03), 0.5, 41.0, LICHEN.darkened(0.08), 0.0, 0.75, 0.05)
- stone(st, Vector3(0.05, -0.012, 0.35), Vector3(0.024, 0.13, 0.018), 0.3, 47.0, LICHEN, 0.12, 0.5, 0.4)
- meshes["Stone circle"] = st.commit()
+   st = open()
+   stone(st, Vector3(0.008 * sin(k * 2.1 + row), -0.016, 0.01 * sin(row * 3.3 + k)), Vector3(0.017, tall + 0.016, 0.014), row + k * 1.7, row * 9.0 + k, LICHEN.lerp(Color("a39c86"), absf(sin(k + row * 2.0)) * 0.6), 0.06 * sin(k * 3.0), 0.5, 0.35)
+   meshes["Row stone_%d" % (row * 5 + k)] = st.commit()
+ # The ring, one stone at a time too. The last is the altar in the middle and the one before it stands outside, by the way in.
+ for j in 16:
+  st = open()
+  if j < 14: stone(st, Vector3(0, -0.02, 0), Vector3(0.026, 0.106 + 0.03 * absf(sin(j * 2.9)), 0.013), 0.0, 20.0 + j, LICHEN.lerp(Color("9a8f7a"), 0.5 * absf(sin(j * 1.7))), 0.05 * sin(j * 4.0), 0.6, 0.3)
+  elif j == 14: stone(st, Vector3(0, -0.02, 0), Vector3(0.024, 0.138, 0.018), 0.3, 47.0, LICHEN, 0.12, 0.5, 0.4)
+  else: stone(st, Vector3(0, -0.014, 0), Vector3(0.05, 0.036, 0.03), 0.5, 41.0, LICHEN.darkened(0.08), 0.0, 0.75, 0.05)
+  meshes["Ring stone_%d" % j] = st.commit()
  st = open()
  for j in 3:
   # Poured concrete: a broad foot, a smooth face and a parapet on top.
@@ -157,15 +157,16 @@ static func stage(meshes, people):
  st = open()
  for b in [[0.0, 0.0, 0.036, 0.02, 0.0045, 0.05], [0.0, 0.048, 0.036, 0.004, 0.0068, 0.0068], [0.033, 0.0, 0.003, 0.024, 0.0075, 0.046], [0.0, -0.02, 0.036, 0.014, 0.011, 0.028]]: slab(st, b[0], b[1], b[2], b[4], b[5], Color("8f8c84") if b[1] <= 0.0 else Color("a5a299"))
  meshes["Floodwall"] = st.commit()
+ # The mound of a tomb is the land itself: see "Earth mound" in earthworks.gd. Only its door and the stones at its hem are made here.
  st = open()
- hill(st, 0.24, 0.33, 0.1, TURF, 4.0, 0.8)
- for s in [-1.0, 1.0]: stone(st, Vector3(0.028 * s, -0.01, 0.285), Vector3(0.014, 0.068, 0.014), 0.2 * s, 51.0 + s, LICHEN, 0.0, 0.7, 0.1)
- stone(st, Vector3(0, 0.05, 0.283), Vector3(0.052, 0.02, 0.022), 0.05, 57.0, LICHEN.lightened(0.05), 0.0, 0.75, 0.05)
- stone(st, Vector3(0, -0.01, 0.262), Vector3(0.022, 0.06, 0.008), 0.0, 59.0, Color("1c1a18"), 0.0, 0.9, 0.0)
- for j in 22:
-  var a = 0.32 + (TAU - 0.64) * j / 21.0
-  stone(st, Vector3(sin(a) * 0.215, -0.008, cos(a) * 0.298), Vector3(0.014, 0.026 + 0.008 * absf(sin(j * 2.2)), 0.011), a, 60.0 + j, LICHEN.darkened(0.1), 0.0, 0.5, 0.2)
- meshes["Earth tomb"] = st.commit()
+ for s in [-1.0, 1.0]: stone(st, Vector3(0.028 * s, -0.02, 0.012), Vector3(0.014, 0.078, 0.014), 0.2 * s, 51.0 + s, LICHEN, 0.0, 0.7, 0.1)
+ stone(st, Vector3(0, 0.05, 0.01), Vector3(0.052, 0.02, 0.022), 0.05, 57.0, LICHEN.lightened(0.05), 0.0, 0.75, 0.05)
+ stone(st, Vector3(0, -0.02, -0.008), Vector3(0.022, 0.07, 0.008), 0.0, 59.0, Color("1c1a18"), 0.0, 0.9, 0.0)
+ meshes["Tomb door"] = st.commit()
+ for j in 3:
+  st = open()
+  stone(st, Vector3(0, -0.012, 0), Vector3(0.014, 0.03 + 0.006 * j, 0.011), 0.4 * j, 60.0 + j, LICHEN.darkened(0.1), 0.0, 0.5, 0.2)
+  meshes["Kerb stone_%d" % j] = st.commit()
 
 ## The first dog is a small wolf in a tan coat with a pale chest, and its tail is up.
 static func dog(wolf):
@@ -173,6 +174,14 @@ static func dog(wolf):
  return remake(wolf, func(p): return Vector3(p.x * 1.15, p.y * 0.94 + 0.35 * maxf(0.0, -p.z - 0.005), p.z * 0.9), func(c, p):
   var tan_ = Color("a8713a").lerp(Color("e8d6b4"), 1.0 - smoothstep(0.15, 0.5, p.y / top) if p.z > -0.002 else 0.0)
   return tan_ * (0.55 + 1.6 * c.get_luminance()) if c.get_luminance() > 0.045 else c)
+
+## A plain dugout: the war canoe without its tall painted prow.
+static func dugout(canoe):
+ var box = canoe.get_aabb()
+ var brim = 0.3 * box.size.z
+ return remake(canoe, func(p):
+  var end = smoothstep(brim, 0.5 * box.size.z, absf(p.z - box.get_center().z))
+  return Vector3(p.x, minf(p.y, box.position.y + box.size.y * lerpf(1.0, 0.3, smoothstep(0.0, 0.25, end))), p.z), func(c, _p): return Color("6b4a2c") if c.r > 2.2 * maxf(c.g, 0.01) else c)
 
 ## What is left above the ground of whatever stood here: tumbled hearth stones, broken columns, the feet of thick walls,
 ## cracked slabs with their iron showing, and the bare ribs of a dome.

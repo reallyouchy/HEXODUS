@@ -38,6 +38,21 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.59.0
+
+- **New games.** Rivals are drawn at random unless you name them.
+- **Knowledge tree.** No discovery asks for something its other requirement already needs, and every branch before the future ages leads on. Construction runs through masonry, geometry, engineering, architecture and steel to megastructures.
+- **Camps** turn back into a band of hunter-gatherers when they break up. Hunter-gatherers cost 8.
+- **At sea.** Embarked units move twice as far. Before Sailing they paddle a single canoe; the peoples of the Pacific sail double canoes from the start.
+- **Leaders** no longer replay their entrance each time you press a button. Each stands, talks, agrees and disagrees in a way of their own for war, hostility, neutrality and friendship. After a first meeting the game goes on by itself.
+- **Patrol and Explore.** Combat units can patrol the territory they stand in and fight whoever enters it. Scouts can explore on their own.
+- **Governors** run a city only when you hand it to them. They then also run the trade routes based there, and you can still buy things in the city.
+- **Projects.** Every age brings a new project for each part of your people's life: culture, science, food, happiness, health, order, gold, religion, troops, diplomacy and tourism. A new one takes the place of the old.
+- **Wonders** that come with a relic, artifact or great work have one of their own that is found nowhere else.
+- **Tin is gone.** Bronze needs copper and a smelter.
+- **Land and water.** Twice as many fish, easier to see in rivers. Hills in taiga and tundra no longer lose food. Woods turn six colours in autumn, with half the toadstools and fallen logs. Food marks show at the edge of the unknown. City states are named on the small map.
+- **Standing stones and tombs** are smaller, each stone stands on its own ground, and an earth tomb is a real mound in the land. Nothing is built in the pool of an oasis, and buildings on slopes are set into the ground instead of on a slab.
+
 ## New in 0.58.0
 
 - **Every company has a new model.** People have faces, hands, folded cloth and the armor of their time. The troops of single peoples keep their marks and wear them better: the Eagle warrior looks out of the eagle's beak, the Janissary's felt folds down his back, the Portuguese caravel carries its cross.
@@ -530,7 +545,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Faces and dress** are remade: calmer skin, eyes shaded by the brow, woven brocade, damask, tartan and star cloth with metal thread, crisp hems, sashes that wrap the waist, and capes that stir in the air. Staffs, swords and lances no longer cross the face.
 - **Mood.** The camera drifts while a ruler speaks and closes in when they are angry or pleased, and the light changes with them.
 - **Rulers and Ruler lens** are new rows under Advanced visuals. Rulers sets edges, shadows and motes in the halls. Ruler lens blurs what stands behind: Sharp, Soft or Portrait. Below Ultra, a hall lowers its own sharpness if the frame rate drops.
-- Beirut's Printing quarter and Kuala Lumpur's Tin dredge can be built again. They asked for discoveries that no longer exist.
+- Beirut's Printing quarter and Kuala Lumpur's Gold dredge can be built again. They asked for discoveries that no longer exist.
 
 ## New in 0.32
 

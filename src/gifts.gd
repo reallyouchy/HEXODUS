@@ -272,7 +272,7 @@ static func tags(sim, f, i):
   if shown == "Fish": out.append("fish")
   elif shown in ["Cattle", "Sheep", "Horses"]: out.append("herd")
   elif shown in sim.Planet.ANIMALS or shown == "Furs": out.append("game")
-  elif shown in ["Copper", "Tin", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: out.append("metal")
+  elif shown in ["Copper", "Iron", "Gold", "Silver", "Uranium", "Aluminium"]: out.append("metal")
   elif shown in ["Stone", "Marble"]: out.append("stone")
   if sim.Works.RES.has(shown) and sim.Works.RES[shown][7]: out.append("lux")
  if t.water:

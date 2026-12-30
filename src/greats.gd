@@ -281,7 +281,7 @@ static func quest(f, group): return f.get("quest", {}).get(group, {}).get("k", "
 
 ## Can this quest be chosen? The reason why not, or "".
 static func refuse(sim, f, group, k):
- if sim.legends.has(k): return "%s belongs to %s" % [k, sim.label(sim.legends[k])] if sim.legends[k] >= 0 else ("Not to be won by deeds" if sim.legends[k] == -2 else "No longer to be had")
+ if sim.legends.has(k): return "%s belongs to %s" % [k, sim.label(sim.legends[k])] if sim.legends[k] >= 0 else ("Comes only with " + sim.Boons.OWN[k] if sim.legends[k] == -2 and sim.Boons.OWN.has(k) else "Not to be won by deeds" if sim.legends[k] == -2 else "No longer to be had")
  if group == "relic_deeds":
   if f.age < sim.Treasures.LATER.get(k, 0): return "Comes with the %s Era" % sim.ERAS[sim.era_of(sim.Treasures.LATER[k])][0]
   if not f.get("faith", ""): return "Found a religion first"

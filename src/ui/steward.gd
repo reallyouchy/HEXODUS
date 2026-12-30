@@ -40,20 +40,24 @@ static func show(app, d, c, v):
  var men = S.guards(sim, c)
  ui.txt(d, "%s under %s command" % ["No troops" if men.is_empty() else ("1 unit" if men.size() == 1 else "%d units" % men.size()), "its governor's" if g else "its own"], 14, y, 312, 22, 14, ui.TEXT)
  y += 28
+ if sim.has("Currency"):
+  ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold), 14, y, 152, 38, func(): app.paying = true; app.rebuild(), 0, "Pay for anything this city can make and have it at once. %s goes on with its work" % S.title(sim, c), 14)
+ var side = 174 if sim.has("Currency") else 14
  if g:
-  ui.btn(d, "Run it yourself", 14, y, 312, 38, func(): S.recall(sim, c); app.sfx("select"); app.update_map(true), 1, "You choose its work and lead its troops again. The governor's crafts go on helping their seat", 16)
+  ui.btn(d, "Run it yourself", side, y, 326 - side, 38, func(): S.recall(sim, c); app.sfx("select"); app.update_map(true), 1, "You choose its work and lead its troops again. The governor's crafts go on helping their seat", 16)
  else:
   var no = S.charter_bar(sim, c)
-  ui.btn(d, "Make it a full city", 14, y, 312, 38, (func(): S.ripen(sim, c); app.sfx("dawn"); app.update_map(true)) if not no else Callable(), 1 if not no else 0, no if no else "It stops being a colony and takes its orders from you", 16)
+  ui.btn(d, "Make it a full city", side, y, 326 - side, 38, (func(): S.ripen(sim, c); app.sfx("dawn"); app.update_map(true)) if not no else Callable(), 1 if not no else 0, no if no else "It stops being a colony and takes its orders from you", 16)
  y += 46
- ui.txt(d, "Sends out no settlers and leaves wonders to you. Order a unit of its own to take it back.", 14, y, 312, maxi(40, d.size.y - y - 6), 13, ui.MUTED, false, 0, true)
+ if d.size.y - y > 36: ui.txt(d, "Sends out no settlers and leaves wonders to you. Order a unit of its own to take it back.", 14, y, 312, 36, 13, ui.MUTED, false, 0, true)
 
 ## A button in the production list of a city the player runs, when somebody else could. Returns the room it takes.
 static func offer(app, d, c, y):
  var sim = app.sim
  var S = sim.Stewards
- if c.has("own_hand"):
-  ui_btn(app, d, "Let a governor run it", y, func(): S.hand_over(sim, c); app.toast("%s runs %s now" % [S.title(sim, c), c.name] if S.run(c) else "The next governor with room for it will run %s" % c.name), "You took it into your own hands. A governor who sits here, or one with room whose seat is joined to it by road or trade, takes it over")
+ var who = S.taker(sim, c)
+ if who:
+  ui_btn(app, d, "Let Governor %s run it" % who, y, func(): S.hand_over(sim, c); app.toast("%s runs %s now" % [S.title(sim, c), c.name] if S.run(c) else "The next governor with room for it will run %s" % c.name), "Its governor chooses its work, leads the troops you leave there and sends out its merchants. You can still buy things in it and take it back at any time")
   return 34
  if sim.Colonies.overseas(c) and not sim.is_capital(c):
   ui_btn(app, d, "Let it run itself as a colony", y, func(): S.charter(sim, c), "A colony chooses its own work and leads its own troops, and stays yours. You can take it back at any time")

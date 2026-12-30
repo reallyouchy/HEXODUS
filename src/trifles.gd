@@ -294,6 +294,10 @@ static func strew(g, id, rng, hosts):
   if g.scape and g.scape.grading.maps.has(id) and g.scape.cleared(id, v, 0): continue
   var h = s[0]
   var kind = list[int(pow(rng.randf(), 1.25) * list.size())]
+  # Fallen logs and rings of toadstools are half as many as the list alone would bring.
+  if kind in ["Deadfall", "Toadstools"] and absi(hash([id, n, "thin"])) % 2:
+   if t.bio in ["Jungle", "Swamp", "Bog"]: continue
+   kind = ["Mossrock", "Brush", "Pebbles"][n % 3] if t.bio != "Taiga" else "Cairn"
   var wet = s[2] > 0.3
   if h < 0.004 * w.lay: continue
   if seaside and h < 0.03 * w.lay and t.bio not in ["Ice", "Tundra"]: kind = "Driftwood"

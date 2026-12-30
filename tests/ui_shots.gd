@@ -40,7 +40,7 @@ func run():
 		town.pop = 9
 		for k in ["Trade", "Banking", "Fiat Currency", "Paper", "Iron", "Horseriding"]: if k not in sim.p.tech: sim.p.tech.append(k)
 		for f in sim.players: for k in ["Writing", "Trade", "Currency", "Bronze"]: if k not in f.tech: f.tech.append(k)
-		for k in ["Wood", "Stone", "Copper", "Tin", "Iron", "Horses"]:
+		for k in ["Wood", "Stone", "Copper", "Iron", "Horses"]:
 			sim.gain(sim.p, k, 14 + k.length() * 3)
 			sim.gain(sim.players[1], k, 9 + k.length())
 		sim.p.stock.Gold = 420

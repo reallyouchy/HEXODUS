@@ -751,7 +751,7 @@ func generate(s, settings = {}):
    elif t.kind == "Deep ocean" and e[i] < -0.44: t.bio = "Abyss"
    elif t.kind == "Shallow ocean" and r < 0.45: t.bio = "Coral reef" if h > 0.79 else ("Kelp forest" if h < 0.52 else "Seagrass")
    # Life and oil keep to the shelf. The deep holds nothing a boat could work.
-   t.res = "Fish" if t.kind == "Shallow ocean" and r > 0.72 else ""
+   t.res = "Fish" if t.kind == "Shallow ocean" and r > 0.44 else ""
    if t.kind == "Shallow ocean" and t.res == "" and rand.randf() < 0.05 * rich / 0.3: t.res = "Oil" if rand.randf() < 0.6 else ""
    if t.res == "Fish":
     var luck = absi(hash([i, world_seed, "sea life"])) % 12
@@ -830,7 +830,7 @@ func generate(s, settings = {}):
    "Grassland": options = ["Bison", "Cattle", "Wheat", "Barley", "Horses", "Sheep", "Horses", "Potatoes" if h < 0.6 else "Grapes", "Stone"]
    "Swamp", "Marsh", "Bog": options = ["Rice", "Coal", "Rice", "Sugar" if h > 0.68 else "Rice"]
   if t.kind != "Plains":
-   if boundary[i] <= 3: options = ["Copper", "Tin", "Stone", "Iron", "Gold", "Silver", "Marble", "Copper", "Iron", "Emeralds", "Sapphires", "Jade", "Llamas", "Llamas"]
+   if boundary[i] <= 3: options = ["Copper", "Stone", "Iron", "Gold", "Silver", "Marble", "Copper", "Iron", "Emeralds", "Sapphires", "Jade", "Llamas", "Llamas"]
    else: options = ["Iron", "Stone", "Uranium", "Iron", "Coal", "Marble", "Sheep"]
    if volcanic[i]: options = ["Stone", "Gold", "Copper", "Diamonds", "Rubies", "Obsidian", "Obsidian"]
   elif boundary[i] > 5 and plates[t.plate].continental: options += ["Iron", "Uranium"]
@@ -1090,10 +1090,10 @@ func thin_resources(starts):
  var wet = range(tiles.size()).filter(func(i): return tiles[i].bio == "Jungle" and tiles[i].kind in ["Plains", "Hills"] and tiles[i].res == "" and not tiles[i].water and i not in starts and not tiles[i].get("natural_id", 0) and not tiles[i].get("navigable", false))
  wet.sort_custom(func(a, b): return hash([world_seed, a, "groves"]) < hash([world_seed, b, "groves"]))
  for i in wet.slice(0, ceili(plenty * wet.size() / 40.0)): tiles[i].res = "Bananas"
- # Fish run in the great rivers. About one stretch in four is worth a net.
+ # Fish run in the great rivers. About every other stretch is worth a net.
  for i in tiles.size():
   var t = tiles[i]
-  if t.get("navigable", false) and not t.water and t.kind == "Plains" and not t.get("natural_id", 0) and absi(hash([world_seed, i, "river fish"])) % 4 == 0: t.res = "Fish"
+  if t.get("navigable", false) and not t.water and t.kind == "Plains" and not t.get("natural_id", 0) and absi(hash([world_seed, i, "river fish"])) % 2 == 0: t.res = "Fish"
 
 ## Every lake fills its hollow almost to the brim: the water stands a little below the lowest ground
 ## on its shore, and no bank is left to drop into it like a pit.
@@ -4101,7 +4101,8 @@ func food_parts(t, res = null):
  var out = []
  var ground = FOOD.get(t.bio, FOOD.get(t.kind, 2))
  if ground: out.append([t.bio.to_lower(), ground])
- if t.kind == "Hills" and ground: out.append(["hills", -1])
+ # Hills cost a tile one food, but not in the cold, where there is only one to lose.
+ if t.kind == "Hills" and ground and t.bio not in ["Taiga", "Tundra"]: out.append(["hills", -1])
  if t.river >= 0: out.append(["river", 2])
  elif riverside(t): out.append(["fresh water", 1])
  if t.get("oasis", false): out.append(["oasis", 2])

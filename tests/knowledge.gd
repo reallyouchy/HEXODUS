@@ -89,7 +89,7 @@ func _init():
 	sim_town(game,p).pop+=20
 	assert(lore.output(game,p)>=science+20 and lore.turns(game,p,"Computers")<=slow)
 	p.tech.append("Computers")
-	assert(extra==112)
+	assert(extra==99)
 	assert(p.age==14)
 	var full=lore.layout()
 	assert(full.lanes.size()==15)
@@ -130,10 +130,11 @@ func _init():
 					assert(not a.intersects(Rect2(full.paths[two][j],Vector2.ZERO).expand(full.paths[two][j+1]).grow(1)),"the lines to "+one+" and "+two+" meet")
 	for fork in lore.Data.FORKS:
 		for k in lore.Data.FORKS[fork]:assert(lore.nodes[k].needs[0]==fork,k)
-	print("PASS • all 131 icons and discoveries, 112 further requirements, visibility, layout, game gates, saves and first fire")
+	print("PASS • all 131 icons and discoveries, 99 further requirements, visibility, layout, game gates, saves and first fire")
 	quit()
 
 ## The people's first town, founded if they have none.
 func sim_town(game,p):
+	if game.units.filter(func(u):return u.owner==p.id).is_empty() and game.towns(p.id).is_empty():game.spawn(p.id,"Hunter-gatherer",game.world.starts[p.id])
 	if game.towns(p.id).is_empty():assert(game.found(game.units.filter(func(u):return u.owner==p.id)[0])=="")
 	return game.towns(p.id)[0]

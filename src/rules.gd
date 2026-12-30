@@ -86,7 +86,7 @@ const CITIES = ["Camp", "Village", "Town", "City", "Metropolis", "Megacity", "Me
 const CIVIL = ["Merchant", "Hunter-gatherer", "Settler", "Colonist", "Missionary", "Dervish", "Bhikkhu", "Jesuit", "Inquisitor", "Magus", "Palmer", "Great person", "Archeologist", "Paleontologist"]
 # prerequisite, production, power, range, moves, material, model, domain
 const UNITS = {
-"Hunter-gatherer": ["", 5, 3, 1, 2, "Wood", "Hunter", "Land"],
+"Hunter-gatherer": ["", 8, 3, 1, 2, "Wood", "Hunter", "Land"],
 "Settler": ["Agriculture", 13, 0, 0, 2, "Wood", "Worker", "Land"],
 "Colonist": ["Compass", 22, 0, 0, 3, "Wood", "Worker", "Land"],
 "Archeologist": ["Archeology", 40, 0, 0, 3, "Wood", "Worker", "Land"],

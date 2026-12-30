@@ -42,7 +42,7 @@ func _initialize():
 	assert(f.get("claims", []).is_empty() and G.watching(sim, f).is_empty())
 	f.age = 4
 	assert(G.refuse(sim, f, "deeds", "Isaac Newton").begins_with("Waits") and G.refuse(sim, f, "deeds", "Imhotep") == "" and G.refuse(sim, f, "deeds", "Zoroaster") == "")
-	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") != "" and G.wanted(sim, f, "relic_deeds"))
+	assert(G.choose(sim, f, "relic_deeds", "Antioch chalice") != "" and G.wanted(sim, f, "relic_deeds"))
 	sim.great_people()
 	# Everyone of this age and the one before it watches at the same time, and counts from today.
 	assert(G.watching(sim, f).size() == sim.PEOPLE.keys().filter(func(k): return G.age(k) in [3, 4]).size() and f.claims.is_empty() if f.has("claims") else true)
@@ -79,7 +79,7 @@ func _initialize():
 	assert(F.fold(["Stewardship", "Tithe", "Holy war", "Pilgrim roads", "World church"]) == ["Stewardship", "Holy war", "World church"])
 	assert(F.fold(["Stewardship", "Tithe"]) == ["Stewardship", "Tithe"] and F.fold([]) == [] and F.fold(f.belief) == f.belief)
 	for t in 3: assert(F.BELIEFS.keys().filter(func(k): return F.tier(k) == t + 1).size() >= 10)
-	assert(G.choose(sim, f, "relic_deeds", "Dead Sea Scrolls") == "")
+	assert(G.choose(sim, f, "relic_deeds", "Antioch chalice") == "")
 	# A quest from an older campaign, with things to know among its steps, turns to deeds.
 	f.quest.relic_deeds.steps = ["tech:Mysticism", "acts:worship:4", "beliefs:1"]
 	sim.great_people()
@@ -123,7 +123,7 @@ func _initialize():
 	band.mp = 2
 	assert(lone.Warfare.promote(lone, band, lone.Warfare.offers(lone, band)[0]) == "" and band.mp == 0 and own.acts.promote > 0)
 	var twin = S.new()
-	assert(twin.from_bytes(sim.to_bytes()) and G.quest(twin.p, "relic_deeds") == "Dead Sea Scrolls")
+	assert(twin.from_bytes(sim.to_bytes()) and G.quest(twin.p, "relic_deeds") == "Antioch chalice")
 	var play = S.new()
 	play.setup(5, 0, 0, 1, {})
 	play.humans = 0

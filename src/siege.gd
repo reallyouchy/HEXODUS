@@ -204,7 +204,7 @@ static func revolting(sim, c): return c.get("revolt", 0) > sim.turn
 
 static func seized(sim, c, loser):
  c.fell = loser
- for k in ["run", "own_hand", "charter"]: c.erase(k)
+ for k in ["run", "given", "own_hand", "charter"]: c.erase(k)
  c.erase("puppet")
  c.erase("razing")
  c.erase("governor")

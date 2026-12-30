@@ -9,7 +9,7 @@ extends RefCounted
 ## Places people go to be glad.
 const DELIGHTS = {"Garden": 3, "Amphitheater": 5, "Theater": 5, "Park": 5, "Bathhouse": 4, "Colosseum": 8, "Ballcourt": 4, "Market": 2, "Broadcast tower": 3, "Museum": 3, "Salon": 3, "Playhouse": 3, "Odeon": 3}
 const DIRTY = {"Factory": 3, "Foundry": 3, "Refinery": 4, "Electronics plant": 1, "Spaceport": 2}
-const FINITE = ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Silver", "Uranium"]
+const FINITE = ["Copper", "Iron", "Coal", "Oil", "Gold", "Silver", "Uranium"]
 
 var warming = 0.0  # degrees of global warming
 var emissions = 0.0  # this round's total
@@ -105,6 +105,7 @@ func happiness(sim, c):
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
  content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
+ if c.has("cheer") and c.cheer[1] > sim.turn: content += c.cheer[0]
  content += sim.Governors.sum(sim, c, "happy") + sim.Taxes.mood(sim, c)
  content -= 20 * int(sim.Siege.besieged(sim, c)) + 25 * int(sim.Siege.revolting(sim, c)) + 8 * int(c.get("uneasy", 0) > sim.turn)
  return clampi(content, 0, 100)

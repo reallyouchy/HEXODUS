@@ -27,7 +27,7 @@ const STATES = [
  ["Doha", "Pearl city", "+5 gold each turn", {"gold": 5}, "Camel archer", "Pearl bank", "infrastructure", "+4 gold and +1 influence on shallow sea"],
  ["Durban", "Surf city", "+3 food each turn in your capital and +1 culture", {"food": 3, "culture": 1}, "Spearmen", "Golden mile", "bonus", "+2 gold, +2 food and +1 influence in every coastal settlement"],
  ["Havana", "Festival city", "+3 culture and +1 gold each turn", {"culture": 3, "gold": 1}, "Galley", "Cigar hall", "structure", "+60% influence"],
- ["Kuala Lumpur", "Tin city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Tin dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
+ ["Kuala Lumpur", "Tower city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Gold dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
  ["La Paz", "High city", "+2 industry each turn in your capital and +2 culture", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"],
  ["Nassau", "Pirate republic", "+4 gold each turn and +1 culture", {"gold": 4, "culture": 1}, "Galley", "Buccaneer sloop", "unit", "A pirate ship that attacks and pillages any people without a declared war"],
  ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "A fast raider that attacks and pillages any people without a declared war"],

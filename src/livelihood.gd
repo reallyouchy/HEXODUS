@@ -13,7 +13,7 @@ const DATA = {
  "canopy": 0.055, "erosion": 0.12, "flood": 0.009,
  "travel": {"Sea": 1, "River": 2, "Road": 5, "Land": 20}, "freight_scale": 0.018,
  "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
- "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Tin", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
+ "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
  "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,

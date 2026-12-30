@@ -129,10 +129,10 @@ func read(map: PackedFloat32Array, x: float, z: float, part: int) -> float:
 # What stands on the ground ---------------------------------------------------------------------
 
 const SOFT = ["Stone", "Blocks", "Logs", "Stump", "Spoil", "Haystack", "Cart", "Lamp", "Torch", "Fence", "Hedge", "Kitchen garden", "Paddy", "Quarry pit", "Seep", "Solar", "Pylon", "City wall", "City tower", "Glazed wall",
- "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Floodwall", "Weir", "Tin dredge", "Canal garden", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Standing stone", "Stone alignment", "Stone circle", "Earth tomb", "Rowboat", "Skiff", "Trawler", "Net buoys",
+ "Glazed tower", "Wall span", "Great Wall", "Aqueduct", "Cistern", "Cables", "Sea wall", "Floodwall", "Weir", "Gold dredge", "Canal garden", "Hydro dam", "Hoover Dam", "Footing", "Jetty", "Harbor", "Cothon", "Rowboat", "Skiff", "Trawler", "Net buoys",
  "Fish", "Whales", "Pearls", "Reef islet", "Pearl bank", "Well", "Statue", "Dog", "Olive", "Shade tree", "Dates", "Bananas", "Cypress tree", "Palm", "Orchard", "Cloud forest", "Cardon", "Black pine", "Savannah palm", "Kapok", "Lotus", "Victoria lily", "Greens",
- "Tin dredge", "Scaffold", "Crane", "Prayer flags", "Tortoise", "Geyser", "Pillar rock", "Turbine", "Machu Picchu", "Petra", "Plinth", "Steps", "Town gate", "Buttress", "Varanasi ghats", "Remains stones", "Remains columns", "Remains walls", "Remains slabs", "Remains ribs", "Remains field", "Rubble", "Fish trap", "Gems", "Stone bridge", "Timber bridge", "Iron bridge", "Modern bridge", "Watermill", "Ishtar Gate"]
-const SOFT_START = ["Yard_", "Gear_", "Timber", "Bulwark_", "Turret_", "Gateway_", "~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
+ "Gold dredge", "Scaffold", "Crane", "Prayer flags", "Tortoise", "Geyser", "Pillar rock", "Turbine", "Machu Picchu", "Petra", "Plinth", "Steps", "Town gate", "Buttress", "Varanasi ghats", "Remains stones", "Remains columns", "Remains walls", "Remains slabs", "Remains ribs", "Remains field", "Rubble", "Fish trap", "Gems", "Stone bridge", "Timber bridge", "Iron bridge", "Modern bridge", "Watermill", "Ishtar Gate"]
+const SOFT_START = ["Row stone_", "Ring stone_", "Kerb stone_", "Tomb door", "Yard_", "Gear_", "Timber", "Bulwark_", "Turret_", "Gateway_", "~", "Sitter_", "Liana_", "Moso_", "Redwood_", "Baobab_", "Berg_", "Dragon tree", "Autumn", "Stall_", "Bridge"]
 func hard(k):
  if feet.has(k): return feet[k] != null
  feet[k] = null
@@ -336,7 +336,8 @@ func course(e, id, v, out):
   for n in clampi(ceili(((floor_ - lo) / W - deep + 0.012) / 0.04), 1, 6):
    out.append(["Plinth", Transform3D(turn.scaled_local(Vector3((hx + 0.002) * 2.0, 1.0, (hz + 0.003 + 0.002 * n) * 2.0) * W), v * (g.R + floor_ - (deep - 0.004 + (n + 1) * 0.04) * W)), 0])
 
-## Stone under whatever would otherwise hang in the air, and steps up to a door above the path.
+## Whatever would otherwise hang in the air is let down into the soil, with no slab under it, and gets steps up to a door above
+## the path. Only over a real drop, at a quay or a cliff, does stone still fill the gap.
 func found(m, extra):
  var e = m[0]
  var id = m[1]
@@ -358,7 +359,11 @@ func found(m, extra):
  var turn = Basis((b.x * ax.x + b.z * ax.y).normalized(), middle, (b.x * az.x + b.z * az.y).normalized()).orthonormalized()
  # Models reach a little below their own floor.
  var own: float = maxf(0.004, -s.meshes[e[0]].get_aabb().position.y * e[1].basis.y.length() / W - 0.004)
- if gap > own and s.meshes.has("Plinth"):
+ if gap > own:
+  var sink = minf(gap - own + 0.002, 0.022)
+  e[1].origin -= middle * sink * W
+  own += sink
+ if gap > own + 0.03 and s.meshes.has("Plinth"):
   # Courses, each a little wider than the one above, down to the lowest ground.
   var course = 0.04
   for n in clampi(ceili((gap + 0.006) / course), 1, 6):

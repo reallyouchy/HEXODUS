@@ -61,6 +61,8 @@ func setup(globe):
   for m in scene.get_children(): if m is MeshInstance3D: meshes[str(m.name)] = m.mesh
   scene.free()
  meshes["Dog"] = g.scape.meshes.get("Dog", null)
+ if meshes.has("War canoe"):
+  meshes["Dugout"] = preload("res://src/stoneage.gd").dugout(meshes["War canoe"])
  meshes["~Elephantry"] = g.scape.meshes.get("~Elephantry", null)
 
 func clear():
@@ -68,11 +70,15 @@ func clear():
  squads = {}
  torches = []
 
+const SEAFARERS = ["Kamehameha", "Kupe", "Gajah"]
+func canoe(f): return "Canoe" if g.sim.CIVS[f.civ][6] in SEAFARERS else "Dugout"
+
 func afloat(u): return g.w.tiles[u.at].water or (g.w.waterway(u.at) and g.sim.UNITS[u.kind][7] == "Sea")
 
 ## Who stands where: [model, x, z, size], x to the right and z ahead, in tile widths.
 func ranks(kind, hp, boat = "", person = ""):
  var out = []
+ if boat in ["Dugout", "Canoe"]: return [[boat, 0.0, 0.0, 1.35]]
  if boat: return [[boat, 0.0, 0.0, 1.3]]
  # A great person walks alone, a head taller than any company.
  if person and meshes.has(person): return [[person, 0.0, 0.0, 1.5]]
@@ -276,7 +282,8 @@ func refresh():
   var boat = ""
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.sailing(sim.players[u.owner]):
    var age = sim.players[u.owner].age
-   boat = "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
+   # Until a people knows Sailing it paddles a canoe with no sail. The great seafarers of the islands sail their double canoes from the start.
+   boat = canoe(sim.players[u.owner]) if not sim.has("Sailing", sim.players[u.owner]) else "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
   var s = assemble(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"

@@ -8,6 +8,7 @@ extends "res://src/courts.gd"
 ## rim, key: azimuth, height, colour, strength
 ## cam: settled [height angle, frame height, side offset, lens], arriving [azimuth, height angle, frame height, side], seconds, manner, amount
 ## enter: [x, z, first yaw, seconds, gait], then yaw is where they settle
+const Bearing = preload("res://src/bearing.gd")
 const SCENES = {
  "Cleopatra": {"sky": ["2a3868", "c8788a", "ffb868", "ffd8a0", "7a5a78", 0.42, 0.25, 2.4], "sun": [150, 11, "ffb868", 1.5, 0.02], "rim": [160, 20, "ffb060", 2.4], "key": [-34, 28, "ffe2bc", 1.15], "amb": ["a088a8", 0.38], "fog": ["e8a880", 0.0062], "exp": 0.94, "water": ["1f5a74", -1.15, -6.6, 0.012], "floor": [0, "dcc49a", "a8885e", 26, 0.35], "fx": ["petals", 40, "f8d0c8"], "mist": [[-24, 0.6, 0.4, "f0c0a0"]],
   "cam": [[1.0, 3.1, 0.2, 32.0], [-30, 3.0, 4.0, 0.05], 5.4, "truck", 0.03], "enter": [-0.8, -1.3, 40, 3.2, "glide"], "yaw": 12, "top": 1.9,
@@ -747,7 +748,7 @@ func process_stage(actor, seconds, setup, calm, hostile):
   actor.position.y += world.position.y
   actor.rotation.z = tilt.z * 0.5
  if consort_anim and lead_anim:
-  var now = lead_anim.current_animation
+  var now = Bearing.plain(lead_anim.current_animation)
   # They listen first: eyes go to whoever is speaking, and the answer comes a breath later and is their own.
   consort_life.partner = actor if now in ["Talk", "Greet"] else null
   consort_life.talking = false

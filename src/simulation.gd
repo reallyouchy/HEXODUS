@@ -355,7 +355,7 @@ func order_site(k): return int(k.get_slice("@", 1)) if "@" in k else -1
 
 ## Materials an order needs on top of labor.
 ## A farm takes labor alone: a camp on bare plains has no wood and nobody to fetch it, and must still be able to settle.
-const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Fish trap": {"Wood": 1}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Tin dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}, "Levee": {}, "Floodwall": {"Stone": 2}}
+const RURAL_BILL = {"Farm": {}, "Airport": {"Steel": 3, "Stone": 3}, "Pasture": {"Wood": 2}, "Camp": {"Wood": 1}, "Plantation": {"Wood": 2}, "Mine": {"Wood": 2}, "Quarry": {"Wood": 2}, "Lumber mill": {"Wood": 1, "Stone": 1}, "Fishing boats": {"Wood": 2}, "Fish trap": {"Wood": 1}, "Moai": {"Stone": 3}, "Mulberry grove": {"Wood": 2}, "Canal garden": {"Wood": 1, "Stone": 1}, "Reef islet": {"Stone": 2}, "Pearl bank": {"Wood": 2}, "Gold dredge": {"Wood": 2, "Stone": 1}, "Platform mound": {"Wood": 1, "Stone": 1}, "Windmill": {"Wood": 2, "Stone": 1}, "Fort": {"Stone": 3}, "Sky dome": {}, "Sea wall": {"Stone": 3, "Steel": 1}, "Oil well": {"Steel": 1}, "Power lines": {"Copper": 1}, "Water main": {"Stone": 1}, "Stone road": {"Stone": 1}, "Road": {"Stone": 2}, "Highway": {"Stone": 1, "Oil": 1}, "Levee": {}, "Floodwall": {"Stone": 2}}
 const MADE = ["Bronze", "Steel", "Aluminium", "Components", "Uranium"]
 const MOUNTED = ["Horseman", "Knight", "MountedBow", "Chariot", "Companion", "Mandekalu"]
 const MOTORED = ["Armor", "Plane", "Jet", "Destroyer"]
@@ -618,7 +618,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   # One opinion for every people, city state and clan in the world.
   blank.resize(maxi(32, seats + int(options.minors) + 32))
   blank.fill(0)
-  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "hailed": [], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Tin": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
+  p = {"id": i, "civ": index, "age": 0, "tech": ["Hunting & Gathering"], "hailed": [], "target": "Stone Tools", "knowledge": 0, "progress": {}, "acts": {}, "influence": 0.0, "heritage": 0.0, "stock": {"Gold": 0, "Wood": 0, "Stone": 0, "Horses": 0, "Copper": 0, "Bronze": 0, "Iron": 0, "Steel": 0, "Coal": 0, "Oil": 0, "Uranium": 0, "Aluminium": 0, "Components": 0}, "gov": "", "lock": 0, "swapped": 0, "policies": [], "trad": {}, "faith": "", "mark": "", "site": "", "holy": "", "belief": [], "works": [], "people": [], "routes": [], "opinion": blank, "war": [], "allies": [], "bank": 0, "tourism": 0, "victories": 0, "projects": [], "seen": {}, "vision": {}, "events": [], "home": start, "quests": [], "space": {"missions": [], "sites": {}, "probed": {}}, "stars": {"voyages": [], "colonies": {}, "probed": {}}}
   players.append(p)
   var worn = options.get("hues", {}).get(index, [])
   if worn: p.hues = worn.duplicate()
@@ -636,6 +636,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   if f.id < humans or f.civ not in options.get("waiting", []) or f.has("dormant"): continue
   f.dormant = turn + WAIT
   units = units.filter(func(u): return u.owner != f.id)
+ Boons.reserve(self)
  Scenario.begin(self)
  Wildlife.populate(self)
  active = 0
@@ -1082,7 +1083,7 @@ func call_rolls():
   rolls_for = [cities, n, cities[n - 1]]
 
 ## Which discovery lets a people notice each deposit. Unlisted resources are known from the start.
-const REVEAL = {"Horses": "Domestication", "Sheep": "Domestication", "Furs": "Domestication", "Deer": "Domestication", "Bison": "Domestication", "Boar": "Domestication", "Gazelle": "Domestication", "Reindeer": "Domestication", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Domestication", "Fish": "Fishing", "Copper": "Pottery", "Tin": "Metallurgy", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Domestication", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
+const REVEAL = {"Horses": "Domestication", "Sheep": "Domestication", "Furs": "Domestication", "Deer": "Domestication", "Bison": "Domestication", "Boar": "Domestication", "Gazelle": "Domestication", "Reindeer": "Domestication", "Grapes": "Pottery", "Cotton": "Shelter", "Sugar": "Domestication", "Spices": "Trade", "Coffee": "Herblism", "Dates": "Hunting & Gathering", "Bananas": "Domestication", "Whales": "Fishing", "Pearls": "Fishing", "Salt": "Pottery", "Marble": "Construction", "Silver": "Metallurgy", "Emeralds": "Metallurgy", "Jade": "Metallurgy", "Sapphires": "Metallurgy", "Rubies": "Metallurgy", "Opals": "Metallurgy", "Cattle": "Domestication", "Fish": "Fishing", "Copper": "Pottery", "Gold": "Currency", "Iron": "Bronze", "Coal": "Iron", "Oil": "Petroleum", "Aluminium": "Electricity", "Tea": "Herblism", "Cocoa": "Domestication", "Diamonds": "Metallurgy", "Uranium": "Quantum Mechanics", "Crabs": "Fishing", "Lobsters": "Fishing", "Dyes": "Fishing", "Sea turtles": "Fishing", "Camels": "Domestication", "Llamas": "Domestication", "Ivory": "Domestication", "Silk": "Pottery", "Incense": "Ritual", "Obsidian": "Stone Tools", "Amber": "Pottery", "Meteorite": "Metallurgy"}
 
 ## The resource a people can see and use on a tile, or "" while it is still unrecognised.
 func shown_res(t, f = null):
@@ -1260,7 +1261,9 @@ func moves(i, k):
  return UNITS[k][4] + Civics.moves(self, f, k) + (lore.bonus(f, "land") if domain == "Land" else 0) + (lore.bonus(f, "sea") if domain == "Sea" else 0) + (1 + Boons.rule(self, f, "sea") if domain == "Sea" else 0)
 
 ## Movement for one unit, training included.
-func pace(u): return moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")
+## In boats the land's own troops go twice as far.
+func pace(u): return (moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")) * afloat(u, u.at)
+func afloat(u, at): return 2 if UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and not u.has("trade") and world.waterway(at) and city_at(at) == null else 1
 
 ## The figures that set the pace of the first camps and of every party that leaves for new land:
 ## order: the residents a place needs before it can order hunter-gatherers, settlers or colonists. One of them leaves with it.
@@ -1347,14 +1350,12 @@ func break_camps():
   carry_off(c)
   cities.erase(c)
   Strata.town_fell(self, c, "left when the game moved on")
-  # Its people scatter. A people left with nobody who could light another fire keeps a band to go on with.
-  if not towns(p.id) and not founders(p.id):
-   var band = spawn(p.id, "Hunter-gatherer", c.at)
-   band.hp = 100
+  # Its people take up their packs and are hunter-gatherers again.
+  spawn(p.id, "Hunter-gatherer", c.at).hp = 100
   gain(p, "Wood", 1 + c.built.filter(func(k): return k != "Palace").size())
   p.works.append_array(c.works)
   honor(p, 2)
-  log_event(p.id, "The camp breaks up and its people scatter   ·   +2 culture, +1 wood")
+  log_event(p.id, "%s breaks up and its people are hunter-gatherers again   ·   +2 culture, +1 wood" % c.name, c.at)
  if not gone: return
  seat()
  reset_routes()
@@ -1663,6 +1664,7 @@ func health(c):
  # Dense quarters breed sickness until pipes and drains reach them.
  v -= int(maxi(0, c.pop - 6) * (0.8 if "Aqueduct" in c.built else 1.6))
  v += 12 * int("Aqueduct" in c.built) + 15 * int("Hospital" in c.built) + 10 * int("Bathhouse" in c.built) + 5 * int("Park" in c.built)
+ if c.has("tonic") and c.tonic[1] > turn: v += c.tonic[0]
  v -= int(c.get("pollution", 0.0) * 0.6) + 20 * int(c.get("plague", 0) > turn)
  return clampi(v, 5, 100)
 
@@ -3722,12 +3724,13 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
 ## Which turn (1 = this one) the unit reaches each step of a path.
 func path_turns(u, path):
  var left = u.mp
- var full = max(1, moves(u.owner, u.kind))
+ var usual = max(1, moves(u.owner, u.kind))
  var turn_n = 1
  var out = []
  var at = u.at
  for i in path:
   var cost = move_cost(u, at, i)
+  var full = usual * afloat(u, at)
   while left < mini(full, cost):
    turn_n += 1
    left = full
@@ -5479,7 +5482,7 @@ const RENAMED = {"Shieldmen": "Swordsmen", "Fund study": "Fund research", "Wood 
 ## Great people an older campaign may still hold. The prophets of the Stone Age left in 0.48.
 const PEOPLE_GONE = ["Hammurabi", "Shaman of Hilazon", "Shaman of Dürrenberg", "Mother of Çatalhöyük"]
 func rename_orders(c):
- var now = func(k): return "Axemen" if k == "Macemen" else k.replace("Hunting lodge", "Camp")
+ var now = func(k): return "Axemen" if k == "Macemen" else k.replace("Hunting lodge", "Camp").replace("Tin dredge", "Gold dredge")
  if c.has("paid"):
   for k in c.paid.keys():
    if k.begins_with("Hunting lodge"):
@@ -5503,9 +5506,17 @@ func apply_state(a):
   if t.get("road", "") == "Trail": t.road = "Path"
   # Camps for hunters were called hunting lodges before 0.50.
   for k in ["improvement", "broken"]: if str(t.get(k, "")) == "Hunting lodge": t[k] = "Camp"
+  # Tin left the game in 0.59: its veins hold copper now.
+  if t.res == "Tin": t.res = "Copper"
+  for k in ["improvement", "broken"]: if str(t.get(k, "")) == "Tin dredge": t[k] = "Gold dredge"
  players = a[3]
  units = a[4]
  cities = a[5]
+ for e in players + cities:
+  for k in ["stock", "store"]:
+   if e.get(k) is Dictionary and e[k].has("Tin"):
+    e[k].Copper = e[k].get("Copper", 0) + e[k].Tin
+    e[k].erase("Tin")
  # Japan kept a torii gate before Nobunaga raised his keep.
  for c in cities: c.built = c.built.map(func(b): return "Tenshu" if b == "Torii gate" else b)
  posts = a[6]
@@ -5606,6 +5617,7 @@ func apply_state(a):
  # Moai were a wonder before Rapa Nui taught them. Those already raised stay on their shore.
  wonders.erase("Moai")
  for k in Treasures.OLD: if legends.has(k): legends[Treasures.OLD[k]] = legends[k]
+ Boons.reserve(self)
  for c in cities:
   c.built.erase("Moai")
   c.get("sites", {}).erase("Moai")

@@ -153,7 +153,12 @@ void fragment(){
 	col*=1.+leafy*(tip-.5)*.38*(1.-low_);
 	col=mix(col,col*vec3(1.4,1.,.6),max(0.,seasonal)*deciduous*tip);
 	float fall=max(0.,seasonal)*deciduous;
-	col=mix(col,mix(vec3(.68,.24,.09),vec3(.88,.62,.16),seed),fall*tip*(.35+.45*step(.3,seed)));
+	// Every tree turns to a colour of its own: crimson, scarlet, burnt orange, amber, gold or lemon, and whole woods lean one way.
+	float leaning=.11*float(site_id%7);
+	float turn=fract(seed*4.37+leaning)*5.999;
+	vec3 turned=turn<1.?vec3(.52,.05,.07):turn<2.?vec3(.80,.13,.06):turn<3.?vec3(.86,.33,.05):turn<4.?vec3(.90,.50,.08):turn<5.?vec3(.93,.68,.12):vec3(.90,.80,.24);
+	// A few stay green longest.
+	col=mix(col,turned*mix(.8,1.12,tip),fall*smoothstep(.0,.35,tip+.15)*mix(.45,.9,step(.16,fract(seed*9.1+leaning))));
 	// Acadia burns: maples in scarlet, birches in gold, oaks in copper, and the greenest of springs before it.
 	float woods=texelFetch(wood_tex,ivec2(site_id%64,site_id/64),0).a;
 	float blaze=step(.72,woods)*step(woods,.88)*site_w*leafy*deciduous;

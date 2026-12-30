@@ -492,7 +492,7 @@ func food_spots():
 
 const PLENTY = 4
 const RIM = [Vector2(-1.3, 0), Vector2(1.3, 0), Vector2(0, -1.3), Vector2(0, 1.3), Vector2(1, 1), Vector2(-1, 1)]
-## One small mark to a tile: a stalk and how much. Nothing on the open sea, at the rim of the cloud, or over a name.
+## One small mark to a tile: a stalk and how much. Nothing on the open sea or over a name.
 func draw_food():
  if globe.height() >= 12: return
  for i in food_spots():
@@ -500,8 +500,6 @@ func draw_food():
   if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810 or not globe.laid(i): continue
   var t = game.world.tiles[i]
   if t.water and t.adj.all(func(j): return game.world.tiles[j].water): continue
-  # Cloud over the next tile leans across this one.
-  if t.adj.any(func(j): return not globe.laid(j)): continue
   var food = game.food_yield(t) + food_bonus(i)
   if food <= 0: continue
   pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 12.0, 24.0)

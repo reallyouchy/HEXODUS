@@ -405,6 +405,8 @@ func _process(delta):
   if cine_t >= cine_len: end_cinematic()
  if is_instance_valid(court):
   stage_time += delta
+  # As long as they are in sight they need no entrance when the window is drawn again.
+  if stages.has(stage_want): stages[stage_want].shown = Time.get_ticks_msec()
   director.flicker(clock)
   keep_pace(delta)
   if opening > 0.0:
@@ -413,9 +415,7 @@ func _process(delta):
   Foley.keep(self, delta)
   if talk_left > 0.0:
    talk_left -= delta
-   if talk_left <= 0.0 and court_anim:
-    court_anim.play(court_mood if court_mood else "Idle", 0.25)
-    if court_mood: court_anim.queue("Idle")
+   if talk_left <= 0.0 and court_anim: court_anim.play(bearing("Idle"), 0.6)
   close_up = move_toward(close_up, 1.0 if talk_left > 0.0 else 0.0, delta * 0.8)
   var t = smoothstep(0.0, 1.0, clamp(stage_time / 3.2, 0.0, 1.0))
   var drift = Vector3.ZERO if calm else Vector3(0.03 * sin(clock * 0.37), 0.02 * sin(clock * 0.53), 0.02 * sin(clock * 0.29))
@@ -612,11 +612,14 @@ func name_seat(i, k):
  veiled.erase(k)
  if other >= 0 and other != i: seats[other] = seats[i]
  seats[i] = k
+ if k not in named: named.append(k)
  if secret: draw_seat(other, true)
  choice = seats[0]
  rebuild()
 ## Until someone picks a leader, the first seat is a surprise.
 var unpicked = true
+## Peoples chosen by name for a seat.
+var named = []
 
 ## The seed of the last game begun here, so the next one never repeats it unless the player types it in.
 var last_seed = -1
@@ -827,6 +830,10 @@ func set_count(n):
  while seats.size() < n:
   seats.append(spare.pop_front())
   controllers.append("AI")
+  # Whoever joins a table of surprises is one too.
+  if veiled:
+   draw_seat(seats.size() - 1, true)
+   spare = range(sim.RULERS.size()).filter(func(k): return k not in seats)
  while characters.size() < n: characters.append(characters.back())
  characters.resize(n)
  seats.resize(n)
@@ -1401,7 +1408,8 @@ func open(name):
  if name == "Setup":
   roll_seed()
   if unpicked and 0 < seats.size(): draw_seat(0, true)
-  for i in range(1, seats.size()): if hidden(i): draw_seat(i, true)
+  # So are all the others, but for those someone chose by name.
+  for i in range(1, seats.size()): if hidden(i) or unpicked and seats[i] not in named: draw_seat(i, true)
   editing_seat = 0
   setup_tab = 0
  seating = null
@@ -1819,7 +1827,7 @@ func meet_news():
  return fresh.slice(0, 2).map(func(id): return ["meet", id, "", "", "", ""])
 
 ## The ruler who has declared war, sworn peace or been met for the first time appears in their own court to say so.
-## A first meeting is the leader screen itself, and goes on into talking with them.
+## After a first meeting the game goes on: whoever wants to talk opens the leader screen.
 func war_scene(id, what = "war"):
  var peace = what == "peace"
  var meet = what == "meet"
@@ -2822,8 +2830,6 @@ func play_scenes(queue):
  elif s0[0] == "megawork": megawork_scene(s0[1], s0[2])
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
  if queue.is_empty():
-  # Whoever was met last stays to talk.
-  if s0[0] == "meet" and cine: cine_then = audience_for.bind(s0[1])
   return
  if cine: cine_then = func(): play_scenes(queue)
  else: play_scenes(queue)
@@ -2835,10 +2841,20 @@ func cycle_unit():
  var u = army[(army.find(actor) + 1) % army.size()]
  focus_unit(u)
 
+## Sends the unit in hand on patrol ("beat") or out to explore ("roam"), or calls it back.
+func on_duty(k):
+ var u = actor
+ if not u: return
+ if k: sim.Stewards.begin(sim, u, k)
+ else: sim.Stewards.touch(u)
+ sfx("select")
+ if u not in sim.units: actor = null
+ update_map(true)
+
 ## Units still waiting for orders this turn: moves left, not fortified, not skipped, not yet moved.
 func idle_units():
  return sim.troops(sim.active).filter(func(u):
-  return u.mp > 0 and not u.has("steward") and u.mp >= sim.moves(u.owner, u.kind) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
+  return u.mp > 0 and not u.has("steward") and not u.has("beat") and not u.has("roam") and u.mp >= sim.moves(u.owner, u.kind) * sim.afloat(u, u.at) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
 
 var seen_todo = {}
 ## Everything the player should look at before ending the turn, in order.
@@ -3798,6 +3814,7 @@ func purchase_land(id):
  update_map(true)
  play_scenes(natural_scenes())
 
+const Bearing = preload("res://src/bearing.gd")
 const StewardUI = preload("res://src/ui/steward.gd")
 func city_production(d, c, v):
  if sim.Siege.puppet(c) or c.has("razing") or c.has("fell"):
@@ -3810,14 +3827,14 @@ func city_production(d, c, v):
    ui.btn(d, "Annex", 50, 330, 240, 42, func(): sim.Siege.decide(sim, c, "annex"); update_map(true), 1, "Rule it directly after a brief revolt")
    ui.btn(d, "Raze", 50, 380, 240, 42, func(): sim.Siege.decide(sim, c, "raze"); update_map(true), 5, "Burn it down over several turns")
   return
- if sim.Stewards.run(c): return StewardUI.show(self, d, c, v)
+ if sim.Stewards.run(c) and not buying(): return StewardUI.show(self, d, c, v)
  var queue = c.get("queue", [])
  var rate = sim.city_means(c)
  var minted = sim.has("Currency")
  var cash = buying()
  var base = "%d residents × %d means = %d industry   ·   %+d bonus" % [c.pop, rate, c.pop * rate, v[1] - c.pop * rate]
  # One switch: work for it, or pay for it.
- if minted: ui.btn(d, "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
+ if minted: ui.btn(d, "Governor" if sim.Stewards.run(c) else "Industry", 14, 144, 154, 28, func(): paying = false; rebuild(), 3 if not cash else 0, base, 14)
  if minted: ui.btn(d, "Buy   ·   " + sim.Money.sum(sim.p, sim.p.stock.Gold) if minted else "Buy", 172, 144, 154, 28, (func(): paying = true; rebuild()) if minted else Callable(), 3 if cash else 0, "Pay with money and have it at once, no materials needed. Prices on the map buy land" if minted else "Needs Currency", 14)
  if cash:
   var choices = sim.border_choices(c)
@@ -6480,12 +6497,25 @@ func reply(ask, agree):
  if agree and not why: sim.update_lanes()
  sfx("trade" if agree and not why else "tap")
  update_map(true)
- if court_anim:
-  stage_time = 9.0
-  opening = 0.0
-  court_anim.play("Talk", 0.2)
-  talk_left = 2.2
-  court_mood = "Pleased" if agree and not why else "Angry"
+ if court_anim: court_answers("Pleased" if agree and not why else "Angry")
+
+## How whoever stands before the player feels about them: "war", "hostile", "neutral" or "friendly".
+func stance():
+ if modal in ["Setup", "Government"] or not sim.p or partner == sim.p.id or partner < 0: return "neutral"
+ if partner in sim.p.war: return "war"
+ var regard = sim.p.opinion[partner] if partner < sim.p.opinion.size() else 0
+ return "friendly" if regard >= 20 or partner in sim.p.allies else ("hostile" if regard <= -20 else "neutral")
+func bearing(what): return Bearing.clip(court_anim, what, stance())
+## They answer with a nod or a shake of the head, say what they have to say and come to rest.
+func court_answers(mood):
+ stage_time = 9.0
+ opening = 0.0
+ var k = bearing("Yes" if mood == "Pleased" else "No")
+ court_anim.stop(true)
+ court_anim.play(k, 0.25)
+ court_anim.queue(bearing("Talk"))
+ talk_left = court_anim.get_animation(k).length / maxf(0.1, court_anim.speed_scale) + 2.2
+ court_mood = mood
 
 ## A ruler's portrait, taken in their own court by tools/faces.gd.
 func face(parent, key, x, y, px):
@@ -6798,13 +6828,20 @@ func take_stage(key):
  court = s.court
  court_anim = s.anim
  stage_cam = s.cam
- var again = s.shown > 0 and Time.get_ticks_msec() - s.shown < 1500
+ # The entrance is for the first visit of a turn. After that they are simply there, still doing what they did.
+ var here = [sim.turn, sim.active, partner] if sim.p else []
+ var again = s.shown > 0 and (Time.get_ticks_msec() - s.shown < 1500 or here and modal != "Setup" and s.get("visit", []) == here)
+ var back = again and Time.get_ticks_msec() - s.shown >= 1500
+ s.visit = here
  director.beside = -0.46 if modal == "Government" else 0.0
  stage_time = 9.0 if calm or again or director.beside else 0.0
  s.shown = Time.get_ticks_msec()
  var narrow = stage_host.size.x < 700
  if director.beside: narrow = false
  director.shot(stage_cam, narrow, 1.0 if narrow or calm else 0.0, 0.0, Vector3.ZERO)
+ if back:
+  court_mood = ""
+  talk_left = 0.0
  if court_anim and not again:
   court_mood = ""
   talk_left = 0.0
@@ -6812,10 +6849,12 @@ func take_stage(key):
   opening = (0.7 if seen_at_work.has(key) else 2.6) if court_anim.has_animation("Work") and not calm else 0.0
   seen_at_work[key] = true
   # With less motion asked for, they simply stand and speak.
-  if calm: court_anim.play("Idle")
+  if calm: court_anim.play(bearing("Idle"))
   elif opening > 0.0: court_anim.play("Work")
   else: greet_visitor()
- elif court_anim: opening = 0.0
+ elif court_anim:
+  opening = 0.0
+  if back or not court_anim.is_playing(): court_anim.play(bearing("Idle"), 0.3)
  Foley.enter(self, key)
 
 var seen_at_work = {}
@@ -6823,7 +6862,7 @@ func greet_visitor():
  opening = 0.0
  if not court_anim: return
  court_anim.play("Greet", 0.45 if court_anim.current_animation == "Work" else -1.0)
- court_anim.queue("Talk")
+ court_anim.queue(bearing("Talk"))
  talk_left = court_anim.get_animation("Greet").length / court_anim.speed_scale + 2.4
 
 ## Stages leave the dialog before it is freed so they can be shown again.
@@ -6966,6 +7005,7 @@ func raise_stage(key, w, h, paced):
  if players.size():
   anim = players[0]
   made.animate(anim)
+  Bearing.teach(anim)
   for a in ["Idle", "Talk", "Work"]:
    if anim.has_animation(a): anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
  raising.erase(key)
@@ -7177,12 +7217,7 @@ func negotiate(k):
 
 func court_says(mood):
  reaction = 1.0
- if court_anim:
-  stage_time = 9.0
-  opening = 0.0
-  court_anim.play("Talk", 0.2)
-  talk_left = 2.2
-  court_mood = mood
+ if court_anim: court_answers(mood)
 
 ## The level is heard while the bar moves and kept once it is let go.
 func hear_volume(v, key):
@@ -7278,21 +7313,21 @@ const GUIDE = [
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
- ["Projects", "Some projects are steady work for a city with nothing else to do: Coin wealth, Fund research and Patronage begin again by themselves until you order something. Projects are a third thing a city can make, beside units and structures. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
+ ["Projects", "Projects are a third thing a city can make, beside units and structures. Every age brings a new one for each part of your people's life you have opened: culture, science, food and happiness from the start, then health, troops, order, gold, religion, and later diplomacy and tourism. A newer project takes the place of the older one of its kind and does more, and each can be done again and again. Coin wealth, Fund research and Patronage are steady work for a city with nothing else to do: they begin again by themselves until you order something. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. A camp can be your first capital. A red ! on the capital button says when you may choose."],
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it. Settlements you found more than 7 tiles from the capital, and one more for each age, lose loyalty fast, and colonies lose only a quarter as much. The settling lens shows the loss on each tile; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing.\n\nA colony runs itself for as long as it is one. It chooses its own work and leads its own troops, and all it makes is yours. Once it stands for good you can leave it so, or make it a full city from its panel."],
- ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there and run it: they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and they leave wonders to you. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
+ ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there, and their gifts help it. The city is still run by you until you hand it over with the button on its Governor page. From then on they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it, and run the merchants and trade routes based there. You can still buy things there yourself. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and they leave wonders to you. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
  ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. A flood runs along the river, farther the worse it is, and a navigable river floods the level ground beside it too. Levees stop the least floods, floodwalls the middling ones, and both soften the rest. A tsunami drowns every low shore within its reach. Ground that a flood, ash or fire has crossed gives more food for some turns once it has healed. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
- ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there for good. It starts with one resident. A people that has no settlement and no hunter-gatherers, settlers or colonists left is out of the game, whatever troops it still has. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter, and waits up to 3 turns more for a band that is nearly ready.\n\nA family alone on open land always finds at least 2 food to spare each turn, a hearth adds 1, and its second resident comes within 3 turns or so. With two residents a camp can send out hunter-gatherers, and a village or city settlers and colonists. One resident leaves with them, and each one you make takes a quarter more work than the first.\n\n After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. What a camp builds keeps it there longer, once for each kind. Every structure older than Agriculture counts, for 1 to 3 turns by what it costs: a hearth, an earth mound or a fish trap 1, a standing stone, an earth tomb, a granary or fishing boats 2, a stone alignment or a stone circle 3. Göbekli Tepe and Stonehenge keep it there 10 turns longer. Paths do not count. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
+ ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there, and sets out again as a new band when the camp breaks up. It starts with one resident. A people that has no settlement and no hunter-gatherers, settlers or colonists left is out of the game, whatever troops it still has. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter, and waits up to 3 turns more for a band that is nearly ready.\n\nA family alone on open land always finds at least 2 food to spare each turn, a hearth adds 1, and its second resident comes within 3 turns or so. With two residents a camp can send out hunter-gatherers, and a village or city settlers and colonists. One resident leaves with them, and each one you make takes a quarter more work than the first.\n\n After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. What a camp builds keeps it there longer, once for each kind. Every structure older than Agriculture counts, for 1 to 3 turns by what it costs: a hearth, an earth mound or a fish trap 1, a standing stone, an earth tomb, a granary or fishing boats 2, a stone alignment or a stone circle 3. Göbekli Tepe and Stonehenge keep it there 10 turns longer. Paths do not count. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
  ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. The same technology shows on the map where herds and game can be kept, and Animal Husbandry builds the pastures and camps for them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
  ["Barbarian camps", "Camps rise in open country that nobody can see, up to two for every people. Nobody can settle beside one, but a border that grows over a camp scatters it. They grow from huts to a stronghold and send out raiders, horsemen and war bands that rob travellers, burn infrastructure and besiege towns. Fourteen great clans each hold to their own land, from the Frost kin of the tundra to the Reef pirates of warm islands, and each raids in its own way. Pay a warlord tribute for up to 10 turns of truce, but they may break their word and come for you sooner. A town they storm is razed; a people's last town is only sacked. Scouts, forts and patrols keep hidden country watched, and burning a camp pays gold."],
  ["Infrastructure", "Cities raise infrastructure on the rural tiles they control: farms, pastures, plantations, mines, quarries, lumber mills, windmills, forts, fisheries, roads and power plants. Choose one under Production, then click a marked tile. Each costs industry and materials and needs the right ground. Farms want grassland, plains or savannah, or a river in the desert; tundra, woods, wetlands, hills and dry desert wait for the right technology. Mines stand only on an ore or a stone you know. A deposit gives twice as much with its own infrastructure. Roads share a tile with anything else. Forts, city walls and settlements on other worlds take the look of your age."],
  ["Buildings and their sites", "Buildings join the city, and what stands keeps its place as more rises around it. Each changes its look with the ages. Press ◈ beside one to raise it on matching infrastructure instead: a watermill on a farm, a foundry on a mine or a market on a plantation gives extra yield. Watermills need a river, harbors a coast and aqueducts high ground or fresh water."],
  ["Wonders", "Each wonder takes a whole tile, stands only on its own kind of ground, and many need a building first. The Pyramids want desert plains, Petra dry hills, Machu Picchu a hill under a mountain, the Great Library a library. Production lists what is missing. Press ◈ to choose among valid tiles. Wonders cannot be bought. Notre-Dame, the Pantheon, the Colosseum and others like them rise in the city centre instead, one to each centre tile. Every wonder has a bonus of its own. Where a wonder belongs to a faith, you must found a religion first."],
  ["Great cities", "Houses multiply with the population and spread across the city's tile and past its edges. When a city becomes a megacity you choose where its centre grows: pick a neighbouring tile, up to three in all. When Steel is known and a megacity's sprawl meets a neighbouring city, join them into a megalopolis from the city panel. It has one population and one production. Megastructural Engineering lets a megalopolis become an ecumenopolis, one city for the planet, once every other people is your ally or vassal. Then the whole planet runs from one panel while you turn to the stars."],
- ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose technology you know, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Luxuries belong to regions: each part of the world has about two crops and two stones or metals of its own that few others have, so some must be settled for or traded for. A settlement founded on a luxury earns it once you know how to work it. The Map tab of a new game sets how many deposits the world holds. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper and tin make bronze in a workshop, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
+ ["Resources", "Resources come in four groups. Plants feed people or sell as cash crops. Animals graze, swim or roam. Every city keeps its own stores, shown on the right while you plan its work or trade; gold is the one thing they share. Sister cities send each other what an order needs, and a tap on a good calls for more of it. Stone is cut in quarries. Once you can mine, the map marks every ore whose technology you know, such as iron after Bronze or oil after Petroleum. Where a mine is being placed, each tile names its ore, says there is none, or gives the chance of one you cannot name yet. Luxuries belong to regions: each part of the world has about two crops and two stones or metals of its own that few others have, so some must be settled for or traded for. A settlement founded on a luxury earns it once you know how to work it. The Map tab of a new game sets how many deposits the world holds. Gems, silver and other luxuries are never spent: worked and improved, each one brings gold and culture and makes every route from its city worth more. Copper makes bronze in a smelter, iron and coal make steel in a foundry, a refinery makes oil from coal, and a stable breeds horses for mounted troops. Energy is measured in megawatts for each city."],
  ["Energy", "After Electricity, cities draw power for their residents and industry. Coal and oil plants burn fuel, need workers and foul the air. Dams need rivers between hills, geothermal plants volcanic ground, solar farms dry open plains, wind farms hills and coasts, and nuclear plants cooling water and uranium. Power lines run from city to city like a road, tile by tile, and every city on the same grid shares what its stations have to spare. A fusion plant burns helium-3 for 420 MW instead of 260, and an antimatter reactor gives 900 MW a gram at a time. Railways carry goods and troops fastest. A water main brings fresh water from a city that has it to one that has none. Pillaging or bombing a tile cuts whatever runs through it. A fully powered city makes 12% more industry and 20% more science."],
  ["Movement and sight", "Hunters start with two moves and two sight. Nights are dark until you know Fire; after that units carry torches and see as far as by day. Every unit starts the turn with all its moves, and one sent on a longer way walks on as each turn ends. Hills, jungle, wetlands, river crossings and embarking or landing each cost an extra move, but a rested unit can always take one step, however hard. Nobody can embark or land where the shore is a cliff. Seafaring lets civilians and light troops embark on lakes, navigable rivers and shallow seas. Heavy troops need Sailing. Nobody sails the deep ocean before the Compass, and even then every ship out there loses 15 HP a turn and cannot mend. Hills extend sight. Forest, taiga and jungle shorten it. Settlements follow the same rules, starting from three sight. High ground and trees can hide units behind them."],
  ["Hunting and gathering", "Hunt and gather heals a band of hunter-gatherers by 10 HP for each point of food on its tile, and takes the rest of its turn. Ground that has just been gathered gives nothing until it recovers, whoever was there, so keep moving. A band in full health that stands in your own territory gathers for the city there instead: the city gets the food, wood, stone and whatever else the tile yields. The food fills the bar toward the next resident at once: 5 food bring the second, 10 the third, 15 the next and so on. Wood, stone and other materials come from the tiles a camp or city works: forests give wood, hills give loose stone until Construction, and quarries cut it after that. Killing a wild animal also heals the hunter and feeds the nearest settlement."],

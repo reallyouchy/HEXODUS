@@ -3,7 +3,7 @@
 ## height field inside one tile and eases back to the natural land at the rim.
 ##
 ## Lengths are in tile widths. facies.w carries how far people reshaped a spot: 0 wild, 1 fully worked.
-const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Earth mound": 0, "Hydro dam": 103, "Tin dredge": 0, "Canal garden": 0}
+const MARK = {"Quarry": 20, "Mine": 20, "Terrace": 21, "Paddy": 22, "Petra": 23, "Machu Picchu": 24, "Hoover Dam": 25, "Earth mound": 0, "Hydro dam": 103, "Gold dredge": 0, "Canal garden": 0}
 const Estates = preload("res://src/estates.gd")
 ## 1 at a tile's centre, 0 on its rim.
 static func depth(t, v):

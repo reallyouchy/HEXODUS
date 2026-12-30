@@ -90,7 +90,7 @@ static func load(sim, here, there, hold, skip = {}):
  return out
 
 ## A free people has no books. It gives what is short at the other end, out of what the land about it bears.
-const BEARS = ["Wood", "Stone", "Copper", "Tin", "Iron", "Coal"]
+const BEARS = ["Wood", "Stone", "Copper", "Iron", "Coal"]
 static func wild_load(sim, f, there, hold, at, skip = {}):
  var bears = {}
  for i in sim.world.patch(at, 2):
@@ -99,7 +99,7 @@ static func wild_load(sim, f, there, hold, at, skip = {}):
   if t.bio in ["Forest", "Jungle", "Taiga", "Mangroves"]: bears["Wood"] = true
   if t.kind in ["Hills", "Mountains", "Volcano"]: bears["Stone"] = true
   if t.res in BEARS: bears[t.res] = true
- var goods = BEARS.filter(func(k): return bears.has(k) and not skip.has(k)).filter(func(k): return k in ["Wood", "Stone"] or (sim.has("Metallurgy", f) and k in ["Copper", "Tin"]) or (sim.has("Iron", f) and k in ["Iron", "Coal"]))
+ var goods = BEARS.filter(func(k): return bears.has(k) and not skip.has(k)).filter(func(k): return k in ["Wood", "Stone"] or (sim.has("Metallurgy", f) and k in ["Copper"]) or (sim.has("Iron", f) and k in ["Iron", "Coal"]))
  if goods.is_empty(): return {}
  var ask = {}
  for k in goods: ask[k] = short(sim, there, k) if there else 1.0

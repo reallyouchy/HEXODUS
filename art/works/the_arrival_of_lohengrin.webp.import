@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwdw1ehy6yi1q"
-path="res://.godot/imported/Tin.svg-4a5fb00e1580f5261c66c4508eab5917.ctex"
+uid="uid://c5ylgfdudf5yh"
+path="res://.godot/imported/the_arrival_of_lohengrin.webp-0a005df51ac0976304e82d290b02fa1e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/icons/res/Tin.svg"
-dest_files=["res://.godot/imported/Tin.svg-4a5fb00e1580f5261c66c4508eab5917.ctex"]
+source_file="res://art/works/the_arrival_of_lohengrin.webp"
+dest_files=["res://.godot/imported/the_arrival_of_lohengrin.webp-0a005df51ac0976304e82d290b02fa1e.ctex"]
 
 [params]
 
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -355,7 +355,7 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
  match kind:
   "Earthquake":
    if sim.players.size() and rng.randf() < 0.25 + 0.15 * sev:
-    var ore = bare_ore(sim, area, rng, ["Copper", "Iron", "Gold", "Coal", "Tin"])
+    var ore = bare_ore(sim, area, rng, ["Copper", "Iron", "Gold", "Coal"])
     if ore: gift = "a seam of %s laid bare" % ore.to_lower()
   "Eruption":
    if w.tiles[center].kind == "Volcano": w.tiles[center].erupted = sim.turn

@@ -57,7 +57,7 @@ const ROWS = {
 "Drama": ["b:Temple:2"],
 "Medicine": ["b:Garden:3"],
 "Engineering": ["b:City walls:3"],
-"Iron": ["d:dig Copper|dig Tin:24"],
+"Iron": ["d:dig Copper:24"],
 "Glassmaking": ["b:Smelter:3"],
 "Paper": ["b:Library:4"],
 "Theology": ["b:Temple:4"],

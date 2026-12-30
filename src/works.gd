@@ -16,7 +16,7 @@ const RES = {
 "Fish": ["Animal", 0, 0, 0, 0, 0, "Fishing boats", false], "Whales": ["Animal", 1, 1, 2, 0, 0, "Fishing boats", true], "Pearls": ["Animal", 0, 0, 3, 0, 1, "Fishing boats", true],
 "Wood": ["Material", 0, 1, 0, 0, 0, "Lumber mill", false], "Stone": ["Material", 0, 1, 0, 0, 0, "Quarry", false], "Marble": ["Material", 0, 1, 0, 0, 2, "Quarry", true],
 "Salt": ["Material", 1, 0, 2, 0, 0, "Mine", true], "Copper": ["Material", 0, 1, 0, 0, 0, "Mine", false],
-"Tin": ["Material", 0, 1, 0, 0, 0, "Mine", false], "Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
+"Iron": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Coal": ["Material", 0, 2, 0, 0, 0, "Mine", false],
 "Gold": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Silver": ["Material", 0, 0, 3, 0, 0, "Mine", true], "Emeralds": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Jade": ["Material", 0, 0, 2, 0, 3, "Mine", true], "Sapphires": ["Material", 0, 0, 3, 1, 1, "Mine", true], "Rubies": ["Material", 0, 0, 4, 0, 1, "Mine", true], "Opals": ["Material", 0, 0, 3, 0, 2, "Mine", true],
 "Oil": ["Material", 0, 2, 1, 0, 0, "Oil well", false], "Uranium": ["Material", 0, 1, 0, 2, 0, "Mine", false],
 "Aluminium": ["Material", 0, 2, 0, 0, 0, "Mine", false], "Diamonds": ["Material", 0, 0, 6, 0, 2, "Mine", true], "Tea": ["Plant", 0, 0, 2, 0, 1, "Plantation", true], "Cocoa": ["Plant", 1, 0, 2, 0, 1, "Plantation", true],
@@ -27,16 +27,16 @@ const RES = {
 ## Game that roams. It is hunted where it is met and never lies on a tile as a deposit.
 const WILD = ["Boar", "Gazelle"]
 const GEMS = ["Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds"]
-const ORES = ["Copper", "Tin", "Iron", "Coal", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds", "Uranium", "Aluminium", "Oil", "Obsidian", "Amber", "Meteorite"]
+const ORES = ["Copper", "Iron", "Coal", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Opals", "Diamonds", "Uranium", "Aluminium", "Oil", "Obsidian", "Amber", "Meteorite"]
 ## What a shaft may strike, by weight. "" is bare rock. The ground then leans the odds one way or another.
-const VEINS = {"Iron": 18.0, "Copper": 16.0, "Coal": 11.0, "Tin": 9.0, "Silver": 6.0, "Aluminium": 5.0, "Gold": 4.0, "Uranium": 2.5, "Jade": 2.0, "Emeralds": 1.6, "Rubies": 1.4, "Sapphires": 1.4, "Opals": 1.0, "Diamonds": 0.6, "Obsidian": 0.6, "Amber": 0.6, "": 16.0}
+const VEINS = {"Iron": 18.0, "Copper": 16.0, "Coal": 11.0, "Silver": 6.0, "Aluminium": 5.0, "Gold": 4.0, "Uranium": 2.5, "Jade": 2.0, "Emeralds": 1.6, "Rubies": 1.4, "Sapphires": 1.4, "Opals": 1.0, "Diamonds": 0.6, "Obsidian": 0.6, "Amber": 0.6, "": 16.0}
 const LEANS = {
 "volcano": {"Obsidian": 9.0, "Gold": 2.4, "Copper": 1.8, "Diamonds": 4.0, "Opals": 3.0, "Rubies": 2.0, "Silver": 1.5, "Coal": 0.2},
-"mountain": {"Silver": 1.8, "Emeralds": 2.0, "Sapphires": 1.8, "Gold": 1.4, "Tin": 1.4, "Jade": 1.5},
-"river": {"Gold": 1.5, "Jade": 2.5, "Tin": 1.3},
+"mountain": {"Silver": 1.8, "Emeralds": 2.0, "Sapphires": 1.8, "Gold": 1.4, "Jade": 1.5},
+"river": {"Gold": 1.5, "Jade": 2.5},
 "tropic": {"Diamonds": 3.0, "Emeralds": 2.5, "Rubies": 2.6, "Sapphires": 2.6, "Aluminium": 2.4, "Coal": 0.6},
 "Desert": {"Opals": 5.0, "Copper": 1.6, "Gold": 1.6, "Uranium": 1.8, "Coal": 0.4, "Jade": 0.5},
-"Forest": {"Coal": 2.0, "Iron": 1.3, "Jade": 1.4, "Amber": 3.0}, "Taiga": {"Amber": 4.0, "Coal": 2.0, "Iron": 1.3, "Diamonds": 2.0}, "Grassland": {"Iron": 1.4, "Coal": 1.4, "Tin": 1.3},
+"Forest": {"Coal": 2.0, "Iron": 1.3, "Jade": 1.4, "Amber": 3.0}, "Taiga": {"Amber": 4.0, "Coal": 2.0, "Iron": 1.3, "Diamonds": 2.0}, "Grassland": {"Iron": 1.4, "Coal": 1.4},
 "Tundra": {"Aluminium": 1.5, "Silver": 1.6, "Diamonds": 2.4, "Uranium": 1.5}, "Ice": {"Aluminium": 1.5, "Silver": 1.4, "Uranium": 1.6},
 "Swamp": {"Coal": 2.6, "": 1.5}, "Marsh": {"Coal": 2.4, "": 1.5}, "Bog": {"Coal": 2.6, "": 1.4}}
 
@@ -223,7 +223,7 @@ const INFRA = {
 "Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
 "Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
 "Pearl bank": {"tech": "Fishing", "note": "+4 gold and +1 influence from divers' boats over the oyster beds", "water": true, "near": ["coast"], "gold": 4, "cult": 1},
-"Tin dredge": {"tech": "Metallurgy", "note": "+3 industry and +2 gold from river gravel", "kinds": ["Plains", "Hills"], "near": ["river"], "prod": 3, "gold": 2},
+"Gold dredge": {"tech": "Metallurgy", "note": "+3 industry and +2 gold from river gravel", "kinds": ["Plains", "Hills"], "near": ["river"], "prod": 3, "gold": 2},
 "Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
 "Standing stone": {"tech": "Stone Tools", "note": "+1 influence. One tall stone, raised by a camp and left standing for ever", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 1, "camp": true, "old": true},
 "Stone alignment": {"tech": "Language", "note": "+2 influence. Rows of stones that a camp sets toward the rising sun", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "camp": true, "old": true},

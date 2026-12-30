@@ -98,8 +98,6 @@ static func post(sim, f, g, c):
  g.erase("place")
  g.ready = sim.turn + SETTLE
  sim.work_cache.clear()
- # Whoever is sent to a city is meant to run it.
- if c: c.erase("own_hand")
  sim.Stewards.settle(sim, f)
  if c: sim.log_event(f.id, "Governor %s left for %s   ·   in office on turn %d" % [g.name, c.name, g.ready])
  return ""

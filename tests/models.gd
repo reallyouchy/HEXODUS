@@ -32,7 +32,7 @@ func run():
 	for k in sim.Works.INFRA:
 		if sim.Highways.link(k) or k == "Sea wall": continue
 		# Works in a river and earthworks are carved out of the land itself, once a map is laid out round them.
-		if k in ["Canal garden", "Earth mound", "Hydro dam", "Tin dredge"]: continue
+		if k in ["Canal garden", "Earth mound", "Hydro dam", "Gold dredge"]: continue
 		var i = sea if sim.Works.INFRA[k].get("water", false) else land
 		var t = sim.world.tiles[i]
 		t.improvement = k

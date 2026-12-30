@@ -479,7 +479,8 @@ static func council(app):
  # The hall in the middle, and everything about the council below it.
  var d = ui.scroll(frame, 24, 72, 1240, 700, tall)
  app.keep_scroll(d)
- var hall = ui.put(d, Chamber.new(), 615 - hw / 2, 4, hw, wide)
+ # With nothing below it the hall takes the middle of the window.
+ var hall = ui.put(d, Chamber.new(), 616 - hw / 2, 4 if open else maxi(4, (700 - wide) / 2), hw, wide)
  hall.ui = ui
  seat_all(app, hall, benches, c, open)
  var stars = open and sc.in_space(sim)

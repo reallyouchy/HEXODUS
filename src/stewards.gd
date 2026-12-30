@@ -1,6 +1,6 @@
 extends RefCounted
-## Cities that run themselves. A governor in office commands the city they sit in and, one more with every level, other cities
-## joined to it by road, rail or a trade route. A colony runs itself for as long as it stays a colony. All of them belong to
+## Cities that run themselves. The player hands a city to a governor, who never takes one unasked: the city they sit in and,
+## one more with every level, other cities joined to it by road, rail or a trade route. A colony runs itself for as long as it stays a colony. All of them belong to
 ## their people as before and send home everything they make. They choose their own work and lead their own troops, and they
 ## never send out settlers, colonists or hunter-gatherers. Computer peoples rule every city themselves.
 
@@ -89,12 +89,12 @@ static func settle(sim, f):
  for g in seats:
   var c = sim.city_at(g.city)
   held[c.at] = true
-  if fit(sim, c) and not c.has("own_hand"): c.run = [f.id, g.name]
+  if fit(sim, c) and c.has("given"): c.run = [f.id, g.name]
  for g in seats:
   var n = reach(sim, g) - 1
   if n <= 0: continue
   var seat = sim.city_at(g.city)
-  var near = joined(sim, f, seat).filter(func(c): return not held.has(c.at) and not run(c) and not c.has("own_hand") and not sim.is_capital(c) and fit(sim, c))
+  var near = joined(sim, f, seat).filter(func(c): return not held.has(c.at) and not run(c) and c.has("given") and not sim.is_capital(c) and fit(sim, c))
   # Whoever they already ran stays with them, then the nearest.
   near.sort_custom(func(a, b): return [int(before[a.at] != g.name), sim.world.near(a.at, seat.at), a.at] < [int(before[b.at] != g.name), sim.world.near(b.at, seat.at), b.at])
   for c in near.slice(0, n): c.run = [f.id, g.name]
@@ -112,11 +112,21 @@ static func cities(sim, f, g):
 
 ## The player takes a city back into their own hands, or leaves it to its governor again.
 static func recall(sim, c):
- c.own_hand = true
+ c.erase("given")
  settle(sim, sim.players[c.owner])
 static func hand_over(sim, c):
- c.erase("own_hand")
+ c.given = true
  settle(sim, sim.players[c.owner])
+## The governor who would run this city if the player handed it over, or "".
+static func taker(sim, c):
+ if not fit(sim, c) or run(c): return ""
+ var f = sim.players[c.owner]
+ for g in f.get("governors", []):
+  if g.city < 0 or not sim.Governors.seated(sim, g) or sim.city_at(g.city) == null or sim.city_at(g.city).owner != f.id: continue
+  if g.city == c.at: return g.name
+  if sim.is_capital(c) or f.governors.any(func(o): return o.city == c.at): continue
+  if cities(sim, f, g).filter(func(o): return o.at != g.city).size() < reach(sim, g) - 1 and joined(sim, f, sim.city_at(g.city)).has(c): return g.name
+ return ""
 ## A colony that stands on its own feet can become an ordinary city, and a city far away can go back to being a colony.
 static func charter_bar(sim, c):
  var want = sim.Colonies.lacks(sim, c) if sim.Colonies.young(c) else []
@@ -157,7 +167,10 @@ static func tend(sim, c):
    var spots = sim.Works.building_sites(sim, c, k)
    if spots: sim.set_site(c, k, spots[0])
   if not sim.enqueue(k, c) and idle: c.job = ""
+ # With nothing left to build, a project of the newest kind is worth more than steady work.
  if not c.job:
+  var big = sim.Projects.pick(sim, c, focus(sim, c))
+  if big and sim.enqueue(big, c): return shop(sim, c)
   var steady = STEADY.get(focus(sim, c), "Coin wealth")
   for j in [steady, "Coin wealth", "Fund research", "Patronage"]:
    if sim.allowed(j, c) and sim.enqueue(j, c): return
@@ -205,6 +218,8 @@ static func choose(sim, c):
   if way and open(sim, c, way): return way
  for k in FOCI[aim][2]: if open(sim, c, k): return k
  if aim == "Gold" and open(sim, c, "Merchant") and sim.Trade.running(sim, f).size() < sim.Trade.capacity(sim, f) and not sim.troops(f.id).any(func(u): return u.kind == "Merchant" and not u.has("trade")): return "Merchant"
+ # Every city keeps a merchant of its own on the road while there is room for one more route.
+ if c.built.size() > 3 and not hauls(sim, c) and open(sim, c, "Merchant") and sim.Trade.running(sim, f).size() < sim.Trade.capacity(sim, f) and not sim.troops(f.id).any(func(u): return u.kind == "Merchant" and not u.has("trade")): return "Merchant"
  for k in COMMON: if open(sim, c, k): return k
  var rest = sim.ai_improvement(c)
  return rest if rest and open(sim, c, rest) else ""
@@ -213,6 +228,7 @@ static func choose(sim, c):
 ## Whether this unit serves a city that runs itself, and an order of the player that takes it back.
 static func serves(u): return u.has("steward")
 static func touch(u):
+ if not acting: for k in ["beat", "roam"]: u.erase(k)
  if acting or not u.has("steward"): return
  u.erase("steward")
  u.own_hand = true
@@ -259,8 +275,122 @@ static func act(sim, f):
   men.sort_custom(func(a, b): return [int(a.at != c.at), a.hp, a.uid] < [int(b.at != c.at), b.hp, b.uid])
   for j in men.size():
    if men[j] in sim.units and men[j].mp > 0: command(sim, f, c, men[j], foe if foe != null and (foe in sim.units or foe in sim.beasts) else null, j == 0)
- for u in sim.troops(f.id): if u.kind == "Merchant" and u.has("steward") and not u.has("trade") and u.mp > 0: sim.Trade.ai_route(sim, u)
+ trade(sim, f)
+ for u in sim.troops(f.id):
+  if u not in sim.units: continue
+  if u.has("beat"): patrol(sim, f, u)
+  elif u.has("roam"): explore(sim, f, u)
  acting = false
+
+## ---- trade
+## Whether a trade route sets out from this city.
+static func hauls(sim, c): return sim.troops(c.owner).any(func(u): return u.has("trade") and u.trade.from == c.at)
+## A governor sees to the merchants of their city: those whose route starts there and those who wait in it. When a route ends
+## the merchant comes home and is sent out again to the best market.
+static func trade(sim, f):
+ for u in sim.troops(f.id):
+  if u.kind != "Merchant" or u.has("own_hand"): continue
+  if not u.has("steward"):
+   var c = sim.city_at(u.trade.from if u.has("trade") else u.at)
+   if c != null and c.owner == f.id and run(c): u.steward = c.at
+  if not u.has("steward") or u.has("trade") or u.mp <= 0: continue
+  if u.at != u.steward and sim.Trade.running(sim, f).size() < sim.Trade.capacity(sim, f):
+   u.path = sim.find_path(u, u.steward)
+   sim.follow(u)
+  if u in sim.units and u.mp > 0: sim.Trade.ai_route(sim, u)
+
+## ---- patrols and scouts, anywhere, with or without a governor
+## Fighters can walk a beat. They keep to the unbroken stretch of their own land they stand on, roam it and fight whoever
+## comes there or right up to it. Scouts can be sent out to find the rest of the world. Neither asks for orders again.
+static func can_patrol(sim, u): return sim.Muster.fighter(sim, u.kind) and sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege", "Sea"] and sim.world.tiles[u.at].owner == u.owner and not scout(sim, u)
+static func scout(sim, u): return u.kind != "Hunter-gatherer" and sim.Warfare.arm(u.kind) == "Scouts"
+static func begin(sim, u, k):
+ touch(u)
+ u.erase("steward")
+ for e in ["path", "fortified", "own_hand"]: u.erase(e)
+ u[k] = u.at
+ acting = true
+ if k == "beat": patrol(sim, sim.players[u.owner], u)
+ else: explore(sim, sim.players[u.owner], u)
+ acting = false
+
+## The unbroken land of one people round a tile.
+static func ground(sim, at, owner):
+ var out = {at: true}
+ var todo = [at]
+ while todo:
+  for i in sim.world.tiles[todo.pop_back()].adj:
+   if not out.has(i) and sim.world.tiles[i].owner == owner:
+    out[i] = true
+    todo.append(i)
+ return out
+
+## Whoever threatens that land, nearest to the unit first.
+static func intruder(sim, f, u, land):
+ var by = func(i): return land.has(i) or sim.world.tiles[i].adj.any(func(j): return land.has(j))
+ var foes = sim.beasts.filter(func(b): return f.vision.has(b.at) and by.call(b.at) and (sim.Hordes.ours(b) or sim.Wildlife.KINDS[b.kind][5] != "flee" and sim.world.near(u.at, b.at) < 2.5))
+ foes += sim.units.filter(func(v): return v.owner in f.war and f.vision.has(v.at) and by.call(v.at) and sim.city_at(v.at) == null)
+ return foes.reduce(func(a, b): return b if a == null or sim.world.near(u.at, b.at) < sim.world.near(u.at, a.at) else a, null)
+
+static func patrol(sim, f, u):
+ if sim.world.tiles[u.beat].owner != f.id:
+  if sim.world.tiles[u.at].owner != f.id:
+   u.erase("beat")
+   sim.log_event(f.id, "%s has lost the land it patrolled and waits for orders" % sim.unit_name(u), u.at)
+   return
+  u.beat = u.at
+ var land = ground(sim, u.beat, f.id)
+ var sea = sim.UNITS[u.kind][7] == "Sea"
+ for n in 12:
+  if u not in sim.units or u.mp <= 0: return
+  var foe = intruder(sim, f, u, land)
+  if sim.Warfare.ready(sim, u) and (foe == null or u.hp < 75):
+   sim.Warfare.promote(sim, u, sim.Warfare.offers(sim, u)[0])
+   continue
+  # The badly hurt stay where they are, dig in and mend.
+  if u.hp < 45:
+   if not u.get("fortified", false): sim.fortify(u)
+   return
+  if foe != null and strike(sim, u, foe): continue
+  var goal = foe.at if foe != null else u.get("leg", -1)
+  if foe == null and (goal == u.at or not land.has(goal) or u.get("leg_due", 0) <= sim.turn):
+   # The next corner of the land to look at: far from here, and another one each time.
+   var spots = land.keys().filter(func(i): return i != u.at and sim.world.tiles[i].water == sea and sim.passable(u, i) and sim.city_at(i) == null and sim.unit_at(i) == null)
+   if spots.is_empty(): return
+   var luck = func(i): return minf(sim.world.near(u.at, i), 5.0) + absi(hash([u.uid, sim.turn, n, i])) % 50 * 0.1
+   goal = spots.reduce(func(a, b): return b if luck.call(b) > luck.call(a) else a)
+   u.leg = goal
+   u.leg_due = sim.turn + 6
+  var hop = sim.approach(u, goal)
+  if hop < 0 or sim.beast_at(hop) != null or sim.unit_at(hop) != null:
+   u.erase("leg")
+   if foe != null: return
+   continue
+  var was = u.at
+  sim.step(u, hop)
+  if u in sim.units and u.at == was: return
+
+static func explore(sim, f, u):
+ if u.hp < 40:
+  if not u.get("fortified", false): sim.fortify(u)
+  return
+ if sim.Warfare.ready(sim, u): sim.Warfare.promote(sim, u, sim.Warfare.offers(sim, u)[0])
+ sim.Rival.explore(sim, f, u)
+ if u not in sim.units or u.mp <= 0: return
+ # Nothing new close by: the nearest edge of the known world that a road leads to.
+ var w = sim.world
+ var rim = f.seen.keys().filter(func(i): return i != u.at and w.tiles[i].water == w.tiles[u.at].water and w.tiles[i].kind != "Mountains" and w.tiles[i].adj.any(func(j): return not f.seen.has(j)))
+ rim.sort_custom(func(a, b): return w.near(a, u.at) < w.near(b, u.at))
+ for i in rim.slice(0, 8):
+  var hop = sim.approach(u, i)
+  if hop < 0 or sim.unit_at(hop) != null or sim.beast_at(hop) != null: continue
+  u.trail = i
+  u.trail_due = sim.turn + 14
+  sim.step(u, hop)
+  if u in sim.units and u.mp > 0: sim.Rival.explore(sim, f, u)
+  return
+ u.erase("roam")
+ sim.log_event(f.id, "%s has seen all it can reach and waits for orders" % sim.unit_name(u), u.at)
 
 static func strike(sim, u, foe):
  if foe in sim.beasts:

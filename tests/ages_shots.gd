@@ -368,7 +368,7 @@ func second():
 	know(sim.p, 7)
 	sim.p.stock.Gold = 900
 	for k in ["Barracks", "Workshop", "City walls"]: if k not in c.built: c.built.append(k)
-	c.stock = {"Wood": 30, "Stone": 24, "Copper": 9, "Iron": 9, "Horses": 6, "Tin": 6}
+	c.stock = {"Wood": 30, "Stone": 24, "Copper": 9, "Iron": 9, "Horses": 6}
 	for i in w.patch(c.at, 14): sim.p.seen[i] = true
 	sim.units = sim.units.filter(func(u): return u.owner != 0)
 	var view = func(at, far):

@@ -105,7 +105,7 @@ static func mangle(mesh, k, grade):
 ## patches, small things are strewn or gone, and every building keeps its place.
 static func ravage(s, out, from, i, grade):
  var big = -1
- for n in range(from, out.size()): if not out[n][0].begins_with("~") and out[n][2] == 0 and (big < 0 or stands(s, out[n]) > stands(s, out[big])): big = n
+ for n in range(from, out.size()): if not out[n][0].begins_with("~") and out[n][2] == 0 and s.plain(base(out[n][0])) not in LOOSE and (big < 0 or stands(s, out[n]) > stands(s, out[big])): big = n
  for n in range(out.size() - 1, from - 1, -1):
   var k = base(out[n][0])
   var kind = s.plain(k)
@@ -153,7 +153,7 @@ static func beneath(s, t):
  # Great stones stand for ever, unless somebody threw them down.
  if e.what in Strata.LASTING and s.meshes.has(e.what): return [e.what, FALLEN if violent(e) else 0, e.what]
  var rule = Works.INFRA.get(e.what, {})
- if free and not rule.is_empty() and not rule.get("link", false) and not rule.get("water", false) and e.what not in ["Hydro dam", "Tin dredge", "Canal garden"]: return [e.what, LAID_OLD if old else LAID, e.what]
+ if free and not rule.is_empty() and not rule.get("link", false) and not rule.get("water", false) and e.what not in ["Hydro dam", "Gold dredge", "Canal garden"]: return [e.what, LAID_OLD if old else LAID, e.what]
  var k = e.what
  var look = s.dress(e.age)
  if not s.meshes.has(k): k = s.LOOKS.get(k, k)
@@ -163,7 +163,7 @@ static func beneath(s, t):
  return [Strata.LOOKS[Strata.band(e.age)], 0, "ruin"] if e.size > 0 else []
 
 ## A mound outlasts whatever is sown around it, or was done to it.
-static func mounded(t): return t.improvement in ["", "Farm", "Plantation", "Pasture"] and (t.get("broken", "") == "Earth mound" or t.get("strata", []) and t.strata.back().what == "Earth mound" and not t.strata.back().how.begins_with("drowned"))
+static func mounded(t): return t.improvement in ["", "Farm", "Plantation", "Pasture"] and (t.get("broken", "") == "Earth mound" or t.get("strata", []) and t.strata.back().what in ["Earth mound", "Earth tomb"] and not t.strata.back().how.begins_with("drowned"))
 
 ## Set it down on dry ground, no bigger than what people build today: in the middle where the tile is free or fields can be
 ## laid out around it, and at the edge of anything else.
@@ -182,7 +182,8 @@ static func leave(s, i, t, what, out):
   s.dressing = was[1]
   s.past_age = -1
   s.ashore_all(i, out, from)
-  ravage(s, out, from, i, FALLEN if what[1] == LAID else OLD)
+  # Great stones stand for ever, unless somebody threw them down.
+  if what[0] not in Strata.LASTING or violent(e): ravage(s, out, from, i, FALLEN if what[1] == LAID else OLD)
   s.bare[i] = 0.5 if what[1] == LAID else 0.22
   return
  var k = twin(s, what[0], what[1]) if what[1] else what[0]
@@ -226,6 +227,8 @@ static func hamlet(s, i, t, e, grade, out):
  for j in 9:
   var far = 0.0 if j == 0 else 0.16 if j < 5 else 0.26
   var c = s.offset(i, sin(j * s.GOLDEN) * far, cos(j * s.GOLDEN) * far)
-  if not s.ground_ok(c, i, 0.05, 0.7) or s.taken_up(c, i): continue
+  # The whole ruin keeps out of the water, not only its middle.
+  var girth = s.meshes[heart].get_aabb().size.x * (0.42 if camp else 0.6)
+  if not s.ground_ok(c, i, maxf(0.05, girth * 0.4), 0.7) or s.taken_up(c, i): continue
   s.put(out, heart if grade == FALLEN else twin(s, heart, OLD), s.spot(c, i, s.rand(i, 6) * TAU, 0.42 if camp else 0.6, 0.0, 0.5))
   break

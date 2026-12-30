@@ -722,7 +722,7 @@ func prepare_lens():
    if t.has("sinking"): lens_cache[i] = Color("ff5fa8")
    elif t.has("dry"): lens_cache[i] = Color("2a6ab8")
    elif sim.Climate.at_risk(sim, i, 1.0): lens_cache[i] = Color("5fb6ff")
-   if t.res in ["Copper", "Tin", "Iron", "Coal", "Oil", "Gold", "Uranium", "Aluminium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
+   if t.res in ["Copper", "Iron", "Coal", "Oil", "Gold", "Uranium", "Aluminium"] and t.has("reserve") and t.reserve < 40 and not lens_cache.has(i): lens_cache[i] = Color("e0a040")
 
 func tint(i):
  var c = lens_color(i)

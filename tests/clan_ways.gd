@@ -55,7 +55,7 @@ func _init():
 		w.tiles[u.at].water=false
 	# Towns: plunderers take gold and burn nothing, poisoners leave sickness, and ambushers lose few of their own.
 	for q in sim.units.duplicate():sim.units.erase(q)
-	var band=sim.spawn(0,"Hunter-gatherer",land.filter(func(i):return w.tiles[i].kind=="Plains" and w.near(i,post.at)>1.5)[0])
+	var band=sim.spawn(0,"Hunter-gatherer",land.filter(func(i):return w.tiles[i].kind=="Plains" and not w.tiles[i].get("natural_id",0) and w.near(i,post.at)>1.5)[0])
 	sim.p=f
 	if not sim.has("Fire"):f.tech.append("Fire")
 	var why=sim.found(band)

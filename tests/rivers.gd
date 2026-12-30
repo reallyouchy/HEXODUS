@@ -46,7 +46,7 @@ func run():
 					bad += 1
 					print("IN THE RIVER ", k, " at ", i, " by ", int(-worst * 1000.0))
 		# And what lives by the river is joined to it: led water meets the stream, and the work meets the water.
-		for k in ["Varanasi ghats", "Hydro dam", "Tin dredge", "Canal garden"]:
+		for k in ["Varanasi ghats", "Hydro dam", "Gold dredge", "Canal garden"]:
 			var rule = Works.SITES.get(k, Works.INFRA.get(k, {}))
 			var spots = range(sim.world.tiles.size()).filter(func(i): return not sim.world.hallowed(i) and Works.suits(sim, i, rule) == "")
 			for n in mini(8, spots.size()):
