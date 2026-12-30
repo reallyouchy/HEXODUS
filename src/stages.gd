@@ -437,6 +437,7 @@ func breath():
 func bokeh(room):
  var m = CPUParticles3D.new()
  m.amount = Shots.motes(16)
+ preload("res://src/motes.gd").still(m)
  m.lifetime = 9.0
  m.preprocess = 9.0
  m.position = Vector3(-0.5, set.top - 0.5, 1.7)
@@ -464,6 +465,7 @@ func aim(light, d):
 func weather(m):
  var kind = set.fx[0]
  m.amount = Shots.motes(set.fx[1])
+ preload("res://src/motes.gd").still(m)
  var far = set.fx.size() > 2 and set.fx[2] == "far"
  var tint = Color(set.fx[2]) if set.fx.size() > 2 and not far else Color.WHITE
  m.position = Vector3(-1.0, 1.7, -2.2)

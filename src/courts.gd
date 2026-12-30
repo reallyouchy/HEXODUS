@@ -494,6 +494,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
   lamp.light_color = Color("ffa060")
   lamp.light_energy = 1.05
   motes.amount = 90
+  preload("res://src/motes.gd").still(motes)
   motes.gravity = Vector3(0, 0.12, 0)
   motes.material_override.albedo_color = Color("ffb46a")
   for sx in [-1, 1]: brazier(room, sx * 1.15, 1.12, -0.35, 0.8)
@@ -518,6 +519,7 @@ func light_stage(room, env, sky, sun, rim, lamp, motes):
  env.fog_density = 0.105
  env.fog_light_color = Color("160c24")
  motes.amount = 180
+ preload("res://src/motes.gd").still(motes)
  motes.gravity = Vector3(0.035, 0.19, 0)
  motes.lifetime = 3.8
  motes.position = Vector3(0, 0.63, -0.38)

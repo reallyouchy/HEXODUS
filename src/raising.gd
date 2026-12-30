@@ -69,6 +69,7 @@ func setup(globe, id, k):
  stand.call("Work yard", -hx * 0.5, hz + 0.06, 0.4, 1.3 * fine)
  dust = CPUParticles3D.new()
  dust.amount = 46
+ preload("res://src/motes.gd").still(dust)
  dust.lifetime = 1.7
  dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
  dust.emission_box_extents = Vector3(hx * W, 0.01, hz * W)
