@@ -503,38 +503,73 @@ func lay_abyss():
  abyss.cast_shadow = 0
  shell.add_child(abyss)
 
+## The unknown tiles that touch known land, in order. That depends on what is known and not on the camera, so `paint` empties
+## it and turning the globe only chooses among them.
+var bank_rim = null
+func bank_edge() -> PackedInt32Array:
+ var known = [shown.size(), sim.p.seen.size() if sim else 0, sim.p.id if sim else -1]
+ if bank_rim != null and bank_rim[0] == known and is_same(bank_rim[1], w.tiles): return bank_rim[2]
+ var beside = {}
+ for i in shown:
+  if not knows(i): continue
+  for a in w.tiles[i].adj: if not beside.has(a) and not laid(a): beside[a] = true
+ var order = PackedInt32Array(beside.keys())
+ order.sort()
+ bank_rim = [known, w.tiles, order]
+ return order
+
+## The heads over each of them, kept until another of its neighbours becomes known or is forgotten, or `brinks` is emptied.
+var tile_heads = {}
+## Those over one tile, by their place in it.
+func bank_heads(i):
+ var t = w.tiles[i]
+ var near = 0
+ for k in t.corners.size(): near |= int(laid(across(i, k))) << k
+ var had = tile_heads.get(i)
+ if had and had[0] == near: return had[1]
+ var fresh = {}
+ var wide = w.spacing * R
+ var beside = -1
+ var open_side = Vector3.ZERO
+ for k in t.corners.size():
+  var o = across(i, k)
+  if not laid(o): continue
+  if beside < 0 or brink(o) > brink(beside): beside = o
+  # Which way the known land lies. Between two known tiles the cloud keeps small on every side.
+  var away = (w.tiles[o].p - t.p).normalized()
+  open_side += away
+  var sides = t.corners.size()
+  var narrow = laid(across(i, (k + sides / 2) % sides)) or laid(across(i, (k + sides / 2 + 1) % sides))
+  if narrow: away = Vector3.ZERO
+  # Low ones along the border, higher ones behind them.
+  for j in 5:
+   var luck = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
+   var more = fposmod(luck * 97.13, 1.0)
+   var low = j < 3
+   var v = t.corners[k].lerp(t.corners[k - 1], (j + 0.2 + 0.6 * luck) / 3.0 if low else (j - 2.8 + 0.6 * luck) / 2.0).lerp(t.p, 0.06 + 0.26 * more if low else 0.4 + 0.35 * more).normalized()
+   var size = wide * (0.27 + 0.13 * more if low else 0.46 + 0.26 * more)
+   fresh[Vector3i(i, k, j)] = [v, 0.05 + 0.08 * luck + 0.6 * brink(o) if low else maxf(0.36 + 0.14 * luck, brink(o)), size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (0.0 if low else 1.0) + 0.02 + 0.95 * luck), away]
+ if beside >= 0:
+  # And a broad one over the middle, which rounds off the shoulder of the bank.
+  var luck = fposmod(sin(i * 7.77) * 24634.63, 1.0)
+  fresh[Vector3i(i, -1, 0)] = [t.p, maxf(0.3, 0.8 * brink(beside)) + 0.08 * luck, wide * (0.7 + 0.2 * luck), Color(i % 2048, beside % 2048, i / 2048 + 16 * (beside / 2048), 1.02 + 0.95 * luck), open_side if open_side.length() > 0.3 else Vector3.ZERO]
+ for key in fresh:
+  var e = fresh[key]
+  # The third axis points to the known land. Where that lies all round, two is added to the kind instead.
+  var side = (e[4] - e[0] * e[4].dot(e[0])).normalized()
+  var frame = Basis(e[0].cross(side), e[0], side) if side else pose(e[0])
+  var x = frame.scaled_local(Vector3.ONE * e[2])
+  var o = e[0] * (R + e[1])
+  e.append(PackedFloat32Array([x.x.x, x.y.x, x.z.x, o.x, x.x.y, x.y.y, x.z.y, o.y, x.x.z, x.y.z, x.z.z, o.z, e[3].r, e[3].g, e[3].b, e[3].a if side else e[3].a + 2.0]))
+  e.append(Vector3i(((e[0] + Vector3.ONE) * 1.9).floor()))
+ tile_heads[i] = [near, fresh]
+ return fresh
+
 func build_bank():
  bank_axis = shell.basis.inverse() * Vector3.BACK
  var fresh = {}
  if not title and not full_sight and horizon:
-  var wide = w.spacing * R
-  for i in w.tiles.size():
-   var t = w.tiles[i]
-   if laid(i) or bank_axis.dot(t.p) < 0.25: continue
-   var beside = -1
-   var open_side = Vector3.ZERO
-   for k in t.corners.size():
-    var o = across(i, k)
-    if not laid(o): continue
-    if beside < 0 or brink(o) > brink(beside): beside = o
-    # Which way the known land lies. Between two known tiles the cloud keeps small on every side.
-    var away = (w.tiles[o].p - t.p).normalized()
-    open_side += away
-    var sides = t.corners.size()
-    var narrow = laid(across(i, (k + sides / 2) % sides)) or laid(across(i, (k + sides / 2 + 1) % sides))
-    if narrow: away = Vector3.ZERO
-    # Low ones along the border, higher ones behind them.
-    for j in 5:
-     var luck = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
-     var more = fposmod(luck * 97.13, 1.0)
-     var low = j < 3
-     var v = t.corners[k].lerp(t.corners[k - 1], (j + 0.2 + 0.6 * luck) / 3.0 if low else (j - 2.8 + 0.6 * luck) / 2.0).lerp(t.p, 0.06 + 0.26 * more if low else 0.4 + 0.35 * more).normalized()
-     var size = wide * (0.27 + 0.13 * more if low else 0.46 + 0.26 * more)
-     fresh[Vector3i(i, k, j)] = [v, 0.05 + 0.08 * luck + 0.6 * brink(o) if low else maxf(0.36 + 0.14 * luck, brink(o)), size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (0.0 if low else 1.0) + 0.02 + 0.95 * luck), away]
-   if beside >= 0:
-    # And a broad one over the middle, which rounds off the shoulder of the bank.
-    var luck = fposmod(sin(i * 7.77) * 24634.63, 1.0)
-    fresh[Vector3i(i, -1, 0)] = [t.p, maxf(0.3, 0.8 * brink(beside)) + 0.08 * luck, wide * (0.7 + 0.2 * luck), Color(i % 2048, beside % 2048, i / 2048 + 16 * (beside / 2048), 1.02 + 0.95 * luck), open_side if open_side.length() > 0.3 else Vector3.ZERO]
+  for i in bank_edge(): if bank_axis.dot(w.tiles[i].p) >= 0.25: fresh.merge(bank_heads(i))
  # While land is being uncovered, the heads of the old edge stay to fade away beside those of the new one.
  var all = fresh
  if shift < 1.0:
@@ -544,7 +579,7 @@ func build_bank():
  # They stand in blocks, so that those outside the picture are left out of it.
  var blocks = {}
  for e in all.values():
-  var key = Vector3i(((e[0] + Vector3.ONE) * 1.9).floor())
+  var key: Vector3i = e[6]
   if not blocks.has(key): blocks[key] = []
   blocks[key].append(e)
  bank_blocks = []
@@ -555,14 +590,11 @@ func build_bank():
   var node = MultiMeshInstance3D.new()
   node.multimesh = heap(list.size())
   var middle = Vector3.ZERO
-  for k in list.size():
-   var e = list[k]
-   # The third axis points to the known land. Where that lies all round, two is added to the kind instead.
-   var side = (e[4] - e[0] * e[4].dot(e[0])).normalized()
-   var frame = Basis(e[0].cross(side), e[0], side) if side else pose(e[0])
-   node.multimesh.set_instance_transform(k, Transform3D(frame.scaled_local(Vector3.ONE * e[2]), e[0] * (R + e[1])))
-   node.multimesh.set_instance_custom_data(k, e[3] if side else Color(e[3].r, e[3].g, e[3].b, e[3].a + 2.0))
+  var rows = PackedFloat32Array()
+  for e in list:
+   rows.append_array(e[5])
    middle += e[0]
+  node.multimesh.buffer = rows
   node.material_override = bank_mat
   node.cast_shadow = 0
   node.extra_cull_margin = 1.0
@@ -1381,6 +1413,7 @@ func laid(i): return shown.has(i) and knows(i)
 
 func build_world():
  renewing = []
+ forget_relay()
  renew_job = null
  w.fresh()
  mates_of.clear()
@@ -1389,6 +1422,7 @@ func build_world():
  surface_heights.resize(w.tiles.size())
  deck_cache.clear()
  brinks.clear()
+ tile_heads.clear()
  ledges.clear()
  for child in land.get_children():
   land.remove_child(child)
@@ -1621,8 +1655,18 @@ func tile_step(job):
    var t = w.tiles[job.id]
    river_sheet(job, job.id, t.p, t.corners[k - sides], t.corners[(k - sides + 1) % sides], RIVER_FINE - int(job.quick) + scape.fineness(job.id), job.segs, job.known)
   return false
- job.surf = surf_spots(job.id)
+ tile_cut(job)
  tile_done(job)
+ return true
+
+## The same without the last step, which puts the finished tile in place. True once it is ready for that.
+func tile_cut(job):
+ var sides = w.tiles[job.id].corners.size()
+ if job.at < sides * 2:
+  tile_step(job)
+  return false
+ job.at = sides * 2 + 1
+ job.surf = surf_spots(job.id)
  return true
 
 func tile_wedge(job, k):
@@ -1905,7 +1949,7 @@ func stream_land():
     if queue.is_empty(): break
     tile_job = tile_begin(queue.pop_back(), many)
    if tile_step(tile_job): tile_job = null
-  if touched.size() and shift >= 0.3 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > (1400 if queue.size() > 700 else 500)): flushing = true
+  if touched.size() and not placing and shift >= 0.3 and (tile_job == null and queue.is_empty() or Time.get_ticks_msec() - last_flush > (1400 if queue.size() > 700 else 500)): flushing = true
   return
  # One region a frame; the clouds move once all of them are in place.
  # Ground cut afresh in between, as by a meteorite, may have joined the last of them already.
@@ -2425,6 +2469,10 @@ func forget_rims(all):
 
 func renew(ids):
  w.fresh()
+ # Ground that waited to be cut goes with the rest.
+ ids = ids + relaid.keys()
+ for call_ in relay: ids += call_[1]
+ forget_relay()
  var all = {}
  for i in renewing: all[i] = true
  for i in ids:
@@ -2474,6 +2522,8 @@ func reground(ids):
   for a in w.tiles[i].adj: all[a] = true
  forget_rims(all)
  for i in all:
+  relaid.erase(i)
+  if relay_job and relay_job.id == i: relay_job = null
   recut(i)
   if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
   if not tile_mesh.has(i): continue
@@ -2483,6 +2533,68 @@ func reground(ids):
   while not tile_step(job): pass
  for n in touched.keys(): join_region(n)
  touched.clear()
+
+## The same, a few milliseconds a frame. The old ground stays in sight until every tile of the new one is ready, and then all of
+## it is put in place at once, so that no edge is seen between old and new. `relay` holds what was asked for, call by call, `relaid`
+## the finished ones that wait for the rest. A tile asked for twice is cut twice, or the shared points would come out otherwise.
+var relay = []
+var relaid = {}
+var relay_job = null
+var placing = false
+## Tiles whose height was asked for while a town was being built. Emptied as `furnish` begins, which measures them once more when
+## it is done: the height of the ground itself comes last, as it does when nothing is cut into bites.
+var leveled = {}
+func bare_height(i): if surface_heights.size() > i: surface_heights[i] = w.tiles[i].height if w.tiles[i].water else maxf(0.005, w.landscape(w.tiles[i].p, i)[0])
+func reground_soon(ids):
+ if not streaming or Pace.on: return reground(ids)
+ w.fresh()
+ var all = {}
+ for i in ids:
+  all[i] = true
+  for a in w.tiles[i].adj: all[a] = true
+ for i in all:
+  bare_height(i)
+  leveled[i] = true
+ relay.append([all, all.keys(), 0])
+ placing = false
+
+func relaying(): return not relay.is_empty() or not relaid.is_empty()
+func forget_relay():
+ relay.clear()
+ relaid.clear()
+ relay_job = null
+ placing = false
+
+func relay_step(until):
+ if scape.surveying: return
+ while not relay.is_empty():
+  if relay_job == null:
+   # In the order they were asked for: whoever comes first decides the points both sides of an edge share.
+   var call_ = relay[0]
+   if call_[2] == 0: forget_rims(call_[0])
+   if call_[2] >= call_[1].size():
+    relay.pop_front()
+    continue
+   var i = call_[1][call_[2]]
+   call_[2] += 1
+   if not tile_mesh.has(i):
+    recut(i)
+    continue
+   relay_job = tile_begin(i, false)
+   # Water may have been led somewhere new, so its surface is laid afresh as well.
+   relay_job.ground_only = false
+  while not tile_cut(relay_job): if Time.get_ticks_usec() > until: return
+  relaid[relay_job.id] = relay_job
+  relay_job = null
+  if Time.get_ticks_usec() > until: return
+ placing = true
+ for i in relaid.keys():
+  recut(i)
+  if tile_mesh.has(i): tile_done(relaid[i])
+  relaid.erase(i)
+  if Time.get_ticks_usec() > until: return
+ placing = false
+
 var grove_mats = []
 var flame_mat = ShaderMaterial.new()
 var smoke_mat = ShaderMaterial.new()
@@ -2951,8 +3063,9 @@ func fill_instances(mm, items):
   mm.set_instance_custom_data(j, Color(float(r), float(dim), float(id % 2048), site[1]))
 
 ## Brief, when only clouds have lifted: owners, flags and storms have not changed since the turn began.
-func paint(brief = false):
+func paint(brief = false, later = false):
  w.fresh()
+ bank_rim = null
  if not state_img: return
  if aurora_mat.shader: light_aurora()
  var soft = not title and motion and before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
@@ -2998,11 +3111,11 @@ func paint(brief = false):
   state_img.set_pixel(i % 64, i / 64, Color(1.0 if seen else 0.0, clear_, (t.owner + 1) / 255.0, light))
   if tinted: lens_img.set_pixel(i % 64, i / 64, lens_color(i))
  if not tinted: lens_img.fill(Color(0, 0, 0, 0))
- if not brief: outline()
+ if not brief and not later: outline()
  state_tex.update(state_img)
  build_bank()
  lens_tex.update(lens_img)
- if not brief:
+ if not brief and not later:
   refresh_flags()
   calamity.stand_by()
  var owners = []
@@ -3026,6 +3139,25 @@ func rebuild():
  elif not streaming: catch_up()
  paint()
  adorn()
+ if not title: refresh_units()
+ cached = sim.p.seen.duplicate()
+ cached_vision = sim.p.vision.duplicate()
+
+## The same at the end of a turn, with a picture between its parts. The screen is covered against clicks meanwhile.
+func rebuild_spread():
+ if Pace.on or not is_same(built_tiles, w.tiles):
+  await rebuild()
+  return
+ if not streaming: catch_up()
+ paint(false, true)
+ await get_tree().process_frame
+ outline()
+ await get_tree().process_frame
+ refresh_flags()
+ calamity.stand_by()
+ await get_tree().process_frame
+ adorn()
+ await get_tree().process_frame
  if not title: refresh_units()
  cached = sim.p.seen.duplicate()
  cached_vision = sim.p.vision.duplicate()
@@ -3866,9 +3998,10 @@ func stacks():
 
 ## Smoke over whatever was struck down in the last few turns.
 func smoulder():
- for i in w.tiles.size():
-  var t = w.tiles[i]
-  if not (t.get("broken", "") or t.get("ruined", false)) or t.water or remembered(i): continue
+ var i: int = -1
+ for t: Dictionary in w.tiles:
+  i += 1
+  if not (t.get("broken") or t.get("ruined")) or t.water or remembered(i): continue
   var at = place(i)
   var smoke = MeshInstance3D.new()
   smoke.mesh = QuadMesh.new()
@@ -4230,6 +4363,7 @@ func _process(delta):
   if not title: troops.advance(delta)
   stream_land()
   renew_step()
+  if relaying(): relay_step(Time.get_ticks_usec() + clampi(int(delta * 300000.0), 6000, 30000))
   # Fresh ground comes before finer ground.
   if queue.is_empty() and not flushing: refine()
   elif not flushing: refine(4000, true)

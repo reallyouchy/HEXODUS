@@ -5554,7 +5554,7 @@ func play_round():
    skies.step(world, srng, turn)
    shifts.clear()
    if breath.is_valid(): await breathe()
-   society.play_round(self, srng)
+   await society.play_round(self, srng)
    if breath.is_valid(): await breathe()
    Ledger.round_(self, srng)
    if breath.is_valid(): await breathe()

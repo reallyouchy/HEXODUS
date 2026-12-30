@@ -120,6 +120,14 @@ func sea_life(res, spots, out):
 
 
 func reset():
+ # Whatever was half built belonged to another world.
+ if work: for e in work.go.get_connections(): work.go.disconnect(e.callable)
+ surveying = false
+ work = null
+ slicing = false
+ again = false
+ cursor = 0
+ grading.asleep = false
  cache.clear()
  edges.clear()
  strips.clear()
@@ -227,7 +235,7 @@ func led(i, runs):
  if runs: races[i] = runs
  else: races.erase(i)
  streams.erase(i)
- g.reground.call_deferred([i])
+ g.reground_soon.call_deferred([i])
 
 func stream(id):
  if streams.has(id): return streams[id]
@@ -519,7 +527,7 @@ func reshape(i, t):
  drain(i)
  # A mound is seen from far off, so the coarse ground has to rise too.
  # And water led aside belongs to the coarse mesh, which carries the rivers.
- if "Earth mound" in [old.kind if old else "", now.kind if now else ""] or old and old.has("runs") or now and now.has("runs"): g.reground.call_deferred([i])
+ if "Earth mound" in [old.kind if old else "", now.kind if now else ""] or old and old.has("runs") or now and now.has("runs"): g.reground_soon.call_deferred([i])
 
 func drain(i):
  if pools.has(i) and is_instance_valid(pools[i]): pools[i].queue_free()
@@ -628,18 +636,60 @@ func wear(hosts):
   grading.forget(j)
   ways.forget(j)
   loosen(j)
- g.reground.call_deferred(redo.keys())
+ g.reground_soon.call_deferred(redo.keys())
 
 ## Where to go on next frame when there was too much new country to furnish in one.
 var cursor = 0
 var unshown = false
+## Chimneys may have changed. They are lit again once everything has been set down.
+var smoky = false
 ## Set as a turn ends: what the others built is then set down a little at a time, a town or a few tiles to a picture.
 var gentle = false
+## Once a world is open, building goes on for a few milliseconds a frame and then waits for the next one. `work` is what it waits
+## on while something is half built: the old town stands until the new one is complete, and whoever asks for a refresh meanwhile
+## gets it afterwards. Nothing is asked to wait while a world loads, in tests, or when another part of the game calls `town`.
+class Work:
+ signal go
+var work = null
+var slicing = false
+var until = 0
+var again = false
+## While the land is gone over for what has changed, no new ground is cut: a tile further on may still alter its neighbours.
+var surveying = false
+## Everybody else sees the ground as it is while the town being composed reads it as nature left it.
+func rest():
+ var was = grading.asleep
+ var mine = work
+ grading.asleep = false
+ slicing = false
+ sure_id = -1
+ await mine.go
+ grading.asleep = was
+ slicing = true
+ sure_id = -1
+
 func refresh(from = 0):
  if not g.w: return
+ if work and not g.title:
+  again = true
+  return
+ again = false
+ slicing = g.streaming and paved and not g.Pace.on and not g.title
+ if slicing:
+  work = Work.new()
+  until = Time.get_ticks_usec() + 8000
+ var own = slicing
+ await furnish(from)
+ if not own: return
+ work = null
+ slicing = false
+
+func furnish(from):
  g.w.fresh()
  sure_id = -1
  cursor = 0
+ g.leveled.clear()
+ surveying = slicing
  if g.title:
   group.visible = false
   herds.visible = false
@@ -708,15 +758,19 @@ func refresh(from = 0):
   if not cache.has(i) and sig == "": continue
   if cache.has(i) and cache[i][0] == sig: continue
   changed = true
+  if slicing and Time.get_ticks_usec() > until: await rest()
   dirty.append(i)
   load_ += 3 if i in hosts else 1
   loosen(i)
-  cache[i] = [sig, []]
-  bare.erase(i)
+  # What stands there is shown until its successor is finished.
+  cache[i] = [sig, cache[i][1] if slicing and cache.has(i) else []]
+  if slicing and i in hosts: bare[i] = 1.0
+  else: bare.erase(i)
   towns.erase(i)
   if sprawl.has(i): towns[i] = sprawl[i] * (0.4 if i in hosts and sim.stage(hosts[i]) == 0 else 1.0)
   reshape(i, t)
   if not t.water: g.surface_heights[i] = maxf(0.005, level(t.p, i))
+ surveying = false
  if dirty:
   # Towns reach over their neighbours, so a change anywhere nearby redraws them.
   for c in sim.cities:
@@ -733,10 +787,12 @@ func refresh(from = 0):
   var built = {}
   for i in dirty:
    if cache[i][0] == "" or i in hosts: continue
+   if slicing and Time.get_ticks_usec() > until: await rest()
    built[i] = []
-   compose(i, built[i], hosts, sprawl)
+   await compose(i, built[i], hosts, sprawl)
    grading.survey(i, i, built[i])
   for i in dirty: if cache[i][0] != "":
+   if slicing and Time.get_ticks_usec() > until: await rest()
    pave(i, hosts, built)
    # Banks and walls along a river leave gaps for the roads just laid.
    var held = Dykes.draw(self, i)
@@ -746,29 +802,47 @@ func refresh(from = 0):
     if not hosts.has(i): for e in held: grading.lists[i][0].append([e, i, null, e[1].origin])
   for i in dirty:
    if cache[i][0] == "" or i not in hosts: continue
+   if slicing and Time.get_ticks_usec() > until: await rest()
    var out = built.get(i, [])
-   compose(i, out, hosts, sprawl)
+   await compose(i, out, hosts, sprawl)
+   if slicing and Time.get_ticks_usec() > until: await rest()
    grading.survey(i, i, out)
    lanes(i)
   grading.asleep = false
+  # The new ground and what stands on it are worked out first and then shown together.
+  grading.hushed = slicing
+  while slicing and grading.stale.size() > 1:
+   if Time.get_ticks_usec() > until: await rest()
+   grading.bake(grading.stale.keys()[0])
   var touched = grading.settle_down()
   # Whatever stands on ground that anyone has since cut or filled moves with it.
-  for i in dirty: if cache[i][0] == "": cache[i][1] = []
-  for key in grading.lists:
+  var fresh = {}
+  for i in dirty: if cache[i][0] == "": fresh[i] = []
+  for key in grading.lists.keys():
    if key not in dirty and not grading.lists[key][1].keys().any(func(j): return touched.has(j)): continue
-   cache[key][1] = grading.settle(key)
+   if slicing and Time.get_ticks_usec() > until: await rest()
+   fresh[key] = grading.settle(key)
+  grading.speak()
+  for key in fresh:
+   cache[key][1] = fresh[key]
    packs.erase(key)
-   if key in hosts: reseat(key, cache[key][1])
+   if key in hosts: reseat(key, fresh[key])
   for i in touched:
    if i not in dirty: dirty.append(i)
    loosen(i)
    g.wood_cache.erase(i)
    if not w.tiles[i].water: g.surface_heights[i] = maxf(0.005, level(w.tiles[i].p, i))
+  if work: for i in g.leveled: g.bare_height(i)
+  # A wood that came into view meanwhile may have been fitted round a town that was not there yet.
+  if work: for i in dirty: g.wood_cache.erase(i)
   write_pads(dirty)
-  g.stacks()
+  smoky = true
  unshown = unshown or changed
  if cursor == 0: gentle = false
  if cursor > 0 and band >= 0: return
+ if smoky: g.stacks()
+ smoky = false
+ if slicing and Time.get_ticks_usec() > until: await rest()
  if unshown: g.grove_band = -1
  changed = lay_roads(hosts) or unshown
  unshown = false
@@ -781,7 +855,7 @@ func compose(i, out, hosts, sprawl):
  var res = sim.shown_res(t) if not t.cooldown else ""
  if hosts.has(i):
   bare[i] = 1.0
-  if hosts[i].at == i: town(hosts[i], out)
+  if hosts[i].at == i: await town(hosts[i], out)
   return
  if t.get("natural_id", 0) > 0: landmark(i, t, out)
  if t.get("wonder", ""):
@@ -2059,6 +2133,7 @@ func town(c, out):
  for j in civic.size(): rank[civic[j][3]] = j + (0 if kept.has(civic[j][3]) else 3000) - 1000 * (int(civic[j][0] == "Palace") * 2 + int(civic[j][0] == "Sacred site" and c.has("holy")))
  civic.sort_custom(func(a, b): return rank[a[3]] < rank[b[3]])
  for e in civic:
+  if slicing and Time.get_ticks_usec() > until: await rest()
   var k = e[0]
   var placed = null
   var size = stature(e[1], k)
@@ -2087,6 +2162,7 @@ func town(c, out):
    var best = INF
    var seen_ = 0
    for j in range(int(far * 60), 140):
+    if slicing and Time.get_ticks_usec() > until: await rest()
     var a = base + j * GOLDEN
     var q = 0.062 * sqrt(float(j))
     var v = offset(cores[ring % cores.size()], sin(a) * q, cos(a) * q)
@@ -2113,6 +2189,7 @@ func town(c, out):
   if not e[2] and k != "Harbor" and k != "Watermill": doors.append([placed, 0.05 * size])
  # What stands about a public building belongs to its age, from the hearth to the hovering car.
  for e in doors:
+  if slicing and Time.get_ticks_usec() > until: await rest()
   for j in 8:
    var a = e[0][2] + [0.75, -0.75, 1.5, -1.5, 0.0, 2.3, -2.3, 3.1][j]
    var ax = Vector2(sin(a), cos(a)) * (e[1] + 0.026)
@@ -2124,12 +2201,14 @@ func town(c, out):
    put(out, "Yard_%d" % clampi(age, 0, 14), tr, 1)
    taken.append([v, 0.024])
    break
+ if slicing and Time.get_ticks_usec() > until: await rest()
  if "Great Wall" in c.built: long_wall(c, out)
  if "City walls" in c.built: walls(c, out, taken)
  elif "City walls" in c.get("broken", []):
   var from = out.size()
   walls(c, out, taken)
   shatter(out, from, c.at)
+ if slicing and Time.get_ticks_usec() > until: await rest()
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  # An old town keeps the lanes it was born with: only quarters laid out since the Middle Ages have straight streets.
@@ -2150,6 +2229,7 @@ func town(c, out):
   # Nothing beyond this can be moved back inside by the wandering of the streets.
   var brink: float = (reach + 0.18) * (reach + 0.18)
   for a: int in range(-span, span + 1):
+   if slicing and Time.get_ticks_usec() > until: await rest()
    for b: int in range(-span, span + 1):
     # Streets: old quarters wander, planned ones keep a grid with avenues.
     var x: float = a * step
@@ -2175,6 +2255,7 @@ func town(c, out):
  var done = 0
  for lot in lots:
   if done >= wanted: break
+  if slicing and Time.get_ticks_usec() > until: await rest()
   var v = lot[1]
   var id = w.locate(v, lot[2])
   var q = w.tiles[id]
@@ -3000,7 +3081,12 @@ func draw_herds():
 
 func advance(delta):
  if g.title: return
- if cursor > 0: refresh(cursor)
+ if work:
+  until = Time.get_ticks_usec() + clampi(int(delta * 300000.0), 6000, 30000)
+  work.go.emit()
+ elif again: refresh()
+ # A town waits for the ground it is to stand on.
+ elif cursor > 0 and not g.relaying(): refresh(cursor)
  elif road_jobs != null: pave_on(Time.get_ticks_usec() + clampi(int(delta * 300000.0), 5000, 60000))
  var was = axis
  stream_in()

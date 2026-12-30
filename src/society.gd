@@ -36,6 +36,17 @@ func crime(sim, c):
 func vital(sim, c):
  return sim.Life.rates(sim, c, sim.income(c)[0])
 
+## A pause for the next picture while the others move. What was worked out for this round is put aside meanwhile, so that nothing
+## drawn in between can read it or add to it.
+func pause(sim):
+ if not sim.breath.is_valid() or Time.get_ticks_msec() - sim.breathed < sim.BITE: return
+ var kept = [sim.snapshot, sim.work_cache]
+ sim.snapshot = false
+ sim.work_cache = {}
+ await sim.breathe()
+ sim.snapshot = kept[0]
+ sim.work_cache = kept[1]
+
 ## Once per round for every settlement.
 func play_round(sim, rng):
  sim.snapshot = true
@@ -44,6 +55,7 @@ func play_round(sim, rng):
  for f in sim.players: f.carbon = 0.0
  for c in cities:
   if c.owner >= sim.players.size(): continue
+  if sim.breath.is_valid(): await pause(sim)
   var f = sim.players[c.owner]
   var dirt = 0.0
   for b in c.built: dirt += DIRTY.get(b, 0)
@@ -71,8 +83,10 @@ func play_round(sim, rng):
  warming = clamp(warming + emissions * 0.00025 - 0.004, 0.0, 6.0)
  if warming > 0.5: melt(sim, rng)
  sim.Climate.play_round(sim)
- migrate(sim, rng)
- sim.Loyalty.play_round(sim, rng)
+ if sim.breath.is_valid(): await pause(sim)
+ await migrate(sim, rng)
+ if sim.breath.is_valid(): await pause(sim)
+ await sim.Loyalty.play_round(sim, rng)
 
 ## Warming turns the coldest land and sea ice into tundra and open water, a few cells a round.
 func melt(sim, rng):
@@ -213,6 +227,7 @@ func migrate(sim, _rng):
  var scores = {}
  for c in sim.cities:
   if c.owner >= sim.players.size() or c.get("planetary", false): continue
+  if sim.breath.is_valid(): await pause(sim)
   c.migration = 0
   c.flow = 0.0
   scores[c.at] = attraction(sim, c)
@@ -239,6 +254,7 @@ func migrate(sim, _rng):
   if low.pop <= 1:
    low.drift = drift
    continue
+  if sim.breath.is_valid(): await pause(sim)
   var f = sim.players[low.owner]
   var flight = fleeing(sim, low)
   var goals = []

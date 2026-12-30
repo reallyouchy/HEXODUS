@@ -69,6 +69,7 @@ static func rebels(sim, c):
 static func play_round(sim, rng):
  for c in sim.cities.duplicate():
   if c.owner >= sim.players.size() or c.get("planetary", false): continue
+  if sim.breath.is_valid(): await sim.breathe()
   var was = c.get("loyalty", 100.0)
   # A camp or a first village has no one to rebel against.
   if (sim.turn < c.get("born", 0) + 10 or c.pop < 2) and not sim.Colonies.young(c):
