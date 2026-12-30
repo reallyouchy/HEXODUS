@@ -462,7 +462,8 @@ void vertex(){
 	}
 	if(other>.5&&motion==0.){
 		// Rooted things lean and breathe in the wind, tops more than feet, each in its own time.
-		float up=VERTEX.y*VERTEX.y*9.;
+		// A tall one bends no further for its height than a low one, or it would be blown flat.
+		float up=min(VERTEX.y*VERTEX.y*9.,max(VERTEX.y,0.)*.8);
 		VERTEX.x+=up*(.10*sin(t*1.1+seed*20.)+.04*sin(t*2.7+seed*50.+VERTEX.z*30.));
 		VERTEX.z+=up*.07*sin(t*.9+seed*31.);
 	}

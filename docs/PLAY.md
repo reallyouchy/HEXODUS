@@ -48,7 +48,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Peoples of the stars** sit at the same table as everyone else: goods, maps, treaties. Every kind of people, harbor and raider has its own sign, its own ships for each duty and its own yards, keeps, star wells and gardens.
 - **Tidally locked worlds.** Some living worlds never turn: desert towards the star, ice away from it, and a green ring between. The first you find is a natural wonder.
 - **The maps of space** can be dragged freely. Galaxies have depth from the side and take the shape of their type, the cosmic web runs on past the edge of the map, and each map has its own sky and its own hum.
-- **Other worlds** have ten more families of colours, calmer ground, three more kinds of sky and sounds of their own. River banks, lake shores, beaches and shallows take the colours of the world and the country they are in, deserts included.
+- **Other worlds** have ten more families of colours, calmer ground, three more kinds of sky and sounds of their own. River banks, lake shores, beaches and shallows take the colours of the world and the country they are in, deserts included, and what the water mirrors is the sky of that world.
+- **Starlight.** Every world is lit in the colour of its own star, the same from orbit and on the ground.
 - **Settlements** never build on water. Farms and the grown centre of a city fit round it.
 
 ## New in 0.60.0

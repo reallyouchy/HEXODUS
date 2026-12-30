@@ -120,5 +120,5 @@ static func dress(sim):
  var bios = {}
  for t in sim.world.tiles: bios[t.bio] = true
  sim.world.palette = sim.Aliens.palette(w, bios.keys() + ["Grassland", "Mountains", "Volcano", "Forest", "Savannah", "Desert"])
- sim.world.palette.Star = Color("ffeccb")
+ sim.world.palette.Star = Color.WHITE
  sim.world.wild = w

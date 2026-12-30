@@ -113,7 +113,8 @@ static func make(sim, name):
   if air.a > 0.0: planet.palette.Haze = 1.0
  # Air made by hand shows from afar as it does from the ground.
  if made.Air > 0 and not alive: air = Color(air.lerp(Color(0.5, 0.72, 1.0), 0.5), maxf(air.a, 0.3 * made.Air))
- if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(system.star.get("class", "G")).left(1), Color("ffeccb"))
+ # Ice, rock and cloud decks are lit by the same star as living country.
+ if not planet.palette.is_empty() and not system.own: planet.palette.Star = preload("res://src/suns.gd").against(system.star)
  return {"planet": planet, "plan": plan, "alive": alive, "strange": strange, "giant": giant, "odd": odd, "nature": n, "body": b, "host": host, "air": air, "wild": w}
 
 ## A world with one face to its star: country by how high the star stands, from bare fire to ice, and life where it sits on the

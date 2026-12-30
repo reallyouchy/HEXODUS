@@ -357,6 +357,8 @@ func run():
 			app.surface.reveal_now(9000)
 			await rest(60)
 			app.hud.visible = false
+			var pal = app.surface.w.palette
+			print("PAL ", ["Sea", "Shoal", "Glow", "Strand", "Bank"].map(func(k): return k + " " + pal[k].to_html(false)), " water ", app.surface.w.wild.water)
 			await shot("world%d_far" % j)
 			# LOOK=Swamp goes to the first tile of that country.
 			if OS.get_environment("LOOK"):

@@ -57,6 +57,22 @@ func _initialize():
 		var w = sim.Aliens.wild(sim, row.name)
 		var p = sim.Aliens.palette(w, ["Desert", "Oasis", "Grassland"])
 		check(p.has("Bank") and p.has("Strand") and p.Bank.v < p.Strand.v, "banks of " + row.name)
+	# A world is lit by its own star: as blue or red as its disc, and the same on the ground as from orbit.
+	var Suns = load("res://src/suns.gd")
+	var lit = {}
+	for row in sim.galaxy.systems:
+		var c = str(row.cls).left(1)
+		if row.name == "Home" or c == "" or lit.has(c): continue
+		var sky = sim.sky(row.name)
+		var rock = sky.bodies.filter(func(b): return b.kind in ["Terrestrial", "Dwarf"]) if sky else []
+		if rock.is_empty(): continue
+		var made = load("res://src/worldface.gd").make(sim, rock[0].name)
+		check(made.planet.palette.get("Star") == Suns.against(sky.star), "light of " + rock[0].name)
+		lit[c] = Suns.shine(sky.star)
+		# As blue or as red as the disc that is drawn for it.
+		var disc = Suns.tone(sky.star)
+		check(signf(snappedf(disc.b - disc.r, 0.01)) == signf(snappedf(lit[c].b - lit[c].r, 0.008)), "light and disc differ under " + row.name)
+	check(lit.size() > 3, "too few stars looked at")
 	for k in ["strange_woods", "strange_fen", "strange_plains", "strange_crust", "strange_shore", "void_stars", "void_web"]: check(ResourceLoader.exists("res://audio/%s.ogg" % k), "sound missing: " + k)
 	print("v61: ", "OK" if bad == 0 else "%d FAILED" % bad, "   ring worlds ", ring, ", signs ", signs.size())
 	quit(1 if bad else 0)

@@ -1417,6 +1417,9 @@ func build_world():
   if w.palette:
    m.set_shader_parameter("sea_tone", w.palette.Sea)
    m.set_shader_parameter("shoal_tone", w.palette.Shoal)
+   # What the water mirrors is the sky of this world.
+   var over: Color = w.palette.get("Air", Color.WHITE)
+   m.set_shader_parameter("air_tone", over / maxf(0.2, over.get_luminance()))
    m.set_shader_parameter("glow_tone", w.palette.get("Glow", Color("5fe0c8")))
    var brew = Aliens.WATERS[w.wild.water if w.wild else 0]
    m.set_shader_parameter("brew", Vector4(brew[1], brew[2], brew[3], brew[4]))
@@ -4197,11 +4200,14 @@ func _process(delta):
   tell(water_mat, "storm", storm)
   tell(water_mat, "golden", golden)
  if title and not showcase: sun.light_color = Color("ffddb2")
- # Under another star the light, the shade and the haze are of that sky.
+ # The light is that of the star it circles. The night has its own.
+ if w.palette.has("Star"):
+  var star: Color = Color.WHITE.lerp(w.palette.Star, 1.0 - 0.8 * night)
+  sun.light_color = sun.light_color * star
+  world_env.environment.ambient_light_color = world_env.environment.ambient_light_color * Color.WHITE.lerp(star, 0.45)
+ # Under another star the shade and the haze are of that sky.
  if w.palette.has("Air"):
-  var star: Color = w.palette.Star
   var air: Color = w.palette.Air
-  sun.light_color = sun.light_color * Color.WHITE.lerp(star, 0.75)
   var env = world_env.environment
   env.ambient_light_color = env.ambient_light_color.lerp(air * env.ambient_light_color.get_luminance() * 1.5, 0.42)
   env.fog_light_color = env.fog_light_color.lerp(air * env.fog_light_color.get_luminance() * 1.4, 0.7)

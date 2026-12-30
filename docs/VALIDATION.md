@@ -2,7 +2,8 @@
 
 | Check | Result |
 | --- | --- |
-| `compile`, `v61` (new), `v53_space`, `space`, `frontier`, `borders`, `xenos`, `starkinds`, `heavens`, `strata`, `hover`, `riverlands` | Pass |
+| `compile`, `v61` (new), `v53_space`, `space`, `frontier`, `borders`, `xenos`, `starkinds`, `heavens`, `strata`, `hover`, `rivers`, `shores` | Pass |
+| `riverlands` | Fails at line 172, where a Scout costs no wood. It does so on an untouched 0.60.0 too |
 | `v61_shots` (new) | Looked at: the new wonders, alien ships and works, borders among worlds and stars, shields at rest and struck, disasters, the bargaining table, a tidally locked world, banks at home and on three other worlds |
 | `overlaps` | Fails on the Legends page only: six texts there are 2 pixels taller than their boxes, as before |
 

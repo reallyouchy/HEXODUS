@@ -12,10 +12,17 @@ static func tone(star):
  if c: return Color(c)
  var cls = star.get("class", star.get("cls", "G2"))
  return HOT.get(cls, HOT.get(str(cls).left(1), HOT.G2))
-## What falls on a world: the same colour, washed out, since eyes grow used to any light.
+## What falls on a world: the same colour, a little paler, since eyes grow used to any light. Every view of a world takes its
+## light from here, from orbit and on the ground.
 static func shine(star):
- var c = tone(star).lerp(Color.WHITE, 0.5)
+ var c = tone(star).lerp(Color.WHITE, 0.2)
  return c * (0.72 if "dim" in Starkinds.sort(star)[4] else 1.0)
+
+## The same light set against that of our own sun, by which the ground is lit at home.
+static func against(star):
+ var c = shine(star)
+ var home = HOT.G2.lerp(Color.WHITE, 0.2)
+ return Color(c.r / home.r, c.g / home.g, c.b / home.b)
 
 static func fire(form, hot, cool, power = 1.0, seed_ = 0.0):
  var m = ShaderMaterial.new()

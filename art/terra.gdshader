@@ -70,10 +70,10 @@ void fragment() {
 		lit = max(lit, 0.16 * smoothstep(-0.3, 0.05, raw));
 	}
 	vec3 col = mix(mix(water, ground, land), vec3(1.0), cl) * (sunny * lit * 1.32 + 0.012);
-	col += vec3(1.0, 0.92, 0.75) * pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * (1.0 - land) * (1.0 - cl);
+	col += sunny * pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * (1.0 - land) * (1.0 - cl);
 	float town = step(0.86, h(floor(op * 70.0) + 3.0)) * smoothstep(0.5, 0.6, wet) * land * (1.0 - smoothstep(0.7, 0.8, cold));
 	col += vec3(1.0, 0.76, 0.4) * town * lights * (1.0 - day) * (1.0 - cl * 0.8);
 	float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6);
-	col += air * rim * smoothstep(-0.25, 0.5, raw) * 1.4;
+	col += air * sunny * rim * smoothstep(-0.25, 0.5, raw) * 1.4;
 	ALBEDO = col;
 }

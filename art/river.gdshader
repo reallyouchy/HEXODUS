@@ -6,6 +6,8 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 // depth class, white water. UV2.x: discharge.
 uniform float foreign=0.;
 uniform vec3 sea_tone : source_color=vec3(.1,.2,.4);
+// The sky over this world, as the water gives it back.
+uniform vec3 air_tone=vec3(1.);
 uniform vec3 shoal_tone : source_color=vec3(.2,.5,.5);
 // The wet earth of its banks, which is that of the world it runs on.
 uniform vec3 bank_tone : source_color=vec3(.36,.315,.22);
@@ -182,9 +184,9 @@ void fragment(){
 	float spark=smoothstep(.26,.44,fleck.x+fleck.y*.7)*near;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.6)*(1.-foam);
 	if(foreign>.5){
-		EMISSION*=1.+1.6*brew.z;
+		EMISSION=mix(EMISSION,vec3(dot(EMISSION,vec3(.3,.59,.11)))*air_tone,.8)*(1.+1.6*brew.z);
 		ROUGHNESS=mix(ROUGHNESS,.06,brew.z*.7);
-		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.02+.95*night);
+		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*.8*smoothstep(.45,.95,night);
 	}
 	EMISSION*=water*(.45+.55*visibility);
 }
