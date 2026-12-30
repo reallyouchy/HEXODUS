@@ -531,6 +531,20 @@ func carry():
    t[5].position = tr * (hand + Vector3(0, 0.02, 0.01))
    t[5].light_energy = (0.75 if t[6] else 0.85 * flick) * smoothstep(0.55, 0.8, g.night)
 
+func trail_of(uid):
+ for u in g.sim.units: if u.uid == uid: return u.get("trail", []) if u.has("trade") else []
+ return []
+
+## The line over a run of tiles: along the road where there is one, from middle to middle where there is none.
+func tread(trail, sea):
+ var way = PackedVector3Array([post(trail[0], sea)])
+ for k in range(1, trail.size()):
+  var road = g.scape.ways.between(trail[k - 1], trail[k])
+  if road.size() > 1: way.append_array(road)
+  elif k < trail.size() - 1: way.append(post(trail[k], g.w.tiles[trail[k]].water))
+ way.append(post(trail[-1], sea))
+ return way
+
 func walk(uid, origin):
  if not squads.has(uid) or origin == squads[uid].at: return
  var s = squads[uid]
@@ -544,7 +558,15 @@ func walk(uid, origin):
  s.from = from
  s.time = 0.0
  s.erase("way")
- if s.lift == 0.0 and not s.sea:
+ var trail = trail_of(uid)
+ if trail.size() > 2 and trail[0] == origin and trail[-1] == s.at:
+  # A merchant goes many tiles in a turn, and is seen on every one of them.
+  s.way = tread(trail, s.sea)
+  s.steps = trail.size() - 1
+  s.long = 0.0
+  for k in range(1, s.way.size()): s.long += s.way[k].distance_to(s.way[k - 1]) / g.w.spacing
+ elif s.lift == 0.0 and not s.sea:
+  s.erase("steps")
   var way = g.scape.ways.between(origin, s.at)
   if way.size() > 2:
    way.insert(0, from)
@@ -630,7 +652,7 @@ func advance(delta):
 const SHORT = {"jolt": [JOLT, 0.7, 0.25], "toil": [TOIL, 2.6, 0.0], "cheer": [CHEER, 1.7, 0.2]}
 func travel(uid, s, delta):
  s.time += delta
- var f = minf(1.0, s.time / (1.35 if s.has("way") else 0.95))
+ var f = minf(1.0, s.time / (minf(4.5, 0.9 + 0.45 * s.get("steps", 1)) if s.has("way") else 0.95))
  var on = smoothstep(0.0, 1.0, f)
  var to = post(s.at, s.sea)
  var v = s.from.lerp(to, on).normalized()

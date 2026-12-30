@@ -55,8 +55,7 @@ func run():
 	check(sim.improve_check(c, "Levee", id) != "", "once is enough")
 	var flat = run_.filter(func(i): return w.tiles[i].kind == "Plains")
 	var wet = D.spread(w, flat[0], 0)
-	check(D.breached(w, wet, 0).all(func(i): return D.guard(w, i) == 0) and flat[0] not in D.breached(w, wet, 0), "a levee stops a flood of the first grade")
-	check(flat[0] in D.breached(w, wet, 1) and D.leak(w, wet)[flat[0]] < 1.0, "a greater one comes over it, and weaker")
+	check(range(3).map(func(g): return D.leak(w, wet, g)[flat[0]]) == [0.5, 0.75, 1.0], "a levee takes a half and a quarter off the first two grades")
 	if w.tiles[flat[0]].get("navigable", false):
 		var bank = w.tiles[flat[0]].adj.filter(func(a): return w.tiles[a].river < 0 and not w.tiles[a].water)
 		check(bank.all(func(a): return D.guard(w, a) >= 1), "the ground beside it is kept too")
@@ -67,9 +66,12 @@ func run():
 	check(absi(sim.city_cost(c, "Floodwall@%d" % id) - run_.size() * roundi(sim.item_cost("Floodwall") * 0.5)) <= 1, "half price on a levee")
 	c.prod = 9999
 	check(sim.Highways.lay(sim, c, "Floodwall", id) and D.rank(w.tiles[id]) == 2 and not w.tiles[id].has("levee"), "walls in place of banks")
-	check(flat[0] not in D.breached(w, wet, 1) and flat[0] in D.breached(w, wet, 2), "it stops two grades")
-	hz.strike(sim, "Flood", c, flat[0], 1, rng)
+	check(range(3).map(func(g): return D.leak(w, wet, g)[flat[0]]) == [0.0, 0.5, 0.75], "a wall stops the first grade and weakens the others")
+	check(flat[0] not in D.breached(w, wet, 0) and flat[0] in D.breached(w, wet, 1), "nothing gets through at the first")
+	hz.strike(sim, "Flood", c, flat[0], 0, rng)
 	check(w.tiles[flat[0]].get("flooded", -1) != sim.turn, "dry behind the wall")
+	preload("res://src/perils.gd").flood(sim, [flat[0]])
+	check(w.tiles[flat[0]].get("banked", false), "banks keep half of the mud away")
 	var copy = preload("res://src/simulation.gd").new()
 	check(copy.from_bytes(sim.to_bytes()) and D.rank(copy.world.tiles[id]) == 2, "saved")
 	# A wave: every low shore in reach, and never far inland or uphill.

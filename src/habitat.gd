@@ -24,6 +24,9 @@ const BARE = ["Arch", "Granite", "Redstone", "Shale", "IceShard", "Lichen", "Sna
 ## The great peaks and cones keep their woods below this height, in the units of the ground itself.
 const TREELINE = {3: 0.1, 4: 0.13, 9: 0.2, 28: 0.19, 29: 0.1, 33: 0.3, 35: 0.3, 36: 0.17, 37: 0.09, 39: 0.24, 40: 0.2, 48: 0.2, 49: 0.1, 50: 0.16, 53: 0.02, 55: 0.2}
 const BROAD = ["Teak", "Sal", "DwarfWillow", "DwarfBirch", "Birchwood", "Aspen", "Rowan", "Alder", "Willow", "Meadow", "Sedge", "Cherry"]
+## The heart of a desert, with desert on every side: sand, rock and bones, and nothing green.
+static func barren(w, t): return t.bio == "Desert" and not t.water and t.river < 0 and not t.get("oasis", false) and t.get("natural_id", 0) <= 0 and t.adj.all(func(a): return w.tiles[a].bio == "Desert" and not w.tiles[a].water and not w.tiles[a].get("navigable", false))
+
 ## Everything that grows on a tile, worked out in one go.
 static func plant(g, id):
  var bed = sow(g, id)
@@ -148,6 +151,9 @@ static func sow(g, id):
   trees = maxi(trees, 48 if broad else 26)
   herbs = 150 if broad else 90
   outcrops = 4
+ if barren(w, t):
+  trees = 0
+  herbs = 0
  if t.get("natural_id", -1) == 52: outcrops = 0
  # Fuji is bare from its rim to its foot.
  if t.get("natural_id", -1) == 9: return ready_bed(result)

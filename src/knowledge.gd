@@ -441,6 +441,7 @@ func unlocks(sim, name):
  if name == "Fiat Currency": out.push_front("National currency")
  if name == "Cryptocurrency": out.push_front("World coin")
  if name == "Fire": out.push_front("Camp")
+ if name == sim.Siege.DRILL: out.push_front("Unit divisions")
  if name == "Language": out.push_front("Traditions")
  if name == "Agriculture": out.push_front("Village")
  return out

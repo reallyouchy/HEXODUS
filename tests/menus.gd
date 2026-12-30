@@ -88,21 +88,21 @@ func run():
 	p.gov_free = sim.turn + 1
 	p.policy_free = sim.turn + 1
 	app.rebuild()
-	expect(app.modal == "" and todo("Choose government").size() == 1, "the turn button asks for a government")
-	expect(not todo("New government"), "no other prompt for it")
+	expect(app.modal == "" and todo("Government and policies").size() == 1, "the turn button asks for a government")
+	expect(not todo("New government") and not todo("Choose government") and not todo("Review policies"), "no other prompt for it")
 	app.gov_tab = "Governors"
-	todo("Choose government")[0][2].call()
+	todo("Government and policies")[0][2].call()
 	expect(app.modal == "Government" and app.gov_tab == "Government", "it opens the Government tab")
 	await shot("1_choose_government")
 	# Policies open on that tab too, at the top of the list.
 	app.city_scroll = 300
 	app.close()
 	app.gov_tab = "Governors"
-	todo("Review policies")[0][2].call()
+	todo("Government and policies")[0][2].call()
 	await rest(4)
 	expect(app.modal == "Government" and app.gov_tab == "Government" and app.city_scroll == 0, "policies open at the top, not at %s" % app.city_scroll)
 	app.keep_government()
-	expect(not todo("Choose government") and p.gov == "Oligarchy", "keeping it ends the question")
+	expect(not todo("Choose government") and not todo("Government and policies") and p.gov == "Oligarchy", "keeping it ends the question")
 	# A change of government offers a new capital with a red mark, and leads to the map only when asked.
 	p.gov_offer = ["Monarchy"]
 	if "Stirrup" not in p.tech: p.tech.append("Stirrup")

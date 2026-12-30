@@ -147,6 +147,8 @@ static func score(sim, g, f, d):
 ## Whether both sides can still do what the deal says.
 static func check(sim, f, g, d):
  if empty(d): return "There is nothing on the table"
+ # Nothing changes hands between enemies, unless it is part of making peace.
+ if (g.id in f.war or f.id in g.war) and "Make peace" not in d.pacts: return "You cannot trade with a people you are at war with. Make peace first"
  for side in [[f, d.give], [g, d.take]]:
   for k in side[1].goods: if side[0].stock.get(k, 0) < side[1].goods[k]: return "%s cannot cover %d %s" % [sim.label(side[0].id), side[1].goods[k], k.to_lower()]
   for t in side[1].terms: if t not in terms(sim, side[0], g if side[0] == f else f): return "%s can no longer be promised" % word(sim, t)

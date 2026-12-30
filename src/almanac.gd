@@ -10,15 +10,14 @@ const SEASON = 8
 const YEAR = 32
 static func day(turn): return int((turn - 1) / float(DAY))
 static func moon(turn): return (turn + 1) % 8
-## One eclipse of the sun and one of the moon in each year, about half a year apart and never in the first weeks of a game.
-## Which half each falls in belongs to the world. The sun goes dark on the morning after a new moon, the moon on a night
-## when it is full.
+## One eclipse in each year, in the middle of it: the sun one year and the moon the next. Which comes first belongs to the
+## world. The sun goes dark on the morning after a new moon, the moon on a night when it is full, so the two stand on the
+## two turns nearest to midyear that allow it.
 static func eclipse(turn, seed_):
- if turn < 10: return ""
  var at = (turn - 1) % YEAR + 1
- var early = absi(hash([seed_, "sun"])) % 2 == 0
- if at == (8 if early else 24): return "Solar eclipse"
- if at == (27 if early else 11): return "Lunar eclipse"
+ var sun = (year(turn) + absi(hash([seed_, "sun"]))) % 2 == 0
+ if at == 16 and sun: return "Solar eclipse"
+ if at == 19 and not sun: return "Lunar eclipse"
  return ""
 static func hour(turn): return (turn - 1) % DAY
 static func period(turn): return int((turn - 1) / float(SEASON))

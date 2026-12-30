@@ -79,6 +79,7 @@ func _init():
   u.at=i
   if w.tiles[i].owner<0 and sim.supply_path(u,home).size()==5:far=i;break
  u.at=far
+ u.larder=0
  assert(not sim.supplied(u) and sim.power(u)<=sim.UNITS[u.kind][2])
  u.hp=90
  assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=1)

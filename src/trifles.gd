@@ -276,6 +276,7 @@ static func strew(g, id, rng, hosts):
  if t.water or t.kind == "Volcano" or t.bio == "Sea ice": return out
  var list = COUNTRY.get("Redwoods" if t.get("natural_id", -1) == 6 else t.bio, [])
  if list.is_empty(): return out
+ if preload("res://src/habitat.gd").barren(w, t): list = ["Pebbles", "Bones"]
  var seaside = t.adj.any(func(i): return w.tiles[i].water and w.tiles[i].kind != "Lake")
  var scale = g.cell_scale()
  var count = 5 if t.kind == "Mountains" else (9 if t.bio in ["Desert", "Ice"] else 15)

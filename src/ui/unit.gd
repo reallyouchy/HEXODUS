@@ -13,9 +13,9 @@ static func show(app):
  var hint = app.Controls.word() + " a destination to move or attack."
  var at_home = t.owner == u.owner
  var civil = sim.self_fed(u.kind)
- var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u))
+ var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Stores for %d turn%s" % [sim.larder(u), "" if sim.larder(u) == 1 else "s"] if sim.larder(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)))
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
- if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.supplied(u) else sim.Life.loss(sim, u)))
+ if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.fed(u) else sim.Life.loss(sim, u)))
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = str(sim.PEOPLE.get(u.person, ["", "", 0])[1]) + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
@@ -94,6 +94,10 @@ static func show(app):
  if pal or sim.Siege.companion(sim, u):
   var other = pal if pal else sim.Siege.companion(sim, u)
   actions.append(["Combine", "Unlink" if pal else "Link units", app.link_unit, 3 if pal else 1, ("Travelling with " if pal else "Travel together with ") + sim.unit_name(other)])
+ var ward = sim.Trade.ward(sim, u)
+ if ward or sim.Trade.unguarded(sim, u):
+  var cart = ward if ward else sim.Trade.unguarded(sim, u)
+  actions.append(["Guard", "End escort" if ward else "Escort merchant", app.escort_unit, 3 if ward else 1, ("Guarding the merchant from %s to %s" if ward else "Travels with the merchant from %s to %s and fights off whoever attacks it. It waits at foreign borders and joins it on the way back") % [cart.trade.a, cart.trade.b]])
  # Every servant of the faith can spread it, until its work is done.
  if sim.Faiths.preacher(sim, u) and sim.p.faith and (not u.has("person") or sim.Faiths.closed(sim, sim.p)):
   var town = sim.preach_target(u)
@@ -109,7 +113,7 @@ static func show(app):
  if not civil and not u.has("trade") and domain not in ["Air", "Space", "Missile"] and not sim.towns(u.owner).is_empty():
   var fare = "1 gold" if sim.has("Currency") else "1 wood"
   if u.supply != -1: actions.append(["Supply", "Cancel supply route", app.supply, 3, "Stops the route from %s and its upkeep of %s each turn." % [sim.label_city(u.supply), fare]])
-  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit loses HP outside your territory." % [sim.supply_range(sim.p), fare]])
+  else: actions.append(["Supply", "Establish supply route", app.supply if not at_home else Callable(), 0, "Territory already supplies this unit." if at_home else "Runs from a settlement up to %d tiles away for %s each turn. Takes one turn to open for each movement the way costs, then stays until out of range. Without it the unit lives on its stores outside your territory, and loses HP once they are gone." % [sim.supply_range(sim.p), fare]])
  var S = sim.Stewards
  if S.serves(u) and sim.city_at(u.steward):
   status = "Serves " + sim.city_at(u.steward).name
@@ -153,7 +157,7 @@ static func show(app):
  ui.txt(d, "HP  %d" % u.hp, 16, 48, 85, 23, 15, ui.TEXT)
  var supply_label = ui.txt(d, status, 85, 48, 157, 23, 14, ui.SEA if sim.supplied(u) else Color("ecac78"), false, 2)
  supply_label.mouse_filter = Control.MOUSE_FILTER_STOP
- supply_label.tooltip_text = "Winter and spring mud increase losses. War weariness %.0f%%" % sim.p.get("weariness", 0.0)
+ supply_label.tooltip_text = ("" if civil else "Away from supply it lives on its stores, %d turn%s when full. Knowing Pottery, the Wheel, Steam Engine and Automation adds one each.\n" % [sim.larder_room(u), "" if sim.larder_room(u) == 1 else "s"]) + "Winter and spring mud increase losses. War weariness %.0f%%" % sim.p.get("weariness", 0.0)
  ui.meter(d, 16, 76, 226, u.hp * 0.01, Color("93c487"))
  ui.txt(d, "Moves  %d / %d" % [u.mp, sim.pace(u)], 16, 88, 136, 25, 15)
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)

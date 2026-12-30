@@ -4,8 +4,8 @@ extends RefCounted
 const KINDS = ["Levee", "Floodwall"]
 ## How many tiles of its course a river fills, for each grade of flood.
 const RUN = [2, 4, 7]
-## The share of a flood's harm that gets past the banks.
-const LEAK = [1.0, 0.6, 0.3]
+## The share of a flood's harm that gets past nothing, a levee and a floodwall, for each grade of flood.
+const LEAK = [[1.0, 1.0, 1.0], [0.5, 0.75, 1.0], [0.0, 0.5, 0.75]]
 
 static func slot(k): return k.to_lower()
 ## A dam holds its river by itself, so neither bank nor wall stands on its tile.
@@ -123,13 +123,13 @@ static func spread(w, center, grade):
   all.push_front(center)
  return all
 
-## Tiles the banks do not keep dry. A levee stops the least floods and a floodwall the middling ones too.
-static func breached(w, ground, grade): return ground.filter(func(i): return guard(w, i) <= grade)
+## Tiles where the water does harm. Only a floodwall in the least of floods lets none through.
+static func breached(w, ground, grade): return ground.filter(func(i): return LEAK[guard(w, i)][clampi(grade, 0, 2)] > 0.0)
 
 ## How much of a flood's harm reaches each tile it covers.
-static func leak(w, ground):
+static func leak(w, ground, grade):
  var out = {}
- for i in ground: out[i] = LEAK[guard(w, i)]
+ for i in ground: out[i] = LEAK[guard(w, i)][clampi(grade, 0, 2)]
  return out
 
 # ---- the sea

@@ -573,7 +573,7 @@ void fragment(){
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
 		beach*=(1.-smoothstep(.005,.03,soak))*(1.-mere);
-		// The banks of a river through a desert are the sand of that desert, wet and dark at the water. Only a floodplain is green.
+		// The green banks of a river through a desert are only wet and dark right at the water.
 		if(!alien){
 			// The strip itself is in the colour of the ground: this only darkens the wet edge, and softly, or a coarse mesh would show its facets.
 			float silt=dry*smoothstep(.01,.5,soak)*(1.-smoothstep(.2,.5,slope))*(1.-ice);

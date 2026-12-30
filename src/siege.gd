@@ -30,8 +30,11 @@ static func grown(u):
 const WEIGHT = [1.0, 1.7, 2.8, 4.5]
 static func weight(u): return WEIGHT[clampi(int(u.get("force", 1)) - 1, 0, 3)]
 static func size_word(u): return sizes(u.kind)[clampi(int(u.get("force", 1)) - 1, 0, 3)]
+## The discovery that lets units of a kind go together as divisions, corps and armies.
+const DRILL = "Hierarchy"
+static func drilled(sim, u): return u.owner >= sim.players.size() or sim.has(DRILL, sim.players[u.owner])
 static func fits_with(sim, u, v):
- return v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
+ return drilled(sim, u) and v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
 
 ## Another group of the same kind and size on this tile or beside it, for u to join with.
 static func twin(sim, u):

@@ -950,7 +950,10 @@ func generate(s, settings = {}):
   assign_oases()
  if not drawn: thin_resources(starts)
  if opts.get("type", "earth") == "earth" and not terra_map and not drawn: share_riches(starts)
- if not drawn: clear_parched()
+ if not drawn:
+  if opts.get("type", "earth") == "earth" and not terra_map: even_ores(starts)
+  home_goods(starts, seats)
+  clear_parched()
  # The map maker only needs the plan of the land, not its heights.
  if opts.get("sketch", false): return
  for i in n:
@@ -964,7 +967,7 @@ func generate(s, settings = {}):
 ## the Earth the great deposits already lie where they truly are.
 const GROWN = {"Furs": ["Ice", "Tundra", "Taiga", "Forest"], "Amber": ["Taiga", "Forest"], "Silk": ["Forest", "Jungle", "Grassland"], "Grapes": ["Forest", "Grassland"], "Tea": ["Jungle", "Forest", "Grassland"],
  "Cotton": ["Savannah", "Jungle", "Grassland"], "Sugar": ["Jungle", "Swamp", "Savannah"], "Spices": ["Jungle", "Swamp"], "Coffee": ["Jungle", "Savannah"], "Cocoa": ["Jungle"], "Dates": ["Desert"], "Incense": ["Desert", "Savannah"],
- "Ivory": ["Savannah", "Jungle"], "Salt": ["Desert", "Grassland", "Tundra"], "Opals": ["Desert", "Savannah"]}
+ "Ivory": ["Savannah", "Jungle"], "Salt": ["Desert", "Grassland", "Tundra"], "Opals": ["Desert", "Savannah"], "Camels": ["Desert"], "Llamas": ["Tundra", "Grassland", "Savannah"]}
 const DUG = ["Marble", "Gold", "Silver", "Emeralds", "Jade", "Sapphires", "Rubies", "Diamonds", "Obsidian"]
 const FISHED = {"Pearls": [0.6, 1.0], "Sea turtles": [0.6, 1.0], "Dyes": [0.52, 1.0], "Lobsters": [0.3, 0.75], "Whales": [0.0, 0.55]}
 ## Set when the world is made, from the map setting for resources.
@@ -1040,6 +1043,105 @@ func share_riches(starts):
    var free = fold[k].filter(func(i): return tiles[i].res == "" and i not in starts and not tiles[i].get("navigable", false) and tiles[i].get("natural_id", 0) <= 0 and not tiles[i].has("oasis") and (tiles[i].kind == "Hills" if g in DUG else tiles[i].bio in GROWN[g] and tiles[i].kind == "Plains"))
    free.sort_custom(func(a, b): return hash([world_seed, a, g]) < hash([world_seed, b, g]))
    for i in free.slice(0, least - have): tiles[i].res = g
+
+## What every people needs sooner or later lies everywhere in the same measure. No two deposits of an ore crowd together, and
+## no country lies farther from one than the second number: [tiles kept between two of a kind, tiles to the nearest].
+const ORES = {"Copper": [4, 6], "Iron": [4, 7], "Coal": [5, 8], "Aluminium": [6, 10], "Oil": [5, 10], "Uranium": [8, 14]}
+func bare_ground(i, taken): return not tiles[i].water and tiles[i].res == "" and tiles[i].kind in ["Plains", "Hills"] and not taken.has(i) and tiles[i].get("natural_id", 0) <= 0 and not tiles[i].get("navigable", false) and not tiles[i].has("oasis")
+func even_ores(starts):
+ var taken = {}
+ for i in starts: taken[i] = true
+ var scale = 1.0 / sqrt(maxf(0.25, plenty))
+ var land = range(tiles.size()).filter(func(i): return not tiles[i].water)
+ for k in ORES:
+  var apart_ = roundi(ORES[k][0] * scale)
+  var most = roundi(ORES[k][1] * scale)
+  var order = land.duplicate()
+  var luck = {}
+  for i in land: luck[i] = hash([world_seed, i, k])
+  order.sort_custom(func(a, b): return luck[a] < luck[b])
+  # Steps from every tile to the nearest deposit, kept up to date as they come and go.
+  var gone = {}
+  var claim = func(i, reach):
+   var ring = [i]
+   gone[i] = 0
+   for n in range(1, reach + 1):
+    var next = []
+    for j in ring: for a in tiles[j].adj:
+     if gone.get(a, 99) <= n: continue
+     gone[a] = n
+     next.append(a)
+    ring = next
+  # Those near a home come first, so that a neighbour never costs anybody theirs.
+  var have = order.filter(func(i): return tiles[i].res == k)
+  have = have.filter(func(i): return starts.any(func(s): return near(i, s) < 2.6)) + have.filter(func(i): return not starts.any(func(s): return near(i, s) < 2.6))
+  for i in have:
+   if gone.get(i, 99) < apart_: tiles[i].res = ""
+   else: claim.call(i, most)
+  for i in order:
+   if gone.get(i, 99) <= most: continue
+   # The best ground close by takes it: hills for metal, and for oil the flat and dry.
+   var best = -1
+   var top = -1.0
+   for j in patch(i, 2):
+    if not bare_ground(j, taken): continue
+    var fit = float(tiles[j].kind == ("Plains" if k == "Oil" else "Hills")) * 2.0 + float(k == "Oil" and tiles[j].bio in ["Desert", "Tundra", "Savannah"]) + float(absi(hash([world_seed, j, k, "bed"])) % 100) / 100.0
+    if gone.get(j, 99) < apart_: fit -= 5.0
+    if fit > top:
+     top = fit
+     best = j
+   if best < 0: continue
+   tiles[best].res = k
+   claim.call(best, most)
+
+## Every people starts with a fine good within two tiles of home, copper within four and iron within five. A city state has a single
+## city to live from, so it gets two fine goods and something to eat or to forge as near.
+const NEEDS = {"Copper": 4, "Iron": 5}
+func home_goods(starts, seats):
+ var taken = {}
+ for i in starts: taken[i] = true
+ var fine = {}
+ for k in GROWN: fine[k] = true
+ for k in DUG + ["Pearls", "Sea turtles", "Dyes", "Lobsters", "Whales"]: fine[k] = true
+ for n in starts.size():
+  var home = starts[n]
+  if home < 0: continue
+  var close = patch(home, 2).slice(1)
+  var want = 1 if n < seats else 2
+  var have = close.filter(func(i): return fine.has(tiles[i].res)).map(func(i): return tiles[i].res)
+  var free = close.filter(func(i): return bare_ground(i, taken) and not tiles[i].has("urban"))
+  free.sort_custom(func(a, b): return hash([world_seed, a, "home"]) < hash([world_seed, b, "home"]))
+  # On crowded ground a common crop or a herd gives way.
+  free += close.filter(func(i): return tiles[i].res in ["Deer", "Potatoes", "Barley", "Corn", "Rice", "Boar", "Gazelle", "Reindeer", "Bison"] and not tiles[i].water and not taken.has(i) and tiles[i].get("natural_id", 0) <= 0)
+  # On a shore or among great rivers there may be no such ground, and then one tile farther has to do.
+  if have.is_empty(): free += patch(home, 3).slice(close.size() + 1).filter(func(i): return bare_ground(i, taken))
+  # What the country round about is known for comes first, so that luxuries still belong to a part of the world.
+  var known = {}
+  for i in patch(home, 7): if fine.has(tiles[i].res) and not tiles[i].water: known[tiles[i].res] = true
+  for i in free:
+   if have.size() >= want: break
+   var t = tiles[i]
+   var fits = GROWN.keys().filter(func(k): return t.bio in GROWN[k])
+   if t.kind == "Hills": fits += t.get("lode", [DUG[absi(hash([world_seed, i, "lode"])) % DUG.size()]])
+   fits = fits.filter(func(k): return k not in have)
+   if fits.is_empty(): continue
+   var local = fits.filter(func(k): return known.has(k))
+   if local: fits = local
+   t.res = fits[absi(hash([world_seed, i, "fine"])) % fits.size()]
+   have.append(t.res)
+  if n >= seats:
+   if not close.any(func(i): return tiles[i].res != "" and not fine.has(tiles[i].res)):
+    var spare = close.filter(func(i): return bare_ground(i, taken))
+    if spare: tiles[spare[absi(hash([world_seed, home, "bread"])) % spare.size()]].res = pasture(tiles[home].bio) if tiles[home].bio != "Desert" else "Copper"
+   continue
+  for k in NEEDS:
+   var round_ = patch(home, NEEDS[k])
+   if round_.any(func(i): return tiles[i].res == k): continue
+   var beds = round_.filter(func(i): return bare_ground(i, taken))
+   if beds.is_empty(): continue
+   var hills = beds.filter(func(i): return tiles[i].kind == "Hills")
+   if hills: beds = hills
+   tiles[beds[absi(hash([world_seed, home, k])) % beds.size()]].res = k
 
 ## Most deposits are taken away, so each one matters more. What lies round a starting place is kept, and the rest are
 ## thinned evenly over the world, on land and at sea.
@@ -3476,15 +3578,15 @@ func sample(v: Vector3, c: int, visual: bool = false):
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
   wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 1.35 + 0.03, d)))
-  # The banks of a river through a desert are the sand of that desert, darker where it is damp: a broad strip along a great
-  # river, a narrow one along any other.
+  # A river through a desert keeps green banks: a broad strip along a great river, a narrow one along any other, as
+  # green as the ground round an oasis.
   var arid: float = 0.0 if not visual or canyon else 1.0 if t.bio == "Desert" else smoothstep(0.35, 0.8, facies.x)
   if arid > 0.0:
    var broad: float = 0.4 if t.get("navigable", false) else 0.28
    var silt: float = 1.0 - smoothstep(drawn + 0.12 * broad, drawn + 0.42 * broad, d + 0.07 * detail.get_noise_3dv(v * 4.0) + 0.04 * detail.get_noise_3dv(v * 11.0))
    var moist: float = arid * silt * (1.0 - 0.6 * upland)
    wet = maxf(wet, 0.03 * moist)
-   col = col.lerp(col * Color(0.80, 0.75, 0.69), moist * 0.7)
+   verdure = maxf(verdure, minf(1.0, moist * 1.15))
  if visual:
 
 

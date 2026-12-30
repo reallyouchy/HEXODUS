@@ -202,7 +202,7 @@ static func check(sim, f, rite):
  if not UNITS.has(rite.get("unit", "")): return "Choose a holy unit"
  return ""
 
-static func found(sim, f, rite):
+static func found(sim, f, rite, ground = null):
  var why = check(sim, f, rite)
  if why: return why
  # A symbol whose name was left open lends the faith its own.
@@ -215,7 +215,7 @@ static func found(sim, f, rite):
  f.belief_era = sim.era_of(f.age)
  # The founders' own settlements are the first to listen.
  for c in sim.towns(f.id): sim.spread(c, "faith", f.id, 2)
- sim.consecrate(f)
+ sim.consecrate(f, ground)
  for other in sim.players: sim.log_event(other.id, "%s founded %s" % [sim.label(f.id), f.faith])
  return ""
 

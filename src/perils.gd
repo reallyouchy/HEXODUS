@@ -39,8 +39,11 @@ static func soil(t, turn):
  for k in SILT:
   if not t.has(k): continue
   var since = turn - int(t[k]) - SILT[k][0]
-  if since < 0 or since >= SILT[k][2]: continue
-  if best.is_empty() or SILT[k][1] > best[0]: best = [SILT[k][1], SILT[k][2] - since, SILT[k][3]]
+  var lasts = SILT[k][2]
+  # Banks keep half of the mud off the fields.
+  if k == "flooded" and t.get("banked", false): lasts = int(lasts * 0.5)
+  if since < 0 or since >= lasts: continue
+  if best.is_empty() or SILT[k][1] > best[0]: best = [SILT[k][1], lasts - since, SILT[k][3]]
  return best
 static func silt(t, turn):
  var s = soil(t, turn)
@@ -72,6 +75,8 @@ static func scars(t, turn):
 static func flood(sim, ground):
  for i in ground:
   sim.world.tiles[i].flooded = sim.turn
+  if sim.Highways.Dykes.guard(sim.world, i) > 0: sim.world.tiles[i].banked = true
+  else: sim.world.tiles[i].erase("banked")
   hurt(sim.world.tiles[i], sim.turn)
 
 static func burn(sim, ground):

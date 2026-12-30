@@ -151,12 +151,14 @@ void fragment(){
 	float low_=step(COLOR.a,.75);
 	col*=mix(mix(.64,1.04,smoothstep(.015,.5,local_pos.y)*leafy+(1.-leafy)),1.,low_);
 	col*=1.+leafy*(tip-.5)*.38*(1.-low_);
-	col=mix(col,col*vec3(1.4,1.,.6),max(0.,seasonal)*deciduous*tip);
+	col=mix(col,col*vec3(1.18,1.,.76),max(0.,seasonal)*deciduous*tip);
 	float fall=max(0.,seasonal)*deciduous;
 	// Every tree turns to a colour of its own: crimson, scarlet, burnt orange, amber, gold or lemon, and whole woods lean one way.
 	float leaning=.11*float(site_id%7);
 	float turn=fract(seed*4.37+leaning)*5.999;
 	vec3 turned=turn<1.?vec3(.52,.05,.07):turn<2.?vec3(.80,.13,.06):turn<3.?vec3(.86,.33,.05):turn<4.?vec3(.90,.50,.08):turn<5.?vec3(.93,.68,.12):vec3(.90,.80,.24);
+	// Real leaves are duller than paint: most of the pure colour is taken out and the light brought down.
+	turned=mix(vec3(dot(turned,vec3(.3,.59,.11))),turned,.56)*.8;
 	// A few stay green longest.
 	col=mix(col,turned*mix(.8,1.12,tip),fall*smoothstep(.0,.35,tip+.15)*mix(.45,.9,step(.16,fract(seed*9.1+leaning))));
 	// Acadia burns: maples in scarlet, birches in gold, oaks in copper, and the greenest of springs before it.
@@ -164,14 +166,14 @@ void fragment(){
 	float blaze=step(.72,woods)*step(woods,.88)*site_w*leafy*deciduous;
 	float pick=fract(seed*7.31+.13*float(site_id%5));
 	vec3 flame=mix(mix(vec3(.86,.09,.05),vec3(.97,.36,.04),smoothstep(.2,.5,pick)),vec3(1.,.74,.08),smoothstep(.6,.8,pick));
-	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.58)*.8;
+	flame=mix(vec3(dot(flame,vec3(.3,.59,.11))),flame,.44)*.74;
 	col=mix(col,flame*(.75+.45*tip)*visibility,blaze*smoothstep(.02,.4,max(0.,seasonal))*.62);
 	col=mix(col,col*vec3(.98,1.3,.72),blaze*max(0.,-seasonal)*.7);
 	// Yoshino: cloud-pink flower on bare boughs for the heart of spring, then green leaf, then russet.
 	float cherry=step(.9,woods)*step(woods,.97)*site_w*leafy*deciduous;
 	float phase=mod(season+(wood_lat<0.?0.:PI),6.28319)-PI;
 	float bloom=cherry*smoothstep(-.8,-.35,phase)*(1.-smoothstep(.35,.8,phase));
-	col=mix(col,mix(vec3(.72,.16,.07),vec3(.90,.45,.13),pick)*(.75+.45*tip)*visibility,cherry*smoothstep(.02,.4,max(0.,seasonal))*.75);
+	col=mix(col,mix(vec3(.50,.22,.15),vec3(.64,.41,.23),pick)*(.75+.45*tip)*visibility,cherry*smoothstep(.02,.4,max(0.,seasonal))*.75);
 	// Stems stand in shade but are never black.
 	if(!leafy_card)col*=1.+1.7*leafy*smoothstep(1.,1.25,COLOR.r/max(.001,COLOR.g));
 	// Snow settles on evergreen boughs; broadleaves go bare and grey in deep winter.

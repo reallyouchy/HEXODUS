@@ -389,7 +389,7 @@ func _process(delta):
   if grip_hold <= 0.0 or cine_t < 2.0 or cine_mode != "work": cine_t += delta
   var q = cine_t * 5.8 / cine_len
   if cine_mode == "":
-   g.lon += delta * 0.18
+   sweep(delta)
    g.distance = lerp(cine_keep, cine_keep * cine_dist + 6.0 * sign(cine_dist - 1.0), smoothstep(0.0, 1.0, min(cine_t / (2.0 * cine_len / 5.8), 1.0)) * (1.0 - smoothstep(4.0, 5.5, q)))
   else: scene_step()
   var k = smoothstep(0.0, 0.8, cine_t) * (1.0 - smoothstep(5.0, 5.8, q))
@@ -1671,11 +1671,59 @@ func cinematic(title, line, sound = "sting", force = false):
  ui.txt(words, title.to_upper(), 0, 560, 1440, 80, 56 if title.length() < 32 else 40, ui.PALE, true, 1)
  ui.txt(words, line, 0, 640, 1440, 40, 22 if line.length() < 90 else 17, ui.GOLD, false, 1)
  cine_t = 0.0
+ sweep_run = []
  cine_keep = g.distance
  hud.visible = false
  atlas.visible = false
  sfx(sound)
  sfx("whoosh")
+
+## The general scene looks over the world while it turns, but only over country its people have seen: it swings between the ends of
+## the known land at this latitude, and where there is too little of it the view turns on the spot instead.
+var sweep_run = []
+func sweep(delta):
+ if sweep_run.is_empty(): sweep_run = sweep_room()
+ var room = sweep_run
+ g.auto_orbit = false
+ g.lat = lerpf(g.lat, room[2], minf(1.0, delta * 1.5))
+ var wide = absf(room[1] - room[0])
+ if wide > 0.02:
+  # Slowing toward either end, so that it never stops short.
+  var k = clampf(room[3] + delta * 0.18 / wide, 0.0, 1.0)
+  room[3] = k
+  g.lon = lerp_angle(g.lon, room[0] + (room[1] - room[0]) * (0.5 - 0.5 * cos(PI * k)), minf(1.0, delta * 3.0))
+ else: g.lon = lerp_angle(g.lon, room[0], minf(1.0, delta * 1.5))
+ g.heading += delta * 0.18 * clampf(1.0 - wide / 1.2, 0.0, 1.0)
+
+## [first longitude, last longitude, latitude, how far along the sweep is]: the widest run of known land and sea round the view.
+func sweep_room():
+ var w = sim.world
+ var seen = sim.p.seen
+ var open = func(lon, lat):
+  var i = w.locate(Vector3(sin(lon) * cos(lat), sin(lat), cos(lon) * cos(lat)), 0)
+  return seen.has(i) and w.patch(i, 2).all(func(j): return seen.has(j))
+ var lat = g.lat
+ var lon = g.lon
+ if not open.call(lon, lat):
+  # The view stands over the unknown, so it goes to the known tile with the most known country around it.
+  var best = -1
+  var top = -1
+  var known = seen.keys()
+  for n in range(0, known.size(), maxi(1, int(known.size() / 60.0))):
+   var i = known[n]
+   var count = w.patch(i, 3).filter(func(j): return seen.has(j)).size()
+   if count > top:
+    top = count
+    best = i
+  if best < 0: return [lon, lon, lat, 0.0]
+  lat = asin(clampf(w.tiles[best].p.y, -1.0, 1.0))
+  lon = atan2(w.tiles[best].p.x, w.tiles[best].p.z)
+ var ends = [lon, lon]
+ for side in 2:
+  while absf(ends[side] - lon) < 1.44 and open.call(ends[side] + (0.03 if side else -0.03), lat): ends[side] += 0.03 if side else -0.03
+ # Up to as far as it always went, onward from where it stands, and backward only where there is no more ahead.
+ var last = minf(ends[1], lon + 1.44)
+ return [lon, last, lat, 0.0] if last - lon >= lon - ends[0] or last - lon > 0.7 else [lon, ends[0], lat, 0.0]
 
 func end_cinematic():
  # A disaster that is skipped stops there, rather than playing on over the next scene.
@@ -2623,8 +2671,10 @@ func save():
 
 const AGE_LINES = ["Fire, stone and the long walk", "Tools sharpen and bands settle", "Fields, herds and the first villages", "Metal glows in the kiln", "Bronze, cities and written law", "Iron, roads and empires", "Faith and kingdoms rise from the ruins", "Castles, guilds and great cathedrals", "Plague, print and new horizons", "Sails circle the world", "Steam and steel remake the land", "Signals race around the planet", "The planet becomes one system", "The stars come within reach", "A people of many worlds"]
 
+## True for the few pictures between the last side's turn and the new one.
+var landing = false
 func next_turn():
- if off_turn: return
+ if off_turn or landing: return
  ui.trace.call("end turn")
  seating = null
  var age_before = sim.p.age
@@ -2645,7 +2695,8 @@ func next_turn():
  sim.strikes.clear()
  sim.clashes.clear()
  var began = Time.get_ticks_msec()
- if stages_turns(): off_turn = Turnbar.start(self)
+ var staged_ = stages_turns()
+ if staged_: off_turn = Turnbar.start(self)
  await sim.next_turn()
  if off_turn:
   await off_turn.finish()
@@ -2740,8 +2791,29 @@ func next_turn():
   if sim.p.id == who_before: queue = war_news() + queue + meet_news()
   var callers = sim.asks(sim.p.id).filter(func(o): return o not in asked_before)
   if callers: toast("%s seeks an audience" % sim.label(callers[0].from))
+ # Saving, the country and the panels each have a picture of their own, with a sheet of glass over the old buttons.
+ var glass
+ if staged_:
+  landing = true
+  glass = ui.put(layer, Control.new(), 0, 0, 1440, 810)
+  glass.mouse_filter = Control.MOUSE_FILTER_STOP
+  await get_tree().process_frame
  sim.save_game()
- update_map(true)
+ if staged_:
+  g.scape.gentle = true
+  await get_tree().process_frame
+  g.rebuild()
+  await get_tree().process_frame
+  lay_domes(g, sim.system.bodies[2].name)
+  atlas.rebuild()
+  map_due = 0
+  rebuild()
+  glass.queue_free()
+  landing = false
+ else: update_map(true)
+ # Merchants are seen going the way they went.
+ if sim.active < sim.humans:
+  for u in sim.troops(sim.active): if u.has("trade") and u.get("trail", []).size() > 1: g.walk(u, u.trail[0])
  if sim.humans == 1 and sim.p.id == who_before: play_raids([] if quick_turns else sim.clashes.filter(func(e): return e.victim == sim.p.id), queue)
 
 ## Great works, relics and artifacts that this people has just gained.
@@ -2882,8 +2954,10 @@ func pending():
  for c in sim.towns(sim.active):
   if not c.job and not sim.Siege.puppet(c) and not sim.Stewards.run(c) and not c.has("razing") and not c.has("fell") and not seen_todo.has(key + "city" + c.name) and sim.has_choice(c): out.append(["Choose production", key + "city" + c.name, focus_city.bind(c)])
  var can_rule=sim.GOVS.keys().any(func(k):return sim.has(sim.GOVS[k][0]))
- if can_rule and (not p.gov or new_govs()) and not seen_todo.has(key+"gov"):out.append(["Choose government",key+"gov",to_government])
- if p.gov and sim.policy_window() and not seen_todo.has(key+"pol") and (p.policies.size()<sim.policy_slots(p) or p.policy_free>sim.turn-1) and sim.POLICIES.keys().any(func(k):return k not in p.policies and sim.policy_open(k)):out.append(["Review policies",key+"pol",to_government])
+ # Both are settled in the same window, so one prompt a turn covers them.
+ var rule_due = can_rule and (not p.gov or new_govs())
+ var law_due = p.gov and sim.policy_window() and (p.policies.size() < sim.policy_slots(p) or p.policy_free > sim.turn - 1) and sim.POLICIES.keys().any(func(k): return k not in p.policies and sim.policy_open(k))
+ if (rule_due or law_due) and not seen_todo.has(key + "gov"): out.append(["Government and policies" if rule_due and law_due else ("Choose government" if rule_due else "Review policies"), key + "gov", to_government])
  if sim.has("Language") and sim.trad_due(p) >= 0 and not seen_todo.has(key + "trad"): out.append(["Choose a tradition", key + "trad", open.bind("Culture")])
  if p.get("claims", []) and not seen_todo.has(key + "claims"): out.append(["Greet " + p.claims[0] if p.claims[0].length() < 14 else "A great person waits", key + "claims", func(): open("Legends")])
  for q in [["relic_deeds", "relic", "Seek a relic", "Religion"]]:
@@ -3481,6 +3555,13 @@ func name_city(text, c):
  renaming = -1
  rebuild()
 
+func escort_unit():
+ var msg = sim.Trade.escort(sim, actor)
+ toast(msg if msg else ("It travels with the merchant from now on" if actor.has("escort") else "The escort has ended"))
+ if not msg:
+  sfx("select")
+  let_go()
+ rebuild()
 func link_unit():
  var msg = sim.Siege.link(sim, actor)
  toast(msg if msg else ("Linked. They move together" if actor.has("link") else "Unlinked"))
@@ -4586,14 +4667,9 @@ func click_tech(hit, at):
  tree_canvas.queue_redraw()
  tree_note("")
  tree_hover = ""
- # What lies further off is queued at once, with everything on the way to it, the cheapest first.
- if hit not in sim.p.tech and hit not in sim.p.get("ahead", []) and sim.lore.road_to(sim.p, hit).size() > 1:
-  sim.queue_study(hit, not Input.is_key_pressed(KEY_SHIFT))
-  sfx("select")
-  var way = sim.lore.itinerary(sim.p)
-  toast("%d technologies queued on the way to %s   ·   first %s" % [way.size(), hit, sim.p.target])
-  rebuild()
- else: show_detail(hit)
+ # One click only looks. A second one researches it, or queues it with everything on the way.
+ sfx("select")
+ show_detail(hit)
  var to = Vector2(510, TREE_TALL * 0.5) - (tree_map.pos[hit] + Vector2.ONE * sim.lore.CARD * 0.5) * tree_zoom
  halt_tree()
  if calm: return slide_tree(to)
@@ -5984,6 +6060,11 @@ func sow_life(name):
   sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.8, 1.8, 3.0, 0.7, 2.0][k]), 1700)])
   if w.stage > 0: for n in 2: sets.append([A.tuft(w, k, n), 1.0, tiles, mini(int(tiles.size() * [1.5, 1.5, 1.3, 0.35, 1.4][k]), 900)])
   for e in A.herd(w, k): sets.append([e[1], e[2] * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
+ # What answers here to the herds, hunters, fish and shells of home, and now and then one born otherwise.
+ for morph in [false, true]: for e in Legions.fauna(w, morph):
+  var tiles = range(surface.w.tiles.size()).filter(func(i): return Legions.suits(surface.w, i, e.where))
+  if tiles.is_empty(): continue
+  sets.append([e.mesh, e.size * 4.0, tiles, mini(8 if morph else 36, tiles.size() * 2)] + ([0.012] if e.where == "sea" else []))
  # From the age of giants on, some of the great floating kinds ride the wind above the land.
  if w.stage > 1:
   var open = range(surface.w.tiles.size()).filter(func(i): return surface.w.tiles[i].kind in ["Plains", "Coast"] and absf(surface.w.tiles[i].p.y) < 0.8)
@@ -5995,6 +6076,7 @@ func sow_life(name):
   var folk = range(surface.w.tiles.size()).filter(func(i): var t = surface.w.tiles[i]; return not t.water and t.kind == "Plains" and A.land_of(t.bio) in [1, 2])
   if folk: sets.append([A.figure(A.species(sim, q)).mesh, 1.15, folk, mini(80, folk.size() * 2)])
  var built = strange_towns(name, q) if q else {}
+ if q: companies_out(A.species(sim, q), A.age(sim, q), built.keys(), w)
  for i in surface.w.marvels:
   var k = surface.w.marvels[i]
   var v = surface.w.tiles[i].p
@@ -6057,6 +6139,50 @@ func sow_life(name):
    m.multimesh = mm
    m.material_override = surface.scape.mat
    m.set_meta("way", Vector3(1 if o & 1 else -1, 1 if o & 2 else -1, 1 if o & 4 else -1).normalized())
+   life.add_child(m)
+
+## The companies a people keeps about its towns, in the dress and with the tools of its age: each town shows some of them,
+## and ships lie off the shore.
+const Legions = preload("res://src/legions.gd")
+func companies_out(sp, age, towns_, wild_):
+ var roles = Legions.ROLES.keys()
+ var used = {}
+ var next = 0
+ var cell = surface.cell_scale()
+ for at in towns_.slice(0, 8):
+  var near = surface.w.patch(at, 2).filter(func(i): return i not in towns_ and not used.has(i))
+  for n in 5:
+   var r = roles[next % roles.size()]
+   next += 1
+   var spots = near.filter(func(i): return not used.has(i) and (surface.w.tiles[i].water == (r == "Fleet")) and surface.w.tiles[i].kind not in ["Mountains", "Volcano"])
+   if spots.is_empty(): continue
+   var i = spots[absi(hash([at, r])) % spots.size()]
+   used[i] = true
+   var mesh = Legions.unit(sp, r, age, int(wild_.seed))
+   var big = r in ["Riders", "Siege", "Flyers", "Fleet"]
+   var count = 2 if big else 5
+   var mm = MultiMesh.new()
+   mm.transform_format = MultiMesh.TRANSFORM_3D
+   mm.use_custom_data = true
+   mm.use_colors = true
+   mm.mesh = mesh
+   mm.instance_count = count
+   var v0 = surface.w.tiles[i].p
+   var pose = surface.pose(v0) * Basis(Vector3.UP, float(hash([i, r]) % 628) * 0.01)
+   var site = surface.site_data(i)
+   var size = 2.5 * cell
+   for j in count:
+    var off = Vector3((j - 0.5) * 0.34, 0, (j - 0.5) * 0.1) if big else Vector3((j % 3 - 1) * 0.14, 0, -int(j / 3) * 0.17)
+    var v = (v0 * surface.R + pose * off * cell).normalized()
+    var high = maxf(0.0, surface.scape.level(v, i)) + (0.004 * cell if r == "Fleet" else (0.08 * cell if r == "Flyers" else 0.0))
+    mm.set_instance_transform(j, Transform3D(pose.scaled_local(Vector3.ONE * size), v * (surface.R + high)))
+    mm.set_instance_custom_data(j, Color(float(2 * site[0] + 64 * int(i / 2048)), 0.0, float(i % 2048), site[1]))
+    mm.set_instance_color(j, Color(1, 1, 1, 2))
+   var m = MultiMeshInstance3D.new()
+   m.multimesh = mm
+   m.material_override = surface.scape.mat
+   m.set_meta("way", v0)
+   m.set_meta("company", [r, i])
    life.add_child(m)
 
 ## The towns of the people born on this world, in their own way of building: the first of them the greatest, and all of
@@ -7476,7 +7602,7 @@ var guide_query = ""
 const GUIDE = [
  ["Aircraft, missiles and nuclear arms", "A nuclear blast levels seven tiles, all but the wonders, and leaves radioactive ash that harms units and cities for 8 to 12 turns. Missiles and nuclear arms can be sent to any tile in range, with or without a war. Using one is an act of war against everyone it hits. Aircraft and missiles live in cities. Select one and press Attack or Launch: a red arc follows the pointer to show the flight, and a click sends it. Aircraft strike a tile, defend the skies within six tiles of their city, or patrol a tile, and are home again before the turn ends. Missiles and bombs are used up. The first atomic bomb needs a bomber in the same city to carry it. Nuclear missiles launch from a missile silo near their city, from a submarine that has taken one aboard, or from an aircraft. A nuclear blast kills everyone on the tile, burns the land around it and turns the world against you. Bombing leaves a city defenceless, but only melee troops at its gates can take it."],
  ["Captives and pillage", "Units that carry no weapons are captured, not killed: move a fighting unit onto an enemy settler, merchant, missionary or great person at war and it changes sides. Fighting units can also pillage. Stand on enemy infrastructure, a building outside the city or a road and choose Pillage, or stand beside a city whose health is below 60% to sack one of its buildings. Pillage brings materials, gold and 15 HP. Computer peoples march together on one city and keep a war going while they are winning, so weak neighbours fall as the ages pass. Holding half of all rival capitals and four settlements wins by Domination."],
- ["Holy cities", "The city where your prophet founds a faith becomes its holy city, marked on its name plate. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs your holy city in your hands. If it is captured, it goes on preaching, but you must retake it to win."],
+ ["Holy cities", "Your first prophet can found the faith at any city, your own or a foreign one, and it becomes the holy city, marked on its name plate. Each later prophet who adds a belief at a city that follows your faith makes that one holy too, up to three. It presses that faith on every city within nine tiles, adds influence, and brings gold from faithful cities elsewhere. The Religion lens draws the pressure as arrows and shows how each city's people are divided. A religious victory needs a holy city of your faith in your hands. If one is captured it goes on preaching."],
  ["Residents and work", "Open a city's Population tab. A figure stands on every tile the city can work, and the panel on the right lists the places in its buildings. Click a figure to pin a resident there; click again to release. Everyone else follows the city's focus: balanced, food, production, gold, science or culture. Worked tiles add materials to your stockpile every turn. Food is not stored: a city's surplus sets how fast it grows, and a shortfall makes it shrink. Fields give less in winter and more in autumn."],
  ["Beliefs and prophets", "Beliefs come in three tiers, each stronger than the last. The first prophet founds your religion with a belief of tier I, the second adds tier II and the third tier III. The Stone Age has no prophets. Every era after it brings one prophet and one belief. Every religious unit can spread the faith a few times and is then used up."],
  ["Great people", "Every great person of your age and of the age before it can be earned. Each has a few steps that follow what they did in life, and your people work on all of them at once: finish the steps of any and claim them or pass. Nothing has to be chosen first. Sorting the list puts one kind at the top and keeps the rest below. A great person you pass on goes back to the world for others, and once you know Currency you receive gold in exchange."],
@@ -7488,7 +7614,7 @@ const GUIDE = [
  ["Loyalty", "Every city but your capital has loyalty from 0 to 100. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies all move it. Settlements you found more than 7 tiles from the capital, and one more for each age, lose loyalty fast, and colonies lose only a quarter as much. The settling lens shows the loss on each tile; the city panel lists each. Below 40, rebels may rise nearby. At zero the city breaks away as a free city. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. The stronger the influence, the sooner."],
  ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing.\n\nA colony runs itself for as long as it is one. It chooses its own work and leads its own troops, and all it makes is yours. Once it stands for good you can leave it so, or make it a full city from its panel."],
  ["Governors", "Learn Government to appoint your first governor. Newer governments keep more of them. Three turns after you send one to a city they take office there, and their gifts help it. The city is still run by you until you hand it over with the button on its Governor page. From then on they choose its work and its fields, mend and improve its land, buy what is worth it, raise a garrison and lead it, and run the merchants and trade routes based there. They also buy land, spread the city's centre into new districts and begin wonders they can finish in good time. You can still queue and buy things there yourself: press Queue or Buy in its Production panel, and your order goes first. The city stays wholly yours, with all its gold, science and goods.\n\nWith every level a governor can run one more city, as long as it is joined to their seat by road, rail, a trade route or harbors. Tell them what to aim for: balance, growth, industry, gold, science, culture or the military.\n\nFrom the Planetary Age a governor can take a whole world, and then runs every city on it. Orbital, stellar and galactic stations take governors too, who order their buildings, works and craft. Send one from the Governors screen or from the panel of the place.\n\nCities that run themselves never send out settlers, colonists or hunter-gatherers, and all units you order there stay yours to command. Take a city back at any time from its panel, or a single unit by giving it an order. Governors spend at most a tenth of the treasury on a purchase, once a turn, and you can forbid it."],
- ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. A flood runs along the river, farther the worse it is, and a navigable river floods the level ground beside it too. Levees stop the least floods, floodwalls the middling ones, and both soften the rest. A tsunami drowns every low shore within its reach. Ground that a flood, ash or fire has crossed gives more food for some turns once it has healed. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
+ ["Natural disasters and plague", "Disasters follow geography: earthquakes on faults, eruptions at volcanoes, floods on rivers, storms on warm coasts. A flood runs along the river, farther the worse it is, and a navigable river floods the level ground beside it too. Levees take half of the harm off a level 1 flood and a quarter off level 2. Floodwalls stop level 1, halve level 2 and take a quarter off level 3. Both halve the good that the mud does afterwards. A tsunami drowns every low shore within its reach. Ground that a flood, ash or fire has crossed gives more food for some turns once it has healed. Plague breaks out in large, sick or crowded cities and travels along trade routes. Aqueducts, hospitals and medicine shorten it. A short film shows each disaster that touches you; press any key to skip it."],
  ["Great works, relics and artifacts", "Great artists make paintings, writing and music, all of them real works. Open one to see it, read from it or hear it. Relics need a religion and its holy city in your hands: choose one relic at a time in the Religion screen, and the first people to finish its three steps keeps it. Archeologists dig where people really lived: old camps, standing stones, tombs, lost towns and ancient wonders become sites a while after they are left. Paleontologists may search any open ground and need luck. Libraries, theaters, temples, museums and some wonders have slots, and the palace in your capital has one slot for anything. The Museum in the Great People and Works panel shows everything your cities display, room by room: walk with the arrows, and drag a piece to pick it up and turn it. Homes for works moves them between cities."],
  ["Founding a camp", "The band of hunter-gatherers that founds a camp settles there, and sets out again as a new band when the camp breaks up. It starts with one resident. A people that has no settlement and no hunter-gatherers, settlers or colonists left is out of the game, whatever troops it still has. A camp is a fire and the people round it. It lasts 5 turns, or 10 once you know Shelter, and waits up to 3 turns more for a band that is nearly ready.\n\nA family alone on open land always finds at least 2 food to spare each turn, a hearth adds 1, and its second resident comes within 3 turns or so. With two residents a camp can send out hunter-gatherers, and a village or city settlers and colonists. One resident leaves with them, and each one you make takes a quarter more work than the first.\n\n After Agriculture, a farm on its land turns it into a village, which stays for good, and a camp at work on its first farm waits for it. Camps train hunter-gatherers and villages train settlers. A settler founds a village straight away. What a camp builds keeps it there longer, once for each kind. Every structure older than Agriculture counts, for 1 to 3 turns by what it costs: a hearth, an earth mound or a fish trap 1, a standing stone, an earth tomb, a granary or fishing boats 2, a stone alignment or a stone circle 3. Göbekli Tepe and Stonehenge keep it there 10 turns longer. Paths do not count. Only camps can raise standing stones, stone circles, stone alignments, earth mounds and earth tombs, and these stay when the camp has gone. Train new hunters from the camp to keep exploring, and a scout with a dog after Domestication."],
  ["Wild animals", "Herds and predators roam the land. Deer, gazelles, reindeer, wild horses and wild sheep bolt when approached. Aurochs, bison, boar, bears, mammoths and elephants stand and fight. Wolves, lions, tigers and crocodiles hunt your people and raid small camps. Move a fighting unit onto a herd to strike it. A kill heals the hunter and feeds the nearest settlement, which grows a little. After Domestication, a hunter beside wild horses, wild sheep or aurochs can tame them. The same technology shows on the map where herds and game can be kept, and Animal Husbandry builds the pastures and camps for them. In the stone ages mammoths, woolly rhinos, giant elk, sabertooths, cave lions, dire wolves and cave bears fill the land and predators attack boldly. They die out little by little as the ages pass, so keep weak bands near a guard."],
@@ -7512,6 +7638,8 @@ const GUIDE = [
  ["Technologies", "Every people begins with Hunting & Gathering, and Stone Tools comes next. A technology needs the ones before it on its line and nothing else. All ages stand on one page: drag it sideways to move between them. Choose Research to begin, or set a goal and the way there is researched step by step. The square arrow beside the research box unfolds a list of everything you could research, with what each one gives and where it leads. You research one technology at a time and may switch without losing what is done. The goal and its requirements stay at the top left, and a red mark shows when something can be learned."],
  ["Taxes", "Once you know Currency the Economy window sets two taxes, each a share from 0 to 50%. Residents pay the domestic tax in gold. None at all pleases them and brings more births; a heavy one costs happiness, slows growth, feeds crime and wears loyalty down. Merchants of other peoples pay the foreign tax out of what they earn in your cities. A high one costs their goodwill and sends them elsewhere, and a trade pact holds it to 10%. Once you have a colony, both taxes get a second bar for your colonies. A domestic tax above 10% there costs loyalty every turn, and a lower one wins some."],
   ["Supply and demand", "A merchant takes whatever its city can spare that the other city is short of, of as many kinds as it needs, and the load is worked out again on every trip. Whatever you buy with gold costs 15% more the next time and its materials push up the price of everything made from them. Both ease by a tenth each turn. What you buy also tells merchants what to bring, though it never adds to the gold a route earns."],
+ ["The merchant's way", "A merchant takes the quickest way, not the shortest: roads and railways draw it, and hills, woods and rivers slow it, and it is seen going the way it goes. When faster roads are built the way is looked for again. In every other city on its way it stops and sells a little: a small part of the route's price, some gold for that city, and a better opinion among its people. Camels add gold to the routes of their city for each desert tile it works, and llamas for each hill. Nothing is traded with a people you are at war with."],
+ ["Escorts", "Bring a fighting unit beside a merchant and choose Escort merchant. It then travels along and stands between the merchant and whoever attacks. It waits at foreign borders that are closed to it and joins again on the way home. Any other order ends the escort."],
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and carry luxuries and materials between your cities in every age. They leave no road behind them; roads are built. A city's Trade tab shows its own routes and the Economy window all of them. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
@@ -7522,7 +7650,7 @@ const GUIDE = [
  ["City states and camps", "There are two city states for every people, up to 48, unless you choose another number. City states ask favors worth 20 relations. At 20 relations you are a friend and get half of what it gives, but no gold. At 45 relations and 40 gold you become suzerain: all of it, half its gold, an ally with shared sight, and a unit, building, improvement or bonus only its suzerain has. Declare war from their audience to attack them or a barbarian camp. Conquest wins the city but never its gift, and you may annex it, make it a puppet or raze it. After 20 turns under you a city state with 30 relations can join your empire as a city, with its troops. You can send each people one gift a turn."],
  ["Diplomacy", "Open an embassy before treaties. Open borders let armies cross; research pacts bring word of discoveries; defensive pacts draw allies into wars. Before a war, sanction, wait 5 turns, denounce, and wait 5 more: each step makes the next cost less regard, and a surprise war costs the most. Hired swords fight without a declared war, and any army can blockade a trade route or rob its merchants, but the injured remember. The president and vice president each choose a resolution for the next council session, and the president may veto one result. A World election must be passed there before it is held."],
  ["War","Declare war in an audience. An attack on a settlement with troops in it falls on the settlement: they add to its defence, but not to its health, and are lost if it is taken. Terrain, rivers, high ground, weather, fortification, morale, flanking and combined arms all count. Land troops in boats fight at half strength, and ranged and siege troops cannot attack until they land. Fortify adds 30% defense until the unit moves. Guard does the same and asks for orders when an enemy comes into sight."],
- ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A way of three movement is open at once, one of six on the next turn. The route then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
+ ["Supply","Civilians, hunter-gatherers among them, never need supply. Troops are supplied for free inside your territory. Outside it they lose 5 HP a turn and fight at 65% unless a supply route reaches them. They first live on what they carry, which lasts one turn, and one more each with Pottery, the Wheel, the Steam Engine and Automation. Before Currency a route costs 1 wood a turn and reaches 6 tiles from a settlement. After Currency it costs 1 gold and reaches 12. A way of three movement is open at once, one of six on the next turn. The route then stays until the unit is out of range. While enemy troops stand across it or it cannot be paid for, nothing arrives. Mountains and unsailed water block it. Select the unit to see its route in green."],
  ["Government","Governments and policies come from technologies. When one opens a new government you may keep yours or change for free. Otherwise a government should stand 20 turns: changing sooner costs gold, loyalty and brings eight turns of turmoil. Policies can be rewritten for free when a technology brings a new one. Rewriting them at other times costs gold and loyalty and strains the country for four turns. Some policies contradict each other, such as Mercantilism and Free trade, and taking one gives up the other. Mercantilism triples the gold of routes between your colonies and your other settlements and shuts your colonies to all foreign trade."],
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows the meter. The fuller it is, the more often storms, floods, fires and droughts strike, and the harder. From one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall, which takes Mechanization to build, saves its own tile and every tile beside it, and weakens tsunamis there. It does nothing against rivers: levees and floodwalls do. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],

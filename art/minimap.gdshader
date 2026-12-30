@@ -10,6 +10,8 @@ uniform sampler2D streams : filter_nearest, repeat_disable;
 // Who holds each tile, for the replay: a colour, and alpha where anyone does.
 uniform sampler2D holders : filter_nearest, repeat_disable;
 uniform float political=0.;
+// Longitude down the middle of the map, from 0 to 1 all the way round.
+uniform float middle=0.;
 uniform float spacing=.05;
 uniform vec4 unknown : source_color=vec4(.055,.18,.2,1.);
 ivec2 cell(int i){return ivec2(i%64,i/64);}
@@ -27,12 +29,12 @@ float crest(vec3 x){
 	return a*a*.55+a*b*b*.3+b*c*c*.15;
 }
 void fragment(){
-	float y=1.-2.*UV.y,r=sqrt(max(0.,1.-y*y)),lon=(UV.x-.5)*TAU;
+	float y=1.-2.*UV.y,r=sqrt(max(0.,1.-y*y)),lon=(UV.x-.5+middle)*TAU;
 	vec3 p=vec3(sin(lon)*r,y,cos(lon)*r);
 	vec3 q=p*(3./spacing);
 	vec3 wob=vec3(noise(q),noise(q+31.),noise(q+67.))-.5;
 	p=normalize(p+wob*spacing*.46+(vec3(noise(q*3.1),noise(q*3.1+13.),noise(q*3.1+47.))-.5)*spacing*.16);
-	vec2 at=texelFetch(ids,clamp(ivec2(UV*vec2(textureSize(ids,0))),ivec2(0),textureSize(ids,0)-1),0).rg;
+	vec2 at=texelFetch(ids,clamp(ivec2(vec2(fract(UV.x+middle),UV.y)*vec2(textureSize(ids,0))),ivec2(0),textureSize(ids,0)-1),0).rg;
 	int id=int(at.r*255.+.5)+256*int(at.g*255.+.5);
 	// Walk to the nearest centre from the rough guess.
 	for(int step_=0;step_<2;step_++){

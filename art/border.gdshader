@@ -29,6 +29,6 @@ void fragment(){
 	float mid=1.-smoothstep(.36,.56,UV.y);
 	float wash=pow(1.-smoothstep(.0,1.,UV.y),1.4);
 	vec3 line=mix(mix(tint.rgb,vec3(1.),.1),second.rgb,smoothstep(.27,.33,UV.y));
-	ALBEDO=mix(glow.rgb,line,mid)*1.04;
-	ALPHA=clamp(max(mid*.88,wash*.34),0.,1.)*born*ghost*COLOR.a*smoothstep(0.,.12,facing);
+	ALBEDO=mix(glow.rgb,line,mid)*.8;
+	ALPHA=clamp(max(mid*.88,wash*.24),0.,1.)*born*ghost*COLOR.a*smoothstep(0.,.12,facing);
 }

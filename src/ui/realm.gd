@@ -247,65 +247,234 @@ class Chamber extends Control:
    for s in spots: seat(s, mid)
    for s in spots: if s[1].known: plates(s)
    return
-  # The outer wall, panelled in wood, with a pilaster every few steps.
-  half(mid, wide, DARK)
-  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), WOOD, 9.0, true)
-  draw_line(mid - Vector2(wide, -5), mid + Vector2(wide, 5), Color(GOLD, 0.7), 1.5, true)
-  draw_arc(mid, wide - 7, PI, TAU, 160, WOOD, 11.0, true)
-  for k in 49:
-   var u = Vector2.from_angle(PI + PI * k / 48.0)
-   draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(GOLD, 0.55) if k % 4 == 0 else DARK, 3.0 if k % 4 == 0 else 1.5, true)
-  half(mid, wide - 14, Color("06281e"))
+  var k = LOOKS[clampi(age, 0, LOOKS.size() - 1)]
+  look = k
+  # The outer wall.
+  half(mid, wide, k.dark)
+  draw_arc(mid, wide - 7, PI, TAU, 160, k.wall, 11.0, true)
+  half(mid, wide - 14, k.pit)
+  wall(mid, wide)
   for side in 2:
    var a0 = ends(side)[0]
    var a1 = ends(side)[1]
    var n = rings[side].size()
-   for k in n:
-    var r = rings[side][k][0]
-    var px = rings[side][k][1]
-    # Each tier is a step higher than the one before it, so it catches more light and drops a shadow inward.
-    var floor_tint = Color("0e3a2c").lerp(Color("1f5e48"), float(n - k) / n)
-    draw_arc(mid, r, a0, a1, 120, floor_tint, px * 2.0 + 26.0, true)
-    draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
-    # One long desk, curving with the tier.
-    draw_arc(mid, r - px - 13.0, a0, a1, 120, DARK, 7.0, true)
-    draw_arc(mid, r - px - 7.0, a0, a1, 120, WOOD, 11.0, true)
-    draw_arc(mid, r - px - 2.0, a0, a1, 120, Color("a9794a"), 1.5, true)
-    draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(GOLD, 0.6), 1.2, true)
-    for e in [a1 if side == 0 else a0]:
-     var u = Vector2.from_angle(e)
-     draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), Color("8a5d36"), 5.0, true)
+   for j in n: tier(mid, rings[side][j][0], rings[side][j][1], a0, a1, float(n - j) / n, side)
   # The floor boards, over the feet of the tiers.
-  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), WOOD, 9.0, true)
-  draw_line(mid - Vector2(wide, -5), mid + Vector2(wide, 5), Color(GOLD, 0.7), 1.5, true)
-  # Carpeted stairs run down between the halves to the floor of the hall.
-  for e in [PI * 1.5]:
-   var u = Vector2.from_angle(e)
-   var over = u.orthogonal()
-   draw_line(mid + u * 104, mid + u * (wide - 14), Color("6d2a2a"), 26.0, true)
-   for k in range(108, int(wide) - 16, 11): draw_line(mid + u * k - over * 13, mid + u * k + over * 13, Color(0, 0, 0, 0.28), 2.0, true)
-   for x in [-14, 14]: draw_line(mid + u * 104 + over * x, mid + u * (wide - 14) + over * x, Color(GOLD, 0.8), 1.5, true)
-  # The dais.
-  draw_circle(mid, 116, Color(0, 0, 0, 0.3), true, -1.0, true)
-  draw_circle(mid, 110, WOOD, true, -1.0, true)
-  draw_circle(mid, 105, Color("6d2a2a"), true, -1.0, true)
-  draw_arc(mid, 99, 0, TAU, 90, GOLD, 1.5, true)
-  draw_circle(mid, 94, Color("0b3d2e"), true, -1.0, true)
-  for side in [-1, 1]:
-   # Laurel to either side of the officers.
-   for k in 9:
-    var e = PI * 0.5 + side * (0.62 + k * 0.23)
-    var u = Vector2.from_angle(e)
-    for x in [-1, 1]:
-     var leaf = u.rotated(PI * 0.5 * side + x * 0.65)
-     draw_line(mid + u * 82, mid + u * 82 + leaf * 11, Color(GOLD, 0.55), 3.5, true)
+  draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), k.wall, 9.0, true)
+  draw_line(mid - Vector2(wide, -5), mid + Vector2(wide, 5), Color(k.line, 0.7), 1.5, true)
+  aisle(mid, wide)
+  dais(mid)
   for s in spots: seat(s, mid)
   # Names and votes last, so that no neighbour covers them.
   for s in spots: if s[1].known: plates(s)
 
+ ## The council meets as its age meets: round a fire, among standing stones, in marble, under vaults, in walnut and brass, before
+ ## screens. Colours of the wall and what is behind it, of the lowest and the highest tier, of desk and edge, stairs and dais.
+ var age = 9
+ var look = {}
+ const LOOKS = [
+  {"kind": "fire", "wall": Color("3a2c20"), "dark": Color("0d0b0c"), "pit": Color("17120f"), "low": Color("2c2119"), "high": Color("4a3828"), "desk": Color("6b4a2c"), "edge": Color("9a7146"), "line": Color("d98a3c"), "stairs": Color("3a2b1f"), "dais": Color("2a1d15"), "chair": Color("6e5a45")},
+  {"kind": "tents", "wall": Color("6e5338"), "dark": Color("11140f"), "pit": Color("1d2418"), "low": Color("2c3522"), "high": Color("4c5a36"), "desk": Color("7a5a38"), "edge": Color("b08a5a"), "line": Color("e0b070"), "stairs": Color("5a4630"), "dais": Color("3a3020"), "chair": Color("8a6a48")},
+  {"kind": "stones", "wall": Color("5c6b45"), "dark": Color("141a12"), "pit": Color("2b3a22"), "low": Color("3c4d2c"), "high": Color("63753f"), "desk": Color("8b8a80"), "edge": Color("bdbbae"), "line": Color("d8d2ba"), "stairs": Color("7d6c4c"), "dais": Color("56643c"), "chair": Color("8d8674")},
+  {"kind": "brick", "wall": Color("a5714a"), "dark": Color("3a2416"), "pit": Color("5a3b25"), "low": Color("7d5535"), "high": Color("b98555"), "desk": Color("8f5c38"), "edge": Color("dba878"), "line": Color("e58b4a"), "stairs": Color("8c3f2a"), "dais": Color("6e4429"), "chair": Color("7a4a2c")},
+  {"kind": "glaze", "wall": Color("1f4f86"), "dark": Color("0c1d36"), "pit": Color("12305a"), "low": Color("7a5f3c"), "high": Color("c19d63"), "desk": Color("8e6b3e"), "edge": Color("e8c98a"), "line": Color("f0c25a"), "stairs": Color("1c4c84"), "dais": Color("173c6c"), "chair": Color("6d4b26")},
+  {"kind": "marble", "wall": Color("cfc6b4"), "dark": Color("6d6455"), "pit": Color("857b69"), "low": Color("a89d88"), "high": Color("e6decd"), "desk": Color("d8cfbd"), "edge": Color("fffaf0"), "line": Color("b8453a"), "stairs": Color("9d2f2a"), "dais": Color("c4b9a4"), "chair": Color("8c7a5e")},
+  {"kind": "shields", "wall": Color("5a3a20"), "dark": Color("20140b"), "pit": Color("2e2013"), "low": Color("3e2c1a"), "high": Color("6a4a2a"), "desk": Color("5c3a1e"), "edge": Color("a87844"), "line": Color("c9a052"), "stairs": Color("5e6f3a"), "dais": Color("4a3018"), "chair": Color("3f2a17")},
+  {"kind": "vault", "wall": Color("8a8a92"), "dark": Color("23232c"), "pit": Color("35353f"), "low": Color("45444f"), "high": Color("77757f"), "desk": Color("4a2f1c"), "edge": Color("94683c"), "line": Color("d8b660"), "stairs": Color("27407e"), "dais": Color("2a2f58"), "chair": Color("3a2416")},
+  {"kind": "chequer", "wall": Color("7a4a26"), "dark": Color("2b170c"), "pit": Color("3b2a22"), "low": Color("5a2320"), "high": Color("8f3a33"), "desk": Color("6a3c1c"), "edge": Color("c08a4a"), "line": Color("edc65f"), "stairs": Color("d9d0bd"), "dais": Color("57201d"), "chair": Color("4c2812")},
+  {"kind": "panel", "wall": WOOD, "dark": DARK, "pit": Color("06281e"), "low": Color("0e3a2c"), "high": Color("1f5e48"), "desk": WOOD, "edge": Color("a9794a"), "line": GOLD, "stairs": Color("6d2a2a"), "dais": Color("6d2a2a"), "chair": Color("4a2118")},
+  {"kind": "iron", "wall": Color("33383f"), "dark": Color("14171b"), "pit": Color("23201f"), "low": Color("4a1c1f"), "high": Color("7b2c2e"), "desk": Color("2c2f35"), "edge": Color("8a919a"), "line": Color("d9a04c"), "stairs": Color("3a3f46"), "dais": Color("2a2d33"), "chair": Color("511d1e")},
+  {"kind": "screens", "wall": Color("c9b79a"), "dark": Color("3a4652"), "pit": Color("22384f"), "low": Color("2b4d70"), "high": Color("5386b5"), "desk": Color("d8c6a6"), "edge": Color("f7ecd6"), "line": Color("7fc6f2"), "stairs": Color("2a5f92"), "dais": Color("23486e"), "chair": Color("2f4256")},
+  {"kind": "light", "wall": Color("e3e9f0"), "dark": Color("30404f"), "pit": Color("1b2a38"), "low": Color("31475c"), "high": Color("7d99b2"), "desk": Color("dfe7ee"), "edge": Color("66e6ff"), "line": Color("66e6ff"), "stairs": Color("3f6b88"), "dais": Color("22384c"), "chair": Color("5a6f84")},
+  {"kind": "light", "wall": Color("b9a4e8"), "dark": Color("241c3c"), "pit": Color("17122c"), "low": Color("35295c"), "high": Color("7a68b4"), "desk": Color("d9cff2"), "edge": Color("ff9ee0"), "line": Color("ffb8ec"), "stairs": Color("5a3f86"), "dais": Color("2a1f4a"), "chair": Color("5c4e84")},
+  {"kind": "light", "wall": Color("f4e6b8"), "dark": Color("0c1c22"), "pit": Color("08141a"), "low": Color("123a40"), "high": Color("2f8078"), "desk": Color("f2e2ae"), "edge": Color("ffd766"), "line": Color("fff0b0"), "stairs": Color("8a6a24"), "dais": Color("0f3036"), "chair": Color("27565a")}]
+ const FLAGS = [Color("b23a3a"), Color("2f6fb0"), Color("d8a93a"), Color("3f8a55"), Color("7a4a9a"), Color("d77a35")]
+
+ func fan(mid, r0, r1, a0, a1, c):
+  draw_colored_polygon(PackedVector2Array([mid + Vector2.from_angle(a0) * r0, mid + Vector2.from_angle(a0) * r1, mid + Vector2.from_angle(a1) * r1, mid + Vector2.from_angle(a1) * r0]), c)
+
+ ## What stands along the wall.
+ func wall(mid, wide):
+  var line = look.line
+  var post = func(n, step, fine, broad):
+   for j in n + 1:
+    var u = Vector2.from_angle(PI + PI * j / float(n))
+    draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color(line, 0.55) if j % step == 0 else look.dark, broad if j % step == 0 else fine, true)
+  match look.kind:
+   "fire":
+    # Tree trunks and the dark between them, lit from the fire.
+    for j in 70:
+     var h = absf(sin(j * 12.9898) * 43758.5453)
+     draw_circle(mid + Vector2.from_angle(PI + PI * (j + 0.5) / 70.0) * (wide - 9 + 5.0 * (h - floorf(h))), 5.0 + 4.0 * fposmod(h * 7.0, 1.0), Color("2b2018").lerp(Color("5a4028"), fposmod(h * 3.0, 1.0)), true, -1.0, true)
+    for j in 14: draw_circle(mid, 130.0 + j * 26.0, Color(1.0, 0.5, 0.15, 0.022), true, -1.0, true)
+   "tents":
+    for j in 22:
+     var a = PI + PI * (j + 0.5) / 22.0
+     var u = Vector2.from_angle(a)
+     var over = u.orthogonal()
+     draw_colored_polygon(PackedVector2Array([mid + u * (wide - 24) , mid + u * (wide - 2) + over * 17, mid + u * (wide - 2) - over * 17]), Color("a67c4e") if j % 2 else Color("8a6238"))
+     draw_line(mid + u * (wide - 24), mid + u * (wide - 2), Color("4b3420"), 2.0, true)
+    for j in 12: draw_circle(mid, 130.0 + j * 26.0, Color(1.0, 0.6, 0.25, 0.014), true, -1.0, true)
+   "stones":
+    for j in 26:
+     var a = PI + PI * (j + 0.5) / 26.0
+     fan(mid, wide - 22, wide - 3, a - 0.026, a + 0.026, Color("9a988c") if j % 3 else Color("b3b0a2"))
+     if j % 2 == 0: fan(mid, wide - 16, wide - 8, a - 0.026, a + 0.147, Color("7f7d72"))
+   "brick":
+    for r in 3: for j in 80: if (j + r) % 2: fan(mid, wide - 13 + r * 4, wide - 10 + r * 4, PI + PI * j / 80.0, PI + PI * (j + 0.9) / 80.0, Color("c78f60"))
+    for j in 21: draw_circle(mid + Vector2.from_angle(PI + PI * j / 20.0) * (wide - 18), 3.2, line, true, -1.0, true)
+   "glaze":
+    for j in 60: fan(mid, wide - 13, wide - 2 if j % 2 else wide - 7, PI + PI * j / 60.0, PI + PI * (j + 1) / 60.0, Color("2f74b8") if j % 2 else Color("173e6e"))
+    for j in 30: draw_circle(mid + Vector2.from_angle(PI + PI * (j + 0.5) / 30.0) * (wide - 20), 3.4, line, true, -1.0, true)
+   "marble":
+    for j in 41:
+     var at = mid + Vector2.from_angle(PI + PI * j / 40.0) * (wide - 11)
+     draw_circle(at, 7.0, Color("8d8371"), true, -1.0, true)
+     draw_circle(at, 5.6, Color("fbf6ea"), true, -1.0, true)
+     draw_circle(at, 3.4, Color("e2d9c6"), true, -1.0, true)
+   "shields":
+    post.call(48, 4, 1.5, 3.0)
+    for j in 20:
+     var at = mid + Vector2.from_angle(PI + PI * (j + 0.5) / 20.0) * (wide - 13)
+     var c = FLAGS[j % FLAGS.size()]
+     draw_circle(at, 10.0, Color("2a1a0e"), true, -1.0, true)
+     draw_circle(at, 8.6, c, true, -1.0, true)
+     draw_line(at - Vector2(8, 0), at + Vector2(8, 0), c.lightened(0.45), 2.0, true)
+     draw_circle(at, 2.8, line, true, -1.0, true)
+   "vault":
+    # Stained glass between the ribs, and its colours on the floor.
+    for j in 24:
+     var a = PI + PI * (j + 0.5) / 24.0
+     var c = FLAGS[j % FLAGS.size()].lightened(0.15)
+     fan(mid, wide - 40, wide - 14, a - 0.03, a + 0.03, Color(c, 0.13))
+     fan(mid, wide - 13, wide - 3, a - 0.042, a + 0.042, c)
+     draw_line(mid + Vector2.from_angle(a) * (wide - 13), mid + Vector2.from_angle(a) * (wide - 3), Color("23232c"), 1.5, true)
+    for j in 25: draw_line(mid + Vector2.from_angle(PI + PI * j / 24.0) * (wide - 24), mid + Vector2.from_angle(PI + PI * j / 24.0) * wide, Color("b8b8c0"), 4.0, true)
+   "chequer":
+    post.call(60, 5, 1.5, 4.0)
+    for j in 12:
+     var a = PI + PI * (j + 0.5) / 12.0
+     fan(mid, wide - 17, wide - 4, a - 0.035, a + 0.035, line)
+     fan(mid, wide - 15, wide - 6, a - 0.029, a + 0.029, [Color("3e5c4a"), Color("55412f"), Color("35506c")][j % 3])
+   "iron":
+    for j in 49:
+     var u = Vector2.from_angle(PI + PI * j / 48.0)
+     draw_line(mid + u * (wide - 13), mid + u * (wide - 2), Color("747c86") if j % 4 == 0 else Color("1b1f24"), 3.0 if j % 4 == 0 else 1.5, true)
+     if j % 4 == 2:
+      draw_circle(mid + u * (wide - 17), 9.0, Color(1.0, 0.78, 0.4, 0.14), true, -1.0, true)
+      draw_circle(mid + u * (wide - 13), 3.4, Color("ffdc9a"), true, -1.0, true)
+   "screens":
+    for j in 9:
+     var a = PI + PI * (j + 0.5) / 9.0
+     fan(mid, wide - 17, wide - 3, a - 0.1, a + 0.1, Color("101a26"))
+     fan(mid, wide - 15, wide - 5, a - 0.095, a + 0.095, [Color("2f8fd0"), Color("3aa6a0"), Color("5a7fd6")][j % 3])
+     for x in 3: fan(mid, wide - 13, wide - 11 + x * 2, a - 0.07 + x * 0.045, a - 0.045 + x * 0.045, Color(1, 1, 1, 0.65))
+   "light":
+    draw_arc(mid, wide - 14, PI, TAU, 180, Color(line, 0.35), 6.0, true)
+    draw_arc(mid, wide - 14, PI, TAU, 180, line, 1.6, true)
+    for j in 31: draw_circle(mid + Vector2.from_angle(PI + PI * j / 30.0) * (wide - 6), 2.2, line, true, -1.0, true)
+   _: post.call(48, 4, 1.5, 3.0)
+
+ ## One tier of seats. Each is a step higher than the one before it, so it catches more light and drops a shadow inward.
+ func tier(mid, r, px, a0, a1, up, side):
+  draw_arc(mid, r, a0, a1, 120, look.low.lerp(look.high, up), px * 2.0 + 26.0, true)
+  draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
+  if look.kind in ["fire", "tents", "stones"]:
+   # Nobody has a desk yet: they sit behind logs, hides or boulders.
+   var n = maxi(3, int((a1 - a0) * r / (34.0 if look.kind == "stones" else 74.0)))
+   for j in n:
+    var b0 = lerpf(a0, a1, (j + 0.08) / n)
+    var b1 = lerpf(a0, a1, (j + 0.92) / n)
+    draw_arc(mid, r - px - 10.0, b0, b1, 12, look.dark, 11.0, true)
+    draw_arc(mid, r - px - 10.0, b0, b1, 12, look.desk.lightened(0.09 * (j % 3)), 8.0, true)
+    draw_arc(mid, r - px - 7.5, b0, b1, 12, Color(look.edge, 0.7), 1.5, true)
+  else:
+   # One long desk, curving with the tier.
+   draw_arc(mid, r - px - 13.0, a0, a1, 120, look.dark, 7.0, true)
+   draw_arc(mid, r - px - 7.0, a0, a1, 120, look.desk, 11.0, true)
+   draw_arc(mid, r - px - 2.0, a0, a1, 120, look.edge, 1.5, true)
+   draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(look.line, 0.6), 1.2, true)
+   if look.kind == "marble": for g in 2: draw_arc(mid, r + px * (0.3 + 0.5 * g), a0, a1, 120, Color(1, 1, 1, 0.28), 1.5, true)
+   if look.kind == "glaze": for j in 40: if j % 2: draw_arc(mid, r - px - 7.0, lerpf(a0, a1, j / 40.0), lerpf(a0, a1, (j + 1) / 40.0), 6, Color("2f74b8"), 6.0, true)
+   if look.kind in ["screens", "light"]: draw_arc(mid, r - px - 15.0, a0, a1, 120, Color(look.line, 0.45), 2.4, true)
+   var u = Vector2.from_angle(a1 if side == 0 else a0)
+   draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), look.edge.darkened(0.15), 5.0, true)
+
+ ## The way down between the two halves.
+ func aisle(mid, wide):
+  var u = Vector2.from_angle(PI * 1.5)
+  var over = u.orthogonal()
+  if look.kind in ["fire", "tents", "stones"]:
+   # Trodden ground, and flat stones once somebody has laid them.
+   draw_line(mid + u * 104, mid + u * (wide - 14), look.stairs, 24.0, true)
+   for j in range(112, int(wide) - 18, 15): draw_circle(mid + u * j + over * (6.0 if j % 2 else -6.0), 5.0 if look.kind == "stones" else 2.4, Color(look.edge, 0.55), true, -1.0, true)
+   return
+  draw_line(mid + u * 104, mid + u * (wide - 14), look.stairs, 26.0, true)
+  if look.kind == "chequer":
+   for j in range(104, int(wide) - 18, 13): for x in 2: if (int(j / 13.0) + x) % 2: draw_rect(Rect2(mid + u * j + Vector2(-13 + x * 13, -13), Vector2(13, 13)), Color("3a3230"))
+  else: for j in range(108, int(wide) - 16, 11): draw_line(mid + u * j - over * 13, mid + u * j + over * 13, Color(0, 0, 0, 0.28), 2.0, true)
+  for x in [-14, 14]: draw_line(mid + u * 104 + over * x, mid + u * (wide - 14) + over * x, Color(look.line, 0.8), 1.5, true)
+
+ ## Where the officers sit.
+ func dais(mid):
+  draw_circle(mid, 116, Color(0, 0, 0, 0.3), true, -1.0, true)
+  match look.kind:
+   "fire", "tents":
+    for j in 9: draw_circle(mid, 170.0 - j * 9.0, Color(1.0, 0.45, 0.1, 0.035), true, -1.0, true)
+    draw_circle(mid, 108, look.dais, true, -1.0, true)
+    # Embers under and around them, and tongues of flame at the rim.
+    for j in 7: draw_circle(mid, 96.0 - j * 11.0, Color(1.0, 0.35 + 0.07 * j, 0.08, 0.16), true, -1.0, true)
+    for j in 30:
+     var u = Vector2.from_angle(TAU * j / 30.0)
+     var tall = 12.0 + 9.0 * absf(sin(j * 2.7))
+     draw_colored_polygon(PackedVector2Array([mid + u * 78 + u.orthogonal() * 5, mid + u * (78 + tall), mid + u * 78 - u.orthogonal() * 5]), Color(1.0, 0.62, 0.18, 0.75))
+    for j in 26: draw_circle(mid + Vector2.from_angle(TAU * j / 26.0) * 105, 9.5, Color("5d564c").lightened(0.12 * (j % 3)), true, -1.0, true)
+    return
+   "stones":
+    draw_circle(mid, 110, look.dais, true, -1.0, true)
+    for j in 3: draw_arc(mid, 98 - j * 22, 0, TAU, 80, Color(look.edge, 0.35), 3.0, true)
+    for j in 18: draw_circle(mid + Vector2.from_angle(TAU * j / 18.0) * 105, 10.0, Color("99968a").lightened(0.1 * (j % 2)), true, -1.0, true)
+    return
+   "light":
+    draw_circle(mid, 110, look.wall, true, -1.0, true)
+    draw_circle(mid, 105, look.dais, true, -1.0, true)
+    for j in 4: draw_arc(mid, 100 - j * 20, TAU * j * 0.11, TAU * (0.72 + j * 0.11), 80, Color(look.line, 0.75 - 0.15 * j), 2.0, true)
+    return
+  draw_circle(mid, 110, look.wall, true, -1.0, true)
+  draw_circle(mid, 105, look.stairs, true, -1.0, true)
+  draw_arc(mid, 99, 0, TAU, 90, look.line, 1.5, true)
+  draw_circle(mid, 94, look.pit, true, -1.0, true)
+  if look.kind in ["glaze", "brick"]:
+   # A star of eight points, as on the gates of the old cities.
+   for j in 8:
+    var u = Vector2.from_angle(TAU * j / 8.0)
+    draw_colored_polygon(PackedVector2Array([mid + u.orthogonal() * 16, mid + u * 88, mid - u.orthogonal() * 16]), Color(look.line, 0.3))
+  elif look.kind == "vault":
+   for j in 12:
+    draw_arc(mid + Vector2.from_angle(TAU * j / 12.0) * 62, 22, 0, TAU, 40, Color(look.line, 0.4), 1.5, true)
+  elif look.kind == "chequer":
+   for j in 24: fan(mid, 66, 90, TAU * j / 24.0, TAU * (j + 1) / 24.0, Color("d9d0bd", 0.55) if j % 2 else Color("2b211f", 0.8))
+  elif look.kind == "iron":
+   for j in 32: fan(mid, 84, 92, TAU * j / 32.0, TAU * (j + 0.5) / 32.0, Color(look.line, 0.7))
+  else:
+   if look.kind == "screens":
+    # The globe on the emblem of the nations.
+    for j in 3: draw_arc(mid, 24 + j * 22, 0, TAU, 70, Color(look.line, 0.35), 1.2, true)
+    for j in 4: draw_line(mid - Vector2.from_angle(PI * j / 4.0) * 68, mid + Vector2.from_angle(PI * j / 4.0) * 68, Color(look.line, 0.35), 1.2, true)
+   for side in [-1, 1]:
+    # Laurel to either side of the officers.
+    for j in 9:
+     var u = Vector2.from_angle(PI * 0.5 + side * (0.62 + j * 0.23))
+     for x in [-1, 1]:
+      var leaf = u.rotated(PI * 0.5 * side + x * 0.65)
+      draw_line(mid + u * 82, mid + u * 82 + leaf * 11, Color(look.line, 0.55), 3.5, true)
+
+ ## Three stations: the first ring over the home world, the hall of the stars, and the hall of the galaxy.
+ const BEAMS = [[Color("66e6ff"), Color("c79bff"), Color("060a18"), Color("2b3550")], [Color("ffd27a"), Color("7ff0c0"), Color("140b1c"), Color("4a3a52")], [Color("ff9df0"), Color("9ab8ff"), Color("04040a"), Color("e8e6f4")]]
+ func beam(j): return BEAMS[clampi(age - 12, 0, 2)][j]
  func station(mid, wide):
-  var glow = Color("66e6ff")
-  half(mid, wide, Color("060a18"))
+  var glow = beam(0)
+  half(mid, wide, beam(2))
   draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), Color("8fa3c8"), 2.0, true)
   # Stars through the glass floor.
   var rng = RandomNumberGenerator.new()
@@ -314,7 +483,7 @@ class Chamber extends Control:
    var at = mid + Vector2.from_angle(PI + rng.randf() * PI) * sqrt(rng.randf()) * (wide - 16)
    draw_circle(at, rng.randf_range(0.4, 1.5), Color(Color("cfe4ff").lerp(Color("ffdcb0"), rng.randf()), rng.randf_range(0.25, 0.9)))
   # The hull: plated metal with lamps set in it.
-  draw_arc(mid, wide - 7, PI, TAU, 180, Color("2b3550"), 14.0, true)
+  draw_arc(mid, wide - 7, PI, TAU, 180, beam(3), 14.0, true)
   draw_arc(mid, wide - 1, PI, TAU, 180, Color("8fa3c8"), 1.5, true)
   draw_arc(mid, wide - 14, PI, TAU, 180, Color(glow, 0.8), 1.5, true)
   for k in 61:
@@ -324,7 +493,7 @@ class Chamber extends Control:
   for side in 2:
    var a0 = ends(side)[0]
    var a1 = ends(side)[1]
-   var tone = [glow, Color("c79bff")][side]
+   var tone = beam(side)
    for ring in rings[side]:
     var r = ring[0]
     var px = ring[1]
@@ -336,6 +505,17 @@ class Chamber extends Control:
     for e in [a1 if side == 0 else a0]:
      var u = Vector2.from_angle(e)
      draw_line(mid + u * (r - px - 9), mid + u * (r + px + 9), Color(tone, 0.8), 2.0, true)
+  if age >= 14:
+   # Arms of the galaxy sweep over the whole hall.
+   for j in 900:
+    var f = pow(rng.randf(), 0.6)
+    var a = f * 4.4 + PI * (j % 2) + rng.randfn(0.0, 0.2)
+    var at = mid + Vector2.from_angle(a) * f * (wide - 20)
+    if at.y < mid.y - 2: draw_circle(at, rng.randf_range(0.5, 1.7), Color(Color("ffe6bd").lerp(tone_of(f), f), 0.5))
+  elif age >= 13:
+   # Ribs of a dome of glass, closed over the seats.
+   for j in 13: draw_line(mid + Vector2.from_angle(PI + PI * j / 12.0) * 120, mid + Vector2.from_angle(PI + PI * j / 12.0) * (wide - 14), Color(glow, 0.13), 1.5, true)
+   for j in 4: draw_arc(mid, lerpf(170.0, wide - 60.0, j / 3.0), PI, TAU, 90, Color(glow, 0.1), 1.2, true)
   draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), Color("8fa3c8"), 2.0, true)
   # Bridges of light cross the gulf between the two banks.
   for e in [PI * 1.5]:
@@ -356,6 +536,8 @@ class Chamber extends Control:
    var u = Vector2.from_angle(TAU * k / 36.0)
    draw_line(mid + u * 104, mid + u * (108 if k % 3 else 100), Color(glow, 0.7), 1.2, true)
 
+ func tone_of(f): return beam(1).lerp(beam(0), f)
+
  func seat(s, mid):
   var pt = s[0]
   var row = s[1]
@@ -366,25 +548,25 @@ class Chamber extends Control:
   # The chair, seen from straight above: an even rim round whoever sits in it, on the very same centre.
   var rim = px + maxf(4.0, px * 0.12)
   if space:
-   var tone = Color("ffd98a") if officer else (Color("66e6ff") if pt.x < mid.x else Color("c79bff"))
+   var tone = Color("ffd98a") if officer else (beam(0) if pt.x < mid.x else beam(1))
    var hex = PackedVector2Array()
    for k in 7: hex.append(pt + Vector2.from_angle(TAU * k / 6.0 + out.angle()) * (rim + 5.0))
    draw_colored_polygon(hex.slice(0, 6), Color("22304f") if row.known else Color("161d30"))
    draw_polyline(hex, Color(tone, 0.95 if row.known else 0.35), 1.8, true)
-  else: draw_circle(pt, rim, Color("4a2118") if officer or row.known else Color("2a2f33"), true, -1.0, true)
-  if not space: draw_arc(pt, rim, 0, TAU, 64, Color(GOLD, 0.75) if officer else Color("7c4a33") if row.known else Color("4b555a"), 1.5, true)
-  if not officer and not space:
-   # Papers at every place.
+  else: draw_circle(pt, rim, look.chair if officer or row.known else Color("2a2f33"), true, -1.0, true)
+  if not space: draw_arc(pt, rim, 0, TAU, 64, Color(look.line, 0.75) if officer else look.chair.lightened(0.22) if row.known else Color("4b555a"), 1.5, true)
+  # Tablets of clay from the first cities on, then parchment, paper, and screens at last.
+  if not officer and not space and age >= 3:
    var desk = pt - out * (px + 8.0)
    var u = clampf(px / 30.0, 0.45, 1.0)
    for x in [-1, 1]: draw_colored_polygon(PackedVector2Array([desk + over * x * px * 0.62 - over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 5 * u - out * 3.5 * u, desk + over * x * px * 0.62 + over * 4 * u + out * 3.5 * u, desk + over * x * px * 0.62 - over * 4 * u + out * 3.5 * u]), Color("e9e2cf") if row.known else Color("8d8f88"))
   if not row.known:
    # Someone sits here whom you have not met.
-   draw_circle(pt, px, Color("0d1a3c") if space else Color("05211a"), true, -1.0, true)
+   draw_circle(pt, px, Color("0d1a3c") if space else look.pit.darkened(0.2), true, -1.0, true)
    for k in 14: draw_arc(pt, px, TAU * k / 14.0, TAU * (k + 0.6) / 14.0, 6, Color("b9cfc6"), 1.5, true)
   else:
    draw_circle(pt, px + maxf(1.6, px * 0.055), row.tint, true, -1.0, true)
-   draw_circle(pt, px, Color("172c5c") if space else Color("0f4636"), true, -1.0, true)
+   draw_circle(pt, px, Color("172c5c") if space else look.pit.lightened(0.08), true, -1.0, true)
    if s[3]:
     var shape = PackedVector2Array()
     var uv = PackedVector2Array()
@@ -686,6 +868,7 @@ static func seat_all(app, hall, benches, c, open):
  var sim = app.sim
  var ui = app.ui
  var mid = hall.heart()
+ hall.age = sim.p.age
  var civs = range(sim.players.size()).filter(func(i): return not sim.players[i].has("dormant") and not sim.eliminated(sim.players[i]))
  var states = range(sim.posts.size()).filter(func(i): return sim.posts[i].type == "Envoy" and not sim.posts[i].has("star") and not sim.posts[i].get("fallen", false)).map(func(i): return sim.players.size() + i)
  var vote_of = {}

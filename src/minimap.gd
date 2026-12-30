@@ -10,6 +10,9 @@ func _ready():
  land.mouse_filter = Control.MOUSE_FILTER_IGNORE
  add_child(land)
 var last = []
+## The map is turned so that the first home of whoever looks at it lies in the middle, whatever its longitude.
+func middle(): return atlas.mini_mid if "mini_mid" in atlas else 0.0
+func place(v): return Vector2(fposmod(atan2(v.x, v.z) / TAU + 0.5 - middle(), 1.0), (1.0 - v.y) * 0.5) * size
 func _process(_delta):
  land.size = size
  land.material = atlas.mini_mat if atlas else null
@@ -23,7 +26,7 @@ func _draw():
  var s = size
  var k = s.x / atlas.SIZE.x
  var g = atlas.globe
- var p = Vector2(fposmod(0.5 + g.lon / TAU, 1.0) * s.x, (1.0 - sin(g.lat)) * 0.5 * s.y)
+ var p = Vector2(fposmod(0.5 + g.lon / TAU - middle(), 1.0) * s.x, (1.0 - sin(g.lat)) * 0.5 * s.y)
  draw_arc(p, clamp(g.range_now * 1.9, 6, 35) * (k * 0.6 if big else 1.0), 0, TAU, 40, Color("f4d698"), 1.4 * (2.0 if big else 1.0), true)
  draw_circle(p, 2 * (2.0 if big else 1.0), Color.WHITE)
  if chart_key != key(): chart()
@@ -66,7 +69,7 @@ func key():
  # The ground of another world keeps its towns on the globe itself.
  if not "game" in atlas or atlas.game == null: return [size]
  var game = atlas.game
- return [size, game.turn, game.active, game.p.seen.size(), hash(game.cities.map(func(c): return [c.at, c.name, c.owner])), hash(states().map(func(q): return [q.at, q.label]))]
+ return [size, middle(), game.turn, game.active, game.p.seen.size(), hash(game.cities.map(func(c): return [c.at, c.name, c.owner])), hash(states().map(func(q): return [q.at, q.label]))]
 ## City states this people has found, still standing.
 func states(): return atlas.game.posts.filter(func(q): return q.type in ["Envoy", "Free"] and q.at >= 0 and not q.get("fallen", false) and q.at in atlas.game.p.seen)
 ## Your own cities choose their room first, then capitals, then the largest.
@@ -79,11 +82,11 @@ func chart():
   if c.at not in game.p.seen: continue
   var v = game.world.tiles[c.at].p
   var main = game.is_capital(c)
-  marks.append({"at": Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5) * size, "name": c.name, "tone": game.hue(game.players[c.owner]),
+  marks.append({"at": place(v), "name": c.name, "tone": game.hue(game.players[c.owner]),
    "r": (4.5 if main else 3.0) if big else 2.2, "px": (14 if main or c.owner == game.active else 12) if big else 10, "box": null, "state": false})
  for q in states():
   var v = game.world.tiles[q.at].p
-  marks.append({"at": Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5) * size, "name": q.label, "tone": Color("f0e6c8"), "r": 3.0 if big else 2.2, "px": 12 if big else 10, "box": null, "state": true})
+  marks.append({"at": place(v), "name": q.label, "tone": Color("f0e6c8"), "r": 3.0 if big else 2.2, "px": 12 if big else 10, "box": null, "state": true})
  var full = []
  for m in marks:
   if not big and not m.state: continue
@@ -111,7 +114,7 @@ func _gui_input(event):
  if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
   var g = atlas.globe
   g.focus_lat = asin(clamp(1.0 - 2 * event.position.y / size.y, -1.0, 1.0))
-  g.focus_lon = (event.position.x / size.x - 0.5) * TAU
+  g.focus_lon = (event.position.x / size.x - 0.5 + middle()) * TAU
   g.glide = 3.2
   g.auto_orbit = true
   if on_pick.is_valid(): on_pick.call()

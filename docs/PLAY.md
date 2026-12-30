@@ -38,6 +38,23 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.62.0
+
+- **Merchants** take the quickest way over roads and round hard country, are seen walking it, and sell a little in each city they pass. A fighting unit can **escort** one, though not across closed borders.
+- **Camels and llamas** are luxuries. Camels add trade gold for desert tiles, llamas for hills.
+- **Supply carried along.** Troops beyond your borders live 1 to 5 turns on their own stores, by technology, before they weaken.
+- **Divisions** need Hierarchy, in the Copper age.
+- **Holy cities.** Your first prophet can make any city holy. Later ones add up to two more among cities of your faith.
+- **Levees** halve floods of the first grade and take a quarter off the second. **Floodwalls** stop the first, halve the second and take a quarter off the third. Both halve what the mud gives.
+- **Pillage** works once on a tile's works and once on its building, until they are mended.
+- **No trade in war.** Peoples at war exchange nothing except to make peace.
+- **One eclipse a year**, in the middle of it, the sun and the moon by turns.
+- **Fairer ground.** Copper, iron, coal and the rest are spread evenly, and peoples and city states begin near fine goods.
+- **Technologies**: the first click chooses a card, the second researches or queues it. Government and policies share one prompt.
+- **Alien companies and animals.** Every alien people has ten kinds of units that change with each age and with its strain, and every living world has its own counterparts to our herds, hunters and fish.
+- **Rivers through deserts** have their green banks again.
+- **To look at**: a council hall for each age, a shield round units that guard or are fortified, quieter autumn woods and borders, bare desert hearts, a small map that opens on your home, and turns that no longer hold the picture still for so long.
+
 ## New in 0.61.0
 
 - **Territory in space.** The map of a star system has the same bounded territory as the map of the stars, and land that belongs together melts into one shape on the small maps. Borders no longer show in the wrong galaxy, and a people that has not yet left its world holds none.
@@ -157,7 +174,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Governors run cities.** Learn Government to appoint the first. A governor chooses a city's work, fields and purchases and leads its troops, while everything it makes stays yours. Each level adds one more city joined by road, trade route or harbor. Pick what they aim for, or take a city back at any time. Colonies run themselves too, and can stay colonies or become full cities. None of them send out settlers.
 - **Sieges and troops.** An attack on a settlement strikes the settlement, and troops inside add to its defense. The turn button tells you when a city can bombard. Hunter-gatherers are civilians, and a people without a settlement or any founders left is out of the game. Combined ships, aircraft and spacecraft have names of their own.
-- **Rivers in flood.** Floods run along the river, farther the worse they are. Levees stop the least and floodwalls the middling ones. Tsunamis take every low shore in reach. Healed ground feeds more for a while.
+- **Rivers in flood.** Floods run along the river, farther the worse they are. Levees take 50% off the harm of level 1 floods and 25% off level 2. Floodwalls take off 100%, 50% and 25% at levels 1, 2 and 3. Both halve the food that river mud gives afterwards. Tsunamis take every low shore in reach. Healed ground feeds more for a while.
 - **The land.** Lakes without beaches, green to the water even in the desert, narrower green banks along rivers, open deltas, seamless mounds and foam under waterfalls. Farms look like their country and grow what lies under them, fields leave room for older works, and damaged works look like themselves, broken.
 - **Statecraft.** Peace is a yes or no. One gift a turn. Old vassals can be absorbed, and a conquered city state can be a puppet.
 - **Space.** A click on a world shows what is known of it, with its station and craft beside it. Mines and domes are built by the towns on the ground, which share the station's stores.

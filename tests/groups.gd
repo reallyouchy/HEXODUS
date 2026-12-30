@@ -4,6 +4,7 @@ func _initialize():
 	var S = load("res://src/simulation.gd")
 	var sim = S.new()
 	sim.setup(9, 0, 1, 1, {"difficulty": 2})
+	for f in sim.players: f.tech.append("Hierarchy")
 	var w = sim.world
 	var p = sim.players[0]
 	var at = range(w.tiles.size()).filter(func(i): return w.tiles[i].kind == "Plains" and not w.tiles[i].water and sim.unit_at(i) == null and sim.beast_at(i) == null and not sim.post_at(i) and w.tiles[i].adj.all(func(j): return w.tiles[j].kind == "Plains" and not w.tiles[j].water and not w.tiles[j].get("navigable", false) and not w.tiles[i].get("navigable", false) and w.tiles[j].owner < 0 and not w.edge_cliff(i, j) and sim.unit_at(j) == null and sim.beast_at(j) == null and not sim.post_at(j)))[0]

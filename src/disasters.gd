@@ -14,7 +14,7 @@ const Perils = preload("res://src/perils.gd")
 const KINDS = {
 "Earthquake": {"icon": "quake", "guard": "Engineering", "note": "Fault lines", "harm": "walls and buildings fall, and a coast may be hit by a tsunami", "gift": "may lay bare a seam of ore"},
 "Eruption": {"icon": "volcano", "guard": "Scientific Method", "note": "Volcanoes", "harm": "after some turns of shaking, lava and ash bury fields and kill for a turn, and ash goes on falling", "gift": "once the ash has turned to soil it gives +2 food for 16 turns"},
-"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers across plains", "harm": "for a turn the river's own tiles are under water, more of them the worse the flood, and beside a navigable river the level ground too. Harvests drown and works wash away. Levees and floodwalls hold it back", "gift": "river mud gives +1 food for 8 turns"},
+"Flood": {"icon": "flood", "guard": "Engineering", "note": "Rivers across plains", "harm": "for a turn the river's own tiles are under water, more of them the worse the flood, and beside a navigable river the level ground too. Harvests drown and works wash away. Levees take half of the harm off the least floods and a quarter off the middling ones. Floodwalls stop the least, halve the middling and take a quarter off the worst", "gift": "river mud gives +1 food for 8 turns, or for 4 behind a levee or floodwall"},
 "Hurricane": {"icon": "storm", "guard": "Telecommunications", "note": "Warm, wet coasts", "harm": "it is born at sea, moves every turn, wrecks what it crosses and dies over land", "gift": "rain ends any drought and driftwood can be gathered"},
 "Tsunami": {"icon": "wave", "guard": "Telecommunications", "note": "Coasts near faults", "harm": "every low coast within reach is swept clean, up to two tiles inland, and stands under water for a turn", "gift": "shoals come inshore"},
 "Drought": {"icon": "sun", "guard": "Agriculture", "note": "Dry grass and desert", "harm": "the ground is parched for several turns and harvests fail", "gift": "dry riverbeds give up clay and stone"},
@@ -364,7 +364,7 @@ func strike(sim, kind, c, center, grade, rng, passing = false):
    # A small river fills its own tiles, a great one the level ground beside it too, and banks hold some of it back.
    ground = Dykes.breached(w, Dykes.spread(w, center, grade), grade)
    if ground: path = ground
-   soft = Dykes.leak(w, ground)
+   soft = Dykes.leak(w, ground, grade)
    Perils.flood(sim, ground)
    if c: sim.blight(c, 1)
   "Hurricane":

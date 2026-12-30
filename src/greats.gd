@@ -492,7 +492,7 @@ static func watch(sim, f):
 static func gives(sim, k):
  var n = sim.PEOPLE[k][2]
  match sim.PEOPLE[k][0]:
-  "Prophet": return "Founds your religion, or adds a belief to it. If it is complete, wins a settlement over to your faith"
+  "Prophet": return "Founds your religion at any city, which becomes holy, or adds a belief to it. At a city that follows your faith a later prophet makes that one holy too, up to three. If it is complete, wins a settlement over to your faith"
   "Merchant": return "Brings %d gold, or 8 wood before you have coins" % n
   "Statesman": return "+%d culture, +10 loyalty in every settlement and +10 relations with every people" % n
   "Explorer": return ("Maps the %d nearest stars and the next galaxy" if age(k) >= 12 else "Maps the land within %d tiles of every settlement in the world") % n

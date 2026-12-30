@@ -816,6 +816,7 @@ func shot(cam, setup, _t, close, drift):
  var e = deg_to_rad(el)
  var right = Vector3(cos(a), 0, -sin(a))
  var out = Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
+ if not cam.is_inside_tree(): return
  var aspect = cam.get_viewport().size.aspect()
  var target = Vector3(0, center, 0) - right * h * aspect * 0.5 * side
  var far = h * 0.5 / tan(deg_to_rad(lens) * 0.5)

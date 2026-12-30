@@ -93,7 +93,8 @@ static func state(sim, u):
  if u.owner == sim.active:
   if u.has("path"): out.append("On the way")
   if u.has("link"): out.append("Linked")
-  if not sim.supplied(u): out.append("No supply")
+  if u.has("escort") and sim.Trade.ward(sim, u): out.append("Escorts a merchant")
+  if not sim.supplied(u): out.append("On its stores" if sim.larder(u) else "No supply")
   if u.get("skip", -1) == sim.turn: out.append("Waits this turn")
  return out if out else ["Ready" if u.owner != sim.active or u.mp > 0 else "Has moved"]
 

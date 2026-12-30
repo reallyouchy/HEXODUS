@@ -101,7 +101,7 @@ func run():
 	app.set_policy("Apprentices")
 	assert("Apprentices" in sim.p.policies)
 	sim.p.gov_offer=["Monarchy"]
-	assert(app.pending().any(func(t):return t[0]=="Choose government"))
+	assert(app.pending().any(func(t):return t[0] in ["Choose government","Government and policies"]))
 	app.to_government()
 	app.keep_government()
 	assert(sim.p.gov_offer.is_empty() and sim.p.gov=="Oligarchy")

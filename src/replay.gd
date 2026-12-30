@@ -17,6 +17,8 @@ func _ready():
  map.mouse_filter = Control.MOUSE_FILTER_IGNORE
  map.material = atlas.mini_mat.duplicate()
  map.material.set_shader_parameter("political", 1.0)
+ # The replay marks its places on the map as it always lies.
+ map.material.set_shader_parameter("middle", 0.0)
  atlas.paint_minimap(map.material, range(game.world.tiles.size()))
  add_child(map)
 

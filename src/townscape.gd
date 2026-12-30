@@ -633,6 +633,8 @@ func wear(hosts):
 ## Where to go on next frame when there was too much new country to furnish in one.
 var cursor = 0
 var unshown = false
+## Set as a turn ends: what the others built is then set down a little at a time, a town or a few tiles to a picture.
+var gentle = false
 func refresh(from = 0):
  if not g.w: return
  g.w.fresh()
@@ -678,10 +680,11 @@ func refresh(from = 0):
     if not w.tiles[j].water: sprawl[j] = maxf(sprawl.get(j, 0.0), clampf((r - 0.42) * 0.72, 0.0, 0.8))
  wear(hosts)
  var dirty = []
+ var load_ = 0
  for i in range(from, w.tiles.size()):
   var t = w.tiles[i]
   if not g.laid(i): continue
-  if g.streaming and dirty.size() >= (4 if from > 0 else 12):
+  if g.streaming and (load_ >= 3 if gentle else dirty.size() >= (4 if from > 0 else 12)):
    cursor = i
    break
   var res = sim.shown_res(t) if not t.cooldown else ""
@@ -706,6 +709,7 @@ func refresh(from = 0):
   if cache.has(i) and cache[i][0] == sig: continue
   changed = true
   dirty.append(i)
+  load_ += 3 if i in hosts else 1
   loosen(i)
   cache[i] = [sig, []]
   bare.erase(i)
@@ -763,6 +767,7 @@ func refresh(from = 0):
   write_pads(dirty)
   g.stacks()
  unshown = unshown or changed
+ if cursor == 0: gentle = false
  if cursor > 0 and band >= 0: return
  if unshown: g.grove_band = -1
  changed = lay_roads(hosts) or unshown

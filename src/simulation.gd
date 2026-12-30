@@ -2228,19 +2228,37 @@ func follows(c):
 
 ## The city where a faith began. It preaches far beyond its walls, draws pilgrims, and a people must hold it
 ## to win the world over to that faith.
-func consecrate(f):
+## The first prophet can preach at any city in the world, a later one only where most people already follow the faith.
+const SHRINES = 3
+func holy_cities(id): return cities.filter(func(c): return c.get("holy", -1) == id)
+func holy_ground(u, first):
+ if u == null: return null
+ for i in [u.at] + world.tiles[u.at].adj:
+  var c = city_at(i)
+  if c == null or c.has("holy") or c.get("camp", false): continue
+  if first or c.faith.get(u.owner, 0) * 2 >= c.pop and holy_cities(u.owner).size() < SHRINES: return c
+ return null
+func bearer(k):
+ for u in units: if u.get("person", "") == k: return u
+ return null
+
+func consecrate(f, chosen = null):
  var mine = towns(f.id)
+ if chosen: mine = [chosen]
  if not mine: return
  var best = mine[0]
  for c in mine: if "Sacred site" in c.built and "Sacred site" not in best.built: best = c
  best.holy = f.id
  # The first shrine goes up where the prophet spoke.
  if "Sacred site" not in best.built: best.built.append("Sacred site")
- log_event(f.id, "%s is now the holy city of your faith" % best.name)
+ if chosen and best.owner != f.id and f.faith: spread(best, "faith", f.id, 3)
+ log_event(f.id, "%s is now %s holy city of your faith" % [best.name, "the" if holy_cities(f.id).size() < 2 else "a"])
 
+## The first holy city of a faith that its own people hold, or else any that it has.
 func holy_city(id):
- for c in cities: if c.get("holy", -1) == id: return c
- return null
+ var all = holy_cities(id)
+ for c in all: if c.owner == id: return c
+ return all[0] if all else null
 
 func faithful(c):
  return c.faith.get(c.owner, 0) * 2 >= c.pop
@@ -2875,13 +2893,19 @@ func route_value():
 ## standing on a lane cut it until they leave.
 func lane_path(a, b, far = 0):
  var sail = int(has("Seafaring")) + int(has("Sailing") and has("Compass"))
- var key = Vector4i(a.at, b.at, sail, far)
- if not lane_cache.has(key): lane_cache[key] = trace_lane(a, b, sail, far)
+ # The pace of ships is part of the question: steam makes a longer way by sea the quicker one.
+ var key = Vector4i(a.at, b.at, sail + 4 * roundi(Trade.swell(self, p) * 20.0), far)
+ if not lane_cache.has(key):
+  var way = trace_lane(a, b, key.z, far)
+  # Where the quickest way is longer than the range allows, the shortest one has to do.
+  if far > 0 and (way.is_empty() or Trade.span(self, way) > far): way = trace_lane(a, b, sail, far)
+  lane_cache[key] = way
  return lane_cache[key]
 
-## The easiest way for a merchant. Water costs half as much as land, so goods take ship wherever a coast allows.
+## The quickest way for a merchant: roads count for what they save, hills, jungle, marsh and unbridged rivers for what they
+## cost, and so does every time the goods go on or off a ship.
 ## With sail 0 only land is open, 1 adds waters in sight of a shore, 2 adds the open ocean.
-## One search from a settlement finds the way to every other, so it is kept until the sea ice moves.
+## One search from a settlement finds the way to every other, so it is kept until the sea ice moves or roads are built.
 ## Tiles nobody passes through (wonders, closed water) are still reached as the end of a road.
 var lane_trees = {}
 var lane_ground = PackedByteArray()
@@ -2898,9 +2922,43 @@ func trace_lane(a, b, sail, far = 0):
  path.reverse()
  return path
 
+## What a tile of land takes from a merchant's turn, in twentieths of a move. Trade.toil says the same of a single step.
+const BARE = 20
+const LADE = 10
+const FORD = 20
+var lane_bare = PackedByteArray()
+var lane_road = PackedByteArray()
+var lane_river = PackedInt32Array()
+## The roads of the world when lanes were last laid out.
+var lane_roads = 0
+func lanes_due():
+ var now = 0
+ for i in world.tiles.size():
+  var k = world.tiles[i].get("road", "")
+  if k: now = hash(Vector3i(now, i, Highways.GRADES.find(k)))
+ if now == lane_roads: return
+ lane_roads = now
+ lane_cache.clear()
+ lane_trees.clear()
+ lane_ground.clear()
+
+func lane_step(a, b, swell20, sail):
+ var from = world.tiles[a]
+ var to = world.tiles[b]
+ var road = to.get("road", "")
+ var wet = to.water or sail > 0 and to.get("navigable", false) and not road
+ var was = from.water or sail > 0 and from.get("navigable", false) and not from.get("road", "")
+ var n = swell20 if wet else roundi(Highways.EASE[road] * 20.0) if road in Highways.EASE else BARE * (1 + int(to.kind == "Hills") + int(to.bio == "Jungle" or to.bio in Planet.WETLANDS))
+ if wet != was: n += LADE
+ elif not wet and not (road and from.get("road", "")) and (from.river == b or to.river == a): n += FORD
+ return n
+
 ## 0 never, 1 land, 2 water near a shore, 3 open sea, 4 a navigable river; 8 more for a natural wonder.
 func survey_lanes():
  lane_ground.resize(world.tiles.size())
+ lane_bare.resize(world.tiles.size())
+ lane_road.resize(world.tiles.size())
+ lane_river.resize(world.tiles.size())
  for i in world.tiles.size():
   var t = world.tiles[i]
   var code = 1
@@ -2915,10 +2973,15 @@ func survey_lanes():
    elif t.get("navigable", false): code = 4
    if world.barred(i): code += 8
   lane_ground[i] = code
+  var road = t.get("road", "")
+  lane_road[i] = int(road != "")
+  lane_river[i] = t.river
+  lane_bare[i] = roundi(Highways.EASE[road] * 20.0) if road in Highways.EASE else BARE * (1 + int(t.kind == "Hills") + int(t.bio == "Jungle" or t.bio in Planet.WETLANDS))
 
 ## With far given, the search stops where a road of that length would.
 func lane_tree(from: int, sail: int, far := 0):
  if lane_ground.size() != world.tiles.size(): survey_lanes()
+ if sail >= 4: return quick_tree(from, sail & 3, sail >> 2, far)
  var ground: PackedByteArray = lane_ground
  var tiles: Array = world.tiles
  var cost := PackedInt32Array()
@@ -2946,6 +3009,57 @@ func lane_tree(from: int, sail: int, far := 0):
     cost[i] = n
     parent[i] = here
     if code < 8 and (kind == 1 or sail > 1 or sail == 1 and kind != 3): rings[n % 3].append(i)
+  d += 1
+ return parent
+
+## The same search by time instead of distance. Half tiles of range are counted along the way, so it stops where the range does.
+func quick_tree(from: int, sail: int, swell20: int, far: int):
+ var ground: PackedByteArray = lane_ground
+ var bare: PackedByteArray = lane_bare
+ var road: PackedByteArray = lane_road
+ var river: PackedInt32Array = lane_river
+ var tiles: Array = world.tiles
+ var cost := PackedInt32Array()
+ cost.resize(tiles.size())
+ cost.fill(1 << 30)
+ var gone := PackedInt32Array()
+ gone.resize(tiles.size())
+ var parent := PackedInt32Array()
+ parent.resize(tiles.size())
+ parent.fill(-1)
+ cost[from] = 0
+ const RING = 128
+ var rings = []
+ for k in RING: rings.append([])
+ rings[0].append(from)
+ var d := 0
+ var idle := 0
+ var most := far * 2 + 2 if far > 0 else 1 << 30
+ while idle < RING:
+  var ring_now: Array = rings[d % RING]
+  if ring_now.is_empty():
+   idle += 1
+   d += 1
+   continue
+  rings[d % RING] = []
+  idle = 0
+  for here: int in ring_now:
+   if cost[here] != d or gone[here] >= most: continue
+   var at := ground[here] & 7
+   var was := at == 2 or at == 3 or at == 4 and sail > 0 and road[here] == 0
+   for i: int in tiles[here].adj:
+    var code := ground[i]
+    if code == 0: continue
+    var kind := code & 7
+    var wet := kind == 2 or kind == 3 or kind == 4 and sail > 0 and road[i] == 0
+    var n := d + (swell20 if wet else bare[i])
+    if wet != was: n += LADE
+    elif not wet and (road[i] == 0 or road[here] == 0) and (river[here] == i or river[i] == here): n += FORD
+    if cost[i] <= n: continue
+    cost[i] = n
+    parent[i] = here
+    gone[i] = gone[here] + (1 if kind == 2 or kind == 3 else 2)
+    if code < 8 and (kind == 1 or sail > 1 or sail == 1 and kind != 3): rings[n % RING].append(i)
   d += 1
  return parent
 
@@ -3096,7 +3210,7 @@ func provoke(id):
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
 ## Why no gift can go to this people, clan or city state now: each takes one a turn.
-func gift_bar(id, f = p): return "They had your gift this turn. The next can go out next turn" if f.get("gifted", {}).get(id, -1) == turn else ""
+func gift_bar(id, f = p): return "They had your gift this turn. The next can go out next turn" if f.get("gifted", {}).get(id, -1) == turn else ("You are at war with them" if id < players.size() and id in f.war else "")
 func gifted(f, id):
  if not f.has("gifted"): f.gifted = {}
  f.gifted[id] = turn
@@ -3367,8 +3481,11 @@ func use_person(k, belief = "", rite = {}):
  match PEOPLE[k][0]:
   "Prophet":
    if Faiths.closed(self, p): return Faiths.closed(self, p) + ". Send the prophet to spread it"
-   var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief))
+   var ground = holy_ground(bearer(k), not p.faith)
+   var founding = not p.faith
+   var why = Faiths.reform(self, p, belief if belief else Faiths.pick_belief(self, p)) if p.faith else Faiths.found(self, p, rite if rite else Faiths.default_rite(self, p, belief), ground)
    if why: return why
+   if ground and not founding: consecrate(p, ground)
   "Merchant":
    if has("Currency"): p.stock.Gold += PEOPLE[k][2]
    else: gain(p, "Wood", 8)
@@ -3423,6 +3540,7 @@ func person_ready(u):
  if u.mp <= 0: return "Rest until next turn"
  var kind = PEOPLE[u.person][0]
  if kind == "Prophet" and Faiths.closed(self, players[u.owner]): return "" if preach_target(u) else "Move beside a settlement to spread your faith"
+ if kind == "Prophet" and holy_ground(u, not players[u.owner].faith): return ""
  return Patrons.missing(self, u)
 
 ## Hunter-gatherers live off the land like soldiers do, so beyond home ground they need a supply line as well.
@@ -3432,6 +3550,17 @@ func supply_wait(u): return maxi(0, u.get("supply_due", 0) - turn) if u.supply !
 func supplied(u):
  if self_fed(u.kind) or UNITS[u.kind][7] in ["Air", "Space", "Missile"] or Gifts.can(self, players[u.owner], "nosupply"): return true
  return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and supply_wait(u)==0 and not u.get("unpaid",false) and not supply_path(u).is_empty())
+
+## Troops carry stores for the days without a supply line: one turn's worth at first, and more as a people learns to keep food,
+## to cart it and to pack it in tins. Foragers and those who are used to the march make it last a turn longer.
+const LARDER = {"Pottery": 1, "Wheel": 1, "Steam Engine": 1, "Automation": 1}
+func larder_room(u):
+ var n = 1 + int(Gifts.trained(u, "forage") > 0)
+ for k in LARDER: n += int(has(k, players[u.owner]))
+ return n
+func larder(u): return clampi(int(u.get("larder", larder_room(u))), 0, larder_room(u))
+## In reach of supply, or still living on what it carries.
+func fed(u): return supplied(u) or larder(u) > 0
 
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
 ## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
@@ -3558,7 +3687,7 @@ func power(u):
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  v = Faiths.power(self, u, v)
  if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
- return roundi(v * (0.65 if not supplied(u) else 1.0) * Siege.weight(u))
+ return roundi(v * (0.65 if not fed(u) else 1.0) * Siege.weight(u))
 
 func population(id): return Bands.people(self, id)
 
@@ -3826,6 +3955,7 @@ func step(u, id):
   escort.erase("fortified")
   see_unit(p, escort)
  u.at = id
+ if not Trade.leading: u.erase("escort")
  u.erase("fortified")
  u.erase("blockade")
  if world.waterway(id): act("voyage")
@@ -3837,7 +3967,7 @@ func bury():
  for u in units.duplicate():
   if u.hp > 0: continue
   units.erase(u)
-  var why = "without supply" if not supplied(u) else "to the elements"
+  var why = "without supply" if not fed(u) else "to the elements"
   log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why], u.at)
 
 var last_combat = []
@@ -4009,9 +4139,20 @@ func pillage_check(u):
  if civilian(u) or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
  if u.mp <= 0: return "Movement spent"
  var t = world.tiles[u.at]
- if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) and (t.improvement or t.get("building", "") or Highways.ranked(t) > 1 or t.get("cable", false) or t.get("pipe", false)): return ""
+ if t.owner >= 0 and Intrigue.open_to(self, u, t.owner):
+  if spoils(t): return ""
+  if (t.get("broken", "") or t.get("building", "") and t.get("ruined", false)) and not sacked(u): return "Nothing is left to pillage here until it is mended"
  if sacked(u): return ""
  return "Stand on enemy infrastructure, or beside an enemy city below 60% health"
+
+## What on a tile can still be pillaged: its works first, then the building on it, then roads and lines. Each goes once, and
+## cannot be pillaged again before somebody has mended it.
+func spoils(t):
+ if t.improvement: return "works"
+ var k = t.get("building", "")
+ if k and not t.get("ruined", false) and k not in WONDERS and k != "Palace" and towns(t.owner).any(func(c): return k in c.built and c.get("sites", {}).has(k) and is_same(world.tiles[c.sites[k]], t)): return "building"
+ if Highways.ranked(t) > 1: return "road"
+ return "line" if t.get("cable", false) or t.get("pipe", false) else ""
 
 func sacked(u):
  for i in world.tiles[u.at].adj:
@@ -4026,18 +4167,19 @@ func pillage(u):
  var loser = t.owner
  var what = ""
  Strata.blame(self, u.at, "pillaged by %s" % label(p.id))
- if Intrigue.open_to(self, u, t.owner) and t.improvement:
+ var prize = spoils(t) if t.owner >= 0 and Intrigue.open_to(self, u, t.owner) else ""
+ if prize == "works":
   what = Instead.wreck(self, u.at)
- elif Intrigue.open_to(self, u, t.owner) and t.get("building", ""):
+ elif prize == "building":
   what = t.building
   for c in towns(loser):
    if c.get("sites", {}).get(what, -1) == u.at:
     Instead.damage(self, c, what)
- elif Intrigue.open_to(self, u, t.owner) and Highways.ranked(t) > 1:
+ elif prize == "road":
   what = t.road
   t.road = "Path"
   lane_cache.clear()
- elif Intrigue.open_to(self, u, t.owner) and (t.get("cable", false) or t.get("pipe", false)):
+ elif prize == "line":
   what = "Power lines" if t.get("cable", false) else "Water main"
   t.erase("cable" if t.get("cable", false) else "pipe")
  else:
@@ -4704,8 +4846,7 @@ func standings(f):
  var lead = influence_lead(f)
  var cult = clamp(0.7 * minf(1.0, cult_share / Life.DATA.cultural_share) + 0.3 * clampf(lead / float(Life.DATA.influence_lead), 0.0, 1.0), 0.0, 1.0)
  var faith_share = float(faithful_n) / n
- var holy = holy_city(f.id)
- var holds = holy != null and holy.owner == f.id
+ var holds = holy_cities(f.id).any(func(c): return c.owner == f.id)
  var rel = clamp(0.8 * faith_share / Life.DATA.faith_share + 0.2 * minf(1.0, float(faith_civs.size()) / Life.DATA.faith_peoples), 0.0, 1.0) if f.faith else 0.0
  var wealth = f.stock.Gold + f.bank
  var total = 0
@@ -4719,7 +4860,7 @@ func standings(f):
  return [
   ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals" % [int(pop_share * 100), held, crowns], mine.size() >= 4 and held >= crowns, "Dominion"],
   ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= WORLD_AGE and everyone.size() >= 12 and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
-  ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   retake your holy city"]) if f.faith else "Found a faith with a great prophet", f.age >= WORLD_AGE and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
+  ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   take a holy city of your faith"]) if f.faith else "Found a faith with a great prophet", f.age >= WORLD_AGE and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
   ["Economic", eco, "%d%% of world wealth   ·   %d gold   ·   %d routes" % [int(wealth_share * 100), wealth, f.routes.size()], f.age >= WORLD_AGE and wealth_share >= Life.DATA.economic_share and wealth >= Life.DATA.wealth and f.routes.size() >= 1, "Economic hegemony"],
   ["Scientific", sci, "%d of 6 space projects   ·   %d technologies" % [launched, f.tech.size()], "Exodus" in f.projects, "Galactic exodus"],
   ["Diplomatic", dip, "%d%% of council votes lean your way   ·   win a world election with more than half" % int(backing * 100), f.get("elected", false), "League of nations"]]
@@ -4917,8 +5058,10 @@ func ai():
   while trad_due(p) >= 0: p.trad[trad_due(p)] = trad_options(p)[0]
  ai_rule()
  Rival.survive(self, p)
+ if breath.is_valid(): await breathe()
  Rival.spend(self, p)
  for c in towns(p.id):
+  if breath.is_valid(): await breathe()
   var foes = bombard_targets(c)
   if foes: bombard(c, foes[0])
  for name in p.people.duplicate():
@@ -4955,13 +5098,18 @@ func ai():
    if id < players.size() and id >= humans and accord_gate(id, "Trade pact") == "":
     diplomacy(id, "Trade pact")
     break
+ if breath.is_valid(): await breathe()
  petition()
+ if breath.is_valid(): await breathe()
  Life.war_plan(self)
+ if breath.is_valid(): await breathe()
  Intrigue.ai(self)
  for c in towns(p.id):
+  if breath.is_valid(): await breathe()
   if c in cities and Works.partner(self, c): Works.form_megalopolis(self, c)
   if c in cities and Works.planet_check(self, c) == "": Works.form_planet_city(self, c)
  for c in towns(p.id):
+  if breath.is_valid(): await breathe()
   c.focus = "Production" if at_hand(c, "Wood") + at_hand(c, "Stone") < 6 and c.pop > 1 else "Balanced"
   # A camp puts its farm before everything else, or it will not last.
   if nomadic(c) and has("Agriculture") and order_name(c.job) != "Farm":
@@ -5050,6 +5198,7 @@ func ai():
     else: best = ""
    if best: c.job = best
  for u in troops(p.id):
+  if breath.is_valid(): await breathe()
   if u not in units or not u.mp: continue
   if u.kind == "Hunter-gatherer":
    var game = world.tiles[u.at].adj.map(func(i): return beast_at(i)).filter(func(b): return b != null and (Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
@@ -5189,7 +5338,7 @@ func ai():
    var hop = approach(u, goal)
    if hop >= 0: step(u, hop)
   elif u.kind == "Settler": step(u, opts.back())
-  elif world.near(u.at,p.home)>5 or (u.hp<70 and not supplied(u)):step(u,opts[0])
+  elif world.near(u.at,p.home)>5 or (u.hp<70 and not fed(u)):step(u,opts[0])
   else: step(u, opts[(u.uid + turn) % opts.size()])
  project()
  if Projects.spacefaring(p): Realms.think(self, p)
@@ -5217,10 +5366,12 @@ func finish_player():
   for q in posts:
    if tax and has("Currency") and Clans.standing(self, p, q) > 0: p.stock.Gold += tax
    if levy and q.type == "Envoy" and q.get("overlord", -1) == p.id and not q.get("fallen", false): capital(p.id).prod += levy
+ if breath.is_valid(): await breathe()
  research()
  var orng = RandomNumberGenerator.new()
  orng.seed = hash([world.world_seed, turn, p.id, "ops"])
  statecraft.run(self, p, orng)
+ if breath.is_valid(): await breathe()
  Governors.play(self, p)
  accord_turn()
  Intrigue.turn(self, p)
@@ -5228,14 +5379,19 @@ func finish_player():
  if statecraft.active(self, "Orbital commons") and has("Rocketry"): gain(p, "Components", 1)
  if statecraft.active(self, "Galactic commons") and has("Interstellar Propulsion"): gain(p, "Components", 2)
  if p.id >= humans and turn % 3 == p.id % 3: statecraft.ai_spy(self, p, orng)
+ if breath.is_valid(): await breathe()
  Works.grid(self, p)
  Highways.pour(self, p)
+ if breath.is_valid(): await breathe()
  industry.run(self, p)
  space_turn()
+ if breath.is_valid(): await breathe()
  Realms.turn(self, p)
+ if breath.is_valid(): await breathe()
  Trade.sync(self, p.id)
  tally(p)
  haul(p)
+ if breath.is_valid(): await breathe()
  Money.turn(self, p)
  Economy.turn(self, p)
  Ledger.turn(self, p)
@@ -5250,8 +5406,10 @@ func finish_player():
   pay_supply(u)
   var adrift = in_deep(u)
   if supplied(u):
+   u.larder = larder_room(u)
    if not adrift: u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
    u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
+  elif larder(u) > 0: u.larder = larder(u) - 1
   else:
    u.hp -= roundi(Life.loss(self, u) * (0.5 if Gifts.trained(u, "forage") else 1.0))
    # A people with no home yet grows weak without food, but it does not starve to the last soul.
@@ -5263,6 +5421,7 @@ func finish_player():
   u.road = false
  Faiths.mend(self, p)
  for u in troops(p.id): if u.has("trade"): Trade.advance(self, u)
+ if breath.is_valid(): await breathe()
  Trade.sync(self, p.id)
  if p.id >= humans: Treasures.house_all(self, p)
  skies.apply_units(self, p)
@@ -5349,6 +5508,15 @@ func idles(f):
 ## Called before each side moves with its id, "hordes" for the barbarians or "states" for the city states, so that a screen
 ## can show whose turn it is. Left empty, a round is played in one go.
 var turn_watch = Callable()
+## Called now and then while the others think, so that the picture never stands still for long. Without it nothing waits.
+var breath = Callable()
+var breathed = 0
+const BITE = 12
+func breathe():
+ if Time.get_ticks_msec() - breathed < BITE: return
+ await breath.call()
+ breathed = Time.get_ticks_msec()
+
 func next_turn():
  brisk = true
  await play_round()
@@ -5360,7 +5528,7 @@ func play_round():
  # Whoever is under way goes on as the turn ends, so that everyone stands ready with all their moves when the next begins.
  if active < maxi(1, humans) and not p.has("dormant"): march()
  while true:
-  finish_player()
+  await finish_player()
   if winner >= 0: return
   active = (active + 1) % players.size()
   if active == 0:
@@ -5368,21 +5536,31 @@ func play_round():
    turn += 1
    for t in world.tiles:
     t.cooldown = max(0, t.cooldown - 1)
+   if turn % 3 == 0: lanes_due()
+   if breath.is_valid(): await breathe()
    omens()
+   if breath.is_valid(): await breathe()
    hazards.play_round(self)
+   if breath.is_valid(): await breathe()
    Strata.survey(self)
+   if breath.is_valid(): await breathe()
    Starfolk.round_(self)
    if turn_watch.is_valid(): await turn_watch.call("hordes")
    Wildlife.play_round(self)
+   if breath.is_valid(): await breathe()
    Hordes.play_round(self)
    var srng = RandomNumberGenerator.new()
    srng.seed = hash([world.world_seed, turn, "state"])
    skies.step(world, srng, turn)
    shifts.clear()
+   if breath.is_valid(): await breathe()
    society.play_round(self, srng)
+   if breath.is_valid(): await breathe()
    Ledger.round_(self, srng)
+   if breath.is_valid(): await breathe()
    Stocks.round_(self, srng)
    shifts.clear()
+   if breath.is_valid(): await breathe()
    Life.markets(self)
    for f in players:
     Market.ease(f)
@@ -5390,10 +5568,12 @@ func play_round():
     if f.id >= humans and not f.has("dormant"): Taxes.ai(self, f)
    if turn_watch.is_valid(): await turn_watch.call("states")
    Clans.play_round(self, srng)
+   if breath.is_valid(): await breathe()
    Siege.sort_out(self)
    Bands.bury(self)
    statecraft.schisms(self)
    offers = offers.filter(func(o): return turn - o.get("turn", turn) < 10)
+   if breath.is_valid(): await breathe()
    statecraft.congress_round(self, srng)
   p = players[active]
   if p.has("dormant"):
@@ -5406,10 +5586,12 @@ func play_round():
   if idles(p): continue
   if turn_watch.is_valid(): await turn_watch.call(p.id)
   shifts.clear()
-  ai()
+  await ai()
   shifts.clear()
+  if breath.is_valid(): await breathe()
   Clans.ai(self, p)
  Scenario.play_round(self)
+ if breath.is_valid(): await breathe()
  crown_due()
  refresh_vision(p)
  wake_guards()
@@ -5446,7 +5628,7 @@ func watch_round():
  p = players[0]
  if not p.has("dormant"):
   shifts.clear()
-  ai()
+  await ai()
   shifts.clear()
   Clans.ai(self, p)
  next_turn()

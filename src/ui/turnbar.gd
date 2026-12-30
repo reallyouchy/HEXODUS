@@ -36,6 +36,7 @@ static func start(app_):
  app_.get_viewport().gui_release_focus()
  if is_instance_valid(app_.notice): app_.notice.queue_free()
  sim.turn_watch = me.turn_to
+ sim.breath = me.breathe
  return me
 
 func fast(): return hurry or slow >= 3 or app.quick_turns
@@ -64,9 +65,26 @@ func hand_on(who):
  stood = {}
  if who is int: for u in app.sim.troops(who): stood[u.uid] = u.at
 
+## One picture in the middle of a side's turn. What the game was in the middle of working out is put back just as it was.
+func breathe():
+ if fast() and Time.get_ticks_msec() - since < maxi(60, 5 * cost): return
+ var sim = app.sim
+ var keep = [sim.p, sim.active, sim.brisk, sim.shifts]
+ sim.brisk = false
+ sim.shifts = {}
+ sim.p = viewer
+ sim.active = viewer.id
+ await frame()
+ since = Time.get_ticks_msec() if fast() else since
+ sim.p = keep[0]
+ sim.active = keep[1]
+ sim.brisk = keep[2]
+ sim.shifts = keep[3]
+
 func finish():
  await through_own_eyes(act)
  app.sim.turn_watch = Callable()
+ app.sim.breath = Callable()
  if fast():
   app.sim.clashes.clear()
   app.g.quick = true

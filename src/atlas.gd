@@ -7,6 +7,8 @@ var game
 var globe
 var ui
 var mini_mat
+## Where on the way round the world the middle of the small map lies, from 0 to 1. It is the home of the people in play.
+var mini_mid = 0.0
 var mini_world = null
 var mini_seen = -1
 var mini_who = -1
@@ -374,6 +376,23 @@ func draw_units(idx):
  draw_ores()
  for b in badges: badge(b, idx)
 
+## The outline of a heater shield round a badge, closed, in even steps from the middle of its top edge.
+static var SHIELD = shield()
+static func shield():
+ var side = [Vector2(0, -18), Vector2(8, -16.4), Vector2(16.5, -17)]
+ for k in range(1, 13):
+  var f = k / 12.0
+  # Straight down at first, then drawn in to the point.
+  side.append(Vector2(16.5 * sqrt(maxf(0.0, 1.0 - pow(f, 2.6))), -17 + 38.0 * f))
+ var line = side.duplicate()
+ for k in range(side.size() - 2, -1, -1): line.append(Vector2(-side[k].x, side[k].y))
+ var out = PackedVector2Array()
+ for k in range(1, line.size()):
+  var n = maxi(1, roundi(line[k].distance_to(line[k - 1]) / 2.0))
+  for j in n: out.append(line[k - 1].lerp(line[k], float(j) / n))
+ out.append(line[0])
+ return out
+
 func badge(b, idx):
  var pos = b[0]
  var u = b[1][0]
@@ -381,9 +400,19 @@ func badge(b, idx):
  var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
  var col = ENEMY if foe else game.hue(game.players[u.owner])
  if b[2] != null: draw_line(pos, b[2], Color(col, 0.55), 1.4, true)
- draw_circle(pos, 16, Color("5a1814") if foe else Arms.deep(game, u.owner))
- draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
- draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
+ var ground = Color("5a1814") if foe else Arms.deep(game, u.owner)
+ if u.get("fortified", false) or u.get("guard", false) or u.get("defend", false):
+  # Whoever has dug in or stands guard carries a shield. Its rim is the health, from the top round by the right.
+  var rim = PackedVector2Array()
+  for v in SHIELD: rim.append(pos + v)
+  draw_colored_polygon(rim, ground)
+  draw_polyline(rim, Color(col, 0.28), 2.6, true)
+  var part = rim.slice(0, clampi(roundi(u.hp * 0.01 * (rim.size() - 1)), 1, rim.size() - 1) + 1)
+  draw_polyline(part, col, 2.6, true)
+ else:
+  draw_circle(pos, 16, ground)
+  draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
+  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
  picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
  # Two pips for a division, three for a corps and four for an army.
@@ -1299,6 +1328,11 @@ func smooth_minimap():
  if mini_world != game.world:
   mini_world = game.world
   grid(mini_mat, game.world)
+ var core = game.p.get("home", -1)
+ if core >= 0 and core < game.world.tiles.size():
+  var v = game.world.tiles[core].p
+  mini_mid = atan2(v.x, v.z) / TAU
+ mini_mat.set_shader_parameter("middle", mini_mid)
  paint_minimap(mini_mat, game.p.seen)
  paint_holders()
 

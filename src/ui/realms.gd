@@ -501,6 +501,17 @@ static func spot(app, a, scale, place, facts, y, brief = false):
   ui.fit(ui.txt(a, q.name, 126, y, 170, 26, 17, Color(q.color), true), 168)
   ui.txt(a, "%s Age\n%s\nStrength %d" % [sim.AGES[sim.Aliens.age(sim, q)], sim.Aliens.TRAITS[sp.base].capitalize().left(1) + sim.Aliens.TRAITS[sp.base].substr(1), R.garrison(sim, sim.p, q)], 126, y + 26, 170, 100, 13, ui.TEXT, false, 0, true)
   y += 138
+  y = company(ui, a, y, sim, sp, sim.Aliens.age(sim, q))
+  # The beasts are known once a probe has walked among them.
+  if sim.p.stars.probed.has(sim.galaxy.systems[q.home].name):
+   var wild = sim.Aliens.wild(sim, place if scale != "stellar" else sim.galaxy.systems[q.home].name)
+   var beasts = Legions.fauna(wild)
+   if beasts:
+    ui.txt(a, "THEIR ANIMALS", 8, y, 288, 22, 13, ui.GOLD)
+    var rows = []
+    for k in 10: rows.append([beasts[k * 7 % beasts.size()].mesh, 0.5, (k % 5 - 2) * 0.62, 0.56 - 0.6 * int(k / 5)])
+    portrait(ui, a, 8, y + 24, 296, 116, Legions.line_up(rows))
+    y += 150
  var who = sim.Starfolk.at(sim, place)
  if who and sim.Starfolk.known(sim, sim.p, who) and not seen:
   var e = sim.Starfolk.row(sim, who)
@@ -508,6 +519,7 @@ static func spot(app, a, scale, place, facts, y, brief = false):
   ui.fit(ui.txt(a, who, 126, y, 170, 26, 17, Color(e.color), true), 168)
   ui.txt(a, "%s\n%s\nStrength %d" % [{"empire": "Their star", "port": "Free port", "corsair": "Corsair den"}[e.kind], e.leader, sim.Starfolk.walls(sim, e, place)], 126, y + 26, 170, 100, 13, ui.TEXT, false, 0, true)
   y += 138
+  y = company(ui, a, y, sim, sim.Starfolk.body(sim, who), sim.Starfolk.age(sim, who))
  var wonder = sim.Finds.marvel(sim, place)
  if wonder and (sim.p.stars.probed.has(place) or sim.p.space.probed.has(place) or sim.p.stars.get("charted", {}).has(place)):
   var row = sim.Finds.MARVELS[wonder]
@@ -567,6 +579,22 @@ static func standing(app, a, scale, place, y):
  return y + 50
 
 ## A small stage with one figure on it, turning slowly.
+## What a people sends into the field, one of each work, as they are in its present age.
+const Legions = preload("res://src/legions.gd")
+static func company(ui, a, y, _sim, sp, age):
+ ui.txt(a, "THEIR COMPANIES", 8, y, 288, 22, 13, ui.GOLD)
+ var strain = Legions.strain(sp)[0]
+ ui.txt(a, strain.left(1).to_upper() + strain.substr(1) + " strain", 150, y, 154, 22, 13, ui.MUTED, false, 2)
+ var roles = Legions.ROLES.keys()
+ var rows = []
+ for k in roles.size(): rows.append([Legions.unit(sp, roles[k], age), 0.5, (k % 5 - 2) * 0.62, 0.56 - 0.6 * int(k / 5)])
+ var hold = portrait(ui, a, 8, y + 24, 296, 116, Legions.line_up(rows))
+ # A name for each of them under the pointer.
+ for k in roles.size():
+  var tip = ui.put(hold.get_parent(), Control.new(), 8 + (k % 5) * 59, y + 24 + int(k / 5) * 58, 59, 58)
+  tip.tooltip_text = Legions.title(sp, roles[k], age)
+ return y + 150
+
 static func portrait(ui, parent, x, y, w, h, figure):
  var hold = ui.put(parent, SubViewportContainer.new(), x, y, w, h)
  hold.stretch = true
@@ -590,10 +618,12 @@ static func portrait(ui, parent, x, y, w, h, figure):
  world.environment.ambient_light_energy = 0.45
  vp.add_child(world)
  vp.add_child(figure)
- figure.rotation.y = -0.4
- var tw = figure.create_tween().set_loops()
- tw.tween_property(figure, "rotation:y", 0.5, 3.5).set_trans(Tween.TRANS_SINE)
- tw.tween_property(figure, "rotation:y", -0.4, 3.5).set_trans(Tween.TRANS_SINE)
+ # One figure turns to and fro. In a row each turns on its own spot.
+ for f in (figure.get_children() if figure is not MeshInstance3D else [figure]):
+  f.rotation.y = -0.4
+  var tw = f.create_tween().set_loops()
+  tw.tween_property(f, "rotation:y", 0.5, 3.5).set_trans(Tween.TRANS_SINE)
+  tw.tween_property(f, "rotation:y", -0.4, 3.5).set_trans(Tween.TRANS_SINE)
  var cam = Camera3D.new()
  vp.add_child(cam)
  cam.fov = 30
