@@ -289,8 +289,6 @@ class Chamber extends Control:
   {"kind": "web", "wall": Color("f6f3fb"), "dark": Color("2a3152"), "pit": Color("161c38"), "low": Color("6272a0"), "high": Color("b4c1e4"), "desk": Color("f2eef8"), "edge": Color("ffffff"), "line": Color("f3c8f0"), "stairs": Color("7d8cc0"), "dais": Color("252e58"), "chair": Color("3c4670")}]
  ## The halls of the space ages are built otherwise, each in its own way. See halls.gd.
  const BEYOND = ["star", "spiral", "web"]
- ## What their walls take from the depth of the hall.
- func depth(): return 26.0 if LOOKS[clampi(age, 0, LOOKS.size() - 1)].kind in BEYOND else 0.0
  const FLAGS = [Color("b23a3a"), Color("2f6fb0"), Color("d8a93a"), Color("3f8a55"), Color("7a4a9a"), Color("d77a35")]
 
  func fan(mid, r0, r1, a0, a1, c):
@@ -821,7 +819,7 @@ static func seat_all(app, hall, benches, c, open):
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
  # The aisle always runs down the middle, however many sit on either side.
  var arc = hall.SWEEP - 0.045
- var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0 - hall.depth(), arc, most)
+ var rows = func(side, most): return rows_for(maxi(1, sides[side].size()), hall.size.x / 2.0 - 20.0, arc, most)
  # Both halves seat faces of one size, so that their tiers meet across the aisle, unless one side is so much fuller
  # that the other would stand half empty.
  var one = int(minf(rows.call(0, 44)[0][1], rows.call(1, 44)[0][1]))

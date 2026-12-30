@@ -1,6 +1,6 @@
 extends RefCounted
-## The council halls of the three space ages, each built in its own way. The Planetary hall is a hull of thick plates, the Stellar
-## hall stands on broad ribs with sails of light between them, and the Galactic hall hardly stands at all: its tiers float round free rings.
+## The council halls of the three space ages. The rows of seats lie as in every other hall, and what surrounds them changes: the Planetary
+## hall is plates, consoles and a docking ring, the Stellar hall gold and inlay with steps that widen, and the Galactic hall floats.
 ## Everything is drawn on the chamber `h`, from above, round the point `mid`.
 
 static func sector(h, mid, r0, r1, a0, a1, c, n = 10):
@@ -23,60 +23,62 @@ static func well(h, wide, side):
 static func draw(h, mid, wide):
  match h.look.kind:
   "star": hull(h, mid, wide)
-  "spiral": sails(h, mid, wide)
+  "spiral": gilded(h, mid, wide)
   "web": afloat(h, mid, wide)
+
+## The rows of seats lie where they lie in every hall of the game: one unbroken step for each, with one long desk before it.
+static func row(h, mid, ring, side, deck, desk, edge, lit):
+ var r = ring[0]
+ var px = ring[1]
+ var a0 = h.ends(side)[0]
+ var a1 = h.ends(side)[1]
+ h.draw_arc(mid, r - px - 19.0, a0, a1, 120, Color(0, 0, 0, 0.34), 7.0, true)
+ h.draw_arc(mid, r, a0, a1, 120, deck, px * 2.0 + 26.0, true)
+ h.draw_arc(mid, r - px - 7.0, a0, a1, 120, desk, 11.0, true)
+ h.draw_arc(mid, r - px - 2.0, a0, a1, 120, edge, 1.5, true)
+ h.draw_arc(mid, r - px - 14.0, a0, a1, 120, Color(lit, 0.7), 2.4, true)
 
 # ---------------------------------------------------------------- Planetary: plates and consoles
 static func hull(h, mid, wide):
  var k_ = h.look
- h.half(mid, wide - 20, k_.pit)
+ h.half(mid, wide - 8, k_.pit)
  # The floor: staggered plates, light and dark, with guide lights let into the seams.
  var rows = maxi(4, int((wide - 154.0) / 46.0))
  for j in rows:
-  var r0 = lerpf(118.0, wide - 36.0, j / float(rows))
-  var r1 = lerpf(118.0, wide - 36.0, (j + 1) / float(rows))
+  var r0 = lerpf(118.0, wide - 14.0, j / float(rows))
+  var r1 = lerpf(118.0, wide - 14.0, (j + 1) / float(rows))
   var n = 8 + j * 3
   for x in n:
    var a = PI + PI * x / n
    sector(h, mid, r0 + 1.2, r1 - 1.2, a + 1.6 / r0, a + PI / n - 1.6 / r0, k_.pit.lightened([0.07, 0.13, 0.1][(x + j * 2) % 3]), 5)
   if j % 2 == 1: for x in n * 2: h.draw_arc(mid, r0, PI + PI * (x + 0.3) / (n * 2.0), PI + PI * (x + 0.7) / (n * 2.0), 6, Color(k_.line, 0.5), 2.0, true)
- # The hull: thirteen thick plates, flush and plain.
- sector(h, mid, wide - 37, wide - 3, PI, TAU, k_.dark, 90)
- for j in 13:
-  var a0 = PI + PI * j / 13.0 + 0.005
-  var a1 = PI + PI * (j + 1) / 13.0 - 0.005
-  var c = k_.wall if j % 2 == 0 else k_.wall.darkened(0.1)
-  sector(h, mid, wide - 36, wide - 1, a0, a1, c.darkened(0.22), 16)
-  sector(h, mid, wide - 32, wide - 1, a0, a1, c, 16)
-  h.draw_arc(mid, wide - 34, a0, a1, 16, Color(k_.line, 0.7), 2.0, true)
- # Tiers of modules bolted side by side, each with a console and its screen.
+ # The hull: one thick, plain band.
+ sector(h, mid, wide - 14, wide, PI, TAU, k_.wall, 90)
+ h.draw_arc(mid, wide - 14, PI, TAU, 160, k_.dark, 2.0, true)
+ # Tiers with plate seams, and a screen let into the desk before every seat.
  for side in 2:
   var n = h.rings[side].size()
   for j in n:
    var ring = h.rings[side][j]
    var r = ring[0]
    var px = ring[1]
-   var tone = k_.low.lerp(k_.high, float(n - j) / n)
    var at = seats(h, side, ring)
-   var split = maxi(1, int(at[1] * r / 105.0))
-   var step = at[1] / split
-   sector(h, mid, r - px - 13, r + px + 12, h.ends(side)[0], h.ends(side)[1], tone.darkened(0.45), 40)
-   for x in ring[2] * split:
-    var a = at[0] + step * x
-    sector(h, mid, r - px - 10, r + px + 9, a + 2.0 / r, a + step - 2.0 / r, tone if x % 2 == 0 else tone.lightened(0.07), 6)
-    sector(h, mid, r - px - 27, r - px - 10, a + step * 0.1, a + step * 0.9, Color(0, 0, 0, 0.35), 6)
-    sector(h, mid, r - px - 25, r - px - 12, a + step * 0.12, a + step * 0.88, k_.desk, 6)
-    sector(h, mid, r - px - 22, r - px - 16, a + step * 0.3, a + step * 0.7, k_.stairs.darkened(0.35), 6)
-    h.draw_arc(mid, r - px - 19, a + step * 0.34, a + step * 0.66, 8, k_.line, 2.2, true)
+   row(h, mid, ring, side, k_.low.lerp(k_.high, float(n - j) / n), k_.desk, k_.edge, k_.line)
+   for x in ring[2]:
+    var a = at[0] + at[1] * x
+    if x: h.draw_line(mid + Vector2.from_angle(a) * (r - px), mid + Vector2.from_angle(a) * (r + px + 12), Color(0, 0, 0, 0.22), 2.0, true)
+    var m = a + at[1] / 2.0
+    h.draw_arc(mid, r - px - 7, m - 15.0 / r, m + 15.0 / r, 8, k_.stairs.darkened(0.35), 7.0, true)
+    h.draw_arc(mid, r - px - 7, m - 12.0 / r, m + 12.0 / r, 8, k_.line, 2.2, true)
  # The sill of the hull, in blocks.
  for side in [-1, 1]: for j in 9:
   var x0 = lerpf(112.0, wide, j / 9.0)
   h.draw_rect(Rect2(mid.x + (x0 + 1.5 if side > 0 else -x0 - (wide - 112.0) / 9.0 + 1.5), mid.y - 5, (wide - 112.0) / 9.0 - 3, 11), k_.wall if j % 2 else k_.wall.darkened(0.15))
  # A gangway of grating between two rails.
- h.draw_line(mid + Vector2(0, -112), mid + Vector2(0, -wide + 36), k_.dark, 34.0)
- for y in range(116, int(wide) - 38, 7): h.draw_line(mid + Vector2(-13, -y), mid + Vector2(13, -y), k_.stairs, 3.0)
- for y in range(130, int(wide) - 46, 42): h.draw_polyline(PackedVector2Array([mid + Vector2(-9, -y), mid + Vector2(0, -y - 8), mid + Vector2(9, -y)]), k_.line, 2.4, true)
- for x in [-16, 16]: h.draw_line(mid + Vector2(x, -112), mid + Vector2(x, -wide + 36), k_.wall, 4.0)
+ h.draw_line(mid + Vector2(0, -112), mid + Vector2(0, -wide + 14), k_.dark, 34.0)
+ for y in range(116, int(wide) - 16, 7): h.draw_line(mid + Vector2(-13, -y), mid + Vector2(13, -y), k_.stairs, 3.0)
+ for y in range(130, int(wide) - 24, 42): h.draw_polyline(PackedVector2Array([mid + Vector2(-9, -y), mid + Vector2(0, -y - 8), mid + Vector2(9, -y)]), k_.line, 2.4, true)
+ for x in [-16, 16]: h.draw_line(mid + Vector2(x, -112), mid + Vector2(x, -wide + 14), k_.wall, 4.0)
  # The dais: a docking ring of twelve clamps, a gap, and the platform inside it.
  h.draw_circle(mid, 120, Color(0, 0, 0, 0.35), true, -1.0, true)
  h.draw_circle(mid, 116, k_.dark, true, -1.0, true)
@@ -90,16 +92,11 @@ static func hull(h, mid, wide):
  for j in 3: h.draw_arc(mid, 42 + j * 18, 0, TAU, 80, Color(k_.line, 0.26), 1.2, true)
  for e in [[42, 0.3], [60, 2.8], [78, 5.6], [78, 3.5]]: h.draw_circle(mid + Vector2.from_angle(e[1]) * e[0], 2.8, Color(k_.line, 0.6), true, -1.0, true)
 
-# ---------------------------------------------------------------- Stellar: ribs, sails and terraces
-static func sails(h, mid, wide):
+# ---------------------------------------------------------------- Stellar: gold and inlay
+static func gilded(h, mid, wide):
  var k_ = h.look
- var n = 15
- var foot = wide - 46.0
+ var foot = wide - 15.0
  h.half(mid, foot + 3, k_.dark)
- # Sails hang between the ribs, lighter toward the middle of each. Their outer edge is one clean curve.
- for j in n:
-  var a0 = PI + PI * j / n
-  for layer in 4: sector(h, mid, foot, wide - 1.0, a0 + layer * 0.02, a0 + PI / n - layer * 0.02, [k_.stairs.darkened(0.25), k_.stairs, k_.high, k_.high.lightened(0.22)][layer], 14)
  # The floor of the well is inlaid: a wheel of long blades, light on dark, with a band of lozenges round it.
  h.half(mid, foot, k_.pit)
  var ends = [well(h, wide, 0), well(h, wide, 1)]
@@ -115,43 +112,29 @@ static func sails(h, mid, wide):
   var g = mid + u * (end - 14)
   h.draw_colored_polygon(PackedVector2Array([g + u * 8, g + u.orthogonal() * 6, g - u * 8, g - u.orthogonal() * 6]), Color(k_.line, 0.55))
  for side in 2: if ends[side] >= 180.0: for r in [ends[side] - 26, ends[side] - 2]: h.draw_arc(mid, r, h.ends(side)[0], h.ends(side)[1], 90, Color(k_.line, 0.6), 1.4, true)
- # Terraces: every seat has a round one of its own, joined along the back, with a desk bent round it.
+ # Tiers edged with gold, and a small lozenge between each seat and the next.
  for side in 2:
   var rows = h.rings[side].size()
   for j in rows:
    var ring = h.rings[side][j]
    var r = ring[0]
-   var px = ring[1]
-   var tone = k_.low.lerp(k_.high, float(rows - j) / rows)
    var at = seats(h, side, ring)
-   var spots = range(ring[2]).map(func(x): return at[0] + at[1] * (x + 0.5))
-   h.draw_arc(mid, r + px * 0.35, spots[0], spots[-1], 90, k_.line.darkened(0.25), px * 0.9 + 4.0, true)
-   for a in spots:
-    h.draw_circle(mid + Vector2.from_angle(a) * r + Vector2(0, 4), px + 16.5, Color(0, 0, 0, 0.3), true, -1.0, true)
-    h.draw_circle(mid + Vector2.from_angle(a) * r, px + 15.0, k_.line.darkened(0.15), true, -1.0, true)
-   h.draw_arc(mid, r + px * 0.35, spots[0], spots[-1], 90, tone, px * 0.9, true)
-   for a in spots:
-    var seat = mid + Vector2.from_angle(a) * r
-    h.draw_circle(seat, px + 13.0, tone, true, -1.0, true)
-    h.draw_arc(seat, px + 9.5, a + PI - 1.05, a + PI + 1.05, 30, k_.dark, 9.0, true)
-    h.draw_arc(seat, px + 10.5, a + PI - 1.0, a + PI + 1.0, 30, k_.desk, 6.0, true)
-    h.draw_arc(seat, px + 13.0, a + PI - 0.95, a + PI + 0.95, 30, k_.edge, 1.3, true)
- # The ribs: broad gilded bands with a rounded foot, cut flush with the sails.
- for j in n + 1:
-  var a = PI + PI * j / n
-  var u = Vector2.from_angle(a)
-  var tip = mid + u * (wide - 1.0)
-  h.draw_line(mid + u * foot, tip, k_.wall.darkened(0.3), 9.0, true)
-  h.draw_line(mid + u * foot, tip, k_.wall.lightened(0.12), 5.0, true)
-  h.draw_circle(mid + u * foot, 5.5, k_.wall.darkened(0.3), true, -1.0, true)
-  h.draw_circle(mid + u * foot, 3.6, k_.edge, true, -1.0, true)
+   row(h, mid, ring, side, k_.low.lerp(k_.high, float(rows - j) / rows), k_.desk, k_.edge, k_.line)
+   h.draw_arc(mid, r + ring[1] + 11.0, h.ends(side)[0], h.ends(side)[1], 120, Color(k_.line, 0.8), 1.6, true)
+   for x in range(1, ring[2]):
+    var u = Vector2.from_angle(at[0] + at[1] * x)
+    var g = mid + u * r
+    h.draw_colored_polygon(PackedVector2Array([g + u * 9, g + u.orthogonal() * 5, g - u * 9, g - u.orthogonal() * 5]), Color(k_.line, 0.55))
+ # The wall is a plain band of gold.
+ h.draw_arc(mid, wide - 7, PI, TAU, 180, k_.wall, 13.0, true)
+ h.draw_arc(mid, wide - 13, PI, TAU, 180, k_.wall.darkened(0.35), 2.0, true)
  h.draw_line(mid - Vector2(wide, -2), mid + Vector2(wide, 2), k_.wall.darkened(0.25), 7.0, true)
  h.draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), k_.line, 2.0, true)
  # A cascade of steps that widens as it climbs.
  var y = 112.0
  var x = 0
- while y < foot - 8:
-  var deep = 13.0 + x * 0.35
+ while y < foot - 4:
+  var deep = minf(13.0 + x * 0.35, foot - y)
   sector(h, mid, y, y + deep, PI * 1.5 - 0.075, PI * 1.5 + 0.075, k_.desk.darkened(0.12 if x % 2 else 0.34), 6)
   h.draw_arc(mid, y + deep, PI * 1.5 - 0.075, PI * 1.5 + 0.075, 8, k_.line, 1.4, true)
   y += deep
@@ -171,7 +154,7 @@ static func sails(h, mid, wide):
 static func afloat(h, mid, wide):
  var k_ = h.look
  # No wall and no edge. The dark thins out until nothing is left of it.
- for j in 24: h.half(mid, wide - 1.0 - j * 3.2, Color(k_.pit, 0.095))
+ for j in 24: h.half(mid, wide - 1.0 - j * 1.2, Color(k_.pit, 0.095))
  # What holds the hall shows only as bent lines of force in the open floor.
  var ends = [well(h, wide, 0), well(h, wide, 1)]
  for j in 46:
@@ -190,28 +173,24 @@ static func afloat(h, mid, wide):
    if ends[side] < 170.0: continue
    var r = lerpf(148.0, ends[side] - 4.0, j / 3.0)
    for x in 3: h.draw_arc(mid, r, h.ends(side)[0] + h.SWEEP * (x + 0.12 + 0.07 * j) / 3.0, h.ends(side)[0] + h.SWEEP * (x + 0.72 + 0.05 * j) / 3.0, 30, Color(k_.line, 0.34), 1.3, true)
- # Every seat floats on a slab of its own, with a shadow far below it and a blade of light for a desk.
+ # Pale tiers that rest on nothing, each with its shadow far below it and a blade of light for a desk.
  for side in 2:
   var rows = h.rings[side].size()
   for j in rows:
    var ring = h.rings[side][j]
    var r = ring[0]
    var px = ring[1]
-   var tone = k_.low.lerp(k_.high, float(rows - j) / rows)
-   var at = seats(h, side, ring)
-   for x in ring[2]:
-    var a = at[0] + at[1] * (x + 0.5)
-    var span = minf(at[1] * 0.5 - 5.0 / r, (px + 17.0) / r)
-    sector(h, mid + Vector2(0, 9), r - px - 6, r + px + 10, a - span, a + span, Color(0, 0, 0, 0.32), 10)
-    sector(h, mid, r - px - 8, r + px + 9, a - span * 0.86, a + span, Color(k_.line, 0.3), 10)
-    sector(h, mid, r - px - 6, r + px + 7, a - span * 0.84, a + span * 0.97, tone, 10)
-    h.draw_arc(mid, r + px + 8, a - span * 0.86, a + span, 14, k_.edge, 2.4, true)
-    h.draw_arc(mid, r - px - 16, a - span * 0.7, a + span * 0.7, 14, Color(k_.line, 0.28), 9.0, true)
-    h.draw_arc(mid, r - px - 16, a - span * 0.66, a + span * 0.66, 14, k_.edge, 2.6, true)
+   var a0 = h.ends(side)[0]
+   var a1 = h.ends(side)[1]
+   h.draw_arc(mid, r - px - 16.0, a0, a1, 120, Color(0, 0, 0, 0.4), 14.0, true)
+   h.draw_arc(mid, r, a0, a1, 120, k_.low.lerp(k_.high, float(rows - j) / rows), px * 2.0 + 16.0, true)
+   h.draw_arc(mid, r + px + 8.0, a0, a1, 120, k_.edge, 2.0, true)
+   h.draw_arc(mid, r - px - 13.0, a0, a1, 120, Color(k_.line, 0.3), 9.0, true)
+   h.draw_arc(mid, r - px - 13.0, a0, a1, 120, k_.edge, 3.0, true)
  # Steps that touch nothing.
  var y = 134
  var x = 0
- while y < int(wide) - 38:
+ while y < int(wide) - 18:
   var at = mid + Vector2(0, -y)
   h.draw_set_transform(at, 0.0, Vector2(1.0, 0.42))
   h.draw_circle(Vector2(0, 9), 17, Color(0, 0, 0, 0.35), true, -1.0, true)
@@ -221,7 +200,7 @@ static func afloat(h, mid, wide):
   y += 23
   x += 1
  # The line of the floor fades as it leaves the middle.
- for side in [-1, 1]: for j in 16: h.draw_line(mid + Vector2(side * lerpf(122.0, wide - 34.0, j / 16.0), 0), mid + Vector2(side * lerpf(122.0, wide - 34.0, (j + 0.7) / 16.0), 0), Color(k_.edge, 0.95 - 0.055 * j), 2.2, true)
+ for side in [-1, 1]: for j in 16: h.draw_line(mid + Vector2(side * lerpf(122.0, wide - 8.0, j / 16.0), 0), mid + Vector2(side * lerpf(122.0, wide - 8.0, (j + 0.7) / 16.0), 0), Color(k_.edge, 0.95 - 0.055 * j), 2.2, true)
  # The dais: free rings, one inside the other, round a still dark pool.
  h.draw_circle(mid, 92, Color(k_.dais, 0.95), true, -1.0, true)
  for j in 5: h.draw_circle(mid, 92 - j * 15, Color(k_.pit, 0.2), true, -1.0, true)
@@ -239,7 +218,7 @@ static func afloat(h, mid, wide):
   for i in near.slice(1, 4): h.draw_line(mid + knots[j], mid + knots[i], Color(k_.line, 0.2), 1.0, true)
  for q in knots: h.draw_circle(mid + q, 1.6, Color(k_.line, 0.5), true, -1.0, true)
 
-## The frame of a seat: a collar of four clamps, a gilded frame of eight sides, or a thin ring that stands free.
+## Seats are round as in every hall. Only the frame round them tells the ages apart.
 static func frame(h, pt, px, rim, known, out):
  var k_ = h.look
  match k_.kind:
@@ -247,9 +226,8 @@ static func frame(h, pt, px, rim, known, out):
    h.draw_circle(pt, rim, k_.chair, true, -1.0, true)
    for j in 4: h.draw_arc(pt, rim + 1.5, out + PI / 4.0 + j * PI / 2.0 - 0.36, out + PI / 4.0 + j * PI / 2.0 + 0.36, 10, k_.wall if known else k_.wall.darkened(0.35), 5.5, true)
   "spiral":
-   var p = polygon(pt, rim + 5.0, 8, out + PI / 8.0)
-   h.draw_colored_polygon(p.slice(0, 8), k_.chair)
-   h.draw_polyline(p, k_.line if known else k_.line.darkened(0.4), 2.4, true)
+   h.draw_circle(pt, rim, k_.chair, true, -1.0, true)
+   h.draw_arc(pt, rim + 1.0, 0, TAU, 60, k_.line if known else k_.line.darkened(0.4), 2.4, true)
   "web":
    h.draw_circle(pt, rim + 1.0, k_.pit, true, -1.0, true)
    h.draw_arc(pt, rim + 1.5, 0, TAU, 60, k_.edge if known else Color(k_.chair, 0.9), 1.8, true)
