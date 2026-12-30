@@ -7,7 +7,7 @@ void vertex(){
 	bulk=1.;
 	if(reveal>.5||lies(UV.x).r<.999)VERTEX=vec3(0.);
 	else{
-		vec2 much=spread(UV,UV2,COLOR.rgb);
+		vec3 much=spread(UV,UV2,COLOR.rgb);
 		bulk=much.x;
 		VERTEX=stand(VERTEX,much);
 	}

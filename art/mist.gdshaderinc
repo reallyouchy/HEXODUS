@@ -10,7 +10,7 @@ uniform float reveal=0.;
 uniform float cuts=3.;
 uniform vec3 sun_dir=vec3(.6,.4,.7);
 // R: how much cloud still lies on each cell, 1 untouched, 0 gone. It falls smoothly when land is discovered.
-// G: 1 where the hem reaches, on known land beside the unknown. B: how high the rim of that known land stands, over 1.5.
+// G: 1 on known land that the hem reaches, and on the first hidden cells beside it, where the bank stays low. B: how high the rim of that known land stands, over 1.5.
 uniform sampler2D veil : filter_nearest, hint_default_white;
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
 uniform sampler3D billow : repeat_enable, filter_linear_mipmap;
@@ -19,17 +19,24 @@ varying float bulk;
 vec3 lies(float id){int i=int(id+.5);return texelFetch(veil,ivec2(i%64,i/64),0).rgb;}
 // Corners stand near one half as soon as any of their three cells is hidden and any is not: that rounds the hexagons off.
 float corner(float a,float b,float c){float m=(a+b+c)/3.;return m+(.5-m)*2.2*m*(1.-m);}
-// x: how much cloud lies on a point. y: how high the known ground beside it stands.
-vec2 spread(vec2 u,vec2 u2,vec3 c){
+// A low bank beside known land keeps it in sight from behind the cloud: it reaches its full height one cell farther in.
+float pile(vec3 a){return a.r*mix(1.,.36,step(.5,a.g));}
+// x: how much cloud lies on a point. y: how high the known ground beside it stands. z: how high the bank is piled.
+vec3 spread(vec2 u,vec2 u2,vec3 c){
 	vec3 k=floor(c*cuts+.5)/cuts;
 	vec3 a=lies(u.x),b=lies(u.y),l=lies(u2.x),r=lies(u2.y);
-	return vec2(k.x*a.r+k.y*corner(a.r,b.r,l.r)+k.z*corner(a.r,b.r,r.r),
-		(k.x*a.b+k.y*max(max(a.b,b.b),l.b)+k.z*max(max(a.b,b.b),r.b))*1.5);
+	float pa=pile(a),pb=pile(b);
+	// Between two cells that are alike the mist keeps to the corners, or it would run along their shared edge.
+	float q=corner(a.r,b.r,l.r)-a.r,w=corner(a.r,b.r,r.r)-a.r;
+	float lie=a.r+k.y*k.y*q+k.z*k.z*w+k.y*k.z*(q+w)*smoothstep(0.,.3,abs(a.r-b.r));
+	return vec3(lie,
+		(k.x*a.b+k.y*max(max(a.b,b.b),l.b)+k.z*max(max(a.b,b.b),r.b))*1.5,
+		k.x*pa+k.y*(pa+pb+pile(l))/3.+k.z*(pa+pb+pile(r))/3.);
 }
 // The bank climbs from the ground at its hem to its full height inside.
-vec3 stand(vec3 v,vec2 much){
+vec3 stand(vec3 v,vec3 much){
 	float r=length(v);
-	float bank=mix(10.04,r,smoothstep(.0,1.,much.x)),foot=10.03+much.y*.6;
+	float bank=mix(10.04,r,much.z),foot=10.03+much.y*.6;
 	// The higher of the two, with the crease between them rounded.
 	float k=max(.16-abs(bank-foot),0.);
 	return v/r*(max(bank,foot)+k*k/.64);

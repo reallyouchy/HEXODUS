@@ -446,7 +446,7 @@ var hemmed = {}
 var slopes = {}
 func set_veil(i, amount):
  var hem = hemmed.has(i)
- veil_img.set_pixel(i % 64, i / 64, Color(amount, 1.0 if hem else 0.0, (slopes.get(i, 0.0) if not before.has(i) else brink(i) if hem else 0.0) / 1.5))
+ veil_img.set_pixel(i % 64, i / 64, Color(amount, 1.0 if hem or slopes.has(i) else 0.0, (slopes.get(i, 0.0) * 0.5 if not before.has(i) else brink(i) if hem else 0.0) / 1.5))
 
 ## How high the rim of a known tile stands at most. The cloud beside it climbs as high, so that hills and mountains run
 ## into it and never end in a cut side. Only ever asked of known land.
@@ -494,22 +494,29 @@ func build_bank():
    var t = w.tiles[i]
    if laid(i) or bank_axis.dot(t.p) < 0.25: continue
    var beside = -1
+   var open_side = Vector3.ZERO
    for k in t.corners.size():
     var o = across(i, k)
     if not laid(o): continue
     if beside < 0 or brink(o) > brink(beside): beside = o
+    # Which way the known land lies. Between two known tiles the cloud keeps small on every side.
+    var away = (w.tiles[o].p - t.p).normalized()
+    open_side += away
+    var sides = t.corners.size()
+    var narrow = laid(across(i, (k + sides / 2) % sides)) or laid(across(i, (k + sides / 2 + 1) % sides))
+    if narrow: away = Vector3.ZERO
     # Low ones along the border, higher ones behind them.
     for j in 5:
      var luck = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
      var more = fposmod(luck * 97.13, 1.0)
      var low = j < 3
-     var v = t.corners[k].lerp(t.corners[k - 1], (j + 0.2 + 0.6 * luck) / 3.0 if low else (j - 2.8 + 0.6 * luck) / 2.0).lerp(t.p, -0.04 + 0.26 * more if low else 0.3 + 0.35 * more).normalized()
-     var size = wide * (0.34 + 0.18 * more if low else 0.46 + 0.26 * more)
-     fresh[Vector3i(i, k, j)] = [v, 0.05 + 0.08 * luck + 0.6 * brink(o) if low else maxf(0.36 + 0.14 * luck, brink(o)), size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (0.0 if low else 1.0) + 0.02 + 0.95 * luck)]
+     var v = t.corners[k].lerp(t.corners[k - 1], (j + 0.2 + 0.6 * luck) / 3.0 if low else (j - 2.8 + 0.6 * luck) / 2.0).lerp(t.p, 0.06 + 0.26 * more if low else 0.4 + 0.35 * more).normalized()
+     var size = wide * (0.27 + 0.13 * more if low else 0.46 + 0.26 * more)
+     fresh[Vector3i(i, k, j)] = [v, 0.05 + 0.08 * luck + 0.6 * brink(o) if low else maxf(0.36 + 0.14 * luck, brink(o)), size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (0.0 if low else 1.0) + 0.02 + 0.95 * luck), away]
    if beside >= 0:
     # And a broad one over the middle, which rounds off the shoulder of the bank.
     var luck = fposmod(sin(i * 7.77) * 24634.63, 1.0)
-    fresh[Vector3i(i, -1, 0)] = [t.p, maxf(0.4, 0.95 * brink(beside)) + 0.08 * luck, wide * (0.95 + 0.25 * luck), Color(i % 2048, beside % 2048, i / 2048 + 16 * (beside / 2048), 1.02 + 0.95 * luck)]
+    fresh[Vector3i(i, -1, 0)] = [t.p, maxf(0.3, 0.8 * brink(beside)) + 0.08 * luck, wide * (0.7 + 0.2 * luck), Color(i % 2048, beside % 2048, i / 2048 + 16 * (beside / 2048), 1.02 + 0.95 * luck), open_side if open_side.length() > 0.3 else Vector3.ZERO]
  # While land is being uncovered, the heads of the old edge stay to fade away beside those of the new one.
  var all = fresh
  if shift < 1.0:
@@ -532,8 +539,11 @@ func build_bank():
   var middle = Vector3.ZERO
   for k in list.size():
    var e = list[k]
-   node.multimesh.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[2]), e[0] * (R + e[1])))
-   node.multimesh.set_instance_custom_data(k, e[3])
+   # The third axis points to the known land. Where that lies all round, two is added to the kind instead.
+   var side = (e[4] - e[0] * e[4].dot(e[0])).normalized()
+   var frame = Basis(e[0].cross(side), e[0], side) if side else pose(e[0])
+   node.multimesh.set_instance_transform(k, Transform3D(frame.scaled_local(Vector3.ONE * e[2]), e[0] * (R + e[1])))
+   node.multimesh.set_instance_custom_data(k, e[3] if side else Color(e[3].r, e[3].g, e[3].b, e[3].a + 2.0))
    middle += e[0]
   node.material_override = bank_mat
   node.cast_shadow = 0

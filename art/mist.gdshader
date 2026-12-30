@@ -8,7 +8,7 @@ void vertex(){
 	vec3 own=lies(UV.x);
 	if(reveal>.5||own.r>=.999||own.g<.5)VERTEX=vec3(0.);
 	else{
-		vec2 much=spread(UV,UV2,COLOR.rgb);
+		vec3 much=spread(UV,UV2,COLOR.rgb);
 		bulk=much.x;
 		VERTEX=stand(VERTEX,much);
 		// Drawn a little nearer to the eye, at the same place on screen, so that rising ground does not cut through it.
@@ -21,7 +21,7 @@ void fragment(){
 	float f=drift(p)*.6+drift(p*2.7)*.4;
 	float c=1.-texture(billow,p*.71+.37).r;
 	float ragged=(f-.5)*.9+(c-.6)*.35;
-	float a=smoothstep(.13,.47,bulk+ragged*max(0.,.5-bulk)*1.1);
+	float a=smoothstep(.09,.45,bulk+ragged*max(0.,.45-bulk)*1.2);
 	if(a<.004)discard;
 	vec3 s=normalize((inverse(MODEL_MATRIX)*vec4(sun_dir,0.)).xyz);
 	ALBEDO=vapour(p,f,s);

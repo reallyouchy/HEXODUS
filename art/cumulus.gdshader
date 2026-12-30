@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // Soft heads of vapour that round off the edge of the unexplored land. Each is a card that faces the camera and
 // stands on the border between a hidden cell and a known one; it forms and fades with the cloud on those two.
-// INSTANCE_CUSTOM: hidden cell, known cell (both modulo 2048), the rest of both, kind (0 low, 1 high) + variety.
+// INSTANCE_CUSTOM: hidden cell, known cell (both modulo 2048), the rest of both, kind (0 low, 1 high, 2 more
+// with known land all round) + variety. The third axis of its frame points to the known land.
 uniform float night;
 uniform vec3 vapor_tone=vec3(1.);
 uniform float moonlit=0.;
@@ -25,6 +26,8 @@ void vertex(){
 	float hidden=lies(int(INSTANCE_CUSTOM.r+.5)+2048*(more%16));
 	float known=lies(int(INSTANCE_CUSTOM.g+.5)+2048*(more/16));
 	level=floor(INSTANCE_CUSTOM.a);
+	bool narrow=level>1.5;
+	if(narrow)level-=2.;
 	seed=fract(INSTANCE_CUSTOM.a);
 	life=smoothstep(.05,.95,hidden*(1.-known))*(1.-step(.5,reveal));
 	uv=VERTEX.xy*2.;
@@ -32,6 +35,14 @@ void vertex(){
 	vec3 up=normalize(at);
 	float size=length(MODEL_MATRIX[0].xyz);
 	at+=up*size*.02*sin(TIME*.3+seed*20.);
+	toward=normalize(CAMERA_POSITION_WORLD-at);
+	// Seen from behind, over the cloud toward the known land, a head keeps small, low and back, so that it hides
+	// none of the country it borders on. Seen from the known land it stands at its full size.
+	vec3 outward=normalize(MODEL_MATRIX[2].xyz);
+	float behind=narrow?1.:smoothstep(-.15,.45,-dot(outward,toward));
+	if(!narrow)at-=outward*size*.75*behind;
+	at-=up*max(0.,length(at)-10.06)*.6*behind;
+	size*=1.-(narrow?.22:.42)*behind;
 	toward=normalize(CAMERA_POSITION_WORLD-at);
 	across=normalize(cross(up,toward)+vec3(1e-4,0.,0.));
 	upward=cross(toward,across);
