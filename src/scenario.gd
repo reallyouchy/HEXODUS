@@ -1303,6 +1303,8 @@ static func survey(sim):
 
 static func calm_with(sim, who): return id_of(sim, who) not in sim.players[0].war
 ## A wonder the story asks for is left to the player.
+## A wonder that a goal asks for can be begun in any age.
+static func wants(sim, k): return on(sim) and sim.options.scenario.get("goals", []).any(func(g): return g.get("wonder", "") == k)
 static func reserved(sim, k): return on(sim) and sim.p.id != 0 and sim.options.scenario.get("mode", "") == "story" and sim.options.scenario.get("goals", []).any(func(g): return g.get("wonder", "") == k)
 
 ## A goal in words. The file's own words come first.

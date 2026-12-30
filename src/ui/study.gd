@@ -130,6 +130,7 @@ static func menu(app):
    var needs = lore.explain(sim, p, name, ctx).filter(func(l): return not l[0]).map(func(l): return l[1])
    var tip = "%s   ·   %s Age\n%s" % [name, sim.AGES[n.age], n.opens]
    if opens: tip += "\nUnlocks " + ", ".join(opens)
+   if sim.ends(name): tip += "\nGo out of use: " + ", ".join(sim.ends(name))
    if lore.leads_to(name): tip += "\nLeads to " + ", ".join(lore.leads_to(name))
    tip += "\n" + spark(sim, name, ctx)
    if not sim.Sparks.made(p, name): tip += "\nTransmission   ·   %d%%" % int(lore.contact(p, name) * 100.0)

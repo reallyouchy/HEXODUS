@@ -25,7 +25,7 @@ static func health(sim, c):
   ["Medical and engineering technologies", 7 * ["Medicine", "Anatomy", "Pharmacology", "Engineering", "Genetic Engineering"].filter(func(k): return sim.has(k, f)).size()],
   ["Government and policies", sim.rule_bonus(f, "health")], ["Religion", sim.Faiths.local(sim, c, "health")], ["Governor and gifts", sim.Governors.sum(sim, c, "health")],
   ["Peaceful plazas", 9 * int(sim.Clans.granted(sim, f, "Peaceful plazas"))], ["Siege", -12 * int(sim.Siege.besieged(sim, c))],
-  ["Crowding", -int(maxi(0, c.pop - 6) * (0.8 if has.call("Aqueduct") else 1.6))], ["Pollution", -int(c.get("pollution", 0.0) * 0.6)], ["Plague", -20 * int(c.get("plague", 0) > sim.turn)]]
+  ["Crowding", -int(maxi(0, c.pop - 6) * (0.8 if sim.drained(c) else 1.6))], ["Pollution", -int(c.get("pollution", 0.0) * 0.6)], ["Plague", -20 * int(c.get("plague", 0) > sim.turn)]]
  for e in [["Aqueduct", 12], ["Hospital", 15], ["Bathhouse", 10], ["Park", 5]]: rows.append([e[0], e[1] * has.call(e[0])])
  return whole(rows, sim.health(c), 5, 100)
 

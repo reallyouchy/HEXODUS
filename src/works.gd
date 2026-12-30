@@ -208,7 +208,7 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## kinds and bios list acceptable ground, not_bios rules ground out, res asks for a deposit,
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
-"Farm": {"tech": "Agriculture", "note": "+2 food. Clears the ground for crops. Grassland can be sown at once, and savannah and desert beside a river. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
+"Farm": {"tech": "Agriculture", "note": "+2 food. Clears the ground for crops. Grassland can be sown at once, and savannah and desert beside a river. Desert away from water waits for Genetic Engineering. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
 "Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
 "Camp": {"tech": "Animal Husbandry", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
@@ -373,8 +373,12 @@ const WORDS = {"coast": "a coast", "quay": "a navigable river", "river": "a rive
 static func words(list): return " or ".join(list.map(func(k): return WORDS.get(k, str(k).to_lower())))
 
 ## The craft that opens each kind of ground to the plough. Grassland needs none, nor do savannah and desert beside a river.
-const FIELDS = {"Savannah": "Calendar", "Forest": "Bronze", "Jungle": "Iron", "Taiga": "Iron", "Marsh": "Engineering", "Swamp": "Engineering", "Bog": "Engineering", "Wetland": "Engineering", "Desert": "Machines", "Tundra": "Botany"}
+const FIELDS = {"Savannah": "Calendar", "Forest": "Bronze", "Jungle": "Iron", "Taiga": "Iron", "Marsh": "Engineering", "Swamp": "Engineering", "Bog": "Engineering", "Wetland": "Engineering", "Desert": "Genetic Engineering", "Tundra": "Botany"}
 const TERRACES = "Masonry"
+const DAMP = "Machines"
+## On water or beside it: a river, an oasis, a lake or the sea.
+static func by_water(w, t): return wet(t) or t.adj.any(func(j): return wet(w.tiles[j]))
+static func wet(t): return t.water or t.river >= 0 or t.get("oasis", false) or t.get("navigable", false)
 ## Every craft this people still lacks before it can farm a tile. `climbs` says whether it farms any hill already.
 static func farm_lacks(sim, id, f = null, climbs = false):
  var t = sim.world.tiles[id]
@@ -382,9 +386,11 @@ static func farm_lacks(sim, id, f = null, climbs = false):
  if t.kind == "Hills" and not climbs and not sim.has(TERRACES, f): out.append(TERRACES)
  var watered = t.bio in ["Savannah", "Desert"] and t.kind != "Hills" and (t.river >= 0 or sim.world.riverside(t))
  var need = "" if watered else FIELDS.get(t.bio, "")
+ # Desert away from all water waits for crops that hardly drink.
+ if t.bio == "Desert" and need and by_water(sim.world, t): need = DAMP
  if need and not sim.has(need, f) and need not in out: out.append(need)
  return out
-static func fields_text(): return "Grassland plains can be farmed from the start, and savannah and desert plains beside a river. " + ". ".join(["Dry savannah: Calendar", "Hills: Masonry", "Forest: Bronze", "Jungle and taiga: Iron", "Wetland: Engineering", "Dry desert: Machines", "Tundra: Botany"])
+static func fields_text(): return "Grassland plains can be farmed from the start, and savannah and desert plains beside a river. " + ". ".join(["Dry savannah: Calendar", "Hills: Masonry", "Forest: Bronze", "Jungle and taiga: Iron", "Wetland: Engineering", "Desert beside other water: Machines", "Tundra: Botany", "Desert away from water: Genetic Engineering"])
 
 ## Empty when the land suits a rule, otherwise a short reason.
 static func suits(sim, id, rule):
@@ -429,7 +435,7 @@ static func improve_check(sim, id, k):
  if why: return why
  if k == "Farm":
   var lacks = farm_lacks(sim, id)
-  if lacks: return "Farming %s needs %s" % ["these hills" if lacks[0] == TERRACES else t.bio.to_lower(), " and ".join(lacks)]
+  if lacks: return "Farming %s needs %s" % ["these hills" if lacks[0] == TERRACES else "desert away from water" if FIELDS.Desert in lacks else t.bio.to_lower(), " and ".join(lacks)]
  # A shaft is sunk only where there is something to bring up.
  if k == "Mine" and not named(sim, vein(sim, id)): return "No ore that your people know lies here"
  return ""

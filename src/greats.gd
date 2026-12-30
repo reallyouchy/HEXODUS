@@ -316,12 +316,12 @@ static func open(sim, f, code):
   "raise":
    var k = key.substr(6)
    var need = sim.BUILD[k][0]
-   if not sim.has(need, f) and sim.lore.nodes[need].age > f.age + 1: return false
+   if sim.obsolete(k, f) or not sim.has(need, f) and sim.lore.nodes[need].age > f.age + 1: return false
    return local.filter(func(c): return k not in c.built and sim.Works.building_check(sim, c, k) == "").size() >= n
   "lay":
    var k = key.substr(4)
    var need = sim.Works.INFRA[k].tech
-   if not sim.has(need, f) and sim.lore.nodes[need].age > f.age + 1: return false
+   if sim.obsolete(k, f) or not sim.has(need, f) and sim.lore.nodes[need].age > f.age + 1: return false
    if k == "Farm": return local.size() > 0
    if k == "Fishing boats": return local.any(func(c): return sim.shore(c) >= 0)
    return local.reduce(func(s, c): return s + sim.territory(c).filter(func(i): return sim.world.tiles[i].improvement != k and sim.Works.improve_check(sim, i, k) == "").size(), 0) >= n
@@ -391,8 +391,8 @@ static func patient(sim, f, code):
   "pilgrim", "deal", "route", "trade": return sim.players.size() > 1 or not sim.posts.is_empty()
   "win", "preach", "flock": return true
   "store": return near.call(what if sim.lore.nodes.has(what) else sim.REVEAL.get(what, "")) if what != "Gold" else near.call("Currency")
-  "raise": return near.call(sim.BUILD[what][0]) and sim.towns(f.id).any(func(c): return what not in c.built)
-  "lay": return near.call(sim.Works.INFRA[what].tech) and (what != "Fishing boats" or sim.towns(f.id).any(func(c): return sim.shore(c) >= 0))
+  "raise": return near.call(sim.BUILD[what][0]) and not sim.obsolete(what, f) and sim.towns(f.id).any(func(c): return what not in c.built)
+  "lay": return near.call(sim.Works.INFRA[what].tech) and not sim.obsolete(what, f) and (what != "Fishing boats" or sim.towns(f.id).any(func(c): return sim.shore(c) >= 0))
  return false
 
 static func afresh(sim, f, list, i, a = 0, tired = false):

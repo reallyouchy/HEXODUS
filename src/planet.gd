@@ -4202,7 +4202,7 @@ func riverside(t): return not t.water and t.river < 0 and t.adj.any(func(j): ret
 ## The food of land by its biome. The same everywhere and all year: no soil, rain, warmth or season comes into it.
 const FOOD = {"Grassland": 2, "Savannah": 2, "Forest": 2, "Jungle": 2, "Swamp": 2, "Marsh": 2, "Bog": 2, "Mangroves": 2, "Wetland": 2, "Taiga": 1, "Tundra": 1, "Desert": 0, "Ice": 0,
 "Shallow ocean": 2, "Lake": 2, "Deep ocean": 1, "Abyss": 1, "Sea ice": 0}
-## What a tile feeds and why: [name, food]. Hills give 1 less, a river 2, the bank of a great river 1, an oasis 2, animals, crops
+## What a tile feeds and why: [name, food]. Hills give 1 less, a river 2, the bank of a great river 1, an oasis 2, a lake beside desert 1, animals, crops
 ## and fish 1, a farm 2. `res` is the resource that can be seen there.
 func food_parts(t, res = null):
  if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" or t.kind == "Sea ice": return []
@@ -4215,6 +4215,7 @@ func food_parts(t, res = null):
  if t.river >= 0: out.append(["river", 2])
  elif riverside(t): out.append(["fresh water", 1])
  if t.get("oasis", false): out.append(["oasis", 2])
+ if t.bio == "Desert" and not t.water and t.adj.any(func(j): return tiles[j].kind == "Lake"): out.append(["lake", 1])
  if res in ANIMALS or res in PLANTS or res == "Fish": out.append([res.to_lower(), 1])
  if t.improvement == "Farm": out.append(["farm", 2])
  return out

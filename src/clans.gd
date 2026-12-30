@@ -949,7 +949,10 @@ static func ask(sim, f, post):
     var open = sim.lore.order.filter(func(x): return x not in f.tech and sim.lore.nodes[x].needs.all(func(n): return n in f.tech))
     if open: arg = open[absi(hash([sim.world.world_seed, post.id, f.id, sim.turn])) % open.size()]
    q.merge({"kind": "tech", "arg": arg, "deed": "Learn " + arg})
-  "built": q.merge({"kind": "copies", "arg": arg, "count": sim.towns(f.id).filter(func(c): return arg in c.built).size() + 1})
+  "built":
+   # What nobody builds any more gives way to what took its place.
+   while sim.obsolete(arg, f) and sim.successor(arg)[1]: arg = sim.successor(arg)[1]
+   q.merge({"kind": "copies", "arg": arg, "count": sim.towns(f.id).filter(func(c): return arg in c.built).size() + 1})
   "peace": q.merge({"kind": "peace", "arg": sim.turn, "count": 10})
   _:
    var now = tally(sim, f, k)

@@ -67,7 +67,7 @@ static func facts(sim, c, net):
  var f = sim.players[c.owner]
  var has = func(k): return int(k in c.built)
  return {"pop": c.pop, "net": net, "health": sim.health(c), "water": fresh(sim, c), "happy": sim.society.happiness(sim, c), "idle": sim.society.unemployed(sim, c),
-  "room": 16 + 6 * has.call("Aqueduct") + 3 * has.call("Bathhouse") + 3 * has.call("Park"),
+  "room": 16 + 6 * int(sim.drained(c)) + 3 * has.call("Bathhouse") + 3 * has.call("Park"),
   "weary": f.get("weariness", 0.0), "taxes": sim.Taxes.births(sim, c), "plague": c.get("plague", 0) > sim.turn, "siege": sim.Siege.besieged(sim, c)}.merged(works(sim, c)).merged(learning(f.tech))
 
 ## [births, deaths], each a list of [what, percent of the people a turn]. The lists are the rule itself, so they always add up.

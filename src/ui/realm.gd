@@ -228,8 +228,9 @@ class Chamber extends Control:
  const WOOD = Color("6b4527")
  const DARK = Color("3b2414")
  const GOLD = Color("d9b36c")
- ## Among the stars the hall is a station: two banks of floating platforms round a light that holds the galaxy.
- var space = false
+ ## In the three space ages the hall is a station of its own: two banks of floating platforms round a light that holds the galaxy.
+ var space:
+  get: return age >= LOOKS.size()
  ## One half circle, parted down the middle: peoples fill the left of it, city states the right.
  ## Every tier runs from the aisle all the way down to the floor: where it begins and where it ends.
  const SWEEP = PI * 0.5 - GAP
@@ -284,10 +285,7 @@ class Chamber extends Control:
   {"kind": "chequer", "wall": Color("7a4a26"), "dark": Color("2b170c"), "pit": Color("3b2a22"), "low": Color("5a2320"), "high": Color("8f3a33"), "desk": Color("6a3c1c"), "edge": Color("c08a4a"), "line": Color("edc65f"), "stairs": Color("d9d0bd"), "dais": Color("57201d"), "chair": Color("4c2812")},
   {"kind": "panel", "wall": WOOD, "dark": DARK, "pit": Color("06281e"), "low": Color("0e3a2c"), "high": Color("1f5e48"), "desk": WOOD, "edge": Color("a9794a"), "line": GOLD, "stairs": Color("6d2a2a"), "dais": Color("6d2a2a"), "chair": Color("4a2118")},
   {"kind": "iron", "wall": Color("33383f"), "dark": Color("14171b"), "pit": Color("23201f"), "low": Color("4a1c1f"), "high": Color("7b2c2e"), "desk": Color("2c2f35"), "edge": Color("8a919a"), "line": Color("d9a04c"), "stairs": Color("3a3f46"), "dais": Color("2a2d33"), "chair": Color("511d1e")},
-  {"kind": "screens", "wall": Color("c9b79a"), "dark": Color("3a4652"), "pit": Color("22384f"), "low": Color("2b4d70"), "high": Color("5386b5"), "desk": Color("d8c6a6"), "edge": Color("f7ecd6"), "line": Color("7fc6f2"), "stairs": Color("2a5f92"), "dais": Color("23486e"), "chair": Color("2f4256")},
-  {"kind": "light", "wall": Color("e3e9f0"), "dark": Color("30404f"), "pit": Color("1b2a38"), "low": Color("31475c"), "high": Color("7d99b2"), "desk": Color("dfe7ee"), "edge": Color("66e6ff"), "line": Color("66e6ff"), "stairs": Color("3f6b88"), "dais": Color("22384c"), "chair": Color("5a6f84")},
-  {"kind": "light", "wall": Color("b9a4e8"), "dark": Color("241c3c"), "pit": Color("17122c"), "low": Color("35295c"), "high": Color("7a68b4"), "desk": Color("d9cff2"), "edge": Color("ff9ee0"), "line": Color("ffb8ec"), "stairs": Color("5a3f86"), "dais": Color("2a1f4a"), "chair": Color("5c4e84")},
-  {"kind": "light", "wall": Color("f4e6b8"), "dark": Color("0c1c22"), "pit": Color("08141a"), "low": Color("123a40"), "high": Color("2f8078"), "desk": Color("f2e2ae"), "edge": Color("ffd766"), "line": Color("fff0b0"), "stairs": Color("8a6a24"), "dais": Color("0f3036"), "chair": Color("27565a")}]
+  {"kind": "screens", "wall": Color("c9b79a"), "dark": Color("3a4652"), "pit": Color("22384f"), "low": Color("2b4d70"), "high": Color("5386b5"), "desk": Color("d8c6a6"), "edge": Color("f7ecd6"), "line": Color("7fc6f2"), "stairs": Color("2a5f92"), "dais": Color("23486e"), "chair": Color("2f4256")}]
  const FLAGS = [Color("b23a3a"), Color("2f6fb0"), Color("d8a93a"), Color("3f8a55"), Color("7a4a9a"), Color("d77a35")]
 
  func fan(mid, r0, r1, a0, a1, c):
@@ -369,10 +367,6 @@ class Chamber extends Control:
      fan(mid, wide - 17, wide - 3, a - 0.1, a + 0.1, Color("101a26"))
      fan(mid, wide - 15, wide - 5, a - 0.095, a + 0.095, [Color("2f8fd0"), Color("3aa6a0"), Color("5a7fd6")][j % 3])
      for x in 3: fan(mid, wide - 13, wide - 11 + x * 2, a - 0.07 + x * 0.045, a - 0.045 + x * 0.045, Color(1, 1, 1, 0.65))
-   "light":
-    draw_arc(mid, wide - 14, PI, TAU, 180, Color(line, 0.35), 6.0, true)
-    draw_arc(mid, wide - 14, PI, TAU, 180, line, 1.6, true)
-    for j in 31: draw_circle(mid + Vector2.from_angle(PI + PI * j / 30.0) * (wide - 6), 2.2, line, true, -1.0, true)
    _: post.call(48, 4, 1.5, 3.0)
 
  ## One tier of seats. Each is a step higher than the one before it, so it catches more light and drops a shadow inward.
@@ -396,7 +390,7 @@ class Chamber extends Control:
    draw_arc(mid, r - px - 12.0, a0, a1, 120, Color(look.line, 0.6), 1.2, true)
    if look.kind == "marble": for g in 2: draw_arc(mid, r + px * (0.3 + 0.5 * g), a0, a1, 120, Color(1, 1, 1, 0.28), 1.5, true)
    if look.kind == "glaze": for j in 40: if j % 2: draw_arc(mid, r - px - 7.0, lerpf(a0, a1, j / 40.0), lerpf(a0, a1, (j + 1) / 40.0), 6, Color("2f74b8"), 6.0, true)
-   if look.kind in ["screens", "light"]: draw_arc(mid, r - px - 15.0, a0, a1, 120, Color(look.line, 0.45), 2.4, true)
+   if look.kind == "screens": draw_arc(mid, r - px - 15.0, a0, a1, 120, Color(look.line, 0.45), 2.4, true)
    var u = Vector2.from_angle(a1 if side == 0 else a0)
    draw_line(mid + u * (r - px - 16), mid + u * (r - px - 1), look.edge.darkened(0.15), 5.0, true)
 
@@ -434,11 +428,6 @@ class Chamber extends Control:
     draw_circle(mid, 110, look.dais, true, -1.0, true)
     for j in 3: draw_arc(mid, 98 - j * 22, 0, TAU, 80, Color(look.edge, 0.35), 3.0, true)
     for j in 18: draw_circle(mid + Vector2.from_angle(TAU * j / 18.0) * 105, 10.0, Color("99968a").lightened(0.1 * (j % 2)), true, -1.0, true)
-    return
-   "light":
-    draw_circle(mid, 110, look.wall, true, -1.0, true)
-    draw_circle(mid, 105, look.dais, true, -1.0, true)
-    for j in 4: draw_arc(mid, 100 - j * 20, TAU * j * 0.11, TAU * (0.72 + j * 0.11), 80, Color(look.line, 0.75 - 0.15 * j), 2.0, true)
     return
   draw_circle(mid, 110, look.wall, true, -1.0, true)
   draw_circle(mid, 105, look.stairs, true, -1.0, true)
@@ -876,7 +865,6 @@ static func seat_all(app, hall, benches, c, open):
  var known = func(id): return id == sim.active or (sim.ties.contacts(sim.p).has(far(sim, id).name) if id >= sim.statecraft.FAR else (sim.met(sim.p, sim.players[id]) if id < sim.players.size() else app.met(id)))
  if open and sim.statecraft.in_space(sim):
   # Peoples of many stars on one side, and those who hold a single star on the other.
-  hall.space = true
   civs = benches.filter(func(b): return not b.state).map(func(b): return b.id)
   states = benches.filter(func(b): return b.state).map(func(b): return b.id)
  elif open: civs = civs.filter(func(i): return sim.statecraft.sits(sim, i))

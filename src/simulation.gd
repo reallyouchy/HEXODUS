@@ -497,11 +497,22 @@ func import_missing(c, k):
 
 ## Orders that newer knowledge has replaced: [discovery that ends them, what follows].
 const OBSOLETE = {"Mercenary": ["Steel", "Soldiers of fortune"], "Privateer": ["Steel", "Commerce raider"], "Buccaneer sloop": ["Steel", "Commerce raider"], "Barbary corsair": ["Steel", "Commerce raider"],
- "Watermill": ["Electricity", ""], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", ""], "Sawmill": ["Electricity", ""], "Camp": ["Electricity", ""], "Windmill": ["Electricity", ""],
- "Workshop": ["Automation", ""], "Bathhouse": ["Electricity", ""], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", ""], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
- "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Coal plant": ["Fusion Power", ""], "Oil plant": ["Fusion Power", ""], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", ""]}
+ "Watermill": ["Electricity", "Factory"], "Stable": ["Internal Combustion", ""], "Granary": ["Electricity", ""], "Amphitheater": ["Telecommunications", "Theater"], "Sawmill": ["Electricity", "Factory"], "Camp": ["Electricity", ""], "Windmill": ["Electricity", "Wind farm"],
+ "Workshop": ["Automation", "Factory"], "Bathhouse": ["Electricity", "Hospital"], "Barracks": ["Rocketry", ""], "Market": ["Fiat Currency", "Stock exchange"], "Foundry": ["Nanobots", ""], "Broadcast tower": ["Social Media", ""], "Refinery": ["Fusion Power", ""],
+ "Standing stone": ["Writing", ""], "Stone alignment": ["Writing", ""], "Stone circle": ["Religion", ""], "Coal plant": ["Fusion Power", "Fusion plant"], "Oil plant": ["Fusion Power", "Fusion plant"], "Oil well": ["Antimatter", ""], "Lumber mill": ["Nanobots", ""], "Road": ["Artificial Gravity", "Highway"],
+ "Garden": ["Botany", "Park"], "Guild hall": ["Mechanization", "Factory"], "Manor": ["Mechanization", ""], "Aqueduct": ["Pharmacology", "Hospital"], "Monument": ["Telecommunications", "Museum"], "Library": ["Internet", "Research lab"],
+ "Observatory": ["Reusable Heavy-Lift Spacecraft", "Research lab"], "Laboratory": ["Quantum Computing", "Quantum lab"], "Research lab": ["Superintelligent Systems", "Quantum lab"], "Fort": ["Rocketry", ""],
+ "Papyrus house": ["Printing Press", "University"], "Scriptorium": ["Printing Press", "Theater"], "Murex dye works": ["Chemistry", ""], "Printing quarter": ["Internet", "Research lab"]}
 ## The last age in which a people still raises these.
-const LAST_AGE = {"Earth mound": 3, "Earth tomb": 3}
+const LAST_AGE = {"Earth mound": 3, "Earth tomb": 3, "Platform mound": 8, "Moai": 8, "Apollo Program": 12}
+## A wonder is begun in its own age and the three after it, and none after the Stellar Age.
+const WONDER_SPAN = 3
+var last_ages = {}
+func last_age(k):
+ if last_ages.is_empty():
+  for w in WONDERS: last_ages[w] = mini(lore.nodes[BUILD[w][0]].age + WONDER_SPAN, 13)
+  last_ages.merge(LAST_AGE, true)
+ return last_ages.get(k, -1)
 var successors = {}
 func successor(k):
  if not successors.has(k): successors[k] = find_successor(k)
@@ -509,14 +520,29 @@ func successor(k):
 
 func find_successor(k):
  if OBSOLETE.has(k): return OBSOLETE[k]
+ # A leader's own building goes out of use with the common one it stands for.
+ if Instead.WORKS.has(k): return OBSOLETE.get(Instead.WORKS[k], ["", ""])
  if k not in UNITS or k in CIVIL: return ["", ""]
  if Instead.for_hire(self, k): return ["", ""]
  var then = Lines.next(self, k)
  return [UNITS[then][0], then] if then else ["", ""]
 func obsolete(k, f = null):
- if LAST_AGE.has(k): return (f if f else p).age > LAST_AGE[k]
+ var last = last_age(k)
+ if last >= 0: return (f if f else p).age > last and not Scenario.wants(self, k)
  var by = successor(k)[0]
  return by != "" and has(by, f)
+
+## Behind the times: nobody begins it any more. What is paid for is still finished, and what lies broken is still mended.
+func outdated(k, c):
+ if not obsolete(k): return false
+ return k in UNITS or not (paid(c, k) or Instead.repairs(self, c, k))
+func mendable(k, id): return not LAST_AGE.has(k) and world.tiles[id].get("broken", "") == k
+## Until when a structure or a wonder can be begun, and what follows it: ["the end of the Iron Age", ""], or ["Electricity", "Factory"].
+func until(k):
+ var last = last_age(k)
+ return ["the end of the %s Age" % AGES[last], ""] if last >= 0 else successor(k)
+## The structures that go out of use with a technology.
+func ends(name): return OBSOLETE.keys().filter(func(k): return OBSOLETE[k][0] == name and k not in UNITS)
 
 func upgrade_price(u):
  var next = successor(u.kind)[1]
@@ -1657,6 +1683,9 @@ func stage(c):
   if c.pop >= n: size += 1
  return maxi(1, mini(cap, size)) if c.has("roving") else mini(cap, size)
 
+## Pipes and drains: an aqueduct, or a hospital once nobody builds aqueducts any more.
+func drained(c): return "Aqueduct" in c.built or "Hospital" in c.built and obsolete("Aqueduct", players[c.owner])
+
 ## Health falls with crowding and dirty air, and rises with fresh water, medicine and clean streets.
 func health(c):
  var f = players[c.owner]
@@ -1666,7 +1695,7 @@ func health(c):
   if has(k, f): v += 7
  v += rule_bonus(f, "health") + Faiths.local(self, c, "health") + Governors.sum(self, c, "health") - 12 * int(Siege.besieged(self, c)) + 9 * int(Clans.granted(self, f, "Peaceful plazas"))
  # Dense quarters breed sickness until pipes and drains reach them.
- v -= int(maxi(0, c.pop - 6) * (0.8 if "Aqueduct" in c.built else 1.6))
+ v -= int(maxi(0, c.pop - 6) * (0.8 if drained(c) else 1.6))
  v += 12 * int("Aqueduct" in c.built) + 15 * int("Hospital" in c.built) + 10 * int("Bathhouse" in c.built) + 5 * int("Park" in c.built)
  if c.has("tonic") and c.tonic[1] > turn: v += c.tonic[0]
  v -= int(c.get("pollution", 0.0) * 0.6) + 20 * int(c.get("plague", 0) > turn)
@@ -2499,14 +2528,14 @@ func allowed(k, c):
   var top = Highways.best(self, players[c.owner])
   if k != top and has(Works.INFRA[k].tech) and lacking(c, top).is_empty(): return false
  if k == "Levee" and has(Works.INFRA.Floodwall.tech) and lacking(c, "Floodwall").is_empty(): return false
- if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and not obsolete(k) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
+ if k in Works.INFRA and k not in BUILD: return has(Works.INFRA[k].tech) and (stage(c) == 0 or not Works.INFRA[k].get("camp", false)) and (not obsolete(k) or territory(c).any(func(i): return mendable(k, i))) and (Clans.teacher(k) < 0 or Clans.granted(self, p, k))
  if Projects.ROWS.has(k): return Projects.check(self, players[c.owner], c, k) == ""
  # Camps send out bands, villages send out settlers.
  # Whoever leaves is a resident less, so a camp of one sends nobody.
  if k == "Hunter-gatherer": return stage(c) == 0 and c.pop >= CAMP.order
  if k in ["Settler", "Colonist"] and (stage(c) == 0 or c.pop < CAMP.order): return false
  if k == "Colonist" and Colonies.young(c): return false
- if obsolete(k): return false
+ if outdated(k, c): return false
  if own_orders.is_empty():
   for x in CIVS:
    own_orders[x[4]] = true
@@ -2745,7 +2774,7 @@ func airfield(c): return territory(c).any(func(i): return world.tiles[i].improve
 func improve_check(c, k, id):
  var rule = Works.INFRA[k]
  if not has(rule.tech): return "Requires " + rule.tech
- if obsolete(k): return "Newer methods have replaced it"
+ if obsolete(k) and not mendable(k, id) and not paid(c, "%s@%d" % [k, id]): return "Newer methods have replaced it"
  if Clans.teacher(k) >= 0 and not Clans.granted(self, p, k): return "Only the suzerain of %s builds this" % Clans.STATES[Clans.teacher(k)][0]
  if Highways.link(k): return Highways.check(self, c, k, id)
  if world.hallowed(id): return "Nothing can be built on a natural wonder"

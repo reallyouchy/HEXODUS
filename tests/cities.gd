@@ -15,6 +15,7 @@ func run():
 	p.tech.append("Shelter")
 	assert(sim.camp_left(c)==sim.NOMAD)
 	p.tech=sim.TREE.reduce(func(a,b):return a+b,[])
+	for k in ["Internet","Electricity","Botany"]:p.tech.erase(k) # Libraries, granaries and gardens are still built
 	# Agriculture alone does not make a village. A farm does.
 	assert(sim.camp_left(c)==sim.NOMAD and sim.stage(c)==0 and sim.allowed("Hunter-gatherer",c) and not sim.allowed("Settler",c))
 	var plot=sim.improve_sites(c,"Farm")[0]

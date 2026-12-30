@@ -7,6 +7,12 @@ const LIFE = {
 
 static func years(app, k): return app.Legends.years(app.sim, k)
 
+## Until when a structure can be begun, and what takes its place.
+static func over(sim, k, facts):
+ var till = sim.until(k)
+ if till[0]: facts.append(["Can be begun until", till[0].left(1).to_upper() + till[0].substr(1)])
+ if till[1]: facts.append(["Replaced by", sim.title(till[1])])
+
 static func book(app):
  var sim = app.sim
  var out = []
@@ -52,6 +58,7 @@ static func book(app):
   var facts = [["Technology", b[0]], ["Cost", "%d industry" % sim.item_cost(k)]]
   if own.has(k): facts.append(["Belongs to", own[k]])
   if wonder and sim.Works.SITES.has(k): facts.append(["Stands on", sim.Works.demand(k)])
+  over(sim, k, facts)
   add.call(2, "Wonders" if wonder else ("Unique buildings" if own.has(k) else "Buildings"), k, facts, sim.about(k) + ("\nOnly one can ever stand in the world. If it is razed, it is gone for good." if wonder else ""), Lore.BUILD.get(k, ""), ["mesh", k])
  for k in sim.Works.INFRA:
   if sim.BUILD.has(k): continue
@@ -59,7 +66,7 @@ static func book(app):
   var facts = [["Technology", e.tech]]
   if e.has("kinds"): facts.append(["Ground", ", ".join(e.kinds)])
   if own.has(k): facts.append(["Belongs to", own[k]])
-  if sim.LAST_AGE.has(k): facts.append(["Raised until the end of", "%s Age" % sim.AGES[sim.LAST_AGE[k]]])
+  over(sim, k, facts)
   if sim.keeps(k): facts.append(["Keeps a camp", sim.keep_words(k).capitalize()])
   add.call(2, "Infrastructure", k, facts, e.note + ".\nChoose the hex it stands on when you order it.", Lore.INFRA.get(k, ""), ["mesh", k])
  for k in sim.Faiths.SITES:
@@ -81,7 +88,7 @@ A city can do this again and again."), "", ["mesh", k])
   if k in ["Plains", "Hills", "Mountains", "Volcano", "River"]: continue
   var wild = sim.Wildlife.KINDS.keys().filter(func(a): return k in sim.Wildlife.KINDS[a][7])
   var facts = [["Animals", ", ".join(wild)]] if wild else []
-  if sim.Planet.FOOD.has(k): facts.push_front(["Food", str(sim.Planet.FOOD[k])])
+  if sim.Planet.FOOD.has(k): facts.push_front(["Food", str(sim.Planet.FOOD[k]) + ("   ·   +1 on desert beside it" if k == "Lake" else "   ·   +1 beside a lake" if k == "Desert" else "")])
   add.call(3, "Biomes", k, facts, "Part of the living map. Its food, industry and gold show on each hex.", Lore.LAND[k], ["pic", land(k), sim.Planet.PALETTE.get(k, "3c5a5e")])
  for j in sim.Planet.NATURALS.size():
   var e = sim.Planet.NATURALS[j]

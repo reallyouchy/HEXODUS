@@ -38,6 +38,14 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.63.0
+
+- **Farms in the desert** need water on the tile or beside it. Desert away from water waits for Genetic Engineering.
+- **Lakes** add 1 food to every desert tile beside them.
+- **Out of use.** Structures end with the technology that overtakes them, and the list, the encyclopedia and the technology itself say when and what follows. A wonder can be begun in its own age and the three after it. What stands goes on working, what is paid for is finished, and what is damaged can be mended.
+- **Colors** chosen for a civilization last for that game only.
+- **The council** has fifteen halls, one for each age, three of them in space.
+
 ## New in 0.62.0
 
 - **Merchants** take the quickest way over roads and round hard country, are seen walking it, and sell a little in each city they pass. A fighting unit can **escort** one, though not across closed borders.

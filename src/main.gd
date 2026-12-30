@@ -1301,6 +1301,9 @@ func start_campaign():
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
+ # Chosen colours belong to the game that has just begun, and the next one starts with everyone's own.
+ hues = {}
+ tinting = -1
  if sim.options.get("observe", false):
   sim.humans = 0
   sim.open_eyes()
@@ -3888,6 +3891,9 @@ func about(k):
  elif rural(k): text = "%s\nBonus\t%s" % [k, sim.RURAL[k][1]]
  elif k in sim.Projects.ROWS: text = "%s\nProject\t%s" % [k, sim.Projects.ROWS[k][2]]
  else: text = "%s\n%s\t%s" % [k, "Wonder" if k in sim.WONDERS else "Bonus", sim.about(k)]
+ if k not in sim.UNITS and k not in sim.Projects.ROWS:
+  var till = sim.until(k)
+  if till[0]: text += "\nCan be begun\tUntil %s%s" % [till[0], "   ·   then the %s takes its place" % sim.title(till[1]).to_lower() if till[1] else ""]
  var bill = sim.bill_text(k)
  return text + "\nCosts\t%d industry%s" % [sim.item_cost(k), "   ·   %s, paid when it is ordered" % bill if bill else ""]
 
