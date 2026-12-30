@@ -107,9 +107,9 @@ static func shell(h, mid, wide):
  var warm = Color(k_.line, 0.75)
  var none = Color(k_.line, 0.0)
  # The open floor is clear, and what lies under it is deep blue space.
- wash(h, mid, 100.0, wide * 0.6, PI, TAU, Color("2a4f8e"), Color("142a58"))
- wash(h, mid, wide * 0.6, foot + 2.0, PI, TAU, Color("142a58"), k_.pit)
- for b in [[PI * 1.17, 0.66, 0.24, Color("7d8fd8")], [PI * 1.29, 0.52, 0.2, Color("c79ab4")], [PI * 1.36, 0.7, 0.18, Color("5f86d6")], [PI * 1.7, 0.6, 0.24, Color("7d8fd8")], [PI * 1.84, 0.62, 0.2, Color("c79ab4")]]:
+ wash(h, mid, 100.0, wide * 0.6, PI, TAU, Color("1f5fa4"), Color("0f3364"))
+ wash(h, mid, wide * 0.6, foot + 2.0, PI, TAU, Color("0f3364"), k_.pit)
+ for b in [[PI * 1.17, 0.66, 0.24, Color("4f8fe0")], [PI * 1.29, 0.52, 0.2, Color("5fb4e8")], [PI * 1.36, 0.7, 0.18, Color("3f7fd8")], [PI * 1.7, 0.6, 0.24, Color("4f8fe0")], [PI * 1.84, 0.62, 0.2, Color("5fb4e8")]]:
   glow(h, mid + Vector2.from_angle(b[0]) * wide * b[1], 0.0, wide * b[2], 0.0, TAU, Color(b[3], 0.34), Color(b[3], 0.0), 40)
  dust(h, mid, 128.0, wide - 24.0, 190, Color("eef4ff"))
  # Smooth white tiers, rounded over like shells, with a strip of warm light under each desk.
@@ -145,7 +145,7 @@ static func shell(h, mid, wide):
   h.draw_line(mid + u * 112.0, mid + u * foot, k_.line, 4.0, true)
   h.draw_polygon(PackedVector2Array([mid + Vector2(0, -110), mid + Vector2(0, -foot), mid + Vector2(16.0 * x, -foot), mid + Vector2(16.0 * x, -110)]), PackedColorArray([Color(1, 1, 1, 0.95), Color("cfe2ff", 0.9), Color("cfe2ff", 0.0), Color(1, 1, 1, 0.0)]))
  # The dais: three round white steps, light under each, and a bright middle.
- glow(h, mid, 112.0, 138.0, 0.0, TAU, Color(k_.line, 0.55), none, 90)
+ glow(h, mid, 112.0, 126.0, 0.0, TAU, Color(k_.line, 0.24), none, 90)
  for j in 3:
   var r = 118.0 - j * 9.0
   wash(h, mid, r - 9.0, r, 0.0, TAU, k_.edge, [k_.low, k_.stairs, k_.high][j], 100)
@@ -155,8 +155,8 @@ static func shell(h, mid, wide):
  h.draw_arc(mid, 91, 0, TAU, 120, k_.line, 3.0, true)
  glow(h, mid, 0.0, 74.0, 0.0, TAU, Color("ffe9b8", 0.95), Color("ffe9b8", 0.0), 60)
 
-# ---------------------------------------------------------------- Galactic: black, with rings of purple light
-## Rings of light laid in the floor. Each is broken into its own count of pieces, and some pieces are left dark.
+# ---------------------------------------------------------------- Galactic: black space and purple light
+## Rings of light laid round the dais. Each is broken into its own count of pieces, and some pieces are left dark.
 static func lights(h, mid, r0, r1, a0, a1, c, strong):
  var r = r0
  var j = 0
@@ -176,10 +176,12 @@ static func afloat(h, mid, wide):
  var k_ = h.look
  # No wall. The dusk thins out until nothing is left of it.
  for j in 24: h.half(mid, wide - 1.0 - j * 1.2, Color(k_.pit, 0.095))
- # Violet light stands over the middle and dies away toward the rim, and the black floor carries rings of it.
+ # Violet light stands over the middle and dies away toward the rim, and the floor under it is deep space with a dust of stars.
  wash(h, mid, 90.0, wide * 0.55, PI, TAU, Color("451c82"), Color("150a28"))
  wash(h, mid, wide * 0.55, wide - 14.0, PI, TAU, Color("150a28"), k_.pit)
- lights(h, mid, 134.0, wide - 22.0, PI, TAU, k_.line, 0.8)
+ for b in [[PI * 1.14, 0.62, 0.22], [PI * 1.3, 0.55, 0.26], [PI * 1.68, 0.58, 0.24], [PI * 1.86, 0.64, 0.2]]:
+  glow(h, mid + Vector2.from_angle(b[0]) * wide * b[1], 0.0, wide * b[2], 0.0, TAU, Color("7a3fd0", 0.22), Color("7a3fd0", 0.0), 40)
+ dust(h, mid, 128.0, wide - 24.0, 210, Color("dccbff"))
  # The way in stays dark, so that its steps stand out.
  h.draw_colored_polygon(PackedVector2Array([mid + Vector2(-20, -118), mid + Vector2(-46, -wide + 20), mid + Vector2(46, -wide + 20), mid + Vector2(20, -118)]), k_.pit)
  # Dark tiers that rest on nothing, purple where the light reaches them.
