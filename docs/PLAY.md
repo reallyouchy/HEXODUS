@@ -44,7 +44,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Lakes** add 1 food to every desert tile beside them.
 - **Out of use.** Structures end with the technology that overtakes them, and the list, the encyclopedia and the technology itself say when and what follows. A wonder can be begun in its own age and the three after it. What stands goes on working, what is paid for is finished, and what is damaged can be mended.
 - **Colors** chosen for a civilization last for that game only.
-- **The council** has fifteen halls, one for each age. The Planetary hall is blue steel, the Stellar hall bronze and the Galactic hall white stone, each with its own fine inlay in the floor.
+- **The council** has fifteen halls, one for each age. The three of the space ages grow out of the Information hall: its screens lengthen, join, and end as one band of light.
 
 ## New in 0.62.0
 
