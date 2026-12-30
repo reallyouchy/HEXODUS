@@ -216,12 +216,12 @@ static func afloat(h, mid, wide):
  for q in knots: h.draw_circle(mid + q, 1.6, Color(k_.line, 0.5), true, -1.0, true)
 
 ## Seats are round as in every hall. Only the frame round them tells the ages apart.
-static func frame(h, pt, px, rim, known, out):
+static func frame(h, pt, rim, known):
  var k_ = h.look
  match k_.kind:
   "star":
    h.draw_circle(pt, rim, k_.chair, true, -1.0, true)
-   for j in 4: h.draw_arc(pt, rim + 1.5, out + PI / 4.0 + j * PI / 2.0 - 0.36, out + PI / 4.0 + j * PI / 2.0 + 0.36, 10, k_.wall if known else k_.wall.darkened(0.35), 5.5, true)
+   h.draw_arc(pt, rim, 0, TAU, 60, k_.chair.lightened(0.22) if known else k_.chair.lightened(0.1), 1.5, true)
   "spiral":
    h.draw_circle(pt, rim, k_.chair, true, -1.0, true)
    h.draw_arc(pt, rim + 1.0, 0, TAU, 60, k_.line if known else k_.line.darkened(0.4), 2.4, true)

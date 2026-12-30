@@ -470,7 +470,7 @@ class Chamber extends Control:
   var over = out.orthogonal()
   # The chair, seen from straight above: an even rim round whoever sits in it, on the very same centre.
   var rim = px + maxf(4.0, px * 0.12)
-  if look.kind in BEYOND: Halls.frame(self, pt, px, rim, officer or row.known, out.angle())
+  if look.kind in BEYOND: Halls.frame(self, pt, rim, officer or row.known)
   else: draw_circle(pt, rim, look.chair if officer or row.known else Color("2a2f33"), true, -1.0, true)
   if look.kind not in BEYOND: draw_arc(pt, rim, 0, TAU, 64, Color(look.line, 0.75) if officer else look.chair.lightened(0.22) if row.known else Color("4b555a"), 1.5, true)
   # Tablets of clay from the first cities on, then parchment, paper, and screens at last.
