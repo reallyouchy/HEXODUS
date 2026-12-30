@@ -3375,6 +3375,7 @@ func heads_up():
  atlas.mover = actor if actor and actor.owner == sim.active else null
  preload("res://src/ui/notes.gd").show(self)
  research_box(ready_techs())
+ atlas.open_city = settle if actor == null else null
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
  # What the colors mean gives way to a menu opened from the small map.
@@ -7309,7 +7310,7 @@ const GUIDE = [
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and carry luxuries and materials between your cities in every age. They leave no road behind them; roads are built. A city's Trade tab shows its own routes and the Economy window all of them. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
- ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Settings   ·   Controls changes every button and key."],
+ ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Food is marked round gatherers and settlers in hand, on the land of an open city and, where there is plenty, in the Resources lens. The map options can show it on all land. Settings   ·   Controls changes every button and key."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Most ask for something done several times, such as mining three copper. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lightbulb on a card shows that its discovery is made, by your own people or by transmission.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, embassies, open borders, near borders and research pacts all add to it, your present goal first. City states pass on what at least half of the peoples know, by trade or to their suzerain. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you, and faster for each further people you have met who knows it. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and make distance matter less."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],
@@ -7592,7 +7593,7 @@ func dbg_lose(gone):
 ## Toggles for what the map draws, opened from the gear beside the lens button.
 func map_options():
  var rows = [["Resource icons", atlas.show.res, func(): atlas.show.res = not atlas.show.res],
-  ["Yield icons", atlas.show.yield, func(): atlas.show.yield = not atlas.show.yield],
+  ["Food", int(atlas.show.yield) > 0, func(): atlas.show.yield = (int(atlas.show.yield) + 1) % 3, ["Off", "Where needed", "All land"][int(atlas.show.yield)]],
   ["Settlement names", atlas.show.names, func(): atlas.show.names = not atlas.show.names],
   ["Wonder names", atlas.show.wonders, func(): atlas.show.wonders = not atlas.show.wonders],
   ["Unit badges", atlas.show.units, func(): atlas.show.units = not atlas.show.units],
@@ -7603,8 +7604,8 @@ func map_options():
  for j in rows.size():
   var r = rows[j]
   var b = ui.btn(d, "", 6, 6 + j * 36, 244, 33, func(): r[2].call(); rebuild(), 3 if r[1] else 0)
-  ui.txt(b, r[0], 12, 4, 180, 25, 15, ui.PALE if r[1] else ui.MUTED)
-  ui.txt(b, "On" if r[1] else "Off", 180, 4, 52, 25, 14, ui.SEA if r[1] else ui.MUTED, false, 2)
+  ui.txt(b, r[0], 12, 4, 150, 25, 15, ui.PALE if r[1] else ui.MUTED)
+  ui.txt(b, r[3] if r.size() > 3 else ("On" if r[1] else "Off"), 122, 4, 110, 25, 14, ui.SEA if r[1] else ui.MUTED, false, 2)
 
 func big_map():
  var d = frame("World map", 1200, 700)
@@ -7613,7 +7614,7 @@ func big_map():
  mini.big = true
  mini.clip_contents = true
  mini.on_pick = close
- ui.txt(d, "Click anywhere to fly there", 40, 656, 600, 30, 14, ui.MUTED)
+ ui.txt(d, "Click anywhere to fly there   ·   Point at a dot for its name", 40, 656, 600, 30, 14, ui.MUTED)
 
 func chronicle(): State.paths(self)
 

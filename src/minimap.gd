@@ -26,13 +26,60 @@ func _draw():
  draw_arc(p, clamp(g.range_now * 1.9, 6, 35) * (k * 0.6 if big else 1.0), 0, TAU, 40, Color("f4d698"), 1.4 * (2.0 if big else 1.0), true)
  draw_circle(p, 2 * (2.0 if big else 1.0), Color.WHITE)
  if big:
-  var game = atlas.game
-  for c in game.cities:
-   if c.at not in game.p.seen: continue
-   var v = game.world.tiles[c.at].p
-   var q = Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5) * s
-   draw_circle(q, 5, game.hue(game.players[c.owner]))
-   draw_string(atlas.ui.BODY, q + Vector2(8, 5), c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f0e6c8"))
+  var font = atlas.ui.BODY
+  if chart_key != key(): chart()
+  var near = under(get_local_mouse_position())
+  var told = place_name(near, []) if near and near.box == null else null
+  for m in marks:
+   draw_circle(m.at, m.r + 1.2, Color("0c2226"))
+   draw_circle(m.at, m.r, m.tone)
+  for m in marks:
+   # The name of a city under the pointer takes the room of those it would lie on.
+   var box = told if m == near and told != null else m.box
+   if box == null or told != null and m != near and told.intersects(box): continue
+   var foot = Vector2(box.position.x, box.position.y + font.get_ascent(m.px))
+   draw_string_outline(font, foot, m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, m.px, 5, Color("0c2226d0"))
+   draw_string(font, foot, m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, m.px, Color("fff6da") if m == near else Color("f0e6c8"))
+
+## The cities of the large map: where each dot stands and the room its name was given, or null where there was none.
+var marks = []
+var chart_key = []
+func key():
+ var game = atlas.game
+ return [size, game.turn, game.active, game.p.seen.size(), hash(game.cities.map(func(c): return [c.at, c.name, c.owner]))]
+## Your own cities choose their room first, then capitals, then the largest.
+func chart():
+ chart_key = key()
+ marks.clear()
+ var game = atlas.game
+ for c in atlas.by_weight():
+  if c.at not in game.p.seen: continue
+  var v = game.world.tiles[c.at].p
+  var main = game.is_capital(c)
+  marks.append({"at": Vector2(atan2(v.x, v.z) / TAU + 0.5, (1.0 - v.y) * 0.5) * size, "name": c.name, "tone": game.hue(game.players[c.owner]),
+   "r": 4.5 if main else 3.0, "px": 14 if main or c.owner == game.active else 12, "box": null})
+ var full = []
+ for m in marks:
+  m.box = place_name(m, full)
+  if m.box != null: full.append(m.box)
+## Room for a name on one of the sides of its dot, clear of other names and dots and inside the map.
+func place_name(m, full):
+ var s = atlas.ui.BODY.get_string_size(m.name, HORIZONTAL_ALIGNMENT_LEFT, -1, m.px)
+ var gap = m.r + 3.0
+ var spots = [Vector2(gap, -s.y / 2), Vector2(-gap - s.x, -s.y / 2), Vector2(-s.x / 2, -gap - s.y + 3), Vector2(-s.x / 2, gap - 3),
+  Vector2(gap - 2, -s.y), Vector2(gap - 2, 0), Vector2(-gap - s.x + 2, -s.y), Vector2(-gap - s.x + 2, 0)]
+ var fits = null
+ for v in spots:
+  var box = Rect2(m.at + v, s)
+  if not Rect2(Vector2.ZERO, size).encloses(box) or full.any(func(q): return q.intersects(box)): continue
+  if not marks.any(func(o): return o != m and box.grow(-1).has_point(o.at)): return box
+  if fits == null: fits = box
+ # Under the pointer a name may cover dots. Otherwise a dot is worth more than a name.
+ return fits if full.is_empty() else null
+func under(at):
+ var best = null
+ for m in marks: if m.at.distance_to(at) < 12.0 and (best == null or m.at.distance_to(at) < best.at.distance_to(at)): best = m
+ return best
 func _gui_input(event):
  if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
   var g = atlas.globe

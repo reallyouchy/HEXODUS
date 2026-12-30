@@ -76,7 +76,8 @@ var flash_until = 0
 var trade_city = null
 var flash_partner = -1
 var flash_owner = -1
-var show = {"wonders": true, "res": true, "yield": true, "names": true, "units": true}
+## "yield" is the food on the ground: 0 never, 1 where it is needed, 2 on all known land.
+var show = {"wonders": true, "res": true, "yield": 1, "names": true, "units": true}
 var mover = null
 var route_key = []
 var preview = []
@@ -163,12 +164,16 @@ func people_ring(hub, c, tone = null):
  else: draw_arc(hub, 13, 0, TAU, 40, Color(tone if tone != null else Arms.main(game, c.owner), 0.8), 2.0, true)
  draw_string(ui.BODY, hub + Vector2(-13, 5), str(c.pop), HORIZONTAL_ALIGNMENT_CENTER, 26, 13 if c.pop < 100 else 11, ui.PALE)
 
-func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = []):
+## With "room" given, as what hangs [before, after, under] it, a tag that would lie over another name is left out.
+func tag(pos, caption, col = Color("f0cf8d"), r = 14, signs = [], rim = null, ground = null, tail = [], room = null):
  var w = ui.BODY.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, r).x
  var px = r + 6.0
  var whole = w + 18 + signs.size() * (px + 3) + tail.size() * (px + 3) + (3 if tail else 0)
  var rect = Rect2(pos - Vector2(whole / 2.0, 14), Vector2(whole, 27))
  if covered(rect): return
+ if room:
+  var wide = Rect2(rect.position - Vector2(room[0], 0), rect.size + Vector2(room[0] + room[1], room[2])).grow(2)
+  if taken.any(func(q): return q.intersects(wide)): return
  plate(rect, col if rim == null else rim, ui.INK if ground == null else ground, 1 if rim == null else 2)
  var x = rect.position.x + 9
  for s in signs:
@@ -458,6 +463,54 @@ func bar(rect, f, col):
  draw_rect(rect.grow(1), Color("1c6468c8"))
  draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(f, 0.0, 1.0), rect.size.y)), col)
 
+## The cities in the order they get their names on a crowded map: your own, then capitals, then the largest.
+func by_weight():
+ var rows = game.cities.map(func(c): return [0 if c.owner == game.active else 1, 0 if game.is_capital(c) else 1, -c.pop, c.at, c])
+ rows.sort_custom(func(x, y): return x.slice(0, 4) < y.slice(0, 4))
+ return rows.map(func(r): return r[4])
+
+## Stands for a city whose name has no room until the view comes closer.
+func speck(pos, tone):
+ if covered(Rect2(pos, Vector2.ZERO)) or taken.any(func(r): return r.has_point(pos)): return
+ draw_circle(pos, 6.0, Color("0d2b30e8"))
+ draw_circle(pos, 4.2, tone.lightened(0.2))
+
+# ---- food on the ground
+## Where the food of the ground is told: round people who gather or look for a home, and round the pointer while they are in
+## hand; on the land of a city that is open; and with the resource lens wherever there is plenty. The option shows it all.
+var open_city = null
+func food_spots():
+ if not show.yield or people_marks != null: return []
+ if int(show.yield) == 2: return game.p.seen.keys()
+ if mover and mover.kind in FOUNDERS and mover.owner == game.active:
+  var out = game.world.patch(mover.at, 2)
+  if hovered >= 0: for i in game.world.patch(hovered, 1): if i not in out: out.append(i)
+  return out
+ if open_city != null and open_city.owner == game.active: return game.territory(open_city)
+ if globe.lens == 3: return game.p.seen.keys().filter(func(i): return game.food_yield(game.world.tiles[i]) >= PLENTY)
+ return []
+
+const PLENTY = 4
+## One small mark to a tile: a stalk and how much. Nothing on the open sea, at the rim of the cloud, or over a name.
+func draw_food():
+ if globe.height() >= 12: return
+ for i in food_spots():
+  var pos = globe.screen(i, 0.1)
+  if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810 or not globe.laid(i): continue
+  var t = game.world.tiles[i]
+  if t.water and t.adj.all(func(j): return game.world.tiles[j].water): continue
+  # Cloud over the next tile leans across this one.
+  if t.adj.any(func(j): return not globe.laid(j)): continue
+  var food = game.food_yield(t) + food_bonus(i)
+  if food <= 0: continue
+  pos.y += clampf(150.0 / maxf(globe.range_now, 1.0), 12.0, 24.0)
+  var wide = 29.0 if food < 10 else 37.0
+  var box = Rect2(pos - Vector2(wide / 2.0, 9), Vector2(wide, 18))
+  if covered(box) or taken.any(func(r): return r.intersects(box)): continue
+  plate(box, Color("8fd05c") if food >= PLENTY else Color("8fd05c55"), Color("0f2a24"))
+  draw_texture_rect(GRAIN, Rect2(box.position + Vector2(3, 2.5), Vector2(13, 13)), false)
+  draw_string(ui.BODY, box.position + Vector2(17, 14), str(food), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ui.PALE)
+
 ## Whether a label may stand on a tile: its people have found it, and the cloud has lifted from it. A scenario can open on
 ## charts of the whole world, and its ground is then uncovered over the first moments.
 func bare(i): return i in game.p.seen and globe.laid(i)
@@ -508,18 +561,6 @@ func _draw():
     continue
    if previewing and i == hovered and globe.lens != 3: continue
    ores.append([spot, r, 16.0])
- if show.yield and globe.height() < 12:
-  for i in game.p.seen:
-   var t = game.world.tiles[i]
-   var pos = globe.screen(i, 0.1)
-   if pos.x < 0 or pos.y < 70 or pos.x > 1440 or pos.y > 810 or not globe.laid(i): continue
-   var food = game.food_yield(t) + food_bonus(i)
-   # Rows of up to four small stalks, side by side and never touching. They shrink as the view pulls back.
-   var px = clampf(17.0 - globe.range_now * 0.6, 9.0, 14.0)
-   for k in food:
-    var row = int(k / 4)
-    var across = mini(4, food - row * 4)
-    draw_texture_rect(GRAIN, Rect2(pos + Vector2((k % 4 - (across - 1) / 2.0) * (px + 2.0) - px / 2.0, (row - (ceili(food / 4.0) - 1) / 2.0) * (px + 3.0) - px / 2.0), Vector2(px, px)), false)
  if show.wonders and globe.height() < 18:
   for i in game.world.naturals:
    if game.world.tiles[i].get("natural_id", -1) == 0:
@@ -539,8 +580,9 @@ func _draw():
  taken.clear()
  var asking = {}
  for o in game.asks(game.active): asking[o.from] = true
- for c in game.cities:
-  if not show.names or not bare(c.at): continue
+ var under = 62.0 if globe.lens in [5, 6, 7] else 20.0
+ for c in by_weight() if show.names else []:
+  if not bare(c.at): continue
   var pos = globe.screen(c.at, 0.42)
   if pos.x < -120 or pos.x > 1560 or pos.y < -60 or pos.y > 870: continue
   var left = maxi(game.camp_left(c), game.Colonies.left(game, c)) if c.owner == game.active else -1
@@ -555,14 +597,15 @@ func _draw():
   tail.append([Arms.crest(game, folk if folk >= 0 else c.owner), Arms.main(game, folk if folk >= 0 else c.owner).lightened(0.25)])
   var creed = Arms.leader(game, c.faith)
   if creed >= 0 and game.players[creed].faith: tail.append([Arms.faith_sign(game, creed), Arms.main(game, creed).lightened(0.45)])
-  var box = tag(pos, c.name, ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail)
+  # The name with the bars under it, the ring of a camp before it, and what is being made after it.
+  var after = 57.0 if c.owner == game.active and c.job else (20.0 if asking.has(c.owner) else 0.0)
+  var ill = c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn
+  var before = 36.0 + 34.0 * int(left >= 0) + 32.0 * int(ill)
+  var box = tag(pos, c.name, ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail, [before, after, under])
+  if box == null: speck(pos, Arms.main(game, c.owner))
   if box:
    nameplates[c.at] = box
-   # The name with the bars under it, the ring of a camp before it, and what is being made after it.
-   var after = 57.0 if left < 0 and c.owner == game.active and c.job else (20.0 if asking.has(c.owner) else 0.0)
-   var ill = c.owner == game.active and c.get("loyalty", 100.0) < 40.0 or c.get("plague", 0) > game.turn
-   var before = 36.0 + 34.0 * int(left >= 0) + 32.0 * int(ill)
-   taken.append(Rect2(box.position - Vector2(before, 0), box.size + Vector2(before + after, 20.0)))
+   taken.append(Rect2(box.position - Vector2(before, 0), box.size + Vector2(before + after, under)))
   # Under the panels of an open city there is no name, and nothing may be hung from it.
   if box == null: continue
   city_bars(c, pos)
@@ -603,9 +646,11 @@ func _draw():
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
    var tail = [[Arms.Archetypes.emblem(q), hue.lightened(0.25)]] + ([[Arms.crest(game, lord), Arms.main(game, lord).lightened(0.25)]] if lord >= 0 else [])
-   var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, ui.field(Arms.BLACK), tail)
-   if plate_ == null: continue
-   taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(36, 0)))
+   var plate_ = tag(at, q.label, ui.PALE, 16, signs, hue, ui.field(Arms.BLACK), tail, [36.0, 20.0, 20.0])
+   if plate_ == null:
+    speck(at, hue)
+    continue
+   taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(56, 20)))
    people_ring(Vector2(plate_.position.x - 19, plate_.get_center().y), q.city, hue)
    city_bars(q.city, at)
    if game.Clans.waiting(q, game.active): alarm(Vector2(plate_.end.x + 9, plate_.position.y))
@@ -616,10 +661,10 @@ func _draw():
   # Barbarian clans fly red whatever they have agreed to.
   var tone = Color("ff5a4e") if q.type == "Warden" or q.id in game.p.war else (ui.SEA if q.get("overlord", -1) == game.active else ui.PALE)
   var mark = "../production/rebel" if q.has("rebel") else ("../production/free" if q.type == "Free" else "")
-  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []), null, null, [[Arms.HORDES, tone]] if q.type == "Warden" else [])
-  if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
+  var box = tag(pos, q.label + ("   ·   joins %s in %d" % [game.label(q.suitor), maxi(1, q.joins - game.turn)] if q.type == "Free" and q.get("suitor", -1) >= 0 else ""), tone, 14, ([[mark, tone]] if mark else []) + ([["../production/eye", Color("9fe8d0")]] if game.Agents.hidden(game.p, q.id, q.at) else []), null, null, [[Arms.HORDES, tone]] if q.type == "Warden" else [], [0.0, 20.0, under if q.type == "Free" else 9.0])
   if box == null: continue
-  taken.append(box)
+  if q.type == "Free" and globe.lens in [5, 6, 7]: city_lens(q.city, pos + Vector2(0, 27))
+  taken.append(Rect2(box.position, box.size + Vector2(20, under if q.type == "Free" else 9.0)))
   if q.hp < 100: bar(Rect2(box.position.x, box.end.y + 3, box.size.x, 6), q.hp / 100.0, Color("e2574c").lerp(Color("79c86a"), q.hp / 100.0))
   if game.Clans.waiting(q, game.active): alarm(Vector2(box.end.x + 9, box.position.y))
  if show.wonders and globe.height() < 10.0:
@@ -640,10 +685,11 @@ func _draw():
   if b.kind == "Barbarian camp":
    picture(Arms.HORDES, pos, 20, Color("ffb09a"))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
-   if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [], null if calm else Arms.RED, Color("120c0dee"), [[Arms.HORDES, Color("8fe0c0") if calm else Color("ff5a4e")]])
+   if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [], null if calm else Arms.RED, Color("120c0dee"), [[Arms.HORDES, Color("8fe0c0") if calm else Color("ff5a4e")]], [0.0, 0.0, 0.0])
    if camp_boxes.get(b.uid): taken.append(camp_boxes[b.uid])
   elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
   else: paw(pos, tone.lightened(0.45))
+ draw_food()
  draw_units(idx)
  if market < 0 and hovered >= 0 and bare(hovered) and people_marks == null:
   var t = game.world.tiles[hovered]
