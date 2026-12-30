@@ -2,6 +2,7 @@
 // this file, so that one runs into the other with no seam.
 // UV = cell, the cell across this edge; UV2 = the cells across the next edge and the last one.
 // COLOR.rgb = how near a point is to the middle and to each of the two corners, in steps of 1/cuts.
+#include "res://art/vapour.gdshaderinc"
 uniform float night;
 uniform vec3 vapor_tone=vec3(1.);
 uniform float moonlit=0.;
@@ -52,9 +53,5 @@ vec3 vapour(vec3 q,float f,vec3 s){
 	float h=heads(at);
 	float lit=clamp(.58+(h-heads(at+s*.14))*2.1,0.,1.);
 	float hollow=smoothstep(.25,.8,h);
-	vec3 shade=mix(vec3(.55,.64,.77),vec3(.60,.50,.62),golden);
-	vec3 light=mix(vec3(.985,.975,.95),vec3(1.,.79,.58),golden);
-	vec3 col=mix(shade,light,clamp(lit*.62+.26*hollow+.2*f,0.,1.));
-	col*=vapor_tone;
-	return mix(col,col*mix(vec3(.10,.13,.23),vec3(.27,.33,.50),moonlit),night);
+	return vapour_night(vapour_tone_of(lit*.62+.26*hollow+.2*f,0.,golden)*vapor_tone,night,moonlit);
 }

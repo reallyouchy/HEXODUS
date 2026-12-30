@@ -32,8 +32,11 @@ func setup(globe):
   var mm = MultiMesh.new()
   mm.transform_format = MultiMesh.TRANSFORM_3D
   mm.use_custom_data = true
+  # Without a colour of its own each instance would count as black and wipe out the kind that the mesh carries in COLOR.
+  mm.use_colors = true
   mm.mesh = build(k)
   mm.instance_count = LIMIT
+  for i in LIMIT: mm.set_instance_color(i, Color.WHITE)
   mm.visible_instance_count = 0
   var node = MultiMeshInstance3D.new()
   node.multimesh = mm
@@ -59,7 +62,7 @@ func build(kind):
  match kind:
   "cumulus", "cumulus2", "congestus", "thunder":
    var tall = {"cumulus": 0.34, "cumulus2": 0.42, "congestus": 0.85, "thunder": 0.92}[kind]
-   var n = {"cumulus": 13, "cumulus2": 17, "congestus": 20, "thunder": 22}[kind]
+   var n = {"cumulus": 10, "cumulus2": 13, "congestus": 15, "thunder": 17}[kind]
    var slim = 0.72 if kind in ["congestus", "thunder"] else 1.0
    # A flat-bottomed heap: small heads round the edge, big ones climbing over the middle.
    for k in n:
@@ -100,15 +103,14 @@ func build(kind):
   "rain", "snow": return shaft()
  return vapour(puffs, style, rng, kind)
 
-## One soft ball of vapour per head, turned to the camera by the shader, with smaller ones budding off it.
+## One soft ball of vapour per head, turned to the camera by the shader, with a smaller one budding off it.
 func vapour(puffs, style, rng, kind):
  if style == 0.0 and kind != "mackerel":
   for p in puffs.duplicate():
-   for k in 2:
-    var a = rng.randf() * TAU
-    var up = rng.randf_range(0.0, 0.9)
-    var d = Vector3(cos(a) * sqrt(1.0 - up * up), up, sin(a) * sqrt(1.0 - up * up))
-    puffs.append([p[0] + d * p[1] * 0.75, p[1] * rng.randf_range(0.4, 0.62)])
+   var a = rng.randf() * TAU
+   var up = rng.randf_range(0.0, 0.9)
+   var d = Vector3(cos(a) * sqrt(1.0 - up * up), up, sin(a) * sqrt(1.0 - up * up))
+   puffs.append([p[0] + d * p[1] * 0.75, p[1] * rng.randf_range(0.45, 0.7)])
  var top = 0.01
  for p in puffs: top = maxf(top, p[0].y + p[1].y)
  # Bottom and back first, crowns last, so bright tops are never painted over by their own base.
@@ -119,7 +121,7 @@ func vapour(puffs, style, rng, kind):
   var out = (p[0] - Vector3(0, top * 0.25, 0)).normalized()
   for e in [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]:
    st.set_normal(out)
-   st.set_color(Color(style, clampf(p[0].y / top, 0.0, 1.0), fposmod(p[0].x * 7.3 + p[0].z * 13.7, 1.0), 1.0))
+   st.set_color(Color(style * 0.5, clampf(p[0].y / top, 0.0, 1.0), fposmod(p[0].x * 7.3 + p[0].z * 13.7, 1.0), 1.0))
    st.set_uv(Vector2(e[0], e[1]))
    st.set_uv2(Vector2((p[1].x + p[1].z) * 0.5, p[1].y))
    st.add_vertex(p[0])
@@ -135,7 +137,7 @@ func sheet():
    var a = (i + e[0]) / 10.0
    var b = (j + e[1]) / 4.0
    st.set_normal(Vector3.UP)
-   st.set_color(Color(1.0, 1.0, 0.0))
+   st.set_color(Color(0.5, 1.0, 0.0))
    st.set_uv(Vector2(a, b))
    st.add_vertex(at.call(a, b))
  return st.commit()
@@ -151,7 +153,7 @@ func shaft():
   var lean = Vector3(0.07, -0.5, 0.03)
   for e in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]:
    st.set_normal(Vector3.UP)
-   st.set_color(Color(2.0, 1.0 - e[1], 0.0))
+   st.set_color(Color(1.0, 1.0 - e[1], 0.0))
    st.set_uv(Vector2(e[0] * 0.5 + 0.5 + k, e[1]))
    st.add_vertex(side * e[0] + off + lean * e[1])
  return st.commit()

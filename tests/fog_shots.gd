@@ -2,7 +2,7 @@ extends "res://tests/v51_shots.gd"
 ## Pictures of the edge of the unexplored land: near, low, turned, high, from orbit, and by night.
 ## OUT=/tmp/shots SHOTS=near,low,side,mid,far,globe,night,part xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 60 --path . --rendering-driver opengl3 --script tests/fog_shots.gd
 func view(name, distance, tilt, heading, at, night = -1.0):
-	if not want(name): return
+	if not want(name) and name != "aim": return
 	var g = app.g
 	g.focus(at, true)
 	g.distance = distance
@@ -48,6 +48,29 @@ func run():
 	await view("globe", 26.0, -1.0, 0.0, home)
 	await view("dusk", 4.2, 0.9, -1.2, home, 0.45)
 	await view("night", 4.9, -1.0, 0.0, home, 1.0)
+	if want("storm") or want("sky") or want("sky_far") or want("sky_night"):
+		# Both kinds of cloud together: fair weather, then rain, thunder and snow, beside the undiscovered land.
+		for i in w.patch(home, 6): if w.near(home, i) < 5 or (i * 7) % 11 < 6: p.seen[i] = true
+		g.reveal_now()
+		g.refresh_fog()
+		await wait(200)
+		print("map known ", p.seen.size(), " laid ", g.shown.size(), " waiting ", g.queue.size(), " touched ", g.touched.size())
+		await view("sky", 5.5, 1.12, 0.6, rim)
+		await view("sky_far", 17.0, -1.0, 0.0, home)
+		await view("sky_night", 5.5, 1.12, 0.6, rim, 1.0)
+		if want("storm"):
+			# Rain on the left, thunder on the right, over known land in the middle distance.
+			await view("aim", 7.0, 1.0, 0.6, home)
+			var data = [[], []]
+			for q in [[Vector2(330, 250), 0.0], [Vector2(900, 240), 1.0]]:
+				var v = w.tiles[g.pick(q[0])].p
+				data[0].append(Vector4(v.x, v.y, v.z, 0.09))
+				data[1].append(q[1])
+			g.clouds.set_fronts(data)
+			await wait(300)
+			await view("storm", 7.0, 1.0, 0.6, home)
+			await view("storm_far", 15.0, -1.0, 0.0, home)
+			await view("storm_night", 7.0, 1.0, 0.6, home, 1.0)
 	if want("part"):
 		# The moment new land is found: pictures while the cloud draws back, and how long the work took.
 		await view("part0", 6.0, -1.0, 0.0, rim)

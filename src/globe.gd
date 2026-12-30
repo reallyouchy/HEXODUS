@@ -265,6 +265,7 @@ func _ready():
  bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
  bank_mat.render_priority = 2
  shell.add_child(bank)
+ lay_abyss()
  clouds.setup(self)
  shell.add_child(clouds)
  if OS.has_feature("web"):
@@ -484,6 +485,23 @@ func bank_short():
  if bank_axis == Vector3.ZERO: return true
  var eye = shell.global_transform.affine_inverse() * cam.global_position
  return eye.angle_to(bank_axis) + acos(clampf(R / eye.length(), -1.0, 1.0)) + 0.16 > acos(0.25)
+
+## A dark floor deep under everything. Where known sea ends beside the unknown, its bed ends sooner to the eye than its
+## surface, and without this the far side of the sky would show through the water there.
+var abyss = MeshInstance3D.new()
+func lay_abyss():
+ var ball = SphereMesh.new()
+ ball.radius = R - 1.3
+ ball.height = 2.0 * ball.radius
+ ball.radial_segments = 48
+ ball.rings = 24
+ abyss.mesh = ball
+ var m = StandardMaterial3D.new()
+ m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ m.albedo_color = Color("04101f")
+ abyss.material_override = m
+ abyss.cast_shadow = 0
+ shell.add_child(abyss)
 
 func build_bank():
  bank_axis = shell.basis.inverse() * Vector3.BACK
@@ -4100,6 +4118,7 @@ func _process(delta):
   clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   for m in clouds.mats:
    tell(m, "golden", golden)
+   tell(m, "moonlit", moonlight)
    tell(m, "flash", flash)
    tell(m, "focus", range_now)
    tell(m, "snowing", float(local_weather == "Snow"))

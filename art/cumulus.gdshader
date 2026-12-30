@@ -4,6 +4,7 @@ render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // stands on the border between a hidden cell and a known one; it forms and fades with the cloud on those two.
 // INSTANCE_CUSTOM: hidden cell, known cell (both modulo 2048), the rest of both, kind (0 low, 1 high, 2 more
 // with known land all round) + variety. The third axis of its frame points to the known land.
+#include "res://art/vapour.gdshaderinc"
 uniform float night;
 uniform vec3 vapor_tone=vec3(1.);
 uniform float moonlit=0.;
@@ -61,21 +62,12 @@ void vertex(){
 void fragment(){
 	float d=dot(uv,uv);
 	if(d>1.)discard;
-	vec2 q=uv*.17+vec2(seed*5.,seed*9.);
-	float a=texture(vapor,q+vec2(TIME*.0012,0.)).r;
-	float b=texture(vapor,q*2.7-vec2(0.,TIME*.0016)).r;
-	float c=texture(vapor,q*6.9).r;
-	float f=a*.5+b*.32+c*.18;
-	float dens=smoothstep(.05,.85,(1.-sqrt(d))*1.3+(f-.5)*1.15);
+	vec4 f=vapour_folds(vapor,uv,seed);
+	float dens=vapour_body(d,f.w);
 	// Seen from the side its foot thins out into the ground.
-	dens*=smoothstep(-.22,.06,height+(f-.5)*.12);
-	vec3 ball=across*uv.x+upward*uv.y+toward*sqrt(max(0.,1.-d));
-	vec3 n=normalize(ball+(across*(b-.5)+upward*(c+a-1.))*.8);
-	float lit=smoothstep(-.35,1.05,dot(n,sun_dir)+(f-.5)*1.7);
+	dens*=smoothstep(-.22,.06,height+(f.w-.5)*.12);
+	float lit=vapour_light(across*uv.x+upward*uv.y+toward*sqrt(max(0.,1.-d)),across,upward,f,sun_dir);
 	float high=smoothstep(-.9,.7,uv.y+level*.5);
-	vec3 shade=mix(vec3(.55,.64,.77),vec3(.60,.50,.62),golden);
-	vec3 light=mix(vec3(.985,.975,.95),vec3(1.,.79,.58),golden);
-	vec3 col=mix(shade,light,clamp(lit*(.46+.5*high)+.05+(1.-dens)*.2,0.,1.))*vapor_tone;
-	ALBEDO=mix(col,col*mix(vec3(.10,.13,.23),vec3(.27,.33,.50),moonlit),night);
+	ALBEDO=vapour_night(vapour_tone_of(lit*(.46+.5*high)+.05+(1.-dens)*.2,0.,golden)*vapor_tone,night,moonlit);
 	ALPHA=dens*life*mix(.62,.8,level);
 }
