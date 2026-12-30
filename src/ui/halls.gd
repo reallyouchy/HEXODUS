@@ -90,7 +90,7 @@ static func gilded(h, mid, wide):
  var k_ = h.look
  var foot = wide - 15.0
  h.half(mid, foot + 3, k_.dark)
- # A polished floor: broad panels of deep purple, a shade apart, that turn teal toward the middle.
+ # A polished floor: broad panels of indigo, a shade apart, that turn teal toward the middle.
  for j in 14:
   var c = k_.low if j % 2 else k_.low.darkened(0.2)
   wash(h, mid, 100.0, foot + 2.0, PI + PI * j / 14.0, PI + PI * (j + 1) / 14.0, c.lerp(k_.wall, 0.62), k_.pit.lerp(c, 0.45), 5)
