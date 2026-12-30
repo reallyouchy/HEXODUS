@@ -438,7 +438,7 @@ func guard_up(node, r, scale, place):
  if B.over(sim, scale, place): B.flare_up(self, node, r, scale, cam.global_position - node.global_position + cam.global_basis.x * eased * 0.6)
 
 ## A ship of one of the peoples out there, sized by its strength.
-func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
+func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0), sim.Armada.role(kind))
 ## The ships of empires, free ports and corsairs on one map. `spot_` gives where a place lies, or null when it is not on it.
 func strangers(scale, spot_, size, lift, seen):
  for name in sim.Starfolk.ours(sim, scale):

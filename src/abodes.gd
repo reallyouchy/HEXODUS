@@ -8,7 +8,8 @@ const BULK = {}
 const STUFF = {"Strider": "hull", "Winged": "hull", "Cephalid": "hide", "Mantid": "shell", "Saurian": "rock", "Fungal": "hide", "Crystalline": "crystal", "Colossus": "rock", "Radial": "shell", "Myriapod": "shell", "Floater": "hide", "Swarm": "shell",
  "Machine": "hull", "Rooted": "hide", "Shelled": "shell", "Serpent": "shell"}
 static func words(k): return str(k).split(" ")
-static func has(k): return words(k).size() > 1 and (words(k)[0] in ["Town", "Port", "Seat"] and STUFF.has(words(k)[1]) or words(k)[0] == "Den")
+static func has(k): return words(k).size() > 1 and (words(k)[0] in ["Town", "Port", "Seat"] and STUFF.has(words(k)[1]) or words(k)[0] in WORKS and STUFF.has(words(k)[1]) or words(k)[0] == "Den")
+const WORKS = ["Yard", "Guard", "Well", "Garden"]
 static func tier(k): return 1 if words(k)[0] == "Port" else 2
 static func homes(): return load("res://src/xeno.gd").HOMES
 
@@ -210,6 +211,54 @@ static func draw(y, name):
    for k in 10: y.box(Works.out(k, 10, 0.4 + 0.02 * (k % 3), 0.05 * sin(k * 2.0) - 0.06), Vector3(0.028, 0.02, 0.02), "glow" if k % 3 == 0 else "team", Vector3(0, k, 0), glow if k % 3 == 0 else null)
    y.whirl = 0.0
    y.mist.append(["flare", Vector3(0, 0.05, 0), 1.2, Color("ffd890", 0.35)])
+  "Yard":
+   # Where their ships are made: ribs in the shape of a hull, and a hull half grown inside them.
+   var S = load("res://src/strange.gd")
+   for k in 7:
+    var z = -0.42 + 0.14 * k
+    var r = 0.3 * sin(PI * (k + 1.2) / 8.4) + 0.08
+    for s in [-1, 1]:
+     S.limb(y, w[1], Vector3(0, -r * 0.8, z), Vector3(s * r, 0.02, z), 0.022, -0.05)
+     S.limb(y, w[1], Vector3(s * r, 0.02, z), Vector3(s * r * 0.35, r * 0.9, z), 0.016, 0.03)
+   y.bar(Vector3(0, -0.3, -0.5), Vector3(0, -0.3, 0.5), 0.022, "dark")
+   var from = S.mark(y)
+   S.body(y, w[1])
+   S.bend(y, from, Vector3(0.42, 0.42, 0.55))
+   for s in [-1, 1]:
+    house(y, w[1], Vector3(s * 0.14, -0.29, 0.36), 0.16, true, 1.2)
+    for j in 3: y.light(Vector3(s * 0.1, -0.31, -0.4 + 0.3 * j))
+   y.mist.append(["flare", Vector3(0, 0, 0), 1.0, Color("ffc27a", 0.35)])
+  "Guard":
+   # A keep that watches one star, spined on every side.
+   var S = load("res://src/strange.gd")
+   house(y, w[1], Vector3(0, 0.02, 0), 0.34, true, 1.5)
+   house(y, w[1], Vector3(0, -0.02, 0), 0.34, true, 1.5, true)
+   Works.hoop(y, 0.24, 0.05, 0.0, STUFF[w[1]], 1.0, Color(homes()[w[1]][3]))
+   for k in 8:
+    S.limb(y, w[1], Works.out(k, 8, 0.24), Works.out(k, 8, 0.52, 0.05 * (1 if k % 2 else -1)), 0.03, 0.04)
+    if k % 2 == 0: y.turret(Works.out(k + 0.5, 8, 0.25, 0.045), 0.05, 2)
+    y.orb(Works.out(k, 8, 0.24, 0.055), 0.014, "glow", 7, Vector3.ONE, Color("ff7a5a"))
+  "Well":
+   # They drink from their star: a great cup over the light, and stores below it.
+   var S = load("res://src/strange.gd")
+   for k in 12:
+    var a = Works.out(k, 12, 0.1, 0.02)
+    var b = Works.out(k, 12, 0.46, 0.2)
+    S.limb(y, w[1], a, b, 0.02, -0.06)
+    y.blade(a.lerp(b, 0.45), 0.09, b, 0.14, 0.006, "solar" if k % 2 else "team")
+   y.orb(Vector3(0, 0.12, 0), 0.085, "fire", 18, Vector3.ONE, glow)
+   house(y, w[1], Vector3(0, -0.02, 0), 0.4, true, 1.2, true)
+   for k in 4: S.pod(y, w[1], Works.out(k + 0.5, 4, 0.17, -0.12), 0.06, 0.12)
+   y.mist.append(["flare", Vector3(0, 0.12, 0), 1.1, Color(glow, 0.5)])
+  "Garden":
+   # A piece of the ground they came from, carried under glass.
+   Works.tower(y, [[-0.2, 0.03], [-0.13, 0.2], [-0.03, 0.38], [0.0, 0.4], [0.0, 0.0001]], "rock", 22, true, Color(homes()[w[1]][3]).darkened(0.3))
+   house(y, w[1], Vector3(0, 0, 0), 0.24)
+   for k in range(1, 8): house(y, w[1], Works.out(k * 1.618, 7, 0.14 + 0.02 * k), 0.12 - 0.006 * k, k < 4, 1.2)
+   grace(y, w[1], 0.36, 0.22, 0)
+   Works.hoop(y, 0.405, 0.012, 0.0, "glow", 1.0, glow)
+   for k in 5: y.sweep([Works.out(k, 5, 0.3, -0.08), Works.out(k + 0.2, 5, 0.22, -0.28), Works.out(k + 0.1, 5, 0.12, -0.42)], [0.018, 0.012, 0.002], STUFF[w[1]], 6)
+   y.mist.append(["glass", Vector3.ZERO, 0.41, Color(glow, 0.09), Vector3(1, 0.85, 1)])
   "Den":
    # A den of corsairs: a hollowed rock, spiked with the masts of ships that were taken.
    var n = int(w[1])

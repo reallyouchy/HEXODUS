@@ -52,11 +52,11 @@ static func build(sc, k, r, tone):
  var lit = sc.skin(tone.lightened(0.25), 0.0, 1.8)
  match k:
   "Solar array":
-   # A peel of mirrors round the whole world, in twelve leaves from pole to pole, with the ground showing between them.
+   # Twelve slender leaves of mirrors from pole to pole. Most of the world below stays in sight between them.
    var leaf = func(v):
     var f = fposmod(atan2(v.z, v.x) * 12.0 / TAU, 1.0) - 0.5
-    return absf(v.y) < 0.93 and absf(f) < 0.33 + 0.05 * sin(v.y * 9.0)
-   plates(sc, n, sphere_spots(1500, leaf), r * 1.42, r * 0.066, r * 0.012, cells(r * 0.066, Color(0.1, 0.24, 0.72), Color(0.35, 0.8, 1.0), -1.0))
+    return absf(v.y) < 0.9 and absf(f) < (0.17 + 0.03 * sin(v.y * 14.0)) * (1.0 - 0.45 * v.y * v.y)
+   plates(sc, n, sphere_spots(3000, leaf), r * 1.42, r * 0.046, r * 0.01, cells(r * 0.046, Color(0.1, 0.24, 0.72), Color(0.35, 0.8, 1.0), -1.0))
    for j in 12:
     # The ribs the leaves hang from.
     var turn = Vector3(PI / 2, 0, 0)

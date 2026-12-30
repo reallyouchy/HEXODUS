@@ -130,3 +130,107 @@ func more(sim):
 			await snap("leader_%s_b" % b)
 			box.free()
 			await wait(3)
+	if want("realm"):
+		var p = sim.p
+		var F = sim.Starfolk
+		var home = sim.galaxy.systems[sim.galaxy.home]
+		# Six stars nearest to home are ours, and one of them stands under a shield.
+		var near = sim.galaxy.inside(home.get("in", "Home galaxy")).duplicate()
+		near.sort_custom(func(a, b): return a.pos.distance_to(home.pos) < b.pos.distance_to(home.pos))
+		for k in 7: p.realm.claims[near[k].name] = sim.turn; p.stars.probed[near[k].name] = sim.turn
+		for b in sim.system.bodies: if b.name in ["Mars", "Venus", "Jupiter"]: p.realm.claims[b.name] = sim.turn
+		p.realm.built[near[1].name] = ["Star shield"]
+		p.realm.built[sim.system.home_body()] = ["Deflector array"]
+		F.muster(sim)
+		var who = ""
+		for n in F.ours(sim, "stellar"):
+			var e = F.row(sim, n)
+			if e.kind == "empire" and F.age(sim, n) >= 12 and (who == "" or e.stars.size() > F.row(sim, who).stars.size()): who = n
+		var e = F.row(sim, who)
+		F.contact(sim, p, who)
+		var seat = sim.galaxy.systems.filter(func(x): return x.name == e.seat)[0]
+		var theirs = sim.galaxy.inside(seat.get("in", "Home galaxy")).duplicate()
+		theirs.sort_custom(func(a, b): return a.pos.distance_to(seat.pos) < b.pos.distance_to(seat.pos))
+		e.stars = theirs.slice(0, 6).map(func(x): return x.name)
+		for k in e.stars + [e.seat]: p.stars.probed[k] = sim.turn
+		for d in ["Escort corvette", "Star cruiser", "Star carrier"]: F.launch(sim, who, d)
+		print("EMPIRE ", who, " ", e.stars.size(), " ", F.body(sim, who).base)
+		app.open_solar()
+		await wait(60)
+		await snap("realm_solar")
+		app.orrery.strike(sim.system.home_body())
+		await wait(14)
+		await snap("realm_solar_struck")
+		p.realm.built[sim.system.home_body()] = ["Solar array"]
+		app.open_solar()
+		await wait(40)
+		await snap("realm_array")
+		app.orrery.distance = 60.0
+		await wait(50)
+		await snap("realm_wide")
+		app.open_galaxy()
+		await wait(60)
+		await snap("realm_galaxy")
+		app.pick_place(near[1].name)
+		await wait(60)
+		app.starmap.strike(near[1].name)
+		await wait(14)
+		await snap("realm_galaxy_struck")
+		app.pick_place(e.seat)
+		await wait(80)
+		await snap("realm_empire")
+		app.audience_for(F.id_of(sim, who))
+		await wait(150)
+		await snap("realm_leader")
+		app.Foreign.sit(app)
+		await wait(20)
+		await snap("realm_table")
+	if want("twilight"):
+		for sys in sim.galaxy.systems:
+			var sky = sim.sky(sys.name)
+			if sky == null: continue
+			var ring = sky.bodies.filter(func(b): return b.get("nature", {}).get("ring", false))
+			if ring.is_empty(): continue
+			print("RING ", ring[0].name, " at ", sys.name, " ", ring[0].nature.words)
+			sim.p.stars.probed[sys.name] = sim.turn
+			sim.p.space.probed[ring[0].name] = sim.turn
+			app.enter_system(sys.name)
+			app.pick_place(ring[0].name)
+			await wait(80)
+			await snap("twilight_orbit")
+			app.open_surface(ring[0].name)
+			await wait(60)
+			await snap("twilight_ground")
+			break
+	if want("banks"):
+		# Rivers through a desert at home, from close by.
+		app.dbg_full()
+		app.hud.visible = false
+		var many = sim.world.tiles.filter(func(t): return t.bio == "Desert" and t.river >= 0 and not t.has("natural_id"))
+		print("DESERT RIVERS ", many.size())
+		for k in mini(2, many.size()):
+			var t = many[(k * 7) % many.size()]
+			app.g.focus(sim.world.tiles.find(t), true)
+			app.g.distance = 2.6
+			app.g.range_now = 2.6
+			await wait(50)
+			await snap("bank_%d" % k)
+	if want("rise"):
+		# Every wonder of space goes up before the eye of whoever built it.
+		app.calm = false
+		var ks = Array(OS.get_environment("KINDS").split(",", false))
+		if ks.is_empty(): ks = sim.Realms.WONDERS
+		for k in ks:
+			var scale = sim.Realms.STRUCTURES[k][0]
+			var place = sim.system.home_body() if scale == "planetary" else (sim.galaxy.systems[sim.galaxy.home].name if scale == "stellar" else "Home galaxy")
+			if k in load("res://src/grandworks.gd").AROUND: place = "Core"
+			if not sim.p.realm.built.has(place): sim.p.realm.built[place] = []
+			sim.p.realm.built[place].append(k)
+			app.megawork_scene(place, k)
+			var n = 0
+			for at in [120, 330]:
+				await wait(at - n)
+				n = at
+				await snap("rise_%s_%d" % [k.replace(" ", "_").to_lower(), at])
+			app.end_cinematic()
+			await wait(4)

@@ -2859,7 +2859,7 @@ func ground_color(t):
   38: return Color("b9a582")
   39: return Color("6d6257")
   40: return Color("8d8a7c")
- if t.bio == "Desert" and t.river >= 0: return Color(PALETTE.get(t.bio, "808080")).lerp(Color("82a94e"), 0.36)
+ if t.bio == "Desert" and t.river >= 0: return Color(PALETTE.get(t.bio, "808080")).darkened(0.05)
  return Color(PALETTE.get(t.bio, "808080"))
 
 ## Continuous surface height (world units above the sea sphere), blended color and river presence
@@ -3311,7 +3311,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    # Only the bed is sand.
    var bed_: float = 0.8 * (1.0 - smoothstep(-0.12, -0.05, x))
    facies.x = maxf(facies.x, bed_)
-   col = col.lerp(Color(0.78, 0.68, 0.48) * wsum, bed_)
+   col = col.lerp(palette.get("Strand", Color(0.78, 0.68, 0.48)) * wsum, bed_)
    dam = lk[1] + 0.006 - 0.3 * smoothstep(1.02, 1.3, lk[3]) - 2.0 * lk[0] - 0.6 * smoothstep(0.0, 0.2, sea)
  # Around a spring the country eases down from all sides, across the neighbouring tiles as well.
  for spring: Array in about.springs:
@@ -3476,13 +3476,15 @@ func sample(v: Vector3, c: int, visual: bool = false):
   wet = max(wet, 1.0 - smoothstep(width * 0.6, maxf(width, drawn), d))
 
   wet = max(wet, 0.035 * (1.0 - smoothstep(drawn, drawn * 1.35 + 0.03, d)))
-  # Every river through a desert keeps a green strip of silt on either side, which thins into the sand: a broad one along a
-  # great river, a narrow one along any other.
+  # The banks of a river through a desert are the sand of that desert, darker where it is damp: a broad strip along a great
+  # river, a narrow one along any other.
   var arid: float = 0.0 if not visual or canyon else 1.0 if t.bio == "Desert" else smoothstep(0.35, 0.8, facies.x)
   if arid > 0.0:
    var broad: float = 0.4 if t.get("navigable", false) else 0.28
    var silt: float = 1.0 - smoothstep(drawn + 0.12 * broad, drawn + 0.42 * broad, d + 0.07 * detail.get_noise_3dv(v * 4.0) + 0.04 * detail.get_noise_3dv(v * 11.0))
-   verdure = maxf(verdure, arid * silt * (1.0 - 0.6 * upland))
+   var moist: float = arid * silt * (1.0 - 0.6 * upland)
+   wet = maxf(wet, 0.03 * moist)
+   col = col.lerp(col * Color(0.80, 0.75, 0.69), moist * 0.7)
  if visual:
 
 
@@ -3500,7 +3502,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if verdure > 0.0:
   # The very green of an oasis.
   wet = maxf(wet, 0.03 * verdure)
-  col = col.lerp(Color(0.3, 0.44, 0.18) * wsum, verdure * 0.75)
+  # On another world it is as green as whatever grows there.
+  col = col.lerp(palette.get("Oasis", Color(0.3, 0.44, 0.18)) * wsum, verdure * 0.75)
   facies.x *= 1.0 - 0.85 * verdure
  for spring: Array in about.springs:
   var d: float = v.distance_to(spring[0]) / spacing
@@ -3514,7 +3517,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
   h = maxf(h, lerpf(lvl + 0.005 + 0.006 * smoothstep(rim, rim + 0.12, d), h, smoothstep(0.3, 0.45, d)))
   h = lerpf(h, lvl - 0.005 - 0.011 * (1.0 - smoothstep(0.0, rim, d)), pond)
   wet = maxf(wet, maxf(pond, 0.03 * green))
-  col = col.lerp(Color(0.3, 0.44, 0.18) * wsum, green * (1.0 - pond) * 0.75)
+  col = col.lerp(palette.get("Oasis", Color(0.3, 0.44, 0.18)) * wsum, green * (1.0 - pond) * 0.75)
   facies.x *= 1.0 - 0.85 * green
 
  var mire = null

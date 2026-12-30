@@ -3,10 +3,132 @@ extends RefCounted
 ## Drawn with hullwork.gd in living stuff: hide with light under it, shell, crystal and slime.
 const BULK = {}
 const KINDS = ["Crystalline", "Swarm", "Floater", "Cephalid", "Radial", "Rooted", "Fungal", "Myriapod", "Serpent", "Machine", "Shelled", "Colossus", "Saurian", "Strider", "Winged", "Mantid"]
-static func has(k): return k in KINDS
+## What a people flies for each kind of duty. "Fungal Carrier" is one of theirs, and nobody else's looks like it.
+const DUTIES = ["Scout", "Light", "Raider", "Heavy", "Carrier", "Support", "Siege", "Ballistic"]
+const STUFF = {"Strider": "hull", "Winged": "hull", "Cephalid": "hide", "Mantid": "shell", "Saurian": "rock", "Fungal": "hide", "Crystalline": "crystal", "Colossus": "rock", "Radial": "shell", "Myriapod": "shell", "Floater": "hide", "Swarm": "shell", "Machine": "hull", "Rooted": "hide", "Shelled": "shell", "Serpent": "shell"}
+## How each of them makes a limb: bent and moving, jointed, or a straight blade.
+const SOFT = ["Cephalid", "Floater", "Rooted", "Radial", "Serpent", "Fungal"]
+const JOINT = ["Mantid", "Myriapod", "Strider", "Machine", "Swarm"]
+static func has(k):
+ var w = str(k).split(" ")
+ return w[0] in KINDS and (w.size() == 1 or w.size() == 2 and w[1] in DUTIES)
+static func duty(role): return role if role in DUTIES else {"Mercenary": "Raider", "Titan": "Siege", "World ship": "Carrier", "Settler": "Carrier"}.get(role, "Heavy")
+
+## Everything drawn since a mark, stretched and moved: a body made for one duty from the body they all share.
+static func bend(y, from, size, move = Vector3.ZERO):
+ for i in range(from[0], y.v.size()):
+  y.v[i] = y.v[i] * size + move
+  y.n[i] = (y.n[i] / size).normalized()
+ for i in range(from[1], y.lamps.size()): y.lamps[i] = y.lamps[i] * size + move
+ for i in range(from[2], y.jets.size()): y.jets[i][0] = y.jets[i][0] * size + move
+ for i in range(from[3], y.mist.size()): if y.mist[i][1] is Vector3: y.mist[i][1] = y.mist[i][1] * size + move
+static func mark(y): return [y.v.size(), y.lamps.size(), y.jets.size(), y.mist.size()]
+
+static func limb(y, base, a, b, r, bow = 0.08):
+ var up = Vector3(0, bow, 0)
+ if base in SOFT:
+  y.sway = 0.012
+  y.sweep([a, a.lerp(b, 0.35) + up, a.lerp(b, 0.7) + up * 0.6, b, b + (b - a) * 0.12 - up], [r, r * 0.85, r * 0.6, r * 0.36, r * 0.1], STUFF[base], 8)
+  y.sway = 0.0
+ elif base in JOINT:
+  var knee = a.lerp(b, 0.5) + up * 1.4
+  y.sweep([a, knee], [r * 0.75, r * 0.5], STUFF[base], 6)
+  y.orb(knee, r * 0.8, "team", 8)
+  y.sweep([knee, b], [r * 0.5, r * 0.16], STUFF[base], 6)
+ elif base == "Crystalline":
+  y.at = Transform3D(Basis(Quaternion(Vector3.BACK, (b - a).normalized())), a)
+  var l = a.distance_to(b)
+  y.lathe([[-0.02, r * 0.5], [l * 0.7, r * 1.25], [l * 1.08, 0.001]], "crystal", 6, y.tone.lightened(0.35), false)
+  y.at = Transform3D.IDENTITY
+ else: y.blade(a, r * 6.0, b, r * 2.2, r * 0.9, STUFF[base])
+## A swelling of the hull with something kept in it.
+static func pod(y, base, p, r, long, lit = true):
+ var what = STUFF[base]
+ y.at = Transform3D(Basis.IDENTITY, p)
+ var sides = 6 if what == "crystal" else (8 if what in ["rock", "hull"] else 16)
+ y.lathe([[-long, r * 0.1], [-long * 0.7, r * 0.7], [-long * 0.1, r], [long * 0.6, r * 0.8], [long, r * 0.25]], what, sides, y.tone.lerp(Color("e8dcc8"), 0.4), sides > 8)
+ if lit: y.lathe([[-long * 0.14, r * 1.02], [-long * 0.02, r * 1.03]], "glow", sides, y.tone.lightened(0.45))
+ y.at = Transform3D.IDENTITY
+
+static func draw(y, name):
+ var w = str(name).split(" ")
+ var from = mark(y)
+ body(y, w[0])
+ if w.size() < 2: return
+ var base = w[0]
+ var glow = y.tone.lightened(0.45)
+ match w[1]:
+  "Scout":
+   # Small and long, with feelers out ahead and one great eye.
+   bend(y, from, Vector3(0.5, 0.5, 0.72), Vector3(0, 0, 0.08))
+   for s in [-1, 1]:
+    limb(y, base, Vector3(s * 0.05, 0.03, -0.24), Vector3(s * 0.2, 0.08, -0.6), 0.012, 0.03)
+    limb(y, base, Vector3(s * 0.05, -0.03, -0.2), Vector3(s * 0.12, -0.12, -0.5), 0.009, -0.02)
+   y.orb(Vector3(0, 0.0, -0.36), 0.05, "glass", 16)
+   y.orb(Vector3(0, 0.0, -0.385), 0.034, "glow", 12, Vector3.ONE, glow)
+  "Light":
+   bend(y, from, Vector3(0.62, 0.55, 0.62))
+   for s in [-1, 1]:
+    limb(y, base, Vector3(s * 0.08, 0, 0.05), Vector3(s * 0.5, 0.07, 0.22), 0.028, 0.05)
+    limb(y, base, Vector3(s * 0.08, 0, 0.0), Vector3(s * 0.42, -0.1, -0.16), 0.02, -0.03)
+    pod(y, base, Vector3(s * 0.3, -0.02, 0.0), 0.035, 0.2)
+    y.orb(Vector3(s * 0.3, -0.02, -0.2), 0.018, "fire", 8, Vector3.ONE, glow)
+  "Raider":
+   # It comes alongside and holds on.
+   bend(y, from, Vector3(0.8, 0.62, 0.66), Vector3(0, 0, 0.12))
+   for k in 6:
+    var a = k * TAU / 6 + 0.26
+    var ring = Vector3(cos(a), sin(a), 0)
+    limb(y, base, ring * 0.12 + Vector3(0, 0, -0.18), ring * 0.2 + Vector3(0, 0, -0.42), 0.024, 0.0)
+    limb(y, base, ring * 0.2 + Vector3(0, 0, -0.42), ring * 0.06 + Vector3(0, 0, -0.6), 0.018, 0.0)
+   y.lathe([[-0.3, 0.07], [-0.2, 0.11], [-0.1, 0.1]], "dark", 12)
+   y.lathe([[-0.27, 0.075], [-0.27, 0.0001]], "fire", 12, Color("ff6a3a"))
+  "Heavy":
+   bend(y, from, Vector3(1.12, 1.05, 1.1))
+   for s in [-1, 1]:
+    pod(y, base, Vector3(s * 0.27, -0.03, 0.1), 0.085, 0.36)
+    limb(y, base, Vector3(s * 0.1, 0.02, 0.1), Vector3(s * 0.28, 0.0, 0.1), 0.03, 0.04)
+    for j in 2: y.turret(Vector3(s * 0.27, 0.05, -0.05 + 0.26 * j), 0.045, 2)
+    for j in 3: limb(y, base, Vector3(s * 0.33, -0.03, -0.1 + 0.18 * j), Vector3(s * 0.52, -0.1, -0.02 + 0.2 * j), 0.016, 0.05)
+  "Carrier":
+   # Two long flanks grown from one spine, and a brood of small craft between them.
+   bend(y, from, Vector3(0.75, 0.75, 1.05), Vector3(0, 0.1, 0))
+   for s in [-1, 1]:
+    pod(y, base, Vector3(s * 0.36, -0.06, 0.02), 0.11, 0.52)
+    for j in 4: limb(y, base, Vector3(s * 0.08, 0.08, -0.3 + 0.2 * j), Vector3(s * 0.34, 0.0, -0.3 + 0.2 * j), 0.024, 0.08)
+    for j in 5:
+     var p = Vector3(s * 0.2, -0.1 - 0.02 * (j % 2), -0.36 + 0.18 * j)
+     pod(y, base, p, 0.022, 0.06, false)
+     for t in [-1, 1]: y.blade(p, 0.05, p + Vector3(t * 0.055, 0.01, 0.03), 0.015, 0.006, "team")
+     y.orb(p + Vector3(0, 0, 0.06), 0.012, "fire", 6, Vector3.ONE, glow)
+  "Support":
+   bend(y, from, Vector3(0.8, 0.8, 0.78))
+   for k in 5:
+    var a = k * TAU / 5 + PI / 2
+    limb(y, base, Vector3(cos(a) * 0.1, sin(a) * 0.08, 0.02), Vector3(cos(a) * 0.38, sin(a) * 0.34, -0.2), 0.022, 0.03)
+    y.orb(Vector3(cos(a) * 0.38, sin(a) * 0.34, -0.22), 0.03, "glow", 10, Vector3.ONE, Color("8dffc4"))
+   for s in [-1, 1]: y.orb(Vector3(s * 0.19, -0.05, 0.2), 0.1, STUFF[base], 14, Vector3(1, 1, 1.3), y.tone.lerp(Color("bfeedd"), 0.5))
+   y.mist.append(["flare", Vector3(0, 0, -0.1), 0.7, Color("8dffc4", 0.25)])
+  "Siege":
+   # A mouth as long as the ship, and everything else hung round it.
+   bend(y, from, Vector3(1.0, 1.0, 0.7), Vector3(0, 0, 0.26))
+   y.lathe([[-0.86, 0.07], [-0.84, 0.1], [-0.7, 0.085], [-0.1, 0.075], [0.1, 0.11]], STUFF[base], 6 if base == "Crystalline" else 14, y.tone.darkened(0.2))
+   y.lathe([[-0.82, 0.07], [-0.7, 0.0001]], "fire", 14, glow)
+   for j in 5: y.lathe([[-0.72 + 0.13 * j, 0.09], [-0.7 + 0.13 * j, 0.105], [-0.68 + 0.13 * j, 0.09]], "glow", 14, glow)
+   for k in 4:
+    var a = k * TAU / 4 + PI / 4
+    limb(y, base, Vector3(cos(a), sin(a), 0) * 0.17 + Vector3(0, 0, 0.1), Vector3(cos(a), sin(a), 0) * 0.13 + Vector3(0, 0, -0.62), 0.024, 0.02)
+   y.mist.append(["flare", Vector3(0, 0, -0.86), 0.6, Color(glow, 0.5)])
+  "Ballistic":
+   bend(y, from, Vector3(0.34, 0.34, 0.6), Vector3(0, 0, 0.24))
+   pod(y, base, Vector3(0, 0, -0.14), 0.085, 0.42)
+   y.lathe([[-0.66, 0.001], [-0.5, 0.05], [-0.42, 0.06]], "team", 8)
+   for k in 4:
+    var a = k * TAU / 4 + PI / 4
+    limb(y, base, Vector3(cos(a), sin(a), 0) * 0.06 + Vector3(0, 0, 0.2), Vector3(cos(a), sin(a), 0) * 0.24 + Vector3(0, 0, 0.42), 0.018, 0.0)
 static func tier(_k): return 2
 
-static func draw(y, base):
+static func body(y, base):
  var glow = y.tone.lightened(0.35)
  var pale = y.tone.lerp(Color("f0e6d2"), 0.55)
  var deep = y.tone.darkened(0.45)

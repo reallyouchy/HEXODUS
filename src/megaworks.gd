@@ -28,16 +28,17 @@ func setup(v, k):
  v.clear_marks()
  var rng = RandomNumberGenerator.new()
  rng.seed = hash(k)
+ # How far it reaches as it is drawn on this map, where some are shown larger or smaller than they were made.
  var box = 0.0
  var list = work.find_children("*", "GeometryInstance3D", true, false)
  for m in list:
   if m is MultiMeshInstance3D:
    swarms.append([m.multimesh, m.multimesh.instance_count])
    m.multimesh.visible_instance_count = 0
-   box = maxf(box, m.multimesh.get_aabb().size.x * 0.5)
+   box = maxf(box, m.multimesh.get_aabb().size.x * 0.5 * m.global_basis.get_scale().x)
   elif m.material_override is ShaderMaterial and k in ["Ringworld", "Planet ring"]: ring = m.material_override
   else: parts.append([m, m.position, m.scale, 0.0])
-  if m is MeshInstance3D: box = maxf(box, m.position.length() + m.mesh.get_aabb().size.length() * 0.35)
+  if m is MeshInstance3D: box = maxf(box, m.global_position.distance_to(work.global_position) + m.mesh.get_aabb().size.length() * 0.35 * m.global_basis.get_scale().x)
  for j in parts.size(): parts[j][3] = RAISE * 0.82 * j / maxf(1.0, parts.size())
  span = {"Ringworld": v.system.ring_at if "system" in v else box, "Space elevator": box * 0.85}.get(k, box)
  var craft_size = span * (0.035 if k == "Ringworld" else 0.11)

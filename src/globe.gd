@@ -1408,6 +1408,10 @@ func build_world():
  terrain_mat.shader = GIANT if w.opts.get("type", "") == "gas" else GROUND
  if terrain_mat.shader == GIANT: cloud_over()
  terrain_mat.set_shader_parameter("alien", not horizon)
+ # The banks of rivers and the sand of the shores belong to the world they are on.
+ var ground = w.palette.get("Grassland", w.palette.get("Desert", Color("8a8a66")))
+ for m in [terrain_mat, river_mat]: m.set_shader_parameter("bank_tone", w.palette.get("Bank", ground.darkened(0.42)) if w.palette else Color(0.36, 0.315, 0.22))
+ terrain_mat.set_shader_parameter("strand_tone", w.palette.get("Strand", ground.lightened(0.18)) if w.palette else Color(0.86, 0.76, 0.57))
  for m in [terrain_mat, water_mat, river_mat] + grove_mats:
   m.set_shader_parameter("foreign", float(not w.palette.is_empty()))
   if w.palette:

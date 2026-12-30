@@ -38,6 +38,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.61.0
+
+- **Territory in space.** The map of a star system has the same bounded territory as the map of the stars, and land that belongs together melts into one shape on the small maps. Borders no longer show in the wrong galaxy, and a people that has not yet left its world holds none.
+- **Attack by clicking.** With a craft in hand, click an enemy in space to send it there to attack. At most four craft of one kind can lie at one place.
+- **Five new wonders.** Solar array at your world, Black hole harvester and Birch planet round a black hole, Artificial cluster among the stars and Artificial galaxy among the galaxies. Every wonder of space rises in a timelapse when it is finished.
+- **Shields** stand as rings of emitters round what they guard. The shell lights up only where it is struck.
+- **Disasters of space** each have their own scene, and space weapons are filmed with their target in the middle.
+- **Peoples of the stars** sit at the same table as everyone else: goods, maps, treaties. Every kind of people, harbor and raider has its own sign, its own ships for each duty and its own yards, keeps, star wells and gardens.
+- **Tidally locked worlds.** Some living worlds never turn: desert towards the star, ice away from it, and a green ring between. The first you find is a natural wonder.
+- **The maps of space** can be dragged freely. Galaxies have depth from the side and take the shape of their type, the cosmic web runs on past the edge of the map, and each map has its own sky and its own hum.
+- **Other worlds** have ten more families of colours, calmer ground, three more kinds of sky and sounds of their own. River banks, lake shores, beaches and shallows take the colours of the world and the country they are in, deserts included.
+- **Settlements** never build on water. Farms and the grown centre of a city fit round it.
+
 ## New in 0.60.0
 
 - **Governors everywhere.** From the Planetary Age a governor can run a whole world and all its cities. Orbital, stellar and galactic stations take governors too. A governor looks after everything at their scale: work, purchases, land, new districts, wonders, troops, trade and craft. Take a single city or place back whenever you like.

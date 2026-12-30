@@ -49,6 +49,9 @@ uniform vec3 tone_1 : source_color=vec3(.5,.5,.3);
 uniform vec3 tone_2 : source_color=vec3(.8,.6,.4);
 uniform vec3 tone_3 : source_color=vec3(.4,.38,.35);
 uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
+// Wet earth at the edge of water, and the dry sand above it. Every world has its own.
+uniform vec3 bank_tone : source_color=vec3(.3,.26,.18);
+uniform vec3 strand_tone : source_color=vec3(.86,.76,.57);
 varying flat ivec2 cells;
 varying float urban;
 varying flat float era;
@@ -334,9 +337,10 @@ void fragment(){
 	float winter=(-sin(season)*sign(place.y));
 	if(alt<0. && !alien && mark!=67. && mark!=64.){
 		float depth=-alt;
-		vec3 shelf=mix(vec3(.82,.76,.56),col,.35);
-		col=mix(shelf,vec3(.13,.24,.36),smoothstep(.02,.22,depth));
-		col=mix(col,vec3(.05,.09,.18),smoothstep(.25,.5,depth));
+		// Under the shallows of another world lies the sand and the wet earth of that world.
+		vec3 shelf=foreign>.5?mix(strand_tone,bank_tone,.7+.25*smoothstep(.0,.05,depth))*.85:mix(vec3(.82,.76,.56),col,.35);
+		col=mix(shelf,foreign>.5?bank_tone*.42:vec3(.13,.24,.36),smoothstep(.02,.22,depth));
+		col=mix(col,foreign>.5?bank_tone*.16:vec3(.05,.09,.18),smoothstep(.25,.5,depth));
 	}else{
 		float dry=smoothstep(.26,.96,facies.x);
 		// Permanent ice only on true ice caps; tundra (mid values) gets its own living palette.
@@ -569,11 +573,11 @@ void fragment(){
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
 		beach*=(1.-smoothstep(.005,.03,soak))*(1.-mere);
-		// A river through a desert has a strip of black silt and green fields on either side.
+		// The banks of a river through a desert are the sand of that desert, wet and dark at the water. Only a floodplain is green.
 		if(!alien){
 			// The strip itself is in the colour of the ground: this only darkens the wet edge, and softly, or a coarse mesh would show its facets.
 			float silt=dry*smoothstep(.01,.5,soak)*(1.-smoothstep(.2,.5,slope))*(1.-ice);
-			col=mix(col,mix(vec3(.17,.34,.09),vec3(.33,.46,.14),clamp(f2*.7+gd.g*.5,0.,1.))*(.78+.4*gd.b),silt*.6);
+			col=mix(col,col*mix(vec3(.60,.53,.45),vec3(.80,.75,.68),clamp(f2*.7+gd.g*.5,0.,1.)),silt*.8);
 		}
 		// Nor is there any sand where the land stands in water.
 		beach*=1.-smoothstep(.04,.4,bog);
@@ -642,7 +646,7 @@ void fragment(){
 		stone=mix(stone,vec3(.18,.17,.205)*(.66+.58*f2),basalt);
 		col=mix(col,stone*(.91+.68*relief+.18*ink.g),crags);
 		}
-		if(!alien)col=mix(col,col*vec3(.52,.8,.68)+vec3(.015,.04,.02),soak*(.42+.2*dry));
+		if(!alien)col=mix(col,mix(col*vec3(.52,.8,.68)+vec3(.015,.04,.02),col*vec3(.74,.70,.64),smoothstep(.2,.6,dry)),soak*(.42+.2*dry));
 		float white=0.;
 		if(!alien&&(chalk>.02||redrock>.02)){
 			float red=smoothstep(.08,.75,redrock+.3*(f2-.5)+.2*(f1-.5));
@@ -1392,8 +1396,19 @@ void fragment(){
 		vec3 own_hue=COLOR.rgb;
 		float light=dot(col,w3),was=max(.05,dot(own_hue,w3));
 		// Where the paint of home turns redder, paler or greener than its country, so does this ground, only less.
-		vec3 stray=clamp(col/max(.04,light)-vec3(1.),vec3(-.5),vec3(.5));
-		col=mix(col,own_hue*(1.+.5*stray)*mix(light/was,1.,weave>=0?.3:.45)*(.72+.9*light),.88);
+		vec3 stray=clamp(col/max(.04,light)-vec3(1.),vec3(-.34),vec3(.34));
+		// A pale place on dark ground stays that ground: the light is held in, or snow and salt would burn out.
+		float lift=light/was;lift=lift>1.?1.+.75*(1.-exp(-(lift-1.)*1.15)):lift;
+		vec3 painted=own_hue*(1.+.45*stray)*mix(lift,1.,weave>=0?.3:.45)*(.8+.55*light);
+		// No colour fills a whole country at full strength.
+		float grey=dot(painted,w3);painted=mix(vec3(grey),painted,1.-.3*smoothstep(.45,.95,(max(painted.r,max(painted.g,painted.b))-min(painted.r,min(painted.g,painted.b)))/max(.04,max(painted.r,max(painted.g,painted.b)))));
+		col=mix(col,painted,.88);
+		// The water's edge: a strand by the sea, damp earth by rivers and lakes, both in the colours of this world.
+		float flat_=1.-smoothstep(.06,.28,slope),cold_=smoothstep(.7,.96,facies.y);
+		float strand=(1.-smoothstep(.002,.03,alt+.007*(vnoise(place*12.)-.5)))*flat_*(1.-smoothstep(.005,.03,soak))*(1.-mere)*(1.-cold_);
+		col=mix(col,strand_tone*(.5+.8*light),strand*.75);
+		float wet=max(smoothstep(.12,.75,soak),mere*smoothstep(.1,.9,COLOR.a))*flat_*(1.-cold_);
+		col=mix(col,mix(col,bank_tone,.6)*(.6+.5*light),wet*.6);
 		// Airless ground is dust and rock, struck over and over.
 		float bare=alien?1.-smoothstep(1.0,1.12,own_hue.g/max(.02,max(own_hue.r,own_hue.b))):0.;
 		if(bare>.01){

@@ -355,7 +355,8 @@ func soundscape(delta):
   g.land.add_child(presence)
  if active: presence.update(g, sim, delta)
  field.voice = "workyard" if (is_instance_valid(site_works) or is_instance_valid(megawork)) and cine_t < RAISE else presence.bed
- field.mix_field(g, sim, active, vol_amb, delta)
+ if mode in ["solar", "galaxy", "cosmos", "surface"] and modal not in ["Pass", "Victory", "Remote"]: field.mix_strange(mode, surface if mode == "surface" else null, vol_amb, delta)
+ else: field.mix_field(g, sim, active, vol_amb, delta)
 
 func _process(delta):
  thin_life()

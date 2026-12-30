@@ -269,5 +269,7 @@ static func glass(_sc, col):
  return m
 
 ## The ships of other peoples follow their bodies: shells, crystals, swarms, gas bags, ribs. A bigger hull is a stronger one.
-static func alien(sc, base, tone, big = 1.0):
- return sc.HullWork.build(sc, base if sc.HullWork.Strange.has(base) else "Mantid", tone, big)
+static func alien(sc, base, tone, big = 1.0, role = ""):
+ var S = sc.HullWork.Strange
+ var k = base if S.has(base) else "Mantid"
+ return sc.HullWork.build(sc, k + " " + S.duty(role) if role else k, tone, big)

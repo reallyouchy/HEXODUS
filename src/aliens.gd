@@ -37,7 +37,17 @@ const SCHEMES = [
  ["c98a2a", "e8bf62", "3fb6c9", "513a22", "7a3a3a", "f2ddb0", "94785a", "ffe0b0", "b98f56"],  # amber and cyan over a red sea
  ["37424f", "6a7c8a", "ff6a4a", "22262c", "152a30", "a8b0b4", "4c5258", "9fc0c8", "5c6a74"],  # basalt and coral red
  ["d98fa0", "f0c0b8", "7a5ad0", "6a4a50", "3f9aa8", "f6e4da", "a08088", "ffe6ee", "d0a0a6"],  # shell pink and iris
- ["6f7f2f", "aab552", "ff9a3a", "3f3a22", "245a4a", "e0d08a", "75704a", "e8f0b0", "8f8f4a"]]  # moss and tangerine
+ ["6f7f2f", "aab552", "ff9a3a", "3f3a22", "245a4a", "e0d08a", "75704a", "e8f0b0", "8f8f4a"],  # moss and tangerine
+ ["7a4a5c", "b98a78", "9fe0d8", "3c2c34", "2a4e66", "dcc8b0", "6e6066", "c8dcf0", "94747a"],  # heather and dun under a cool sky
+ ["3e5c50", "87a08a", "f3e27a", "332f2c", "20424e", "c8bfa8", "5e625e", "d8e8e0", "74887c"],  # spruce and primrose
+ ["8c7450", "c2ac7c", "7a8cf0", "4a3c2e", "2c6058", "e6d8b8", "80746a", "dfe2ea", "a08c6c"],  # straw and cornflower
+ ["4c4c74", "7f8aa8", "ffb070", "2e2a3a", "24584e", "c6bcc0", "5a5866", "f0c8b0", "70708c"],  # slate blue and apricot at dusk
+ ["94505a", "c49a8e", "6ac8a0", "46302f", "30506e", "e2cdb8", "77625e", "cfe6e8", "a07a74"],  # brick rose and jade
+ ["5c7468", "a4b8a0", "e07ab0", "38403c", "4a3a66", "d6cfc0", "6a7270", "e4d4ec", "84948a"],  # sage and orchid over a violet sea
+ ["a87c3c", "d4b478", "d85a5a", "4e3a28", "1e4a50", "ecdcb4", "8a745c", "c8dce8", "ac9068"],  # wheat and poppy
+ ["34606c", "7aa49c", "f8c8d8", "2e363a", "5c3c34", "ded0bc", "606a6e", "ffdcc0", "749094"],  # teal and blush over a rust sea
+ ["6c5a8a", "a496b8", "f0e8a0", "38324a", "2e6a74", "d8cce0", "68627a", "c0e8e0", "8a80a0"],  # lavender and cream
+ ["585c3c", "98986a", "68b8f0", "34321f", "3c3c62", "d2c8a0", "6c6a56", "f0dcc0", "80805c"]]  # drab moss and sky blue
 
 ## What the ground of a world is made of, whatever grows on it: its look close by, and what its woods, open country,
 ## dry country, wet country and cold country are called there. art/terrain.gdshader and planet.gd know each by its number.
@@ -51,7 +61,7 @@ static func country(w, bio): return GROUNDS[w.ground][FOLDS[bio] + 1] if FOLDS.h
 ## What fills the seas: [name, how milky, how much it shines at its edges, how like a mirror, how dark].
 const WATERS = [["clear water", 0.0, 0.0, 0.0, 0.0], ["milk-white water", 0.75, 0.0, 0.0, 0.0], ["living light in the water", 0.1, 1.0, 0.0, 0.15], ["ink-dark water", 0.0, 0.15, 0.25, 0.7], ["quicksilver sheen", 0.15, 0.0, 1.0, 0.1], ["algal bloom", 0.4, 0.3, 0.0, 0.0]]
 ## What hangs in the air: [name, share of the sky under cloud, haze, how strongly it colours the light].
-const AIRS = [["thin clear air", 0.18, 0.5, 0.55], ["mild air", 0.45, 1.0, 0.8], ["high haze", 0.3, 1.7, 1.0], ["heavy cloud", 0.8, 1.3, 0.9], ["golden dust", 0.25, 2.0, 1.15], ["torn cloud", 0.6, 0.8, 0.7]]
+const AIRS = [["thin clear air", 0.18, 0.5, 0.55], ["mild air", 0.45, 1.0, 0.8], ["high haze", 0.3, 1.7, 1.0], ["heavy cloud", 0.8, 1.3, 0.9], ["golden dust", 0.25, 2.0, 1.15], ["torn cloud", 0.6, 0.8, 0.7], ["pearl mist", 0.5, 1.8, 0.6], ["high thin ribbons of cloud", 0.28, 0.7, 0.75], ["washed air after rain", 0.62, 0.6, 0.45]]
 ## Colours and shapes of all that lives around one star. Every world has one scheme, turned a little its own way.
 static func wild(sim, name):
  var r = rng(sim, name, "wild")
@@ -59,7 +69,7 @@ static func wild(sim, name):
  var row = SCHEMES[pick].map(func(c): return Color(c))
  var turn = r.randf_range(-0.035, 0.035)
  var deep = r.randf_range(0.9, 1.12)
- for k in row.size(): row[k] = Color.from_hsv(fposmod(row[k].h + turn, 1.0), clampf(row[k].s * deep, 0.0, 0.85), clampf(row[k].v * r.randf_range(0.93, 1.07), 0.0, 0.96))
+ for k in row.size(): row[k] = Color.from_hsv(fposmod(row[k].h + turn, 1.0), clampf(row[k].s * deep, 0.0, 0.85 if k in [2, 4] else 0.6), clampf(row[k].v * r.randf_range(0.93, 1.07), 0.0, 0.96))
  var out = {"leaf": row[0], "leaf2": row[1], "bloom": row[2], "bark": row[3], "sea": row[4], "sand": row[5], "rock": row[6], "air": row[7], "hide": row[8], "seed": r.randi() % 100000}
  var e = rng(sim, name, "make")
  out.ground = e.randi() % GROUNDS.size()
@@ -102,6 +112,9 @@ static func palette(w, bios):
  out.Sea = Color.from_hsv(w.sea.h, clampf(w.sea.s, 0.4, 0.7), w.sea.v * 0.95)
  # Shallows are the same water with light in it, with a little of the sand below.
  out.Shoal = Color.from_hsv(fposmod(w.sea.h - 0.03, 1.0), clampf(w.sea.s * 0.8, 0.3, 0.52), clampf(w.sea.v * 1.5, 0.45, 0.68)).lerp(w.sand, 0.1)
+ # Wet earth at the edge of its waters, and the sand of its shores.
+ out.Bank = Color.from_hsv(w.open.h, minf(w.open.s, 0.45), 0.42).lerp(w.bark, 0.45)
+ out.Strand = w.sand.lerp(w.open, 0.38).lerp(w.rock, 0.12)
  out.Air = w.air
  out.Glow = w.bloom
  out.Haze = AIRS[w.sky][2]

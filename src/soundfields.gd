@@ -28,6 +28,55 @@ func _ready():
 func add_layer(key, strength):
  targets[key] = maxf(targets.get(key, 0.0), strength)
 
+## What is heard under other stars, by the kind of country, and what hums under each of the great maps.
+const STRANGE = {"Desert": "strange_crust", "Badlands": "strange_crust", "Ice": "strange_crust", "Tundra": "strange_crust", "Sea ice": "strange_crust", "Grassland": "strange_plains", "Savannah": "strange_plains", "Oasis": "strange_plains",
+ "Swamp": "strange_fen", "Marsh": "strange_fen", "Bog": "strange_fen", "Mangroves": "strange_fen", "Wetland": "strange_fen", "Beach": "strange_shore"}
+const VOIDS = {"solar": ["orbits", 1.0, 0.6], "galaxy": ["void_stars", 0.8, 0.5], "cosmos": ["void_web", 1.0, 0.5]}
+func mix_strange(mode, globe, gain, delta):
+ timer -= delta
+ if timer <= 0.0:
+  timer = 0.32
+  targets.clear()
+  if VOIDS.has(mode): add_layer(VOIDS[mode][0], VOIDS[mode][2])
+  elif mode == "surface" and is_instance_valid(globe) and globe.w and globe.center_id >= 0 and globe.center_id < globe.w.tiles.size():
+   var alive = globe.w.wild != null and not globe.w.wild.is_empty()
+   var focus = globe.center_id
+   var tile = globe.w.tiles[focus]
+   var close = 1.0 - smoothstep(4.0, 16.0, globe.range_now)
+   for i in [focus] + tile.adj:
+    var t = globe.w.tiles[i]
+    var part = 1.0 if i == focus else 0.3
+    # With nothing alive there is only the ground itself, ringing as it warms and cools.
+    if not alive: add_layer("strange_crust", 0.45 * part * close)
+    else: add_layer("strange_shore" if t.water else STRANGE.get(t.bio, "strange_woods"), part * close)
+    if alive and t.kind == "Mountains": add_layer("ridgewind", 0.6 * part * close)
+   add_layer("orbits", 0.5 * (1.0 - close))
+  for k in targets: voice_of(k, 0.0)
+ veil.cutoff_hz = lerpf(veil.cutoff_hz, 9000.0, 1.0 - exp(-delta * 3.0))
+ for k in playing.keys():
+  var one = playing[k]
+  if k == "orbits": one.pitch_scale = 0.5
+  elif VOIDS.has(mode): one.pitch_scale = VOIDS[mode][1]
+  settle(k, targets.get(k, 0.0) * gain, delta)
+func voice_of(k, from):
+ if playing.has(k) or targets[k] < 0.025 or playing.size() >= 12: return
+ var one = AudioStreamPlayer.new()
+ one.stream = load("res://audio/%s.ogg" % k)
+ one.stream.loop = true
+ one.bus = "Ambience"
+ one.volume_db = -70.0
+ add_child(one)
+ one.play(from)
+ playing[k] = one
+func settle(k, target, delta):
+ var one = playing[k]
+ var value = lerpf(db_to_linear(one.volume_db), target * 0.157, 1.0 - exp(-delta * 2.1))
+ one.volume_db = linear_to_db(maxf(1e-05, value))
+ if target <= 0.001 and value < 0.0009:
+  one.stop()
+  one.queue_free()
+  playing.erase(k)
+
 func mix_field(g, sim, enabled, gain, delta):
  timer -= delta
  if timer <= 0.0 or not enabled:

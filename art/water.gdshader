@@ -181,7 +181,7 @@ void fragment(){
 	if(foreign>.5){
 		EMISSION*=1.+1.6*brew.z;
 		ROUGHNESS=mix(ROUGHNESS,.06,brew.z*.7);
-		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.12+.95*night);
+		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.05+.95*night);
 	}
 	EMISSION*=.45+.55*visibility;
 }

@@ -7,6 +7,8 @@ render_mode blend_mix, cull_disabled, depth_draw_opaque, specular_schlick_ggx, s
 uniform float foreign=0.;
 uniform vec3 sea_tone : source_color=vec3(.1,.2,.4);
 uniform vec3 shoal_tone : source_color=vec3(.2,.5,.5);
+// The wet earth of its banks, which is that of the world it runs on.
+uniform vec3 bank_tone : source_color=vec3(.36,.315,.22);
 uniform vec3 glow_tone : source_color=vec3(.3,.9,.8);
 // How milky, how much it shines where it breaks, how like a mirror, how dark.
 uniform vec4 brew=vec4(0.);
@@ -142,14 +144,15 @@ void fragment(){
 	freeze*=1.-smoothstep(.2,.7,sea);
 	col=mix(col,mix(vec3(.42,.58,.68),vec3(.70,.79,.84),vn3(place*22.)*.6+.4*vn3(place*61.))*(1.-.3*smoothstep(.06,.0,abs(vn3(place*13.)-.5))),freeze);
 	float bank=smoothstep(.96,1.03,shore)*(1.-smoothstep(.05,.4,sea));
-	vec3 mud=mix(vec3(.30,.26,.18),vec3(.42,.37,.26),grit)*(.8+.3*stones);
+	vec3 mud=bank_tone*.72*mix(.83,1.17,grit)*(.8+.3*stones);
 	col=mix(col,mud,bank);
 	float water=(1.-bank)*(1.-freeze*.8);
 	float a=mix(.60,.97,smoothstep(.0,.07,depth));
 	a=mix(a,.46,clear_*join);
 	a=mix(a,1.,max(foam,freeze));
 	a=mix(a,.45+.6*thread+.2*white,drop);
-	a=mix(a,.62*(1.-smoothstep(1.02,1.12+.35*patchy,shore)),bank);
+	// Thin enough for the ground of its own country to show through: a desert keeps banks of sand, a moor banks of peat.
+	a=mix(a,.36*(1.-smoothstep(1.02,1.12+.35*patchy,shore)),bank);
 	// In the mouth the edges go first and ever more softly, then the whole surface hands over to the open water.
 	float soft=smoothstep(.0,.45,sea);
 	float rim=mix(.95,-.25,smoothstep(.0,.8,sea));
@@ -181,7 +184,7 @@ void fragment(){
 	if(foreign>.5){
 		EMISSION*=1.+1.6*brew.z;
 		ROUGHNESS=mix(ROUGHNESS,.06,brew.z*.7);
-		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.12+.95*night);
+		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.02+.95*night);
 	}
 	EMISSION*=water*(.45+.55*visibility);
 }

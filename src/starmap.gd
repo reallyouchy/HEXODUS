@@ -256,6 +256,11 @@ func folk():
    if v == null: continue
    if k != e.seat:
     plates.put(k, k, tone.lightened(0.3), 2)
+    # Every other star of an empire keeps some work of theirs, built the way they build.
+    var post = named(craft("%s %s" % [["Yard", "Guard", "Well", "Garden"][absi(hash([name, k])) % 4], F.body(sim, name).base], tone), k)
+    post.position = v + Vector3(0.1, 0, 0.6)
+    post.scale = Vector3.ONE * 0.32
+    moving.add_child(post)
     continue
    var folk_ = sim.Starfolk.body(sim, name).base
    var base = named(craft({"port": "Port " + folk_, "empire": "Seat " + folk_}.get(e.kind, "Den %d" % (absi(hash(name)) % 4)), tone), name)

@@ -1,3 +1,13 @@
+# 0.61.0
+
+| Check | Result |
+| --- | --- |
+| `compile`, `v61` (new), `v53_space`, `space`, `frontier`, `borders`, `xenos`, `starkinds`, `heavens`, `strata`, `hover`, `riverlands` | Pass |
+| `v61_shots` (new) | Looked at: the new wonders, alien ships and works, borders among worlds and stars, shields at rest and struck, disasters, the bargaining table, a tidally locked world, banks at home and on three other worlds |
+| `overlaps` | Fails on the Legends page only: six texts there are 2 pixels taller than their boxes, as before |
+
+Not checked: the rest of `tests/test.sh` on the final version, a long campaign, multiplayer, and the frame rate and leaders on a real graphics card.
+
 # 0.50.0
 
 | Check | Result |

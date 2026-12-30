@@ -462,6 +462,8 @@ static func seats(sim, view, scale):
  for name in F.all(sim):
   var e = F.row(sim, name)
   if e.kind == "corsair" or not F.live(sim, name) or not F.known(sim, me, name): continue
+  # A people that has not yet left its world holds nothing beyond it.
+  if e.kind == "empire" and F.age(sim, name) < 12: continue
   for k in e.stars + [e.seat]:
    var i = sim.galaxy.find(k)
    if scale == "galactic":
