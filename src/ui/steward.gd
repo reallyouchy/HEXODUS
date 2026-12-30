@@ -25,7 +25,7 @@ static func show(app, d, c, v):
  ui.txt(d, "AIM   ·   " + aim.to_upper(), 14, 222, 312, 20, 13, ui.GOLD)
  aims(app, d, 14, 244, 316, aim, func(k): S.set_focus(sim, c, k); app.sfx("select"); app.update_map(true))
  ui.txt(d, S.FOCI[aim][3], 14, 280, 312, 20, 13, ui.MUTED)
- var y = 308
+ var y = 300
  var now = ui.panel(d, 14, y, 312, 52, ui.BLUE, ui.SEA)
  if c.job:
   var doing = sim.order_name(c.job)
@@ -36,24 +36,24 @@ static func show(app, d, c, v):
    ui.meter(now, 10, 36, 292, float(sim.progress(c)) / maxf(1.0, sim.city_cost(c, c.job)))
    ui.txt(now, app.turns_left(sim.city_cost(c, c.job) - sim.progress(c), max(1, v[1])) + " left", 204, 5, 98, 24, 14, ui.SEA, false, 2)
  else: ui.txt(now, "Chooses its next work this turn", 12, 12, 290, 28, 15, ui.TEXT)
- y += 60
+ y += 56
  var waiting = c.get("queue", [])
  if waiting:
   ui.fit(ui.txt(d, "Then: " + ", ".join(waiting.map(func(k): return sim.title(sim.order_name(k)))), 14, y - 4, 312, 22, 13, ui.MUTED), 310)
-  y += 20
+  y += 18
  var men = S.guards(sim, c)
  ui.txt(d, "%s under %s command" % ["No troops" if men.is_empty() else ("1 unit" if men.size() == 1 else "%d units" % men.size()), "its governor's" if g else "its own"], 14, y, 312, 22, 14, ui.TEXT)
- y += 28
+ y += 22
  var pays = sim.has("Currency")
- ui.btn(d, "Queue", 14, y, 92 if pays else 142, 38, func(): app.ordering = true; app.paying = false; app.rebuild(), 0, "Add anything this city can make. Your orders come first, and %s goes on when they are done" % S.title(sim, c), 14)
+ ui.btn(d, "Queue", 14, y, 92 if pays else 142, 34, func(): app.ordering = true; app.paying = false; app.rebuild(), 0, "Add anything this city can make. Your orders come first, and %s goes on when they are done" % S.title(sim, c), 14)
  if pays:
-  ui.btn(d, "Buy", 110, y, 72, 38, func(): app.paying = true; app.ordering = false; app.rebuild(), 0, "Pay for anything this city can make and have it at once. %s goes on with its work" % S.title(sim, c), 14)
+  ui.btn(d, "Buy", 110, y, 72, 34, func(): app.paying = true; app.ordering = false; app.rebuild(), 0, "Pay for anything this city can make and have it at once. %s goes on with its work" % S.title(sim, c), 14)
  var side = 186 if pays else 160
  if g:
-  ui.btn(d, "Run it yourself", side, y, 326 - side, 38, func(): S.recall(sim, c); app.sfx("select"); app.update_map(true), 1, "You choose its work and lead its troops again. The governor's crafts go on helping their seat", 16)
+  ui.btn(d, "Run it yourself", side, y, 326 - side, 34, func(): S.recall(sim, c); app.sfx("select"); app.update_map(true), 1, "You choose its work and lead its troops again. The governor's crafts go on helping their seat", 16)
  else:
   var no = S.charter_bar(sim, c)
-  ui.btn(d, "Make it a full city", side, y, 326 - side, 38, (func(): S.ripen(sim, c); app.sfx("dawn"); app.update_map(true)) if not no else Callable(), 1 if not no else 0, no if no else "It stops being a colony and takes its orders from you", 16)
+  ui.btn(d, "Make it a full city", side, y, 326 - side, 34, (func(): S.ripen(sim, c); app.sfx("dawn"); app.update_map(true)) if not no else Callable(), 1 if not no else 0, no if no else "It stops being a colony and takes its orders from you", 16)
  y += 46
  if d.size.y - y > 36: ui.txt(d, "Works the land, spreads the city and raises wonders. Sends out settlers only when you order them.", 14, y, 312, 36, 13, ui.MUTED, false, 0, true)
 

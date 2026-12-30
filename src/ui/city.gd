@@ -56,8 +56,8 @@ static func show(app):
   var state = "Razing" if c.has("razing") else ("Besieged" if sim.Siege.besieged(sim, c) else ("Revolt until %d" % c.revolt if sim.Siege.revolting(sim, c) else "Puppet state"))
   ui.txt(d, state, 170, 34, 158, 24, 14, ui.SEA if state == "Puppet state" else Color("ff9783"), false, 2)
  elif sim.Stewards.run(c):
-  var who = ui.txt(d, "Runs itself" if sim.Stewards.run(c) == "Colony" else sim.Stewards.title(sim, c), 206, 34, 122, 24, 14, ui.SEA, false, 2)
-  ui.fit(who, 122)
+  var who = ui.txt(d, "Runs itself" if sim.Stewards.run(c) == "Colony" else sim.Stewards.run(c), 236, 34, 92, 24, 14, ui.SEA, false, 2)
+  ui.fit(who, 92)
  elif c.has("holy"): 
   var holy = ui.icon(d, "../production/holycity", 306, 36, 24)
   holy.mouse_filter = Control.MOUSE_FILTER_STOP
