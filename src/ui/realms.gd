@@ -216,7 +216,7 @@ static func left(app, scale, place, heading, under, missions, facts, town = fals
   var b = ui.btn(d, "", 256, 12, 42, 42, app.audience_for.bind(them), 0, "%s %s here. Talk to them" % [sim.label(them), "also live" if live else "live"])
   b.name = "Host"
   if them < sim.players.size(): ui.icon(b, "../civilizations/" + sim.CIVS[sim.players[them].civ][6], 6, 6, 30, sim.hue(sim.players[them]))
-  else: ui.icon(b, "Diplomacy", 8, 8, 26, Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, them)).color).lightened(0.3))
+  else: ui.icon(b, sim.Starfolk.sigil(sim, sim.Starfolk.called(sim, them)), 8, 8, 26, Color(sim.Starfolk.row(sim, sim.Starfolk.called(sim, them)).color).lightened(0.3))
  ui.rule(d, 1, 66, 338)
  var n = T.people(sim, f, scale, place)
  # Travel to the place below is a way to go, not a project: it has buttons of its own under the name.

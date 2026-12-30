@@ -81,6 +81,7 @@ static func make(sim, name):
  plan.freq = sim.world_grid(name)
  planet.generate(abs(hash(name)) % 999999 + 1, plan)
  if alive: planet.reign(n.climes)
+ if n.get("ring", false) and made.Life == "": ringed(planet, sim.Starkinds.turning(b).from)
  sim.patch_world(sim.p, name, planet)
  var air = Color(0.4, 0.66, 1.0, 1.0) if alive else AIR.get(base, Color(0, 0, 0, 0))
  if strange:
@@ -114,6 +115,27 @@ static func make(sim, name):
  if made.Air > 0 and not alive: air = Color(air.lerp(Color(0.5, 0.72, 1.0), 0.5), maxf(air.a, 0.3 * made.Air))
  if strange or odd: planet.palette.Star = {"O": Color("a9c2ff"), "B": Color("bcd0ff"), "A": Color("dfe7ff"), "F": Color("fff8ee"), "G": Color("ffeccb"), "K": Color("ffcf9a"), "M": Color("ffab7a")}.get(str(system.star.get("class", "G")).left(1), Color("ffeccb"))
  return {"planet": planet, "plan": plan, "alive": alive, "strange": strange, "giant": giant, "odd": odd, "nature": n, "body": b, "host": host, "air": air, "wild": w}
+
+## A world with one face to its star: country by how high the star stands, from bare fire to ice, and life where it sits on the
+## edge of the sky.
+static func ringed(planet, from):
+ var star = Vector3(sin(from), 0.0, cos(from))
+ var fray = planet.noise(2.6, 313, 3)
+ for i in planet.tiles.size():
+  var t = planet.tiles[i]
+  var s = t.p.normalized().dot(star) + 0.16 * fray.get_noise_3dv(t.p)
+  if absf(s) < 0.27:
+   # Ice of the old poles is gone from the ring.
+   if t.bio in ["Ice", "Ice sheet", "Sea ice"]: t.bio = t.kind if t.water else "Taiga"
+   continue
+  if t.water:
+   if s < -0.38: t.bio = "Sea ice"
+   continue
+  if s > 0.0:
+   t.bio = "Desert" if s > 0.42 else "Savannah"
+   if s > 0.86 and t.kind == "Mountains": t.kind = "Volcano"
+  else: t.bio = "Ice" if s < -0.42 else "Tundra"
+  planet.keep_rules(i)
 
 # ---- the ball on the map
 

@@ -25,6 +25,44 @@ static func sort(g):
   at -= e[1]
   if at < 0: return e
  return rows[0]
+## What one galaxy looks like, always the same for the same name: its form, its arms and how they are wound, and its colours.
+## The body on the map of the web, the sky inside it and the places of its stars are all made from this.
+static func look(g):
+ var kind = sort(g)
+ var r = RandomNumberGenerator.new()
+ r.seed = hash(g.name)
+ var out = {"kind": kind, "form": 20 if g.name == "Home galaxy" else kind[2], "extra": kind[5],
+  "old": [Color("ffcf94"), Color("ffb27a"), Color("ffe3b8"), Color("ffc4a0")][r.randi() % 4],
+  "young": [Color("7fa8ff"), Color("9fd0ff"), Color("a795ff"), Color("6fd6e8"), Color("c9d6ff")][r.randi() % 5],
+  "rosy": [Color("ff5c8d"), Color("ff7a5a"), Color("e86bff")][r.randi() % 3]}
+ if kind[0] == "Blue dwarf": out.merge({"old": Color("cfe4ff"), "young": Color("4f86ff"), "rosy": Color("5fe0ff")}, true)
+ out.arms = float(kind[3]) + (r.randi() % 2 if kind[3] > 2 else 0)
+ out.wind = r.randf_range(2.2, 4.4) * (1 if r.randf() < 0.5 else -1)
+ out.squash = Vector3(1.0, r.randf_range(0.45, 0.95), r.randf_range(0.6, 1.0))
+ out.rng = r
+ return out
+
+## Where a star may stand in a galaxy of that look, with its edge at 1. `far` runs from 0 to 1, from the middle outward.
+static func lie(r, look_, far, k):
+ var arms = look_.arms
+ match look_.form:
+  2, 9: return Vector3(r.randfn(), r.randfn(), r.randfn()).normalized() * far * far * 0.9 * look_.squash
+  4: return Vector3(r.randfn(0.0, 0.33), r.randfn(0.0, 0.18), r.randfn(0.0, 0.26)).limit_length(1.0)
+  5: return Vector3(r.randfn(), r.randfn(), r.randfn()).limit_length(2.6) * 0.27
+  6:
+   var a = r.randf() * TAU
+   # A few old suns are left in the middle. All the others went out with the ring.
+   if k % 12 == 0: return Vector3(r.randfn(), r.randfn() * 0.6, r.randfn()) * 0.07
+   return Vector3(cos(a), 0, sin(a)) * r.randfn(0.68, 0.05) + Vector3.UP * r.randfn(0.0, 0.03)
+  8: return Vector3(0.2, 0.05, 0.07) * (1 if k % 2 else -1) + Vector3(r.randfn(0.0, 0.17), r.randfn(0.0, 0.09), r.randfn(0.0, 0.17))
+  10: return Vector3(r.randfn(0.0, 0.2), 0.5 + r.randfn(0.0, 0.06) - (r.randf() * 0.9 if k % 3 == 0 else 0.0), r.randfn(0.0, 0.2))
+ if look_.extra == "ring" and k % 4 == 0:
+  var a = r.randf() * TAU
+  return Vector3(r.randfn(0.0, 0.02), cos(a), sin(a)) * r.randfn(0.78, 0.03)
+ var a = r.randf() * TAU
+ # The shader's arms lie where the angle less the winding is a whole part of the turn.
+ if arms > 0.0 and look_.form not in [20, 7] and k % 4: a = look_.wind * log(maxf(far, 0.26 if look_.form == 1 else 0.05)) + TAU * (r.randi() % int(arms)) / arms + r.randfn(0.0, 0.16)
+ return Vector3(cos(a) * far, r.randfn(0.0, 0.016 + 0.05 * exp(-far * 6.0)), sin(a) * far)
 const EXPEDITION = {"tech": "Black Hole Singularity", "components": 12, "mpc_per_turn": 14.0}
 
 func generate(s):

@@ -23,12 +23,72 @@ func territory(scale):
  var view = app.space_view()
  var u = minf(size.y / 118.0, 2.2)
  var seats = preload("res://src/domains.gd").seats(sim, view, scale)
- for s in seats:
-  for e in spots:
-   if e[1] != s[0]: continue
-   var r = (9.0 if scale == "planetary" else 7.0) * u
-   for k in 3: draw_circle(e[0], r * (1.0 - k * 0.25), Color(s[2], 0.05 + 0.03 * k))
-   draw_arc(e[0], r, 0, TAU, 32, Color(s[2].lightened(0.25), 0.85), 1.2 * u, true)
+ # Fields of one people that touch melt into one, with a single line round the whole.
+ var key = [scale, u]
+ var all = []
+ for s in seats: for e in spots: if e[1] == s[0]:
+  all.append([e[0], s[1], s[2]])
+  key.append_array([Vector2i(e[0]), s[1], s[2]])
+  break
+ if hash(key) != melted_for:
+  melted_for = hash(key)
+  melted = melt(all, (9.0 if scale == "planetary" else 7.5) * u)
+ for m in melted:
+  if m[1]: RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), PackedInt32Array(range(m[1].size())), m[1], PackedColorArray([Color(m[0], 0.13)]))
+  for line in m[2]: draw_polyline(line, Color(m[0].lightened(0.25), 0.9), 1.2 * u, true)
+
+## The joined fields: [colour, triangles, closed outlines]. Each spot belongs to whoever has the nearest place, and a field
+## swells a little toward its own neighbours, so that near ones run together.
+var melted = []
+var melted_for = 0
+func melt(all, r):
+ var out = []
+ var g = maxf(2.0, r / 4.0)
+ var by = {}
+ for e in all:
+  # A player is known by a number and a people of the stars by a name.
+  e[1] = str(e[1])
+  if not by.has(e[1]): by[e[1]] = []
+  by[e[1]].append(e)
+ var pull = func(list, p):
+  var sum = 0.0
+  for e in list: sum += pow(r * r / maxf(1.0, e[0].distance_squared_to(p)), 1.6)
+  return sum
+ for who in by:
+  var mine = by[who]
+  var rest = all.filter(func(e): return e[1] != who)
+  var grid = {}
+  for e in mine:
+   var c = Vector2i((e[0] / g).floor())
+   for y in range(-8, 9): for x in range(-8, 9):
+    var q = c + Vector2i(x, y)
+    if grid.has(q): continue
+    var p = Vector2(q) * g
+    # Several peoples at one place each keep a share of it.
+    var twin = rest.filter(func(o): return o[0].distance_to(p) < r * 1.8)
+    grid[q] = minf(pull.call(mine, p) - 1.0, pull.call(mine, p) - pull.call(twin, p) + (0.01 if twin.is_empty() else 0.0))
+  var tris = PackedVector2Array()
+  var bits = []
+  for q in grid:
+   var at = [q, q + Vector2i(1, 0), q + Vector2i(1, 1), q + Vector2i(0, 1)]
+   if not at.all(func(c): return grid.has(c)): continue
+   var poly = PackedVector2Array()
+   var cut = []
+   for k in 4:
+    var a = grid[at[k]]
+    var b = grid[at[(k + 1) % 4]]
+    var pa = Vector2(at[k]) * g
+    var pb = Vector2(at[(k + 1) % 4]) * g
+    if a > 0.0: poly.append(pa)
+    if (a > 0.0) != (b > 0.0):
+     var v = pa.lerp(pb, a / (a - b))
+     poly.append(v)
+     cut.append(v)
+   if poly.size() >= 3 and cut.size() < 4 and Rect2(Vector2.ZERO, size).has_point(poly[0]):
+    for k in range(1, poly.size() - 1): tris.append_array([poly[0], poly[k], poly[k + 1]])
+   if cut.size() == 2 and Rect2(Vector2.ZERO, size).has_point(cut[0]): bits.append(PackedVector2Array(cut))
+  out.append([mine[0][2], tris, bits])
+ return out
 
 func _draw():
  spots = []

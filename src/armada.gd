@@ -116,10 +116,20 @@ static func roster(sim, f, scale):
  return out
 static func arsenal(sim, scale): return sim.Doom.ARMS.keys().filter(func(k): return sim.Doom.ARMS[k][0] == scale)
 
+## No more than this many of one kind may keep station at one place, for each people.
+const CROWD = 4
+static func crowded(sim, f, k, scale, place, but = null):
+ var r = sim.Realms.state(f)
+ var n = r.get("yard", []).filter(func(j): return j.kind == k and j.place == place).size()
+ for s in r.fleet: if s != but and s.unit.kind == k and s.scale == scale and (s.at == place and not s.to or s.to and goal_of(s) == place): n += 1
+ return "%s already has %d of these. That is all there is room for" % [place, CROWD] if n >= CROWD else ""
+
 static func build_check(sim, f, k, place, scale):
  var R = sim.Realms
  if weapon(sim, k) and sim.Doom.ARMS[k][0] != scale: return "Not made on this map"
  if k not in sim.Treasures.DIGGERS and ORDER.find(age(sim, k)) < ORDER.find(scale): return "Made for shorter journeys"
+ var full = crowded(sim, f, k, scale, place)
+ if full: return full
  var need = spec(sim, k)[0]
  if k not in ["Merchant", "Settler"] and not sim.has(need, f): return "Requires " + need
  # Merchants, settlers, probes and stations are made in any settlement of yours: the home world, a town, or a station.
@@ -237,6 +247,8 @@ static func send_check(sim, f, s, goal, path = null):
  if s.to: return "Already under way"
  if s.get("berth", -1) == sim.turn: return "Bought this turn. It can set out next turn"
  if goal == s.at: return "Already there"
+ var full = crowded(sim, f, s.unit.kind, s.scale, goal, s)
+ if full: return full
  if sim.Tempests.grounded(sim, s.at): return "Nothing can set out until the %s has passed" % sim.Tempests.here(sim, s.at)[0].kind.to_lower()
  if s.scale == "planetary" and R.kind(sim, "planetary", goal) not in ["Home", "Moon", "Star"] and not sim.has("Reusable Heavy-Lift Spacecraft", f): return "Requires Reusable Heavy-Lift Spacecraft"
  if s.scale == "planetary" and sim.sky_of(goal) != sim.sky_of(s.at): return "In another star system. Leave for the stars first"
@@ -451,12 +463,17 @@ static func strike(sim, f, s, place):
  var out = blow(sim, f, s, place)
  if role(s.unit.kind) == "Ballistic": sim.Realms.state(f).fleet.erase(s)
  return out
+static var aimed = -1
 static func blow(sim, f, s, place):
  var R = sim.Realms
  s.spent = sim.turn
  s.erase("guard")
  var all = foes(sim, f, s, place)
  if all.is_empty(): return R.assault(sim, f, s)
+ # The one that was pointed at is shot at first.
+ for e in all: if e.has("fleet") and e.fleet.unit.get("uid", -2) == aimed:
+  all = [e]
+  break
  var foe = all[0]
  var far = place != s.at
  var mine = maxf(5.0, R.might(sim, f, s)) * (edge(s.unit.kind, foe.fleet.unit.kind) if foe.has("fleet") else 1.0)

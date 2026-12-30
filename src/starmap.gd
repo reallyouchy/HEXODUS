@@ -1,6 +1,7 @@
 extends "res://src/spacescape.gd"
 ## The home galaxy. One unit is a thousand light years. Claims, relays, raids, fleets and works stand where they are.
 const Suns = preload("res://src/suns.gd")
+const Galaxies = preload("res://src/galaxies.gd")
 var galaxy
 ## The title shows a galaxy and nothing else: no systems of a game, no ships, no borders. Set it before building.
 var plain = false
@@ -51,28 +52,26 @@ func soft(m):
 
 ## The disc or the cloud of light that another galaxy is, seen from inside.
 func elsewhere():
- var kind = sim.cosmos.galaxies[sim.cosmos.find(gal)].kind
- var shape = galaxy.shape_of(gal)
- var rng = RandomNumberGenerator.new()
- rng.seed = hash(gal)
- var old = [Color("ffcf94"), Color("ffb27a"), Color("ffe3b8"), Color("ffc4a0")][rng.randi() % 4]
- var young = [Color("7fa8ff"), Color("9fd0ff"), Color("a795ff"), Color("6fd6e8"), Color("c9d6ff")][rng.randi() % 5]
- var rosy = [Color("ff4f86"), Color("ff7a5a"), Color("e86bff"), Color("5fd8e0")][rng.randi() % 4]
- var wide = 21.0 if kind == "Dwarf" else 47.0
- add_child(suns(rng, 5000 if kind == "Dwarf" else 13000, 0.34, func(k):
-  var t = pow(rng.randf(), 1.5 if kind == "Elliptical" else 0.8)
-  var p = galaxy.lie(rng, kind, shape, t, k) / 1000.0
-  if k % 6 == 0 and kind not in ["Irregular", "Dwarf"]: p = Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn()) * 4.6
-  var warm = clampf(1.25 * exp(-p.length() / (wide * 0.22)) + (0.7 if kind in ["Elliptical", "Lenticular"] else 0.25) * rng.randf(), 0.0, 1.0)
-  return [p, 0.4 + pow(rng.randf(), 7.0) * 2.4, Color(young.lerp(Color.WHITE, rng.randf()).lerp(old, warm), (0.3 + 0.5 * rng.randf()) * (0.4 if p.length() < 7.0 else 1.0))]))
- # Broad faint light under the suns, and clouds where new ones are born.
- soft(suns(rng, 2600, 6.0, func(k):
-  var t = pow(rng.randf(), 0.8)
-  return [galaxy.lie(rng, kind, shape, t, k) / 1000.0, 0.4 + rng.randf(), Color(old.lerp(young, clampf(t * 1.3 + 0.3 * rng.randfn(), 0.0, 1.0)), 0.085)]))
- if kind not in ["Elliptical", "Lenticular"]: soft(suns(rng, 520, 2.6, func(k): return [galaxy.lie(rng, kind, shape, 0.15 + 0.8 * rng.randf(), k) / 1000.0, 0.4 + 1.1 * rng.randf(), Color(rosy.lerp(young, 0.6 * float(k % 3 == 0)), 0.1 + 0.12 * rng.randf())]))
- soft(flare(wide * 0.42, Color(old, 0.4)))
+ var g = sim.cosmos.galaxies[sim.cosmos.find(gal)]
+ var look = sim.cosmos.look(g)
+ var rng = look.rng
+ var wide = galaxy.girth(g.kind) / 1000.0
+ var low = Vector3(0, wide * 0.5, 0) if look.form == 10 else Vector3.ZERO
+ # The very body that hangs in the web, large enough to stand in, with its arms, its ring or its tail.
+ var body = Galaxies.body(self, sim.cosmos, g, wide * 2.0, 0.5)
+ body.position = -low
+ add_child(body)
+ for m in body.get_children(): if m is MeshInstance3D and m.material_override is ShaderMaterial:
+  m.sorting_offset = -200.0
+  m.material_override.render_priority = -20
+ add_child(suns(rng, 5000 if g.kind == "Dwarf" else 12000, 0.34, func(k):
+  var p = sim.cosmos.lie(rng, look, pow(rng.randf(), 0.8) * 0.97, k)
+  var warm = clampf(1.25 * exp(-p.length() * 4.5) + (0.7 if look.form in [2, 3, 9] else 0.25) * rng.randf(), 0.0, 1.0)
+  return [p * wide - low, 0.35 + pow(rng.randf(), 7.0) * 2.2, Color(look.young.lerp(Color.WHITE, rng.randf()).lerp(look.old, warm), (0.2 + 0.45 * rng.randf()) * (0.4 if p.length() < 0.15 else 1.0))]))
+ # Clouds where new suns are born, but for the galaxies that have used up their gas.
+ if look.form not in [2, 3, 9]: soft(suns(rng, 420, 2.4, func(k): return [sim.cosmos.lie(rng, look, 0.15 + 0.8 * rng.randf(), k) * wide - low, 0.4 + 1.1 * rng.randf(), Color(look.rosy.lerp(look.young, 0.6 * float(k % 3 == 0)), 0.07 + 0.1 * rng.randf())]))
  # The other galaxies stand far off, small and dim.
- add_child(suns(rng, 60, 3.0, func(_k): return [Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * 190.0, 0.4 + rng.randf(), Color(old.lerp(young, rng.randf()), 0.3)]))
+ add_child(suns(rng, 60, 3.0, func(_k): return [Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized() * 190.0, 0.4 + rng.randf(), Color(look.old.lerp(look.young, rng.randf()), 0.3)]))
 
 func build(g, s, of = "Home galaxy"):
  galaxy = g
@@ -91,7 +90,7 @@ func build(g, s, of = "Home galaxy"):
  for q in galaxy.polities:
   if not q.has("home"): continue
   var i = q.home if q.home is int else galaxy.find(q.home)
-  if i >= 0 and i < galaxy.systems.size() and galaxy.systems[i].get("in", "Home galaxy") == gal and sim.ties.contacts(sim.p).has(q.name):
+  if i >= 0 and i < galaxy.systems.size() and galaxy.systems[i].get("in", "Home galaxy") == gal and sim.ties.contacts(sim.p).has(q.name) and sim.Aliens.starfaring(sim, q):
    var orb = flare(q.sphere / 450.0, Color(Color(q.color), 0.16))
    orb.position = at_star(galaxy.systems[i])
    add_child(orb)
@@ -130,7 +129,7 @@ func disc(rng):
   if k % 7 == 0:
    r = absf(rng.randfn(0.0, 4.6))
    ang = rng.randf() * TAU
-  var tall = 0.3 + 0.016 * r + 2.1 * exp(-r / 3.6)
+  var tall = 0.6 + 0.024 * r + 2.3 * exp(-r / 3.6)
   var warm = clampf(1.25 * exp(-r / 10.0) + 0.25 * rng.randf(), 0.0, 1.0)
   var col = [Color("8fb4ff"), Color("b9d2ff"), Color("ffffff"), Color("ffd9a8"), Color("ff9f7a")][mini(4, int(pow(rng.randf(), 1.6) * 5.0))].lerp(Color("ffcf94"), warm)
   return [Vector3(cos(ang) * r, rng.randfn(0.0, tall), sin(ang) * r), 0.25 + pow(rng.randf(), 9.0) * 1.7, Color(col, 0.12 + 0.3 * rng.randf())]))
@@ -187,7 +186,19 @@ func refresh():
    if R.hall(great[j]) and is_instance_valid(plates.hubs.get(k)):
     dock(plates.hubs[k], m, tone)
     continue
-   m.scale = Vector3.ONE * (0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
+   if great[j] == "Star shield":
+    m.free()
+    m = named(preload("res://src/bulwark.gd").cage(self, 1.5, "stellar", tone), great[j])
+    moving.add_child(m)
+    orbiters.append([m, at.call(k), 0.0, 0.0, 0.02, Basis.IDENTITY])
+    continue
+   if great[j] in Grand.AROUND:
+    # Built round the hole itself, so it is the middle of everything else there.
+    m.scale = Vector3.ONE * (3.4 if great[j] == "Black hole harvester" else 2.2)
+    moving.add_child(m)
+    orbiters.append([m, at.call(k), 0.0, 0.0, 0.03, Basis.IDENTITY])
+    continue
+   m.scale = Vector3.ONE * (0.9 if great[j] == "Artificial cluster" else 0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
    moving.add_child(m)
    # Clear of the glare of a black hole.
    circle(m, at.call(k), (2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else 0.95) + 0.13 * (j % 4), j + 5)
@@ -252,6 +263,7 @@ func folk():
    base.scale = Vector3.ONE * 0.45
    moving.add_child(base)
    plates.put(k, "%s   ·   %s" % [k, name] if k != name else name, tone.lightened(0.3), 1)
+   plates.sign_(k, F.sigil(sim, name), tone.lightened(0.45))
  strangers("stellar", seat_of, 0.3, 0.5, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
 
 ## Storms, plagues and dying stars, and the marvels that have been seen.
@@ -306,7 +318,9 @@ func turn_round():
 
 func realm_scale(): return "stellar"
 func strike(place, _down = false):
- if nodes.has(place): fight(nodes[place].position, 1.6)
+ if not nodes.has(place): return
+ guard_up(nodes[place], 1.5, "stellar", place)
+ fight(nodes[place].position, 1.6)
 
 ## Every system carries a mark that keeps its size on the screen: a bright core in the colour of its star.
 ## The colour of its name says whose it is, and green that something could live there.

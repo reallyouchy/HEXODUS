@@ -34,6 +34,12 @@ func claim(seats, far, size):
  reach = far
  cell = size
  was = []
+ # A new claim is always drawn, an empty one too: a galaxy that nobody holds must not keep the lines of the last.
+ fresh = true
+
+var fresh = false
+var shown = []           # the seats as they were last drawn, for the small map
+var stamp = 0            # counts the drawings, so that whoever copies them knows when to look again
 
 func _process(_d):
  body.visible = Lens.show.borders
@@ -44,14 +50,18 @@ func _process(_d):
   body.mesh = null
   held_bubbles.visible = false
   was = []
+  shown = []
   return
  body.material_override.set_shader_parameter("thick", map.eased * 0.0021)
  var here = []
- for s in asked: if map.nodes.has(s[0]): here.append([map.nodes[s[0]].position if map.nodes[s[0]].get_parent() == map else map.to_local(map.nodes[s[0]].global_position), s[1], s[2]])
- var moved = here.size() != was.size()
+ for s in asked: if map.nodes.has(s[0]): here.append([map.nodes[s[0]].position if map.nodes[s[0]].get_parent() == map else map.to_local(map.nodes[s[0]].global_position), s[1], s[2]] + s.slice(3))
+ var moved = fresh or here.size() != was.size()
  for j in here.size(): if not moved: moved = here[j][1] != was[j][1] or here[j][0].distance_to(was[j][0]) > cell * 0.35
  if not moved: return
  was = here
+ fresh = false
+ shown = here
+ stamp += 1
  # Galaxies lie every way and not in one plane, so each realm there is a field that turns to face you.
  if round_:
   body.mesh = null
@@ -179,15 +189,16 @@ func corner(k): return Vector2.from_angle((k - 0.5) * PI / 3.0) * cell
 
 ## Who holds which cell: {cell: who}. The edge is ragged, as land is, and never a ring.
 func divide(here):
- var seats = here.map(func(s): return [Vector2(s[0].x, s[0].z), s[1]])
+ # A seat may have a reach of its own. One that holds a whole system gives way to whoever has settled a world in it.
+ var seats = here.map(func(s): return [Vector2(s[0].x, s[0].z), s[1], s[3] if s.size() > 3 else reach, s.size() > 4 and s[4]])
  # Several peoples in one place each hold their own side of it.
  for j in seats.size():
   var same = range(seats.size()).filter(func(i): return here[i][0].distance_to(here[j][0]) < cell * 0.2)
-  if same.size() > 1: seats[j][0] += Vector2.from_angle(same.find(j) * TAU / same.size() + 0.4) * reach * 0.4
+  if same.size() > 1: seats[j][0] += Vector2.from_angle(same.find(j) * TAU / same.size() + 0.4) * seats[j][2] * 0.4
  var out = {}
  var best = {}
- var span = ceili(reach * 1.5 / cell) + 1
  for s in seats:
+  var span = ceili(s[2] * 1.5 / cell) + 1
   var row = roundi(s[0].y / (cell * 1.5))
   var at = Vector2i(roundi(s[0].x / (cell * TAN) - row * 0.5), row)
   # From the seat outward, so that no scrap of land lies apart from the rest.
@@ -197,7 +208,8 @@ func divide(here):
    var c = line.pop_front()
    var d = middle(c).distance_to(s[0])
    var ragged = 0.86 + 0.36 * absf(fposmod(sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453, 1.0))
-   if c != at and d > reach * ragged: continue
+   if c != at and d > s[2] * ragged: continue
+   if s[3]: d += 1000.0
    if not best.has(c) or d < best[c]:
     best[c] = d
     out[c] = s[1]
@@ -461,6 +473,8 @@ static func seats(sim, view, scale):
   for q in sim.galaxy.polities:
    if not q.has("home"): continue
    var k = sim.galaxy.systems[q.home].name
+   # A people without ships of its own holds its world and no more. The panel of that world tells of them.
+   if not sim.Aliens.starfaring(sim, q): continue
    if not me.stars.probed.has(k) or sim.players.any(func(f): return R.held(sim, f, k) and k != sim.galaxy.systems[sim.galaxy.home].name): continue
    if scale == "stellar": put.call(k, q.name, q.color)
    elif k == view.system.star.name: put.call(view.system.home_body(), q.name, q.color)

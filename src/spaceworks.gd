@@ -649,7 +649,16 @@ static func draw(y, name):
    if name != "Beacon": y.mist.append(["beam", Vector3(0, 0.44, 0), 1.5, Color(hot, 0.2)])
    y.mist.append(["flare", Vector3(0, 0.44, 0), 1.1, Color(hot, 0.7)])
   "Painted nebula":
-   for k in 7: y.mist.append(["flare", Vector3(cos(k * 0.5) * (0.4 + 0.02 * k), 0.12 * sin(k * 1.6), sin(k * 0.5) * (0.4 + 0.02 * k) - 0.24), 0.85, Color([Color("ff5c8d"), Color("ffb35a"), Color("ffe27a"), Color("6fe0a0"), Color("5fb8ff"), Color("8f7cff"), Color("e07aff")][k], 0.5)])
+   # Bands of colour laid side by side in a long curl of gas, thick at the heart and ragged at the hem.
+   var hues = [Color("ff4f86"), Color("ff9a4a"), Color("ffe08a"), Color("4fe0b8"), Color("4f9dff"), Color("a86bff")]
+   for k in 66:
+    var u = fmod(k * 0.618034, 1.0)
+    var band = k % 6
+    var a = lerpf(-0.6, 3.7, u)
+    var far = 0.16 + 0.055 * band + 0.05 * sin(u * 13.0 + band)
+    y.mist.append(["flare", Vector3(cos(a) * far * (1.0 + 0.35 * u), 0.1 * sin(a * 2.0 + band * 0.7) + 0.03 * (band - 3), sin(a) * far), 0.3 + 0.22 * sin(u * PI), Color(hues[band], 0.17)])
+   for k in 9: y.mist.append(["flare", Vector3(0.3 * cos(k * 2.4), 0.12 * sin(k * 1.7), 0.3 * sin(k * 2.4)) * (0.4 + 0.07 * k), 0.07, Color(1, 1, 1, 0.9)])
+   hoop(y, 0.56, 0.009, 0.0, "foil")
    # Tugs that draw the colours out like brushes.
    round_(y, 5, 0.52, 0.0, func(k):
     y.at = y.at * Transform3D(Basis.from_euler(Vector3(0.5, 0.9 * k, 0.2)), Vector3.ZERO)

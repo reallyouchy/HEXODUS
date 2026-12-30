@@ -1,6 +1,5 @@
 extends "res://src/starmap.gd"
 ## The cosmic web: galaxies along filaments of gas. Open filaments shine, silent clusters go dark.
-const Galaxies = preload("res://src/galaxies.gd")
 var cosmos
 
 func build_web(c, s):
@@ -9,9 +8,9 @@ func build_web(c, s):
  galaxy = null
  wipe()
  bounds = [18.0, 700.0]
- cam.far = 2000.0
- # The same dark as over the home galaxy.
- backdrop(preload("res://art/deepfield.jpg"), 0.14)
+ cam.far = 6000.0
+ # What lies past the last galaxy that can be visited is more of the same, as far as light has come.
+ backdrop(preload("res://art/space/web.webp"), 0.14, 0.05, 0.42)
  cam.environment.ambient_light_energy = 0.35
  lamps_out()
  var R = sim.Realms
@@ -49,6 +48,7 @@ func build_web(c, s):
  gm.vertex_color_use_as_albedo = true
  gas.material_override = gm
  add_child(gas)
+ beyond()
  for g in cosmos.galaxies:
   var mine = g.name == "Home galaxy"
   var seen = known or charted.has(g.name) or mine
@@ -69,6 +69,68 @@ func build_web(c, s):
   add_child(n)
   nodes[g.name] = n
  refresh_marks()
+
+## The web goes on past the part of it that anyone has charted: strands from knot to knot in every direction, paler and finer the
+## farther they are, until they run into the sky behind them.
+static var reaches = {}
+func beyond():
+ var rng = RandomNumberGenerator.new()
+ rng.seed = 41
+ var mid = Vector3.ZERO
+ for p in cosmos.nodes: mid += p / cosmos.nodes.size()
+ var wide = 1.0
+ for p in cosmos.nodes: wide = maxf(wide, p.distance_to(mid))
+ var key = [cosmos.nodes.size(), Vector3i(mid), int(wide)]
+ if not reaches.has(key):
+  reaches.clear()
+  var knots = []
+  for k in 420:
+   var u = Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+   knots.append(mid + u * wide * lerpf(1.05, 5.0, pow(rng.randf(), 0.62)))
+  var gas = []
+  var lights = []
+  var tied = {}
+  # The outer nodes of the charted part are tied into it, so that there is no edge.
+  var rim = Array(cosmos.nodes).filter(func(p): return p.distance_to(mid) > wide * 0.55)
+  var all = knots + rim
+  for i in all.size():
+   var a = all[i]
+   var near = range(knots.size()).filter(func(j): return j != i and knots[j].distance_squared_to(a) < pow(wide * 1.3, 2.0))
+   near.sort_custom(func(x, y): return knots[x].distance_squared_to(a) < knots[y].distance_squared_to(a))
+   for j in near.slice(0, 3 if i < knots.size() else 2):
+    var tie = Vector2i(mini(i, j), maxi(i, j))
+    if tied.has(tie): continue
+    tied[tie] = true
+    var b = knots[j]
+    var long = a.distance_to(b)
+    var bow = Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * long * 0.09
+    var far = clampf((a.distance_to(mid) / wide - 1.0) / 4.0, 0.0, 1.0)
+    for q in int(clampf(long / wide * 60.0, 14.0, 60.0)):
+     var t = rng.randf()
+     var fat = 0.012 + 0.03 * pow(absf(t - 0.5) * 2.0, 2.0)
+     var p = a.lerp(b, t) + bow * sin(t * PI) + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * wide * fat
+     gas.append([p, wide * rng.randf_range(0.035, 0.11) * (1.0 + far), Color(Color(0.3, 0.34, 0.86).lerp(Color(0.72, 0.42, 0.8), rng.randf() * 0.7), lerpf(0.085, 0.035, far))])
+     if rng.randf() < 0.42: lights.append([p, wide * rng.randf_range(0.004, 0.011) * (1.0 + 0.8 * far), Color(Color(1.0, 0.86, 0.66).lerp(Color(0.72, 0.82, 1.0), rng.randf()), lerpf(0.85, 0.5, far))])
+  for i in knots.size():
+   # Where strands meet, clusters shine warm.
+   for q in 7: gas.append([knots[i] + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * wide * 0.035, wide * rng.randf_range(0.06, 0.15), Color(0.95, 0.6, 0.5, 0.05)])
+   for q in 9: lights.append([knots[i] + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * wide * 0.03, wide * rng.randf_range(0.005, 0.014), Color(1.0, 0.88, 0.7, 0.8)])
+  reaches[key] = [gas, lights]
+ for list in reaches[key]:
+  var mm = MultiMesh.new()
+  mm.transform_format = MultiMesh.TRANSFORM_3D
+  mm.use_colors = true
+  mm.mesh = QuadMesh.new()
+  mm.instance_count = list.size()
+  for k in list.size():
+   mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * list[k][1]), list[k][0]))
+   mm.set_instance_color(k, list[k][2])
+  var m = MultiMeshInstance3D.new()
+  m.multimesh = mm
+  var mat = glow(Color.WHITE)
+  mat.vertex_color_use_as_albedo = true
+  m.material_override = mat
+  add_child(m)
 
 ## Fleets between the galaxies, drawn as they are between the stars.
 func ships():
@@ -93,8 +155,12 @@ func ships():
     if absf((b - a).normalized().y) < 0.98: ship.look_at(b + Vector3(0, 2.0, 0))
 
 func realm_scale(): return "galactic"
+## The web has no plane to slide along. The hand carries it across the view.
+func flat(): return false
 func strike(place, _down = false):
- if nodes.has(place): fight(nodes[place].position, 7.0)
+ if not nodes.has(place): return
+ guard_up(nodes[place], nodes[place].get_meta("wide", 3.0) * 1.45, "galactic", place)
+ fight(nodes[place].position, 7.0)
 
 func refresh_marks():
  for c in moving.get_children(): c.queue_free()
@@ -122,10 +188,16 @@ func refresh_marks():
    if R.hall(great[j]) and is_instance_valid(plates.hubs.get(k)):
     dock(plates.hubs[k], m, tone)
     continue
+   if great[j] == "Void shield":
+    m.free()
+    m = named(preload("res://src/bulwark.gd").cage(self, nodes[k].get_meta("wide", 3.0) * 1.45, "galactic", tone), great[j])
+    moving.add_child(m)
+    circle(m, cosmos.galaxies[cosmos.find(k)].pos, 0.0, 0)
+    continue
    # In a ring round the galaxy, each with room of its own.
-   m.scale = Vector3.ONE * (0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
+   m.scale = Vector3.ONE * (2.4 if great[j] == "Artificial galaxy" else 0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
    moving.add_child(m)
-   circle(m, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 1.3 + 0.3 * (j % 3), j + 5)
+   circle(m, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + (2.6 if great[j] == "Artificial galaxy" else 1.3 + 0.3 * (j % 3)), j + 5)
   if great: plates.sign_(k, WORKS_SIGN, tone.lightened(0.4), great.size())
  for k in r.hush:
   var veil = flare(26.0, Color(0.55, 0.03, 0.06, 0.55))

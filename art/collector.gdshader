@@ -5,6 +5,8 @@ render_mode cull_disabled;
 uniform float reach=2.;
 uniform vec3 gold=vec3(.95,.66,.28);
 uniform vec3 glow=vec3(1.,.62,.22);
+// Below nothing the bright face looks away from the middle, as round a world that a star shines on from outside.
+uniform float away=1.;
 varying vec3 at;
 varying float lot;
 void vertex(){
@@ -19,7 +21,7 @@ float seam(vec2 p){
 }
 void fragment(){
 	vec3 inward=normalize((VIEW_MATRIX*vec4(NODE_POSITION_WORLD,1.)).xyz-VERTEX);
-	float star=smoothstep(-.1,.3,dot(normalize(NORMAL),inward));
+	float star=smoothstep(-.1,.3,dot(normalize(NORMAL),inward*away));
 	vec2 p=at.xz;
 	float r=length(p);
 	float cells=seam(p*5.+.5);

@@ -16,6 +16,8 @@ const ARMS = {
 "Galaxy breaker": ["galactic", "Universal Law", {"Components": 16, "Dark energy": 25}, "Galaxy", 0, "Feeds a galaxy to the black hole at its heart", "Black hole", 80]}
 const STORMS = ["Earthquake", "Hurricane", "Eruption", "Tornado", "Flood", "Drought", "Blizzard", "Wildfire"]
 
+## Which of the maps its target is on.
+static func scale_of(k): return ARMS[k][0]
 static func ruins(sim):
  if not sim.options.has("ruins"): sim.options.ruins = {}
  return sim.options.ruins

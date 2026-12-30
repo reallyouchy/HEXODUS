@@ -40,8 +40,8 @@ vec4 disc(vec3 p, float many, float tight, bool bar, bool woolly) {
 	float arm = pow(w, 2.6);
 	if (woolly) { vec2 q = vec2(cos(turn), sin(turn)); arm = 1.1 * smoothstep(0.5, 0.72, n(vec3(q * 0.42, r * 1.3))); }
 	// Bright clouds billow higher than the faint gas between the arms.
-	float tall = 0.018 + 0.026 * arm * grain + 0.02 * r;
-	float sheet = exp(-lift * lift / (tall * tall)) * 0.045 / tall;
+	float tall = 0.028 + 0.034 * arm * grain + 0.024 * r;
+	float sheet = exp(-lift * lift / (tall * tall)) * 0.05 / tall;
 	float fall = exp(-r * 2.7) * smoothstep(1.0, 0.7, r);
 	vec3 e = mix(core, limb, smoothstep(0.06, 0.46, r)) * fall * sheet * (0.16 + 3.4 * arm * smoothstep(0.25, 0.75, grain) * (0.45 + 1.1 * fine));
 	e += nursery * pow(w, 7.0) * smoothstep(0.6, 0.74, fine) * smoothstep(0.14, 0.3, r) * exp(-r * 1.5) * sheet * 3.4 * float(!woolly);
@@ -116,8 +116,8 @@ vec4 place(vec3 p) {
 	} else {
 		vec4 c = textureLod(chart, p.xz * 0.5 + 0.5, 1.5);
 		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
-		float tall = 0.012 + 0.036 * lum + 0.012 * length(p.xz);
-		out_.rgb = c.rgb * exp(-p.y * p.y / (tall * tall)) * 0.036 / tall * (0.3 + 2.2 * lum) * smoothstep(1.0, 0.85, length(p.xz));
+		float tall = 0.02 + 0.046 * lum + 0.018 * length(p.xz);
+		out_.rgb = c.rgb * exp(-p.y * p.y / (tall * tall)) * 0.045 / tall * (0.3 + 2.2 * lum) * smoothstep(1.0, 0.85, length(p.xz));
 		out_.rgb += core * (4.0 * exp(-length(p * vec3(1.0, 1.5, 1.0)) * 25.0) + 0.3 * exp(-d * 9.0));
 		// Dust in the plane: little of it from above, a dark band from the edge.
 		out_.a = (3.0 + 22.0 * c.a) * exp(-p.y * p.y / 0.0003) * smoothstep(0.04, 0.2, length(p.xz)) * smoothstep(1.0, 0.7, length(p.xz));
@@ -148,6 +148,9 @@ void fragment() {
 	float close = dot(-eye, ray);
 	float mid = clamp(clamp(-eye.y * inv.y, close - 0.3, close + 0.3), near, far);
 	bool flat_ = slab < 0.7;
+	// Seen along the disc the steps go evenly, or all of them would crowd into one spot of it and leave a thin line.
+	float even = clamp(0.055 * abs(inv.y) / (0.5 * (far - near)), 0.2, 1.0);
+	mid = mix(mid, 0.5 * (near + far), smoothstep(0.25, 0.9, even));
 	float jit = ign(FRAGCOORD.xy);
 	vec3 sum = vec3(0.0);
 	float through = 1.0, last = near;
@@ -156,7 +159,7 @@ void fragment() {
 		float at = mix(near, far, u);
 		if (flat_) {
 			// Steps crowd together round the plane, where all the detail is.
-			float v = u * 2.0 - 1.0, w = v * v * v * 0.8 + v * 0.2;
+			float v = u * 2.0 - 1.0, w = v * v * v * (1.0 - even) + v * even;
 			at = w < 0.0 ? mix(mid, near, -w) : mix(mid, far, w);
 		}
 		float len = at - last;

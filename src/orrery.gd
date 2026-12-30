@@ -112,7 +112,7 @@ func living_mat(b):
  var reign = sim.Planet.REIGN.get(n.climes[0], ["Desert", "Grassland", "Forest", "Tundra"])
  var other = sim.Planet.REIGN.get(n.climes.back(), reign)
  for e in [["seed", fposmod(b.seed * 0.137, 60.0)], ["level", lerpf(0.68, 0.3, n.land)], ["sea", w.sea], ["shore", w.sand], ["leaf", pal[reign[2]]], ["plain", pal[other[1 if n.climes.size() > 1 else 0]]], ["rock", w.rock], ["air", w.air], ["cloud", preload("res://art/space/clouds.webp")],
-  ["sunny", Suns.shine(system.star)], ["lights", clampf((sim.Aliens.age(sim, q) - 3) / 8.0, 0.0, 1.3) if q else 0.0]]: mat.set_shader_parameter(e[0], e[1])
+  ["locked", 1.0 if n.get("ring", false) else 0.0], ["sunny", Suns.shine(system.star)], ["lights", clampf((sim.Aliens.age(sim, q) - 3) / 8.0, 0.0, 1.3) if q else 0.0]]: mat.set_shader_parameter(e[0], e[1])
  return mat
 
 ## The people's own planet, painted from its map as it stands today, with the lamps of its cities.
@@ -467,7 +467,12 @@ func furnish():
     # What the towns have built stands on the ground, and is seen from there.
     if R.Groundworks.on(sim, k, place): continue
     if k == "Dyson swarm": swarm(tone)
-    elif k in ["Space elevator", "Planet ring", "Dyson sphere"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
+    elif k in ["Space elevator", "Planet ring", "Dyson sphere", "Solar array"]: fix.call(named(monument(k, nodes[place].get_meta("wide", 0.2), tone), k), place)
+    elif k == "Deflector array":
+     # It stands round the world it guards, in the plane of nothing else.
+     var cage = named(Bulwark.cage(self, size_of(place) * 1.32, "planetary", tone), k)
+     moving.add_child(cage)
+     riders.append({"node": cage, "place": place, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
     elif k == "Dreadmoon":
      # A moon is made over whole. Round a giant it takes a lane outside all the moons.
      # It never stands in for the moon it was made beside: it is its own world, out in a lane of its own.
@@ -527,21 +532,20 @@ func furnish():
     tug.add_child(flare(1.6, Color(1.0, 0.7, 0.4, 0.8)))
    elif w.kind == "Grand tour" and system.own: riders.append({"node": tug, "tour": [since, w.due]})
    else: riders.append({"node": tug, "place": w.place, "far": size_of(w.place) * 1.9, "from": 0.0, "lean": 0.4, "pace": 0.2, "lift": 0.0})
-  if system.own and (r.get("guard", 0) or "Planetary defense" in r.done):
-   var am = ShaderMaterial.new()
-   am.shader = preload("res://art/air.gdshader")
-   am.set_shader_parameter("tint", Color(0.35, 1.0, 0.85, 0.55))
-   var shell = ball(size_of(system.bodies[2].name) * 1.3, am, 40)
+  if system.own and (r.get("guard", 0) or "Planetary defense" in r.done) and "Deflector array" not in r.built.get(system.bodies[2].name, []):
+   var shell = Bulwark.cage(self, size_of(system.bodies[2].name) * 1.32, "planetary", tone)
    moving.add_child(shell)
    riders.append({"node": shell, "place": system.bodies[2].name, "far": 0.0, "from": 0.0, "lean": 0.0, "pace": 0.0, "lift": 0.0})
- realm.clothe(sim, self, realm.seats(sim, self, "planetary"))
+ var held_ = realm.seats(sim, self, "planetary")
+ realm.clothe(sim, self, held_)
+ hold(held_)
  # Corsairs and others who fly between these worlds, what is about to befall them, and marvels.
  for who in sim.Starfolk.ours(sim, "planetary"): for x in sim.Starfolk.row(sim, who).fleet:
   if not nodes.has(x.at): continue
   var tone = Color(sim.Starfolk.row(sim, who).color)
   var ship = Node3D.new()
   ship.add_child(stranger(who, x.unit.kind, tone))
-  plates.guests.append({"node": ship, "kind": x.unit.kind, "name": who, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, who), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
+  plates.guests.append({"node": ship, "unit": x.unit, "kind": x.unit.kind, "name": who, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, who), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
   if not x.to: hang.call(ship, x.at, 0.09)
   elif nodes.has(x.to):
    moving.add_child(ship)
@@ -562,6 +566,24 @@ func furnish():
  var seat = system.bodies.filter(func(b): return b.get("living", false))
  if q and seat and sim.Aliens.starfaring(sim, q) and not R.held(sim, sim.p, name): for k in 3: hang.call(craft(["gate", "warship", "synchrotron"][k], Color(q.color)), seat[0].name, 0.22)
  settled_plates()
+
+## The same bounded territory as among the stars. Each settled world holds the space round it, and in the system of another
+## star whoever holds that star holds everything out to the last lane, but for the worlds that others have settled.
+func hold(seats):
+ var out = []
+ var cell = 0.3
+ var whole = 0.0
+ if not system.own:
+  for b in system.bodies: whole = maxf(whole, scale_au(b.a) + 1.4)
+  cell = maxf(0.3, whole / 17.0)
+ var first = {}
+ for s in seats:
+  var lord = whole > 0.0 and (s[0] == system.home_body() or s[0] == system.key) and not first.has(s[1]) and (s[1] is String or sim.players[s[1]].get("stars", {}).get("colonies", {}).has(system.star.name) or sim.Realms.held(sim, sim.players[s[1]], system.star.name))
+  if lord:
+   first[s[1]] = true
+   out.append([system.key, s[1], s[2], whole, true])
+  if nodes.has(s[0]) and s[0] != system.key: out.append([s[0], s[1], s[2], maxf(cell * 2.1, clampf(0.85 + size_of(s[0]) * 1.9, 1.1, 3.6)), false])
+ realm.claim(out, 1.6, cell)
 
 func settled_plates(): plates.settle("planetary")
 
@@ -598,8 +620,10 @@ func between(a, b, since, due, turn):
 ## Ways under way are drawn as arrows over the map (src/spacearrows.gd), which follow the worlds as they go round.
 func path(_a, _b, _since, _due, _col): pass
 
+const Bulwark = preload("res://src/bulwark.gd")
 func strike(place, down = false):
  if not nodes.has(place): return
+ guard_up(nodes[place], size_of(place) * 1.32, "planetary", place)
  var at = nodes[place].global_position
  var wide = size_of(place)
  # Ships meet on the near side of a world, where they can be seen. Bombs fall on the world itself.

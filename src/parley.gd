@@ -11,6 +11,10 @@ const WORTH = {"Make peace": 0, "Embassy": 4, "Trade pact": 14, "Open borders": 
 const REGARD = {"Make peace": -999, "Embassy": -20, "Trade pact": -10, "Open borders": 5, "Non-aggression": -5, "Research pact": 10, "Migration accord": 5, "Defensive pact": 18, "Alliance": 24}
 const GOODS = {"Bronze": 14, "Steel": 20, "Components": 45, "Gold": 1}
 const PATIENCE = 5
+const Envoys = preload("res://src/envoys.gd")
+## Whether one of the two comes from another star.
+static func far(f, g): return f.has("folk") or g.has("folk")
+static func pacts(sim, f, g): return Envoys.pacts(sim) if far(f, g) else PACTS
 
 static func blank(): return {"give": {"goods": {}, "terms": []}, "take": {"goods": {}, "terms": []}, "pacts": []}
 static func empty(d): return not d.pacts and not d.give.goods and not d.give.terms and not d.take.goods and not d.take.terms
@@ -19,6 +23,7 @@ static func flip(d): return {"give": d.take.duplicate(true), "take": d.give.dupl
 ## Everything a people could lay on the table before another: goods with how much they hold, and terms.
 const SPACE = {"Components": "Rocketry", "Helium-3": "Fusion Power", "Antimatter": "Interstellar Propulsion"}
 static func goods(sim, f, g):
+ if far(f, g): return Envoys.goods(sim, f)
  var out = []
  var money = sim.has("Currency", f) and sim.has("Currency", g)
  if money: out.append(["Gold", int(f.stock.get("Gold", 0))])
@@ -32,6 +37,7 @@ static func goods(sim, f, g):
  return out
 
 static func terms(sim, f, g):
+ if far(f, g): return Envoys.terms(sim, f, g)
  var out = ["Maps"]
  for x in sim.players:
   if x.id in [f.id, g.id] or x.has("dormant") or not sim.towns(x.id) or not sim.met(f, x): continue
@@ -55,6 +61,7 @@ static func short(sim, t): return word(sim, t).replace("Your maps of the world",
 
 ## Why a treaty cannot be on this table, or "".
 static func bar(sim, f, g, k, pacts = []):
+ if far(f, g): return Envoys.bar(sim, f, g, k, pacts)
  var war = g.id in f.war
  var mine = sim.accords(f).get(g.id, [])
  if k == "Make peace": return "" if war else "You are not at war"
@@ -71,7 +78,7 @@ static func bar(sim, f, g, k, pacts = []):
  return ""
 
 ## How the ruler g feels about f, from bitter to devoted.
-static func mood(sim, g, f): return g.opinion[f.id] + (sim.Temperament.warmth(sim, g) if g.id >= sim.humans else 0) - g.get("grudges", {}).get(f.id, 0.0)
+static func mood(sim, g, f): return g.opinion[f.id] + (sim.Temperament.warmth(sim, g) if g.id >= sim.humans and not g.has("folk") else 0) - g.get("grudges", {}).get(f.id, 0.0)
 
 ## What so much of a good is worth to one who gains or loses it.
 static func price(sim, g, k, n, losing):
@@ -85,6 +92,7 @@ static func price(sim, g, k, n, losing):
  return sum
 
 static func term_price(sim, g, f, t, losing):
+ if far(f, g): return Envoys.term_price(sim, g, f, t, losing)
  # Open roads are worth what they carried. A ruler who closed them wants amends as well.
  if t == "Lift sanctions": return 8.0 + sim.Intrigue.trade_worth(sim, f, g) * 0.35 + maxf(0.0, -mood(sim, g, f)) * 1.6 if losing else sim.Intrigue.trade_worth(sim, g, f)
  if t == "Maps":
@@ -112,6 +120,7 @@ static func term_price(sim, g, f, t, losing):
 
 ## What the treaty is worth to g when f asks for it: below nothing when they must be paid to swear it.
 static func pact_price(sim, g, f, k):
+ if k == "Make peace" and far(f, g): return Envoys.peace_price(sim, g, f)
  if k == "Make peace":
   var mine = sim.might(g.id) + 5.0
   var theirs = sim.might(f.id) + 5.0
@@ -131,7 +140,7 @@ static func score(sim, g, f, d):
  for k in d.take.goods: lost += price(sim, g, k, d.take.goods[k], true)
  for t in d.take.terms: lost += term_price(sim, g, f, t, true)
  # Friends round down, others want a little over.
- sum -= lost * clampf(1.12 + (0.24 * (sim.Temperament.part(g, "greed") - 0.5) if g.id >= sim.humans else 0.0) - mood(sim, g, f) * 0.006, 0.85, 1.6)
+ sum -= lost * clampf(1.12 + (0.24 * (sim.Temperament.part(g, "greed") - 0.5) if g.id >= sim.humans and not g.has("folk") else 0.0) - mood(sim, g, f) * 0.006, 0.85, 1.6)
  for k in d.pacts: sum += pact_price(sim, g, f, k)
  return sum
 
@@ -158,6 +167,7 @@ static func weigh(sim, f, g, d):
  var row = g.get("parley", {})
  if row.get("turn", -1) != sim.turn or row.get("with", -1) != f.id: row = {"turn": sim.turn, "with": f.id, "n": 0}
  g.parley = row
+ if g.has("folk"): sim.Starfolk.row(sim, g.folk).parley = row
  var why = check(sim, f, g, d)
  if why: return ["no", why, d]
  if row.n >= PATIENCE: return ["no", TIRED, d]
@@ -165,7 +175,8 @@ static func weigh(sim, f, g, d):
  var s = score(sim, g, f, d)
  if s >= 0.0: return ["yes", say(sim, YES, g), d]
  if s < -1500.0 or (s < -260.0 and s < -3.0 * (f.stock.get("Gold", 0) + 60.0)):
-  sim.shift(g, f.id, -1)
+  if far(f, g): sim.Starfolk.shift(sim, f, g.folk, -1)
+  else: sim.shift(g, f.id, -1)
   return ["no", say(sim, NO, g), d]
  var c = fair(sim, f, g, d)
  if c == null: return ["no", say(sim, NO, g), d]
@@ -225,7 +236,7 @@ static func answer(sim, f, g, d):
  return tidy(c)
 
 ## Rulers who care little for trade are too proud to ask.
-static func pact_open(sim, g): return sim.Temperament.part(g, "trade") >= 0.4
+static func pact_open(sim, g): return g.has("folk") or sim.Temperament.part(g, "trade") >= 0.4
 
 ## A deal g would like, seen from f's side of the table: something g is short of, paid with something it has.
 static func overture(sim, f, g):
@@ -238,7 +249,7 @@ static func overture(sim, f, g):
  for k in ["Embassy", "Trade pact", "Research pact", "Open borders", "Defensive pact", "Alliance"]:
   if bar(sim, f, g, k) == "" and pact_price(sim, g, f, k) > 2.0 and c.pacts.size() < 1: c.pacts.append(k)
  # Nothing matters more to a trading people than a road that was closed to them.
- if sim.Intrigue.imposed(sim, f, g) and pact_open(sim, g):
+ if not far(f, g) and sim.Intrigue.imposed(sim, f, g) and pact_open(sim, g):
   var plea = blank()
   plea.give.terms.append("Lift sanctions")
   plea = answer(sim, f, g, plea)
@@ -259,6 +270,7 @@ static func overture(sim, f, g):
 static func seal(sim, f, g, d):
  var why = check(sim, f, g, d)
  if why: return why
+ if far(f, g): return Envoys.seal(sim, f, g, d)
  for side in [[f, g, d.give], [g, f, d.take]]:
   var a = side[0]
   var b = side[1]

@@ -2,6 +2,10 @@ extends RefCounted
 ## The bargaining table in a ruler's court. Your side stands on the left and theirs on the right, with the ruler
 ## in clear view between them. A tap puts one more of a thing on the table; the small minus takes it back.
 
+## Whoever sits across from you: a ruler of this world, or one from another star.
+static func them_(app): return app.sim.players[app.partner] if app.partner < app.sim.players.size() else app.sim.Parley.Envoys.seat(app.sim, app.partner)
+static func tint(sim, f): return Color(sim.Starfolk.row(sim, f.folk).color) if f.has("folk") else sim.hue(f)
+
 static func state(app):
  if app.table == null or app.table.with != app.partner: app.table = {"with": app.partner, "deal": app.sim.Parley.blank(), "theirs": false, "ask": null, "note": "", "scroll": [0, 0]}
  return app.table
@@ -37,7 +41,7 @@ static func laid(app, box, side, x, f, g, deal):
  var ui = app.ui
  var sim = app.sim
  var mine = side == "give"
- ui.txt(box, "You give" if mine else "They give", x + 8, 6, 330, 22, 14, sim.hue(f).lightened(0.35), true)
+ ui.txt(box, "You give" if mine else "They give", x + 8, 6, 330, 22, 14, tint(sim, f).lightened(0.35), true)
  var goods = deal[side].goods.keys()
  var terms = deal[side].terms
  if goods.is_empty() and terms.is_empty(): ui.txt(box, "Nothing yet", x + 8, 60, 326, 26, 14, ui.MUTED, false, 1)
@@ -60,12 +64,11 @@ static func draw(app, d):
  var ui = app.ui
  var sim = app.sim
  var me = sim.p
- var them = sim.players[app.partner]
+ var them = them_(app)
  var t = state(app)
  var deal = t.deal
  for side in ["give", "take"]: half(app, d, side, me if side == "give" else them, them if side == "give" else me)
  # What is sworn over the table, in the middle and low, clear of the ruler's face.
- var row = sim.CIVS[them.civ]
  var words = t.note if t.note else ("What will you put on the table?" if sim.Parley.empty(deal) else "And what do you say to this?")
  var deep = 164 + 26 * int(not deal.pacts.is_empty()) + 50
  ui.txt(d, "“" + words + "”", 372, 752 - deep - 54, 696, 50, 20, ui.PALE, true, 1, true)
@@ -143,10 +146,11 @@ static func half(app, d, side, f, g):
  var deal = t.deal
  var mine = side == "give"
  var x = 24 if mine else 1086
- var col = sim.hue(f)
+ var col = tint(sim, f)
  var box = ui.panel(d, x, 116, 330, 636, Color(0.03, 0.12, 0.14, 0.72), Color(ui.LINE, 0.6), 6)
  ui.block(box, 0, 0, 330, 3, col)
- app.face(box, sim.CIVS[f.civ][6], 10, 12, 40)
+ if f.has("folk"): ui.icon(box, sim.Starfolk.sigil(sim, sim.Starfolk.called(sim, f.id)), 12, 14, 36, col.lightened(0.3))
+ else: app.face(box, sim.CIVS[f.civ][6], 10, 12, 40)
  ui.txt(box, "You give" if mine else "They give", 60, 8, 180, 26, 18, ui.PALE, true)
  ui.txt(box, sim.label(f.id), 60, 32, 200, 20, 13, col.lightened(0.3))
  var goods = sim.Parley.goods(sim, f, g)
@@ -154,7 +158,7 @@ static func half(app, d, side, f, g):
  for k in deal[side].terms: if k not in terms: terms.append(k)
  var rows = ceili(goods.size() / 4.0)
  # Treaties bind both sides. Half of them hang under each list.
- var pacts = sim.Parley.PACTS.filter(func(k): return k != "Make peace" or g.id in f.war)
+ var pacts = sim.Parley.pacts(sim, f, g).filter(func(k): return k != "Make peace" or g.id in f.war or f.id in g.war)
  var cut = ceili(pacts.size() / 2.0)
  pacts = pacts.slice(0, cut) if mine else pacts.slice(cut)
  var a = ui.scroll(box, 8, 60, 318, 568, rows * 82 + 72 + (terms.size() + pacts.size()) * 36 + 6)
@@ -189,9 +193,9 @@ static func half(app, d, side, f, g):
  for k in pacts:
   var on = k in deal.pacts
   var me = sim.p
-  var them = sim.players[app.partner]
+  var them = them_(app)
   var why = sim.Parley.bar(sim, me, them, k, deal.pacts)
-  var held = k in sim.accords(me).get(them.id, []) or (k == "Alliance" and them.id in me.allies)
+  var held = k in sim.Parley.Envoys.sworn(sim, them) if them.has("folk") else k in sim.accords(me).get(them.id, []) or (k == "Alliance" and them.id in me.allies)
   var b = ui.btn(a, "", 0, y, 292, 32, flick.bind(app, func(x_): return x_.pacts, k) if on or why == "" else Callable(), 3 if on else 0, "In force" if held else (why if why else TIPS.get(k, "")))
   ui.icon(b, ICONS.get(k, "Diplomacy"), 7, 6, 20, ui.PALE if on else ui.GOLD)
   ui.txt(b, k, 34, 1, 160, 29, 14, ui.PALE if on else ui.TEXT)
@@ -206,7 +210,7 @@ static func speak(app, note, mood):
 static func propose(app):
  var sim = app.sim
  var t = state(app)
- var g = sim.players[app.partner]
+ var g = them_(app)
  if g.id < sim.humans:
   sim.send_deal(g.id, t.deal.duplicate(true))
   t.deal = sim.Parley.blank()
@@ -226,7 +230,7 @@ static func propose(app):
 static func ask(app):
  var sim = app.sim
  var t = state(app)
- var c = sim.Parley.answer(sim, sim.p, sim.players[app.partner], t.deal)
+ var c = sim.Parley.answer(sim, sim.p, them_(app), t.deal)
  if c == null: return speak(app, "I want nothing you have today.", "Stern")
  var same = str(c) == str(t.deal)
  t.deal = c
@@ -243,7 +247,7 @@ static func close(app, words):
  if t.ask:
   # An offer they brought, taken as it stands or as you both changed it.
   sim.offers.erase(t.ask)
- why = sim.Parley.seal(sim, sim.p, sim.players[app.partner], t.deal)
+ why = sim.Parley.seal(sim, sim.p, them_(app), t.deal)
  if why: return speak(app, why, "Stern")
  t.deal = sim.Parley.blank()
  t.theirs = false

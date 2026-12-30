@@ -194,6 +194,8 @@ func drive(n, at, r):
 const Shipwright = preload("res://src/shipwright.gd")
 const HullWork = preload("res://src/hullwork.gd")
 func craft(kind, tone):
+ if Grand.has(kind): return Grand.build(self, kind, 0.5, tone)
+ if kind in ["Planet ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"]: return monument(kind, 0.3, tone)
  if HullWork.book(kind): return HullWork.build(self, kind, tone)
  var own = Shipwright.build(self, kind, tone)
  if own: return own
@@ -430,6 +432,10 @@ func fight(at, size, _col = Color(1.0, 0.5, 0.25), down = false):
  Skirmish.rage(self, at, size, arms, sim.hue(sim.p).lerp(Color("8fdcff"), 0.45), down)
  arms = ""
 func realm_scale(): return "planetary"
+## A shield that stands round a place shows itself when the place is struck.
+func guard_up(node, r, scale, place):
+ var B = preload("res://src/bulwark.gd")
+ if B.over(sim, scale, place): B.flare_up(self, node, r, scale, cam.global_position - node.global_position + cam.global_basis.x * eased * 0.6)
 
 ## A ship of one of the peoples out there, sized by its strength.
 func stranger(name, kind, tone): return Shipwright.alien(self, sim.Starfolk.body(sim, name).base, tone, 0.8 + minf(0.7, sim.Armada.spec(sim, kind)[2] / 220.0))
@@ -447,7 +453,7 @@ func strangers(scale, spot_, size, lift, seen):
    ship.add_child(stranger(name, x.unit.kind, tone))
    ship.scale = Vector3.ONE * size
    moving.add_child(ship)
-   plates.guests.append({"node": ship, "kind": x.unit.kind, "name": name, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, name), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
+   plates.guests.append({"node": ship, "unit": x.unit, "kind": x.unit.kind, "name": name, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, name), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
    heap_[x.at] = heap_.get(x.at, 0) + 1
    ship.position = a + Vector3(-1.5 * heap_[x.at], 1.0, 0.3) * lift
    var b = spot_.call(x.to) if x.to else null
@@ -456,7 +462,7 @@ func strangers(scale, spot_, size, lift, seen):
     if absf((b - a).normalized().y) < 0.98: ship.look_at_from_position(ship.position, ship.position + b - a)
 
 ## The shape a work is drawn in: its own where there is one.
-func work_kind(k): return k if HullWork.book(k) else Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "Orbital station"))
+func work_kind(k): return k if HullWork.book(k) or Grand.has(k) or k in ["Planet ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine"] else Shipwright.WORKS.get(k, Shipwright.PARTS.get(k, "Orbital station"))
 func craft_kind(k): return k if HullWork.book(k) else Shipwright.LOOKS[k] if Shipwright.LOOKS.has(k) else {"Merchant": "freighter", "Interstellar merchant": "freighter", "Intergalactic merchant": "freighter", "Orbital fleet": "ship", "Warp frigate": "warship", "Star cruiser": "warship", "Battle station": "station", "Orbital interceptor": "interceptor", "Escort corvette": "corvette", "Siege monitor": "monitor", "Phase skirmisher": "skirmisher", "Heavy line ship": "liner", "Mass driver barge": "monitor", "Pathfinder": "skirmisher", "Rift scout": "corvette", "Void dreadnought": "warship", "Interstellar settler": "ark", "Intergalactic settler": "ark",
  "Space laser": "lance", "World breaker": "lance", "Galaxy breaker": "lance", "Orbital strike": "rods", "Asteroid impact": "rock", "Disaster engine": "synchrotron", "Antimatter bomb": "bomb", "Nova bomb": "bomb", "Black hole weapon": "bomb"}.get(k, "ship")
 
@@ -505,7 +511,9 @@ func beam(n, a, b, thick, mat):
  m.basis = Basis(side, up, side.cross(up))
  return m
 
+const Grand = preload("res://src/grandworks.gd")
 func monument(k, r, tone):
+ if Grand.has(k): return Grand.build(self, k, r, tone)
  var n = Node3D.new()
  var hull = skin(Color("cfd6dc"), 0.75)
  var dark = skin(Color("3f4a55"), 0.6)
@@ -815,16 +823,43 @@ func aim(delta, at):
   key = "·%d" % held
  # A world that moves takes the camera with it, so that only a new choice needs any easing.
  if key == last_key: middle += at - last_at
+ else: roam = Vector3.ZERO
+ walk(delta)
  last_key = key
  last_at = at
  var k = 1.0 - exp(-delta * 4.5)
- middle = middle.lerp(at, k)
+ middle = middle.lerp(at + roam, k)
  eased = lerpf(eased, distance, k)
  if turn_to != null:
   yaw = lerp_angle(yaw, turn_to, k * 0.7)
   if absf(angle_difference(yaw, turn_to)) < 0.02: turn_to = null
  cam.position = middle + Vector3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)) * eased
  cam.look_at(middle)
+
+## How far the camera has been carried away from what is chosen. Choosing something new brings it back.
+var roam = Vector3.ZERO
+## Whether the map lies flat, so that the hand carries it along its own plane.
+func flat(): return true
+## Carries the camera over the map, so that the spot under the pointer stays under it.
+func carry(rel):
+ if chase: chase = false
+ var step = 2.0 * eased * tan(deg_to_rad(cam.fov) * 0.5) / maxf(1.0, get_viewport().get_visible_rect().size.y)
+ var right = cam.global_basis.x
+ var up = cam.global_basis.y
+ if flat():
+  var ahead = Vector3(-cos(yaw), 0, -sin(yaw))
+  up = ahead / maxf(0.35, absf(sin(pitch))) * (1.0 if pitch >= 0.0 else -1.0)
+ var by = up * rel.y * step - right * rel.x * step
+ var was = roam
+ roam = (last_at + roam + by).limit_length(bounds[1] * 0.75) - last_at
+ middle += roam - was
+## The arrow keys and W, A, S and D carry it as well, for as long as they are held.
+func walk(delta):
+ if hidden.is_valid() and hidden.call(Vector2(-99, -99)): return
+ if get_viewport() == null or get_viewport().gui_get_focus_owner() is LineEdit: return
+ var way = Vector2.ZERO
+ for e in [[KEY_W, KEY_UP, Vector2(0, 1)], [KEY_S, KEY_DOWN, Vector2(0, -1)], [KEY_A, KEY_LEFT, Vector2(1, 0)], [KEY_D, KEY_RIGHT, Vector2(-1, 0)]]: if Input.is_physical_key_pressed(e[0]) or Input.is_physical_key_pressed(e[1]): way += e[2]
+ if way != Vector2.ZERO: carry(way.normalized() * 900.0 * delta)
 
 func drag(rel):
  turn_to = null

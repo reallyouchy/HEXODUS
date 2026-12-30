@@ -133,28 +133,9 @@ func heart(gal):
 func inside(gal): return systems.filter(func(s): return s.get("in", "Home galaxy") == gal)
 
 ## A point of a galaxy, `t` of the way out, in light years from its middle.
-static func lie(rng, kind, shape, t, k):
- match kind:
-  "Elliptical":
-   var v = Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn())
-   return v.normalized() * t * 44000.0
-  "Dwarf":
-   var v = Vector3(rng.randfn(), rng.randfn() * 0.5, rng.randfn())
-   return v.normalized() * t * 21000.0
-  "Lenticular":
-   var a = rng.randf() * TAU
-   return Vector3(cos(a), 0, sin(a)) * t * 42000.0 + Vector3.UP * rng.randfn() * 700.0
-  "Irregular":
-   var a = shape.turn + (k % shape.arms) * 2.4
-   var c = Vector3(cos(a), 0.1 * sin(a * 3.0), sin(a)) * (9000.0 + 6000.0 * (k % shape.arms))
-   return c + Vector3(rng.randfn(), rng.randfn() * 0.35, rng.randfn()) * (4000.0 + 8000.0 * t)
- var a = shape.turn + (k % shape.arms) * TAU / shape.arms + t * shape.wind + rng.randfn() * 0.13
- return Vector3(cos(a), 0, sin(a)) * t * 47000.0 + Vector3.UP * rng.randfn() * 600.0
-
-static func shape_of(gal):
- var r = RandomNumberGenerator.new()
- r.seed = hash(gal)
- return {"arms": [2, 2, 3, 4, 5][r.randi() % 5], "wind": r.randf_range(2.4, 5.4) * (1 if r.randf() < 0.5 else -1), "turn": r.randf() * TAU}
+## How far it is from the middle of another galaxy to its edge, in light years. Dwarfs are small.
+static func girth(kind): return 26000.0 if kind == "Dwarf" else 47000.0
+const Cosmos = preload("res://src/cosmos.gd")
 
 func enter(gal, kind, s):
  if gal in entered or gal == "Home galaxy": return
@@ -162,14 +143,17 @@ func enter(gal, kind, s):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([s, gal, "stars"])
  var mid = middle_of(gal)
- var shape = shape_of(gal)
+ # Its stars lie where its light is: round a ring in a ring galaxy, along the arms in a spiral.
+ var look = Cosmos.look({"name": gal, "kind": kind})
+ var wide = girth(kind)
+ var low = Vector3(0, 0.5, 0) if look.form == 10 else Vector3.ZERO
  var first = systems.size()
  var word = gal.get_slice(" ", 0)
  while find(word + "heart") >= 0: word += "a"
  # What sits in the middle depends on the galaxy as well.
  systems.append({"name": word + "heart", "kind": "Star cluster" if kind in ["Dwarf", "Irregular"] else "Black hole", "pos": mid, "cls": "", "worlds": 0, "habitable": 0, "in": gal})
  for k in CROWD.get(kind, 90):
-  var row = one(rng, mid + lie(rng, kind, shape, rng.randf_range(0.12, 1.0), k), FAR_SYLLABLES)
+  var row = one(rng, mid + (Cosmos.lie(rng, look, rng.randf_range(0.12, 0.96), k + 1) - low) * wide, FAR_SYLLABLES)
   while find(row.name) >= 0: row.name += FAR_SYLLABLES[rng.randi() % 16]
   row["in"] = gal
   systems.append(row)

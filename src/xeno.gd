@@ -291,7 +291,7 @@ uniform float unit=.06; uniform float neck=.75; uniform vec3 shoulder; uniform v
 uniform float lean=0.; uniform float twist=0.; uniform float sway=0.; uniform float nod=0.; uniform float turn=0.; uniform float tilt=0.;
 uniform float lift_l=0.; uniform float lift_r=0.; uniform float fold=0.; uniform float spread=0.; uniform float wing=0.; uniform float pulse=0.;
 uniform float tail=0.; uniform float coil=0.; uniform float wings=0.; uniform float breath=1.;
-void swing(inout float a,inout float b,float r){float c=cos(r),s=sin(r);float x=a*c-b*s;b=a*s+b*c;a=x;}
+vec2 spun(vec2 v,float r){float c=cos(r),s=sin(r);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
 """
 const POSE = """
 	{
@@ -306,28 +306,30 @@ const POSE = """
 		float w=smoothstep(.0,.3,arm);
 		vec3 e=elbow*vec3(side,1.,1.); vec3 o=shoulder*vec3(side,1.,1.);
 		float f=-fold*max(0.,up)*smoothstep(.42,.62,arm);
-		p-=e; swing(p.y,p.z,f); swing(q.y,q.z,f); p+=e;
-		p-=o; swing(p.y,p.z,-up*w); swing(q.y,q.z,-up*w);
-		swing(p.x,p.y,side*spread*w); swing(q.x,q.y,side*spread*w); p+=o;
+		p-=e; p.yz=spun(p.yz,f); q.yz=spun(q.yz,f); p+=e;
+		p-=o; p.yz=spun(p.yz,-up*w); q.yz=spun(q.yz,-up*w);
+		p.xy=spun(p.xy,side*spread*w); q.xy=spun(q.xy,side*spread*w); p+=o;
 	}
 	p+=held;
 	if(wings>.5&&motion<6.5&&abs(p.x)>.085&&p.z<-.045&&p.y>.15){
 		float a=side*(wing*.95+.05*sin(now*1.7));
-		p-=vec3(side*.09,.7,-.06); swing(p.x,p.y,a); swing(p.x,p.z,-side*wing*.25); p+=vec3(side*.09,.7,-.06); swing(q.x,q.y,a);
+		p-=vec3(side*.09,.7,-.06); p.xy=spun(p.xy,a); p.xz=spun(p.xz,-side*wing*.25); p+=vec3(side*.09,.7,-.06); q.xy=spun(q.xy,a);
 	}
 	if(motion==7.){float k=clamp((neck-p.y)/neck,0.,1.); p.z-=k*k*(.035+.03*sin(now*1.3+p.x*9.)+.02*sin(now*2.1+p.x*17.)); p.x+=k*k*.02*sin(now*.9);}
 	p.x+=tail*step(p.y,.5)*max(0.,-p.z-.1)*(.42*sin(now*1.5+p.z*5.));
 	float rad=length(p.xz);
+	// No angle has been given to the very middle.
+	float round_=rad>1e-4?atan(p.x,p.z):0.;
 	float low=1.-smoothstep(.12,.42,p.y);
-	p.xz+=coil*low*rad*.2*vec2(sin(now*1.2+atan(p.x,p.z)*3.+rad*14.),cos(now*1.05+atan(p.x,p.z)*2.+rad*12.));
-	p.y+=coil*low*smoothstep(.12,.3,rad)*.035*(1.+sin(now*1.6+atan(p.x,p.z)*4.));
+	p.xz+=coil*low*rad*.2*vec2(sin(now*1.2+round_*3.+rad*14.),cos(now*1.05+round_*2.+rad*12.));
+	p.y+=coil*low*smoothstep(.12,.3,rad)*.035*(1.+sin(now*1.6+round_*4.));
 	float chest=smoothstep(.3,.5,p.y)*(1.-smoothstep(neck-.1,neck,p.y));
 	p.xz*=1.+breath*chest*.014*sin(now*1.55);
 	float h=smoothstep(neck-.02,neck+.05,p.y)*(1.-step(.01,arm));
-	p.y-=neck; swing(p.y,p.z,nod*h); swing(p.x,p.y,-tilt*h); swing(p.z,p.x,turn*h); swing(q.y,q.z,nod*h); swing(q.z,q.x,turn*h); p.y+=neck;
+	p.y-=neck; p.yz=spun(p.yz,nod*h); p.xy=spun(p.xy,-tilt*h); p.zx=spun(p.zx,turn*h); q.yz=spun(q.yz,nod*h); q.zx=spun(q.zx,turn*h); p.y+=neck;
 	float b=smoothstep(.22,.62,p.y);
-	p.y-=.32; swing(p.y,p.z,(lean+breath*.008*sin(now*.8))*b); swing(p.x,p.y,(sway+breath*.01*sin(now*.55))*b); swing(p.z,p.x,twist*b); swing(q.y,q.z,lean*b); swing(q.z,q.x,twist*b); p.y+=.32;
-	VERTEX=p*unit; NORMAL=normalize(q);
+	p.y-=.32; p.yz=spun(p.yz,(lean+breath*.008*sin(now*.8))*b); p.xy=spun(p.xy,(sway+breath*.01*sin(now*.55))*b); p.zx=spun(p.zx,twist*b); q.yz=spun(q.yz,lean*b); q.zx=spun(q.zx,twist*b); p.y+=.32;
+	VERTEX=p*unit; NORMAL=dot(q,q)>1e-8?normalize(q):NORMAL;
 	}
 """
 static var skin_shader

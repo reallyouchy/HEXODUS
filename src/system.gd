@@ -33,6 +33,17 @@ static func nature(rng):
  return {"lay": lay[0], "land": lay[1], "opts": lay[2], "climes": climes, "size": rng.randf(),
   "words": (" and ".join(climes).to_lower().capitalize().replace(" And ", " and ") + ", " + lay[0].to_lower())}
 
+## Some living worlds keep one face to their star for good, most of them round small red suns. One side is baked, the other
+## frozen, and all that lives there lives in the ring between, where the sun never quite sets.
+static func twilight(b, star_):
+ if absi(hash([b.name, "twilight"])) % (3 if star_.get("class", "G") in ["M", "K"] else 11): return
+ b.nature.ring = true
+ b.nature.climes = [["Forest", "Swamp", "Jungle", "Temperate"][absi(hash([b.name, "ring"])) % 4]]
+ b.nature.lay = "Twilight ring"
+ b.nature.land = clampf(b.nature.land, 0.3, 0.6)
+ b.nature.words = "Tidally locked. A desert faces the star, ice faces the dark, and a ring of %s runs between" % {"Forest": "forest", "Swamp": "fen", "Jungle": "jungle", "Temperate": "meadow"}[b.nature.climes[0]]
+ b.turning = {"held": true, "tilt": 0.0, "day": 0.0, "year": b.get("turning", {}).get("year", 32.0), "from": b.get("turning", {}).get("from", 0.0)}
+
 func foreign(row, s):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([s, row.name, "worlds"])
@@ -62,6 +73,7 @@ func foreign(row, s):
   for m in {"Terrestrial": rng.randi() % 2, "Gas giant": 1 + rng.randi() % 3, "Ice giant": rng.randi() % 3, "Dwarf": 0}[kind]:
    b.moons.append({"name": "%s %s" % [b.name, ["a", "b", "c"][m]], "kind": "Moon", "r": 0.6 + m * 0.35 + b.radius, "phase": rng.randf() * TAU, "period": 1.0 + m * 1.7, "radius": 0.09 if kind == "Terrestrial" else 0.14, "home": false})
   Starkinds.finish(b, star, a / warm)
+  if living: twilight(b, star)
   bodies.append(b)
  if row.worlds > 3 and rng.randf() < 0.55: bodies.append({"name": row.name + " Belt", "kind": "Belt", "a": (far[2] + far[3]) / 2.0, "phase": 0.0, "period": 30.0, "radius": 0.0, "moons": [], "home": false})
  # Systems do not all lie flat. In a few some old passing star has thrown the orbits far out of one plane, and the comets away.
@@ -151,7 +163,11 @@ func moon_way(host, moon, turn):
  var t = moon.phase + TAU * turn / moon.period
  return waist(host) * Vector3(cos(t), 0.06 * sin(t), sin(t)) * moon.r
 
-func home_body(): return bodies[2].name if own else (bodies[0].name if bodies else key)
+## Whoever comes from another star comes from a world there that has life, never from the bare one nearest the fire.
+func home_body():
+ if own: return bodies[2].name
+ for b in bodies: if b.get("living", false): return b.name
+ return bodies[0].name if bodies else key
 
 ## Our own system, for the Earth map: true distances, true places on their orbits at the year 2000, and true tilts to come with them.
 ## name, the made-up world it is drawn and planned like, distance, longitude in degrees, size on the map, moons as [name, skin, size, days]

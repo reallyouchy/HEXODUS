@@ -99,6 +99,21 @@ static func live(sim, name):
  var e = row(sim, name)
  return e != null and not e.get("fallen", false)
 
+## The mark of a people of the stars. An empire goes by the shape of its folk, a harbor by its trade, raiders by their own sign.
+const TRADES = {"Toll harbor": "toll_harbor", "Scholar harbor": "scholar_harbor", "Shipwright harbor": "shipwright_harbor", "Pilgrim harbor": "pilgrim_harbor", "Garden harbor": "garden_harbor", "Miner harbor": "miner_harbor", "Soldier harbor": "soldier_harbor"}
+const CLANS_OF = {"Red Wake": "red_wake", "Hollow Fleet": "hollow_fleet", "Rust Kings": "rust_kings", "Night Tithe": "night_tithe", "Bone Sails": "bone_sails", "Grinning Sun": "grinning_sun"}
+const RULES = ["merchant_prince", "oracle", "war_leader", "gardener", "archivist", "speaker", "admiral", "shepherd", "exile", "engine"]
+static func shape(base): return "../starry/" + ("serpent_folk" if base == "Serpent" else base.to_lower())
+static func sigil(sim, name):
+ var e = row(sim, name)
+ if e == null: return "Diplomacy"
+ if CLANS_OF.has(name): return "../starry/" + CLANS_OF[name]
+ if e.kind == "port":
+  for s in sim.Clans.STARS: if s[0] == name and TRADES.has(s[1]): return "../starry/" + TRADES[s[1]]
+ return shape(body(sim, name).base)
+## The mark of the way its leader rules.
+static func rule_sign(e): return "../starry/" + RULES[e.temper % RULES.size()]
+
 ## Whoever lives at a star, holds it or hides there.
 static func at(sim, place):
  for n in all(sim): if live(sim, n) and (all(sim)[n].seat == place or place in all(sim)[n].stars): return n

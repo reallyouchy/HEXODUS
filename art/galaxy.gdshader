@@ -22,12 +22,16 @@ void fragment(){
 	near=max(near,(-qb-q)/qa); far=min(far,(-qb+q)/qa);
 	if(far<=near) discard;
 	float mid=clamp(-eye.y*iy,near,far);
+	// Along the disc the steps go evenly. Crowded round one spot they would miss the rest of it, and seen from its edge the
+	// whole galaxy would shrink to a line.
+	float even=clamp(2.6*abs(iy)/(.5*(far-near)),.25,1.);
+	mid=mix(mid,.5*(near+far),smoothstep(.3,.9,even));
 	float jit=ign(FRAGCOORD.xy);
 	vec3 sum=vec3(0.); float through=1., last=near;
 	for(int k=0;k<steps;k++){
 		// Steps crowd together round the plane, where all the detail is.
 		float u=(float(k)+jit)/float(steps)*2.-1.;
-		float w=u*u*u*.75+u*.25;
+		float w=u*u*u*(1.-even)+u*even;
 		float at=w<0.?mix(mid,near,-w):mix(mid,far,w);
 		float len=min(at-last,9.); last=at;
 		vec3 p=eye+ray*at;
@@ -36,12 +40,12 @@ void fragment(){
 		float lum=dot(c.rgb,vec3(.3,.5,.2));
 		float y=abs(p.y+.5*sin(p.x*.11)*smoothstep(20.,55.,r));
 		// Bright clouds billow higher than the faint gas between the arms.
-		float tall=.32+1.15*lum+.012*r;
+		float tall=.6+1.7*lum+.02*r;
 		float glow=exp(-y*y/(tall*tall))/tall;
 		vec3 e=c.rgb*c.rgb*glow*1.05+c.rgb*glow*.06;
 		float d=length(vec3(p.x*.92,p.y*1.45,p.z));
 		e+=vec3(1.,.76,.46)*(.55*exp(-d*.62)+.05*exp(-d*.21))+vec3(1.,.93,.8)*1.4*exp(-d*d*.9);
-		float soot=c.a*exp(-y*y/(.36*.36))*1.7*smoothstep(1.5,6.,r);
+		float soot=c.a*exp(-y*y/(.55*.55))*1.1*smoothstep(1.5,6.,r);
 		float keep=exp(-soot*len);
 		sum+=through*e*len*gain*vec3(1.,mix(.72,1.,through),mix(.5,1.,through));
 		through*=keep;

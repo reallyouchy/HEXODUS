@@ -18,6 +18,12 @@ func run():
 	var mood=OS.get_environment("MOOD")
 	var times=(OS.get_environment("AT") if OS.has_environment("AT") else "0.8,9").split(",")
 	for key in OS.get_environment("WHO").split(","):
+		# XENO:Winged is a leader of that body from another star.
+		if key.begins_with("XENO:"):
+			var base=key.substr(5)
+			var r=RandomNumberGenerator.new();r.seed=hash(base)
+			var tone=r.randf()
+			key=app.Xeno.cast("Shot "+base,{"base":base,"skin":Color.from_hsv(tone,.35,.6),"trim":Color.from_hsv(fposmod(tone+.5,1.),.5,.55),"wide":1.,"tall":1.,"bone":Color("d9c48f")})
 		var hold=Control.new()
 		root.add_child(hold)
 		var t=Time.get_ticks_msec()

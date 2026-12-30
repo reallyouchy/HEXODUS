@@ -29,6 +29,7 @@ const STRUCTURES = {
 "Space elevator": ["planetary", "Megastructural Engineering", 8, 30, ["Home", "Terrestrial"], {"Components": 2, "prod": 8}, "Wonder   ·   +2 components and +8 production. Any unit reaches orbit for nothing", "Broadcast tower"],
 "Planet ring": ["planetary", "Artificial Gravity", 10, 40, ["Home", "Terrestrial"], {"sch": 14, "prod": 6}, "Wonder   ·   a ring of land around a whole planet: +14 science and +6 production", "Star ark"],
 "Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
+"Solar array": ["planetary", "Fusion Power", 7, 28, ["Home", "Terrestrial"], {"Energy": 26, "food": 4}, "Wonder   ·   a peel of mirrors round a whole world: +26 energy and +4 food from fields that are never dark", "Solar array"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
 "Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food. One for each town", "Palace"],
 "Deflector array": ["planetary", "Lasers", 2, 8, ["Home", "Terrestrial", "Moon", "Dwarf", "Gas giant", "Ice giant"], {}, "Meteors, comets and storms do a third of the harm here", "Orbit"],
@@ -78,6 +79,9 @@ const STRUCTURES = {
 "Pulsar lighthouse": ["stellar", "Space Navigation", 8, 34, ["Neutron star"], {"Gold": 10}, "Wonder   ·   every fleet of yours goes half as far again in one leg between the stars. +10 gold", "Great Lighthouse"],
 "Library of suns": ["stellar", "Superintelligent Systems", 9, 36, ["Star cluster"], {"sch": 26}, "Wonder   ·   a book kept in the flicker of a thousand stars: +26 science", "Library"],
 "Horizon city": ["stellar", "Black Hole Singularity", 12, 46, ["Black hole"], {"prod": 18, "Antimatter": 6}, "Wonder   ·   a city at the edge of a black hole, where a day outlasts a year outside: +18 production and +6 antimatter", "Palace"],
+"Black hole harvester": ["stellar", "Black Hole Singularity", 14, 50, ["Black hole"], {"Antimatter": 16, "Energy": 40}, "Wonder   ·   two bowls over the poles of a black hole take what its spin gives: +16 antimatter and +40 energy", "Black hole harvester"],
+"Birch planet": ["stellar", "Stellar Megastructures", 20, 70, ["Black hole"], {"food": 40, "prod": 24, "culture": 10}, "Wonder   ·   shells of country round a black hole, wider than a million worlds: room for 40 more residents, +40 food, +24 production and +10 influence", "Birch planet"],
+"Artificial cluster": ["stellar", "Stellar Megastructures", 16, 60, ["Star", "Binary", "Star cluster", "Nebula", "Neutron star"], {"Energy": 30, "sch": 18, "prod": 10}, "Wonder   ·   suns towed together and set in a lattice: +30 energy, +18 science and +10 production", "Artificial cluster"],
 "Painted nebula": ["stellar", "Space Navigation", 7, 28, ["Nebula"], {"culture": 14}, "Wonder   ·   a cloud of light years shaped into a picture: +14 influence", "Painted nebula"],
 "Filament gate": ["galactic", "Black Hole Singularity", 4, 0, ["Galaxy"], {}, "Opens this cluster, so its filaments carry dark energy. Each charted galaxy joined to home gives 1 a turn. Craft step from gate to gate in 1 turn", "Launch pad"],
 "Void well": ["galactic", "Dark Energy", 5, 10, ["Galaxy"], {"Dark energy": 5}, "+5 dark energy a turn while a path home is open", "Black hole weapon"],
@@ -90,6 +94,7 @@ const STRUCTURES = {
 "Cradle worlds": ["galactic", "Black Hole Singularity", 6, 12, ["Galaxy"], {"food": 12}, "Room for 30 more residents, and +12 food while a path home is open", "Palace"],
 "Void shield": ["galactic", "Dark Energy", 6, 14, ["Galaxy"], {}, "Quasars, collisions and dark tides do a third of the harm here", "Orbit"],
 "Crown of stars": ["galactic", "Universal Law", 16, 60, ["Galaxy"], {"prod": 40, "culture": 12}, "Wonder   ·   a thousand suns set in a ring: +40 production and +12 influence", "Star ark"],
+"Artificial galaxy": ["galactic", "Technological Singularity", 24, 90, ["Galaxy"], {"prod": 50, "sch": 40, "Dark energy": 6}, "Wonder   ·   a galaxy that nobody found, because it was made: +50 production, +40 science and +6 dark energy a turn", "Artificial galaxy"],
 "Cosmic loom": ["galactic", "Technological Singularity", 18, 70, ["Galaxy"], {"Dark energy": 12}, "Wonder   ·   mends the web itself: the Hush can close no cluster within two filaments of it. +12 dark energy a turn", "Orbit"],
 "Choir of galaxies": ["galactic", "Universal Consciousness", 14, 60, ["Galaxy"], {"culture": 30, "sch": 20}, "Wonder   ·   every mind in a galaxy singing one note: +30 influence and +20 science", "Choir of galaxies"]}
 
@@ -115,7 +120,7 @@ const PROJECTS = {
 "Rekindling": ["galactic", "Universal Consciousness", 10, 80, ["Galaxy"], 12, {"rekindle": 1, "culture": 100}, "Ends the Hush everywhere, for good", false]}
 
 ## Each of these can stand only once in the whole game.
-const WONDERS = ["Space elevator", "Planet ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula", "Crown of stars", "Cosmic loom", "Choir of galaxies"]
+const WONDERS = ["Space elevator", "Solar array", "Black hole harvester", "Birch planet", "Artificial cluster", "Artificial galaxy", "Planet ring", "Dreadmoon", "Dyson sphere", "Ringworld", "Stellar engine", "Star forge", "Solar eye", "Storm crown", "Ice cathedral", "Pulsar lighthouse", "Library of suns", "Horizon city", "Painted nebula", "Crown of stars", "Cosmic loom", "Choir of galaxies"]
 ## The works that craft step between, by age.
 const GATES = {"planetary": "World gate", "stellar": "Star gate", "galactic": "Filament gate"}
 const SCHOOLS = ["Fleet academy", "War college"]

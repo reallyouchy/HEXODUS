@@ -25,6 +25,7 @@ const MARVELS = {
 "The Well": ["stellar", ["Black hole"], {"sch": 9}, "orbit", "ff9a50", "A black hole so still that light goes round it twice before it leaves"],
 "Seven sisters": ["stellar", ["Star cluster"], {"culture": 4, "Gold": 4}, "sunwheel", "b0c8ff", "Seven blue suns that every people out here has a story about"],
 "World of oceans": ["stellar", ["Star"], {"food": 8}, "shipline", "70c0ff", "A world without a shore, and something singing under it"],
+"The Twilight World": ["stellar", ["Star"], {"food": 5, "culture": 3}, "../starry/twilight", "ffb27a", "One face burns and one is ice. Between them a green ring goes all the way round, under a sun that never sets"],
 "The Rose": ["galactic", ["Galaxy"], {"culture": 8, "Dark energy": 2}, "lotus", "ff90b0", "Two galaxies in one embrace, opened like a flower"],
 "The Lantern field": ["galactic", ["Galaxy"], {"sch": 12}, "lamp", "ffe8a0", "A thousand quasars that flicker in step"],
 "The Cold Eye": ["galactic", ["Galaxy"], {"Dark energy": 4}, "eye", "90b0ff", "An empty ring of stars around nothing at all"]}
@@ -46,6 +47,10 @@ static func marvels(sim):
    "stellar": all = sim.galaxy.inside("Home galaxy").map(func(s): return s.name)
    _: all = sim.cosmos.galaxies.map(func(g): return g.name)
   all = all.filter(func(p): return sim.Realms.kind(sim, row[0], p) in row[1] and not sim.Realms.home(sim, p) and not out.has(p) and sim.Aliens.of(sim, p) == null)
+  # It stands where such a world is, and there is always one.
+  if k == "The Twilight World":
+   var near = all.filter(func(p): return sim.sky(p) != null and sim.sky(p).bodies.any(func(b): return b.get("nature", {}).get("ring", false)))
+   if near: all = near
   if all: out[all[rng.randi() % all.size()]] = k
  sim.options.marvels = {"seed": sim.world.world_seed, "at": out}
  return out

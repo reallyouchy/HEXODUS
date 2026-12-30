@@ -783,6 +783,7 @@ func compose(i, out, hosts, sprawl):
   wonder(i, t.wonder, out)
   return
  for k in ["cable", "pipe"]: if t.get(k, false): string_up(i, k, hosts, out)
+ var first_ = out.size()
  holding = i
  holds = []
  if w_mound(i): hold(t.p, i, 0.23)
@@ -814,6 +815,44 @@ func compose(i, out, hosts, sprawl):
   if past: Wrecks.leave(self, i, t, past, out)
   if idle: Fields.strew(self, i, t, idle, out)
  holding = -1
+ clear_water(i, out, first_)
+
+## Things that belong in the water or beside it, and may stand in it.
+const WET = ["Harbor", "Watermill", "Weir", "Polder", "Skiff", "Trawler", "Net", "Pier", "Dock", "Boat", "Bridge", "Dam", "Paddy", "Rice", "Jetty", "Pump", "Lock", "Levee", "Dike", "Buoy", "Reed", "Raft", "Fish", "Offshore", "Mark_", "Lotus", "Rush"]
+static func wades(k): return WET.any(func(q): return k.begins_with(q))
+## Whether every corner of what a thing stands on is on dry land.
+func footing(k, tr, id):
+ if not (pool(id) or stream(id) or g.w.tiles[id].adj.any(func(a): return g.w.tiles[a].water)) or not meshes.has(k): return true
+ var form: AABB = meshes[k].get_aabb()
+ var c = form.get_center()
+ for x in [-0.46, 0.46]: for z in [-0.46, 0.46]:
+  var v = (tr * Vector3(c.x + form.size.x * x, 0.0, c.z + form.size.z * z)).normalized()
+  var at = g.w.locate(v, id)
+  if g.w.tiles[at].water or not dry(v, at, 0.004) or level(v, at) < 0.006: return false
+ return true
+## Whatever was laid out on a tile keeps clear of its water with all of its foot: a building moves up the bank, and a
+## field that would lie in the pool is not sown.
+func clear_water(i, out, from):
+ if g.w.tiles[i].water or not (pool(i) or stream(i)): return
+ var j = from
+ while j < out.size():
+  var e = out[j]
+  if wades(e[0]) or footing(e[0], e[1], i):
+   j += 1
+   continue
+  if not grading.hard(e[0]):
+   out.remove_at(j)
+   continue
+  var form: AABB = meshes[e[0]].get_aabb()
+  var room = 0.5 * Vector2(form.size.x, form.size.z).length() * e[1].basis.x.length() / width()
+  var was = e[1].origin.normalized()
+  var v = ashore(was, i, room)
+  if g.w.locate(v, i) != i or depth(v, i) < 0.02:
+   out.remove_at(j)
+   continue
+  var up = e[1].origin.length() - g.R - level(was, i)
+  out[j][1] = Transform3D(Basis(Quaternion(was, v)) * e[1].basis, v * (g.R + level(v, i) + up))
+  j += 1
 
 func w_mound(i): return g.w.carve.has(i) and g.w.carve[i].kind == "Earth mound"
 
@@ -1413,6 +1452,23 @@ func terraces(i, t, res, out, crops):
    tr.basis = tr.basis.scaled_local(Vector3(0.52, 1.1 * (1.0 if crops else short), 0.36))
    put(out, k, tr, 1)
 
+## Round the pool of an oasis the fields lie in rings that follow its bank, with a gap for the yard.
+func grove(i, t, res, out, crops, turn, short):
+ for ring in 3:
+  var far = POOL + 0.075 + ring * 0.084
+  var many = int(TAU * far / 0.122)
+  for k in many:
+   var a = TAU * (k + 0.5 * (ring % 2)) / many
+   if absf(angle_difference(a, 0.0)) < 0.115 / far: continue
+   var v = offset(i, cos(a) * far, sin(a) * far, turn)
+   if depth(v, i) < 0.1 or not ground_ok(v, i, 0.03, 0.7): continue
+   if not crops and rand(i, ring * 40 + k) < 0.1: continue
+   var kind = Fields.crop(self, t, res, int(rand(i, ring * 9 + int(k / 3.0)) * 17.0))
+   var tr = spot(v, i, turn - a + PI / 2.0, 1.0, 0.0, 1.0)
+   tr.basis = tr.basis.scaled_local(Vector3(1.0, 1.35 * short if not crops else 1.25, 1.0))
+   put(out, kind, tr, 1)
+ return Vector2(POOL + 0.12, 0.0)
+
 func farm(i, t, res, out, crops):
  if g.w.carve.has(i) and g.w.carve[i].kind in ["Terrace", "Paddy"]:
   terraces(i, t, res, out, crops)
@@ -1422,7 +1478,8 @@ func farm(i, t, res, out, crops):
  var short = Fields.grown(t, res, season)
  var yard = Vector2(0.245, 0.0).rotated(rand(i, 2) * TAU)
  bare[i] = 0.88
- for a in range(-3, 4):
+ if pool(i): yard = grove(i, t, res, out, crops, turn, short)
+ else: for a in range(-3, 4):
   for b in range(-5, 6):
    var x = a * 0.118
    var z = b * 0.08
@@ -1947,6 +2004,7 @@ func town(c, out):
  var plots = {}
  var room = func(k, tr, id, keep = true):
   if not grading.hard(k): return true
+  if not wades(k) and not footing(k, tr, id): return false
   var foot: Rect2 = grading.feet[k]
   var b = g.pose(t.p)
   var o = tr * Vector3(foot.get_center().x, 0.0, foot.get_center().y)

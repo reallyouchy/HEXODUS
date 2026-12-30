@@ -1680,11 +1680,15 @@ func end_cinematic():
  # A disaster that is skipped stops there, rather than playing on over the next scene.
  if cine and cine_mode == "disaster" and cine_t < cine_len: g.calamity.clear()
  if cine and cine_mode == "war": leave_war()
+ var was_megawork = cine_mode == "megawork"
  if is_instance_valid(doomsday):
   doomsday.finish()
   doomsday = null
-  refresh_space.call_deferred()
- var was_megawork = cine_mode == "megawork"
+  # After it the player stands where they stood before, unless they were on this map already.
+  if megawork_from and megawork_from[0] != mode: was_megawork = true
+  else:
+   megawork_from = []
+   refresh_space.call_deferred()
  if is_instance_valid(megawork): megawork.finish()
  megawork = null
  if is_instance_valid(site_works): site_works.finish()
@@ -2667,6 +2671,12 @@ func next_turn():
  # Every disaster in sight has its own scene: the player's own first, the worst of them leading.
  mine.append_array(struck.filter(func(ev): return ev not in mine))
  var queue = []
+ # The sky has its own: one scene for each thing that struck, however many places it touched.
+ var told = {}
+ for ev in sim.hazards.recent:
+  if ev.at == -1 and ev.has("scale") and ev.owner == sim.p.id and not told.has(ev.kind) and told.size() < 3:
+   told[ev.kind] = true
+   queue.append(["skyfall", ev])
  staged = null
  for ev in mine:
   if sim.humans == 1 and sim.active < sim.humans: queue.append(["disaster", stage_spot(ev), ev.kind, ev.msg, DISASTER_SOUND[ev.kind], ev.kind, ev])
@@ -2690,6 +2700,7 @@ func next_turn():
   else: g.sorties.fly(s, atlas.battle.bind(s.to))
  sim.strikes.clear()
  for e in sim.dooms.slice(-3):
+  if e.at < 0 and sim.humans == 1 and e.by != sim.p.id and sim.p.has("realm") and (sim.Realms.stands(sim.p, e.place) or sim.p.get("stars", {}).get("charted", {}).has(e.place)): queue.append(["doom", e])
   if sim.humans != 1 or e.at < 0 or not (e.victim == sim.p.id or e.at in sim.p.vision): continue
   if e.storm: continue
   g.sorties.ray(e.at, e.kind)
@@ -2827,6 +2838,8 @@ func play_scenes(queue):
  var s0 = queue.pop_front()
  if s0.size() > 6: staged = s0[6]
  if s0[0] in ["war", "peace", "meet", "attack"]: war_scene(s0[1], s0[0])
+ elif s0[0] == "skyfall": sky_scene(s0[1])
+ elif s0[0] == "doom": doom_show(s0[1])
  elif s0[0] == "megawork": megawork_scene(s0[1], s0[2])
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
  if queue.is_empty():
@@ -3142,19 +3155,7 @@ Nothing is being researched"], "Knowledge"])
  if sim.has("Stone Tools"):
   var arms = roundi(sim.might(p.id))
   rows.append(["Military", "Strength", big(arms), "", "Army strength %d   ·   what all your troops together bring to a fight. Domination takes the capitals of your rivals" % arms, ""])
- # Beyond the planet the count is of worlds, star systems or galaxies settled, by the age of the map.
- var spaced = {"solar": ["planets", "Planets", "worlds settled, the home world among them"], "surface": ["planets", "Planets", "worlds settled, the home world among them"], "galaxy": ["systems", "Systems", "star systems settled, the home system among them"], "cosmos": ["galaxies", "Galaxies", "galaxies settled, the home galaxy among them"]}
- if spaced.has(mode) and p.has("realm"):
-  var n = sim.Realms.counts(sim, p)[spaced[mode][0]]
-  rows.append(["Home", spaced[mode][1], str(n), "settled", "%d %s" % [n, spaced[mode][2]], ""])
-  var pw = sim.Realms.grid(sim, p)
-  rows.append(["Power", "Electricity", "%+d" % (pw[0] - pw[1]), "a turn", "Electricity %d a turn from collectors and works, %d drawn by the works it powers. It is made and used each turn, never stored" % [pw[0], pw[1]], ""])
-  var anti = p.stock.get("Antimatter", 0)
-  if anti >= 1 or sim.has("Antimatter", p):
-   rows.append(["../knowledge/antimatter", "Antimatter", str(int(anti)), "%+.1f" % sim.Realms.income(sim, p).Antimatter, "Antimatter in store at home. An antimatter ring round the home star, a moon or a dwarf world makes it, and so do starlifters and Penrose engines. It fuels reactors in your cities, claims and great works among the stars, and the worst weapons", ""])
-  if sim.Realms.open(sim, p, "galactic"):
-   var dk = sim.Realms.dark(sim, p)
-   rows.append(["Star", "Dark energy", "%+d" % (dk[0] - dk[1]), "a turn", "Dark energy %d a turn from void wells, quasar taps and charted galaxies joined to home, %d drawn by the works it powers. It is made and used each turn, never stored" % [dk[0], dk[1]], ""])
+ # What a settlement beyond the planet makes and uses stands in its own panel, and the bar keeps to the whole people.
  var step = minf(872.0 / rows.size(), 170.0)
  for i in rows.size():
   var r = rows[i]
@@ -5348,6 +5349,44 @@ func leave_solar():
  g.cam.current = true
  rebuild()
 
+var sky_from = Vector2.ZERO
+var sky_turn = false
+var sky_turned = false
+## With a warship in hand, a click on an enemy is an order to attack it: at once if the guns reach, and otherwise it sets
+## out to fight there. Says whether the click was such an order.
+func ship_attack(view, pt):
+ var s = fleet_here()
+ if s == null or doom_aim or not sim.Armada.warship(sim, s): return false
+ var place = ""
+ var unit = null
+ var who = null
+ var mark = view.plates.badge_at(pt)
+ if mark != null and not mark.hub and not (mark.who is int and mark.who == sim.p.id):
+  place = mark.place
+  unit = mark.get("unit")
+  who = mark.who
+ elif mark == null:
+  var id = view.pick_ship(pt)
+  for f in sim.players: if f.id != sim.p.id and f.has("realm"): for x in f.realm.fleet: if x.unit.uid == id:
+   place = "" if x.to else x.at
+   unit = x.unit
+   who = f.id
+  if unit == null: for g in view.plates.guests: if is_instance_valid(g.node) and not view.cam.is_position_behind(g.node.global_position) and view.cam.unproject_position(g.node.global_position).distance_to(pt) < 24.0:
+   place = g.place
+   unit = g.unit
+   who = g.name
+ if unit == null: return false
+ var hostile = who in sim.p.war if who is int else sim.Starfolk.hostile(sim, sim.p, who)
+ if not hostile: return false
+ if place == "":
+  toast("It is under way. Meet it where it is bound")
+  return true
+ sim.Armada.aimed = unit.uid
+ if s.at == place or sim.Armada.in_guns(sim, s, place): fleet_strike(place)
+ else: send_fleet_to(place)
+ sim.Armada.aimed = -1
+ return true
+
 func solar_input(e):
  if e is InputEventMouseButton and e.pressed and over_hud(e.position): return
  var view = starmap if mode == "galaxy" else (webmap if mode == "cosmos" else orrery)
@@ -5356,6 +5395,11 @@ func solar_input(e):
    var was_ = view.distance
    view.zoom(1.12 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.89)
    if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, is_equal_approx(was_, view.distance)): return
+  # The other button turns the view while it is held, and gives its orders when it is let go without having moved.
+  if e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE] and e.pressed:
+   sky_from = e.position
+   sky_turn = true
+   sky_turned = false
   if e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
     drag_start = e.position
@@ -5366,6 +5410,7 @@ func solar_input(e):
     if not dragged:
      var ship = view.pick_ship(e.position) if not fleet_aim and not doom_aim else -1
      var mark = view.plates.badge_at(e.position) if not fleet_aim and not doom_aim else null
+     if ship_attack(view, e.position): return
      if mark != null and not (mark.hub and mark.place in trade_ends()) and (mark.uid >= 0 or mark.hub) and mark.who == sim.p.id: return pick_badge(mark)
      var plate = view.plates.plate_at(e.position)
      # A click on the disc of a world means the world, though a ship may pass before it.
@@ -5381,7 +5426,7 @@ func solar_input(e):
       doom_aim = false
       doom_fire(k)
       return
-     if k and (fleet_aim or Controls.order == "Left" and fleet_now() and not fleet_now().to and k != fleet_now().at):
+     if k and (fleet_aim or Controls.order == "Left" and fleet_now() and not fleet_now().to and (k != fleet_now().at or fleet_here() and sim.Armada.warship(sim, fleet_now()) and fleet_now().get("spent", -1) != sim.turn and not sim.Armada.foes(sim, sim.p, fleet_now(), k).is_empty())):
       send_fleet_to(k)
       return
      # A click on empty sky puts the ship down.
@@ -5395,13 +5440,25 @@ func solar_input(e):
       else: body_sel = k
       view.selected = k
       rebuild()
- if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and e.pressed:
+ if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE] and not e.pressed:
+  var still = sky_turn and not sky_turned
+  sky_turn = false
+  if not still or e.button_index == MOUSE_BUTTON_MIDDLE or ship_attack(view, e.position): return
   var k = view.pick(e.position)
   if k and Controls.order == "Left": pick_place(k)
   elif k and fleet_now(): send_fleet_to(k)
+ if e is InputEventMouseMotion and sky_turn:
+  if not e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+   sky_turn = false
+   return
+  if sky_from.distance_to(e.position) > 5: sky_turned = true
+  if sky_turned: view.drag(e.relative)
+  return
  if e is InputEventMouseMotion and dragging:
   if drag_start.distance_to(e.position) > 5: dragged = true
-  if dragged: view.drag(e.relative)
+  if dragged:
+   if e.shift_pressed: view.drag(e.relative)
+   else: view.carry(e.relative)
  elif e is InputEventMouseMotion and fleet_now(): weigh_course(view, "" if over_hud(e.position) else view.pick(e.position))
 
 ## Down to the capital, from wherever the map stands.
@@ -6413,18 +6470,66 @@ func doom_show(d):
   if d.kind == "Antimatter bomb": g.sorties.mushroom(d.at, 1.9)
   scene("nuke", d.at, c.name if c else d.kind, by + d.kind, "quake", d.kind)
   return
- var view = {"solar": orrery, "galaxy": starmap, "cosmos": webmap}.get(mode)
- if calm or sim.humans != 1 or view == null or not view.nodes.has(d.place):
+ var scale = sim.Doom.scale_of(d.kind)
+ var view = null
+ if not calm and sim.humans == 1 and DisplayServer.get_name() != "headless":
+  if megawork_from.is_empty(): megawork_from = [mode, system_in, body_sel, modal, starmap.gal]
+  # It is shown as it was, whole, up to the moment it gives way.
+  var gone = sim.Doom.ruins(sim).get(d.place)
+  view = {"planetary": orrery, "stellar": starmap, "galactic": webmap}[scale]
+  if not (view.visible and view.nodes.has(d.place)):
+   sim.Doom.ruins(sim).erase(d.place)
+   fly_to(scale, d.place)
+   if gone: sim.Doom.ruins(sim)[d.place] = gone
+ if view == null or not view.nodes.has(d.place):
   toast(d.place + " is gone")
   sfx("impact")
   refresh_space()
   return
+ face_place(view, d.place)
  cinematic(d.place, by + LAST_WORDS[d.kind], "quake")
  cine_mode = "doom"
  cine_len = 11.0
  doomsday = preload("res://src/cataclysm.gd").new()
  doomsday.sound = sfx
- doomsday.setup(view, d.place, d.kind, view.size_of(d.place) if mode == "solar" else (0.9 if mode == "galaxy" else 4.0))
+ doomsday.setup(view, d.place, d.kind, breadth(view, d.place))
+
+## How wide a place is drawn on the map it is on.
+func breadth(view, place): return view.size_of(place) if view == orrery else (0.9 if view == starmap else 4.0)
+## The camera goes to a place at once and stays with it, wherever the player had carried it.
+func face_place(view, k):
+ match mode:
+  "solar": body_sel = k
+  "galaxy": star_sel = k
+  "cosmos": web_sel = k
+ view.selected = k
+ view.chase = false
+ view.held = -1
+ view.roam = Vector3.ZERO
+ view.last_key = k
+ view.last_at = view.nodes[k].global_position
+ view.middle = view.last_at
+
+## A disaster of space plays where it strikes, on the map it belongs to.
+func sky_scene(ev):
+ if calm or sim.humans != 1 or mode not in ["play", "solar", "galaxy", "cosmos", "surface"] or DisplayServer.get_name() == "headless": return toast(ev.msg)
+ if megawork_from.is_empty(): megawork_from = [mode, system_in, body_sel, modal, starmap.gal]
+ if mode == "surface": close_surface()
+ modal = ""
+ fly_to(ev.scale, ev.place)
+ var view = space_view()
+ if view == null or not view.nodes.has(ev.place):
+  megawork_back()
+  return toast(ev.msg)
+ face_place(view, ev.place)
+ cinematic(ev.kind, ev.msg, "quake")
+ cine_mode = "doom"
+ doomsday = preload("res://src/skyfall.gd").new()
+ cine_len = doomsday.ENDS + 0.6
+ doomsday.sound = sfx
+ if Bulwark.over(sim, ev.scale, ev.place): doomsday.shield = breadth(view, ev.place) * 1.3
+ doomsday.setup(view, ev.place, ev.kind, breadth(view, ev.place))
+const Bulwark = preload("res://src/bulwark.gd")
 
 ## A wonder of space is shown going up in the star system where it stands, from wherever the player is.
 var megawork = null
