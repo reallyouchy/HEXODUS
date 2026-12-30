@@ -45,7 +45,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Out of use.** Structures end with the technology that overtakes them, and the list, the encyclopedia and the technology itself say when and what follows. A wonder can be begun in its own age and the three after it. What stands goes on working, what is paid for is finished, and what is damaged can be mended.
 - **Colors** chosen for a civilization last for that game only.
 - **The council** has fifteen halls, one for each age. After the Information hall come a teal station, a hall of white and gold over blue space, and at last dark tiers over a purple galaxy.
-- **To look at**: natural disasters are drawn anew.
+- **To look at**: natural disasters are drawn anew. Rivers are slimmer, and the lesser ones lie shallower in the land.
 
 ## New in 0.62.0
 
