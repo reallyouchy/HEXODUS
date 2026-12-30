@@ -253,12 +253,17 @@ func _ready():
  river_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
  cover_mat.shader = preload("res://art/cover.gdshader")
  cover_mat.set_shader_parameter("vapor", load("res://art/vapor.png"))
+ cover_mat.set_shader_parameter("billow", billows())
  cover_mat.render_priority = 2
+ mist_mat.shader = preload("res://art/mist.gdshader")
+ mist_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ mist_mat.set_shader_parameter("billow", billows())
+ mist_mat.render_priority = 1
+ cover_mat.next_pass = mist_mat
  water_mat.render_priority = -1
  bank_mat.shader = preload("res://art/cumulus.gdshader")
  bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
- bank.material_override = bank_mat
- bank.cast_shadow = 0
+ bank_mat.render_priority = 2
  shell.add_child(bank)
  clouds.setup(self)
  shell.add_child(clouds)
@@ -367,13 +372,14 @@ func strip(st, a, b, width, col, n):
  triangle(st, a - axis, a + axis, b + axis, col, n)
  triangle(st, b + axis, b - axis, a - axis, col, n)
 
-## Cloud heads heaped along the edge of the known world, and the high weather seen from orbit.
-var bank = MultiMeshInstance3D.new()
+## Soft cloud along the edge of the known world, and the high weather seen from orbit.
+var bank = Node3D.new()
 var bank_mat = ShaderMaterial.new()
+var mist_mat = ShaderMaterial.new()
 var clouds = preload("res://src/clouds.gd").new()
-## The wall of cloud recedes as sight grows and closes in again when land is forgotten. Its heads glide
-## from the old edge to the new one while the deck behind them sinks or rises to match.
-const RECEDE = 0.32
+## The cloud thins away as sight grows and closes in again when land is forgotten. Its heads fade at the old
+## edge and form at the new one, both led by the same `veil` as the deck behind them.
+const RECEDE = 0.45
 var before = {}
 var before_of = [-1, null]
 var opening = {}
@@ -383,8 +389,6 @@ var fades = {}
 var veil_img
 var veil_tex
 var heads = {}
-var settled = {}
-var movers = []
 func recede():
  var known = before_of[0] == sim.p.id and is_same(before_of[1], w.tiles)
  var now = {}
@@ -395,7 +399,6 @@ func recede():
   for i in now: if not before.has(i): gained[i] = 0.0
   for i in before: if not now.has(i): lost[i] = 0.0
   if gained.is_empty() and lost.is_empty(): return
- if shift < 1.0 and settled: heads = settled
  var glide = known and motion and not quick and gained.size() + lost.size() < 220
  # What was still on its way is where it was going; the next change starts from there.
  for set in [opening, closing]: for i in set: set_veil(i, 1.0 if set == closing else 0.0)
@@ -421,12 +424,41 @@ func recede():
   for i in set: set[i] = 0.55 * done.get(i, 0) / float(deep + 1)
  before = now.duplicate()
  before_of = [sim.p.id, w.tiles]
- for i in w.tiles.size(): if not opening.has(i) and not closing.has(i): set_veil(i, 0.0 if before.has(i) else 1.0)
+ hemmed = {}
+ for i in before: for a in w.tiles[i].adj: if not before.has(a):
+  hemmed[i] = true
+  break
+ for set in [opening, closing]:
+  for i in set:
+   hemmed[i] = true
+   for a in w.tiles[i].adj: hemmed[a] = true
+ slopes = {}
+ for i in hemmed: if before.has(i):
+  for a in w.tiles[i].adj: if not before.has(a): slopes[a] = maxf(slopes.get(a, 0.0), brink(i))
+ for i in w.tiles.size(): set_veil(i, 0.0 if before.has(i) else 1.0)
  for i in opening: set_veil(i, 1.0)
  for i in closing: set_veil(i, 0.0)
  veil_tex.update(veil_img)
 
-func set_veil(i, amount): veil_img.set_pixel(i % 64, i / 64, Color(amount, 0, 0))
+## Known land that the hem of the cloud reaches over.
+var hemmed = {}
+## Hidden tiles beside it, and how high the known land next to them stands: there the cloud comes down over a whole tile.
+var slopes = {}
+func set_veil(i, amount):
+ var hem = hemmed.has(i)
+ veil_img.set_pixel(i % 64, i / 64, Color(amount, 1.0 if hem else 0.0, (slopes.get(i, 0.0) if not before.has(i) else brink(i) if hem else 0.0) / 1.5))
+
+## How high the rim of a known tile stands at most. The cloud beside it climbs as high, so that hills and mountains run
+## into it and never end in a cut side. Only ever asked of known land.
+var brinks = {}
+func brink(i):
+ if not brinks.has(i):
+  var t = w.tiles[i]
+  var top = 0.0
+  if not t.water:
+   for k in t.corners.size(): for v in [t.corners[k], (t.corners[k] + t.corners[k - 1]).normalized()]: top = maxf(top, w.landscape(v, i)[0])
+  brinks[i] = clampf(top, 0.0, 1.5)
+ return brinks[i]
 
 func ease_sight(delta):
  if shift < 1.0:
@@ -434,8 +466,6 @@ func ease_sight(delta):
   for i in opening: set_veil(i, 1.0 - smoothstep(opening[i], opening[i] + 0.45, shift))
   for i in closing: set_veil(i, smoothstep(closing[i], closing[i] + 0.45, shift))
   veil_tex.update(veil_img)
-  var f = smoothstep(0.0, 1.0, shift)
-  for m in movers: bank.multimesh.set_instance_transform(m[0], head_pose(m[1], m[2], f))
   if shift >= 1.0:
    opening = {}
    closing = {}
@@ -448,12 +478,6 @@ func ease_sight(delta):
   if absf(c.g - fades[i]) < 0.005: fades.erase(i)
  state_tex.update(state_img)
 
-## Where a cloud head stands part of the way from one place in the wall to another.
-func head_pose(from, to, f):
- var v = from[0].slerp(to[0], f).normalized()
- var size = from[2].lerp(to[2], f)
- return Transform3D(pose(v) * Basis(Vector3.UP, to[3] * TAU) * Basis.from_scale(size), v * (R + lerpf(from[1], to[1], f)))
-
 ## The wall is built well past the horizon, and again only when the view comes near the end of it.
 var bank_axis = Vector3.ZERO
 func bank_short():
@@ -465,62 +489,36 @@ func build_bank():
  bank_axis = shell.basis.inverse() * Vector3.BACK
  var fresh = {}
  if not title and not full_sight and horizon:
-  var axis = shell.basis.inverse() * Vector3.BACK
-  var scale = cell_scale() * 0.7
+  var wide = w.spacing * R
   for i in w.tiles.size():
    var t = w.tiles[i]
-   if laid(i) or axis.dot(t.p) < 0.25: continue
-   var n = t.corners.size()
-   var near = false
-   for k in n:
-    var a = t.corners[k]
-    var b = t.corners[k - 1]
+   if laid(i) or bank_axis.dot(t.p) < 0.25: continue
+   var beside = -1
+   for k in t.corners.size():
     var o = across(i, k)
     if not laid(o): continue
-    near = true
-    for j in 7:
-     var seed_value = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
-     var low = j < 4
-     var f = (j + 0.5) / 4.0 if low else (j - 3.5) / 3.0
-     var v = a.lerp(b, f).lerp(t.p, (0.02 if low else 0.16) + 0.12 * seed_value).normalized()
-     var size = scale * ((0.40 if low else 0.46) + 0.2 * seed_value)
-     fresh[Vector3i(i, k, j)] = [v, (0.12 if low else 0.36) + 0.09 * seed_value, Vector3(1.0, 0.95, 1.0) * size, seed_value, 0.2 if low else 0.8]
-   for j in 3 if near else 1:
-    var seed_value = fposmod(sin(i * 7.77 + j * 39.4) * 24634.63, 1.0)
-    var v = t.p.lerp(t.corners[(j * 2 + int(seed_value * 6.0)) % n], 0.25 + 0.5 * seed_value).normalized()
-    fresh[Vector3i(i, -1, j)] = [v, 0.40 + 0.05 * seed_value, Vector3(1.25, 0.62, 1.1) * scale * (0.5 + 0.5 * seed_value), seed_value, 0.9]
- # Pair the heads that leave with the places that open up. Extra ones on either side share a partner,
- # so the wall thickens or thins inside itself and nothing appears or vanishes in view.
- var items = []
- movers = []
- var gone = []
- var new = []
- var moving = shift < 1.0 and heads.size() > 0
- if moving:
-  # The camera may have turned meanwhile: only heads beside the change take part.
-  var beside = {}
-  for set in [opening, closing]:
-   for i in set:
-    beside[i] = true
-    for a in w.tiles[i].adj: beside[a] = true
-  for key in heads: if not fresh.has(key) and beside.has(key.x): gone.append(heads[key])
-  for key in fresh:
-   if heads.has(key) or not beside.has(key.x): items.append(fresh[key])
-   else: new.append(fresh[key])
-  if gone.is_empty() or new.is_empty(): moving = false
-  settled = fresh
- if moving:
-  var from = boxed(gone)
-  var into = boxed(new)
-  for e in new: movers.append([movers.size(), closest(e, from), e])
-  for e in gone: movers.append([movers.size(), e, closest(e, into)])
- else:
-  items = fresh.values()
-  heads = fresh
- if not moving or shift >= 1.0: heads = fresh
- # Heads at rest stand in blocks, so that those outside the picture are left out of it. The ones on the move are apart.
+    if beside < 0 or brink(o) > brink(beside): beside = o
+    # Low ones along the border, higher ones behind them.
+    for j in 5:
+     var luck = fposmod(sin(i * 12.9898 + o * 4.1 + j * 78.233) * 43758.5453, 1.0)
+     var more = fposmod(luck * 97.13, 1.0)
+     var low = j < 3
+     var v = t.corners[k].lerp(t.corners[k - 1], (j + 0.2 + 0.6 * luck) / 3.0 if low else (j - 2.8 + 0.6 * luck) / 2.0).lerp(t.p, -0.04 + 0.26 * more if low else 0.3 + 0.35 * more).normalized()
+     var size = wide * (0.34 + 0.18 * more if low else 0.46 + 0.26 * more)
+     fresh[Vector3i(i, k, j)] = [v, 0.05 + 0.08 * luck + 0.6 * brink(o) if low else maxf(0.36 + 0.14 * luck, brink(o)), size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (0.0 if low else 1.0) + 0.02 + 0.95 * luck)]
+   if beside >= 0:
+    # And a broad one over the middle, which rounds off the shoulder of the bank.
+    var luck = fposmod(sin(i * 7.77) * 24634.63, 1.0)
+    fresh[Vector3i(i, -1, 0)] = [t.p, maxf(0.4, 0.95 * brink(beside)) + 0.08 * luck, wide * (0.95 + 0.25 * luck), Color(i % 2048, beside % 2048, i / 2048 + 16 * (beside / 2048), 1.02 + 0.95 * luck)]
+ # While land is being uncovered, the heads of the old edge stay to fade away beside those of the new one.
+ var all = fresh
+ if shift < 1.0:
+  all = heads.duplicate()
+  all.merge(fresh, true)
+ heads = fresh if shift >= 1.0 else all
+ # They stand in blocks, so that those outside the picture are left out of it.
  var blocks = {}
- for e in items:
+ for e in all.values():
   var key = Vector3i(((e[0] + Vector3.ONE) * 1.9).floor())
   if not blocks.has(key): blocks[key] = []
   blocks[key].append(e)
@@ -531,64 +529,30 @@ func build_bank():
  for list in blocks.values():
   var node = MultiMeshInstance3D.new()
   node.multimesh = heap(list.size())
+  var middle = Vector3.ZERO
   for k in list.size():
-   node.multimesh.set_instance_transform(k, head_pose(list[k], list[k], 1.0))
-   node.multimesh.set_instance_custom_data(k, Color(list[k][3], list[k][4], 0, 0))
+   var e = list[k]
+   node.multimesh.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * e[2]), e[0] * (R + e[1])))
+   node.multimesh.set_instance_custom_data(k, e[3])
+   middle += e[0]
   node.material_override = bank_mat
   node.cast_shadow = 0
+  node.extra_cull_margin = 1.0
   bank.add_child(node)
-  var middle = Vector3.ZERO
-  for e in list: middle += e[0]
   middle = middle.normalized()
-  var wide = 0.0
-  for e in list: wide = maxf(wide, middle.angle_to(e[0]))
-  bank_blocks.append([node, middle, wide])
- var mm = heap(movers.size())
- for m in movers:
-  mm.set_instance_transform(m[0], head_pose(m[1], m[2], smoothstep(0.0, 1.0, shift)))
-  mm.set_instance_custom_data(m[0], Color(m[2][3], m[2][4], 0, 0))
- bank.multimesh = mm
+  var reach_ = 0.0
+  for e in list: reach_ = maxf(reach_, middle.angle_to(e[0]))
+  bank_blocks.append([node, middle, reach_])
 
 var bank_blocks = []
-var head_mesh = SphereMesh.new()
+var head_mesh = QuadMesh.new()
 func heap(n):
  var mm = MultiMesh.new()
  mm.transform_format = MultiMesh.TRANSFORM_3D
  mm.use_custom_data = true
- head_mesh.radius = 0.5
- head_mesh.height = 1.0
- head_mesh.radial_segments = [10, 14, 20, 26][quality]
- head_mesh.rings = [5, 7, 10, 13][quality]
  mm.mesh = head_mesh
  mm.instance_count = n
  return mm
-
-## Heads sorted into boxes a little wider than a tile, so that a partner is found among a few and not
-## among thousands.
-func boxed(list):
- var boxes = {"all": list}
- for e in list:
-  var key = Vector3i((e[0] * 9.0).floor())
-  if not boxes.has(key): boxes[key] = []
-  boxes[key].append(e)
- return boxes
-
-func closest(e, boxes):
- var at = Vector3i((e[0] * 9.0).floor())
- var list = []
- for x in 3: for y in 3: for z in 3: list.append_array(boxes.get(at + Vector3i(x - 1, y - 1, z - 1), []))
- if list.is_empty():
-  var all = boxes.all
-  for k in range(0, all.size(), maxi(1, all.size() / 60)): list.append(all[k])
- var best = list[0]
- var most = -2.0
- for o in list:
-  # Low heads go to low places and high ones to high.
-  var d = e[0].dot(o[0]) - 0.002 * absf(e[1] - o[1])
-  if d > most:
-   most = d
-   best = o
- return best
 
 const LENS_COLORS = [Color("428bc4"), Color("ff7532")]
 const HAZARD_COLORS = {"Plague": Color("9aa832"), "Earthquake": Color("b08a5a"), "Eruption": Color("e8452a"), "Flood": Color("3f8fe0"), "Hurricane": Color("8fd0e8"), "Tsunami": Color("2a6ab8"), "Drought": Color("e8c048"), "Wildfire": Color("f08a2a"), "Blizzard": Color("eef4ff"), "Tornado": Color("9aa0a8"), "Avalanche": Color("b8c8dc"), "Sandstorm": Color("c89a5a"), "Locusts": Color("8a8f3a")}
@@ -743,11 +707,17 @@ func edge_point(a, b, f):
 
 ## The cloud deck over unexplored land: a blanket that follows the ground a little above it.
 var deck_cache = {}
+var swells
 func deck(v, id):
  var key = Vector3i(int(v.x * 20000.0), int(v.y * 20000.0), int(v.z * 20000.0))
  if deck_cache.has(key): return deck_cache[key]
 
- var h = 0.40 + 0.12 * w.detail.get_noise_3dv(v * 3.1)
+ if not swells:
+  swells = FastNoiseLite.new()
+  swells.fractal_octaves = 2
+  swells.frequency = 3.0
+ # Gentle swells a few cells long, lower over small cells.
+ var h = (0.42 + 0.15 * swells.get_noise_3dv(v / w.lay)) * lerpf(1.0, w.lay, 0.5)
  deck_cache[key] = h
  return h
 
@@ -1383,6 +1353,7 @@ func build_world():
  built_tiles = w.tiles
  surface_heights.resize(w.tiles.size())
  deck_cache.clear()
+ brinks.clear()
  for child in land.get_children():
   land.remove_child(child)
   child.queue_free()
@@ -1456,7 +1427,7 @@ func build_world():
  state_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  lens_img = Image.create(64, rows, false, Image.FORMAT_RGBA8)
  state_tex = ImageTexture.create_from_image(state_img)
- veil_img = Image.create(64, rows, false, Image.FORMAT_R8)
+ veil_img = Image.create(64, rows, false, Image.FORMAT_RGB8)
  veil_img.fill(Color(1, 0, 0))
  veil_tex = ImageTexture.create_from_image(veil_img)
  before_of = [-1, null]
@@ -1494,11 +1465,9 @@ func build_regions():
   var key = Vector3i(((w.tiles[i].p + Vector3.ONE) * 2.49).floor())
   if not by.has(key): by[key] = []
   by[key].append(i)
- var cloud_tris = []
- for i in 2:
-  for j in 2 - i:
-   cloud_tris.append([Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i, j + 1)])
-   if i + j < 1: cloud_tris.append([Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)])
+ # The deck of cloud is cut in rings round the middle of each cell, sharing every point between its wedges.
+ var cuts = 3 if w.tiles.size() > 3000 else 4
+ for m in [cover_mat, mist_mat]: m.set_shader_parameter("cuts", float(cuts))
  for bucket in by.values():
   var axis = Vector3.ZERO
   for i in bucket: axis += w.tiles[i].p
@@ -1506,6 +1475,7 @@ func build_regions():
   var radius = 0.0
   var cv = PackedVector3Array()
   var cn = PackedVector3Array()
+  var cc = PackedColorArray()
   var cu = PackedVector2Array()
   var cu2 = PackedVector2Array()
   var ci = PackedInt32Array()
@@ -1514,28 +1484,43 @@ func build_regions():
    region_of[id] = regions.size()
    radius = maxf(radius, axis.angle_to(w.tiles[id].p))
    var t = w.tiles[id]
-   for k in t.corners.size():
-    var b = t.corners[k]
-    var c = t.corners[k - 1]
-    bounds = bounds.expand(b * (R - 0.6)).expand(b * (R + 0.5))
-    var other = neighbor(t, (b + c).normalized())
-    var from = cv.size()
-    var index = {}
-    for i in 3:
-     for j in 3 - i:
-      var v = wedge(t.p, b, c, i, j, 2)
-      index[Vector2i(i, j)] = from + index.size()
+   var sides = t.corners.size()
+   for c in t.corners: bounds = bounds.expand(c * (R - 0.6)).expand(c * (R + 0.7))
+   var first = cv.size()
+   for r in range(0, cuts + 1):
+    for k in sides if r else 1:
+     var b = t.corners[k]
+     var c = t.corners[k - 1]
+     for j in maxi(r, 1):
+      # From corner k toward corner k - 1.
+      var v = t.p if r == 0 else edge_point(b, c, float(j) / cuts) if r == cuts and j else b if r == cuts else (t.p + (b - t.p) * (float(r - j) / cuts) + (c - t.p) * (float(j) / cuts)).normalized()
       cv.append(v * (R + deck(v, id)))
       cn.append(v)
-      cu.append(Vector2(id, other))
-      cu2.append(Vector2(1.0 - (i + j) / 2.0, 0.0))
-    for tri in cloud_tris: ci.append_array([index[tri[0]], index[tri[2]], index[tri[1]]] if (b - t.p).cross(c - t.p).dot(t.p) > 0 else [index[tri[0]], index[tri[1]], index[tri[2]]])
+      cc.append(Color(1.0 - float(r) / cuts, float(r - j) / cuts if r else 0.0, float(j) / cuts, 1.0))
+      cu.append(Vector2(id, across(id, k)))
+      cu2.append(Vector2(across(id, (k + 1) % sides), across(id, posmod(k - 1, sides))))
+   var turned = (t.corners[0] - t.p).cross(t.corners[-1] - t.p).dot(t.p) > 0
+   # Ring r starts after 1 + sides * (0 + 1 + ... + r - 1) points; along it the wedges follow each other backwards.
+   var spot = func(r, k, j):
+    if r == 0: return first
+    if j == r:
+     k = posmod(k - 1, sides)
+     j = 0
+    return first + 1 + sides * r * (r - 1) / 2 + k * r + j
+   for r in range(1, cuts + 1):
+    for k in sides:
+     for j in r:
+      var tri = [spot.call(r - 1, k, j), spot.call(r, k, j), spot.call(r, k, j + 1)]
+      ci.append_array([tri[0], tri[2], tri[1]] if turned else tri)
+      if j < r - 1:
+       tri = [spot.call(r - 1, k, j), spot.call(r, k, j + 1), spot.call(r - 1, k, j + 1)]
+       ci.append_array([tri[0], tri[2], tri[1]] if turned else tri)
   var group = Node3D.new()
   land.add_child(group)
   var high = R + 1.0
   var pairs = []
   patches.append([group, axis, radius + w.spacing + acos(9.96 / high), pairs, high, bounds.grow(0.65)])
-  var cover = mesh_node(group, arrays_mesh(cv, cn, null, cu, cu2, ci), cover_mat)
+  var cover = mesh_node(group, arrays_mesh(cv, cn, cc, cu, cu2, ci), cover_mat)
   cover.cast_shadow = 0
   cover.name = "Cover"
   regions.append({"ids": bucket, "group": group, "pairs": pairs, "nodes": []})
@@ -4100,7 +4085,8 @@ func _process(delta):
   for m in [cover_mat, bank_mat] + clouds.mats:
    tell(m, "sun_dir", toward)
    tell(m, "night", night)
-  tell(bank_mat, "golden", golden)
+  # The hem and the heads take their light from the deck, so the three never differ.
+  for m in [mist_mat, bank_mat]: for key in [&"vapor_tone", &"moonlit", &"golden", &"night", &"sun_dir", &"reveal", &"veil"]: tell(m, key, cover_mat.get_shader_parameter(key))
   clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   for m in clouds.mats:
    tell(m, "golden", golden)

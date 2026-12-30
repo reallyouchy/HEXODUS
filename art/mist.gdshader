@@ -1,0 +1,29 @@
+shader_type spatial;
+render_mode blend_mix, cull_disabled, unshaded, depth_draw_never, shadows_disabled;
+// The hem: the same cloud thinning out over known land beside the unknown, and over land it is lifting from.
+#include "res://art/mist.gdshaderinc"
+void vertex(){
+	p=VERTEX;
+	bulk=0.;
+	vec3 own=lies(UV.x);
+	if(reveal>.5||own.r>=.999||own.g<.5)VERTEX=vec3(0.);
+	else{
+		vec2 much=spread(UV,UV2,COLOR.rgb);
+		bulk=much.x;
+		VERTEX=stand(VERTEX,much);
+		// Drawn a little nearer to the eye, at the same place on screen, so that rising ground does not cut through it.
+		vec3 eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
+		VERTEX=mix(VERTEX,eye,min(.4/distance(VERTEX,eye),.4));
+	}
+}
+void fragment(){
+	if(bulk<.03)discard;
+	float f=drift(p)*.6+drift(p*2.7)*.4;
+	float c=1.-texture(billow,p*.71+.37).r;
+	float ragged=(f-.5)*.9+(c-.6)*.35;
+	float a=smoothstep(.13,.47,bulk+ragged*max(0.,.5-bulk)*1.1);
+	if(a<.004)discard;
+	vec3 s=normalize((inverse(MODEL_MATRIX)*vec4(sun_dir,0.)).xyz);
+	ALBEDO=vapour(p,f,s);
+	ALPHA=a;
+}
