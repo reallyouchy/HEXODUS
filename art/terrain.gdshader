@@ -21,8 +21,8 @@ uniform highp sampler2DArray plot_maps : filter_linear, repeat_disable;
 uniform sampler2D plot_frames : filter_nearest;
 uniform float plot_half=.62;
 varying vec3 plot_at;
-uniform sampler2D ground : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray ground : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray ground_n : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 owners[64];
 varying vec3 place;
 varying vec3 up_v;
@@ -77,9 +77,37 @@ vec3 cells3(vec3 p){
 	}
 	return vec3(sqrt(d1),sqrt(d2),id);
 }
-vec2 atlas(float id,vec2 coord){
-	vec2 corner=vec2(mod(id,4.),floor(id*.25));
-	return (corner+.003+.994*fract(coord))*vec2(.25,.5);
+// The mean colour of each of the eight grounds: tools/soil.py paints them to it. What a picture adds to a country is
+// how far it strays from its mean, so grass keeps the green of its season and sand the tone of its desert.
+const vec3 MEANS[8]={vec3(.350,.335,.190),vec3(.470,.345,.205),vec3(.888,.817,.659),vec3(.854,.650,.386),vec3(.496,.500,.487),vec3(.663,.372,.251),vec3(.551,.504,.436),vec3(.816,.880,.923)};
+// Seven flat sheets round the globe: along each axis, and across each corner between them. The ground takes the sheets
+// that lie flattest to it, on a hillside too, so nothing is drawn out anywhere.
+const vec3 SHEETS[7]={vec3(1.,0.,0.),vec3(0.,1.,0.),vec3(0.,0.,1.),vec3(.57735),vec3(-.57735,.57735,.57735),vec3(.57735,-.57735,.57735),vec3(.57735,.57735,-.57735)};
+const vec3 ACROSS[7]={vec3(0.,0.,1.),vec3(1.,0.,0.),vec3(1.,0.,0.),vec3(.70711,0.,-.70711),vec3(.70711,0.,.70711),vec3(.70711,0.,-.70711),vec3(.70711,0.,.70711)};
+// One of the grounds. Two copies set differently come and go across the land, and no eye finds the repeat.
+void lay_ground(float id,vec3 p,vec3 px,vec3 py,float[7] side,float drift,bool twice,out vec3 tone,out vec3 form){
+	tone=vec3(0.);form=vec3(0.);
+	float n=floor(drift),f=fract(drift);
+	vec2 o1=sin(vec2(3.,7.)*n)*.5,o2=sin(vec2(3.,7.)*(n+1.))*.5;
+	for(int i=0;i<7;i++){
+		if(side[i]<=0.)continue;
+		vec3 s=ACROSS[i],t=cross(SHEETS[i],s);
+		vec2 at=vec2(dot(p,s),dot(p,t)),gx=vec2(dot(px,s),dot(px,t)),gy=vec2(dot(py,s),dot(py,t));
+		vec3 c=textureGrad(ground,vec3(at+o1,id),gx,gy).rgb,d=textureGrad(ground_n,vec3(at+o1,id),gx,gy).rgb;
+		if(twice&&f>.3){
+			vec3 d2=textureGrad(ground_n,vec3(at+o2,id),gx,gy).rgb;
+			float m=smoothstep(.35,.65,smoothstep(.3,1.,f)+.5*(d2.b-d.b));
+			c=mix(c,textureGrad(ground,vec3(at+o2,id),gx,gy).rgb,m);
+			d=mix(d,d2,m);
+		}
+		tone+=c*side[i];form+=d*side[i];
+	}
+}
+// Long low dunes with a crest, where sand lies open.
+float dune_field(vec3 q){
+	vec3 w=q+.55*vec3(vnoise(q*.7+4.),vnoise(q*.7-9.),vnoise(q*.7+17.));
+	float a=1.-abs(vnoise(w*vec3(1.,1.6,1.))*2.-1.);
+	return a*a*.75+.25*vnoise(q*2.9+31.);
 }
 void vertex(){
 	place=VERTEX;
@@ -181,34 +209,69 @@ void fragment(){
 	float base=floor(packed0/32.);
 	float adjacent=floor(packed1/32.);
 	float near_d=1.-smoothstep(5.,16.,length(VERTEX));
-	// Directional grain over a larger rotated wash. Integer longitude periods
-	// meet across the date line. A planar cap avoids stretching at the poles.
-	vec2 uv=vec2(atan(dir.z,dir.x)*.15915494,asin(clamp(dir.y,-1.,1.))*.15915494)*74.;
-	if(abs(dir.y)>.94)uv=place.xz*1.2;
 	float warp=vnoise(place*3.8);
-	uv+=vec2(warp,vnoise(place*4.7+8.))*.19;
+	float side[7];
+	float most=0.,sum_=0.;
+	for(int i=0;i<7;i++){side[i]=abs(dot(nm,SHEETS[i]));most=max(most,side[i]);}
+	for(int i=0;i<7;i++){side[i]=max(0.,side[i]-most+.07);side[i]*=side[i];sum_+=side[i];}
+	for(int i=0;i<7;i++)side[i]/=sum_;
+	float drift=vnoise(place*1.35+5.)*9.;
 	// Hillsides keep their turf on slopes that would be bare rock on a mountain or a sea cliff.
 	float turf=smoothstep(.05,.1,alt)*(1.-smoothstep(.36,.52,alt))*(1.-facies.x)*(1.-smoothstep(.3,.7,max(chalk,redrock)));
 	float rocky=smoothstep(.12+.13*turf,.21+.25*turf,slope);
 	float rock_id=facies.x>.48?5.:4.;
+	// Only the height above the sea makes a beach. A damp desert tile is sand or turf by its own dryness.
+	if(base==2.)base=0.;
+	if(adjacent==2.)adjacent=0.;
 	if(rocky>.85)base=rock_id;
 	else if(alt<.026 && facies.y<.68 && soak<.02 && mere<.5 && facies.w>-.3)base=2.;
 	float boundary=.5*(1.-smoothstep(.0,.44,edge));
-	float inset=base==0.||base==1.?6.:base;
-	float secondary=boundary>.04?adjacent:(rocky>.01?rock_id:inset);
-	vec2 a_uv=atlas(base,uv);
-	vec2 b_uv=atlas(secondary,vec2(-uv.y,uv.x)*2.+vec2(.17,.53));
-	// Use unwrapped derivatives so the borders of a repeat never sample a whole atlas.
-	vec2 dx=dFdx(uv)*vec2(.25,.5),dy=dFdy(uv)*vec2(.25,.5);
-	vec2 dx2=vec2(-dx.y*4.,dx.x),dy2=vec2(-dy.y*4.,dy.x);
-	vec3 a_tex=textureGrad(ground,a_uv,dx,dy).rgb;
-	vec3 b_tex=textureGrad(ground,b_uv,dx2,dy2).rgb;
-	vec3 a_detail=textureGrad(ground_n,a_uv,dx,dy).rgb;
-	vec3 b_detail=textureGrad(ground_n,b_uv,dx2,dy2).rgb;
-	float share=boundary>.04?boundary:mix(.17,1.,rocky);
-	float blend=smoothstep(.02,.98,share+(b_detail.b-a_detail.b)*.78+(warp-.5)*.3);
+	float secondary=base,share=0.;
+	// Grass, forest floor and sand give way to stony ground in places of its own, never everywhere a little.
+	float stony=smoothstep(.60,.80,vnoise(place*2.3+13.)*.72+vnoise(place*8.1)*.28);
+	bool soil_=base==0.||base==1.||base==3.||base==6.;
+	bool beyond=adjacent==0.||adjacent==1.||adjacent==3.||adjacent==6.;
+	// Rock, snow or beach comes over the top as a third ground, so sand and turf still meet softly at its foot.
+	float third=rock_id,cap_=rocky;
+	if(rocky<=.01&&boundary>.0&&soil_!=beyond){third=soil_?adjacent:base;cap_=soil_?boundary:1.-boundary;soil_=true;}
+	if(soil_){
+		// What lies underfoot follows the country itself, which is blended already, and not the tile.
+		float fray=.30*(warp-.5)+.22*(vnoise(place*13.)-.5);
+		float sandy=smoothstep(.30,.74,facies.x+fray);
+		float leafy=clamp(mix(step(.5,base)*step(base,1.5),step(.5,adjacent)*step(adjacent,1.5),boundary)+fray*(boundary>.01?1.:0.),0.,1.);
+		float heap=mix(step(5.5,base),step(5.5,adjacent)*step(adjacent,6.5),boundary);
+		// By a lake the sand is that of a beach, without the ripples of open dunes.
+		float sand_=mere>.5?2.:3.;
+		base=sandy>.5?sand_:(leafy>.5?1.:0.);
+		float s0=min(sandy,1.-sandy),s1=min(leafy,1.-leafy)*(1.-smoothstep(0.,.3,sandy)),s2=min(.5,.42*stony+.20*heap*smoothstep(.4,.7,vnoise(place*5.3)))*(1.-smoothstep(0.,.3,max(s0,s1)));
+		if(s0>=s1&&s0>=s2){secondary=sandy>.5?(leafy>.5?1.:0.):sand_;share=s0-max(s1,s2);}
+		else if(s1>=s2){secondary=leafy>.5?0.:1.;share=s1-max(s0,s2);}
+		else{secondary=6.;share=s2-max(s0,s1);}
+	}else if(boundary>.04){secondary=adjacent;share=boundary;}
+	bool twice=detail_level>=1.;
+	vec3 lay_p=place*1.3,lay_x=dFdx(lay_p),lay_y=dFdy(lay_p);
+	vec3 a_tex,b_tex,a_detail,b_detail;
+	lay_ground(base,lay_p,lay_x,lay_y,side,drift,twice,a_tex,a_detail);
+	vec3 usual=MEANS[int(base)];
+	float blend=0.;
+	if(share>.01){
+		float fit=secondary==6.?1.9:1.;
+		lay_ground(secondary,lay_p*fit+.37,lay_x*fit,lay_y*fit,side,drift,false,b_tex,b_detail);
+		blend=smoothstep(.06,.94,share+(b_detail.b-a_detail.b)*.7*smoothstep(0.,.2,share)+(warp-.5)*.3*smoothstep(0.,.2,share)*(soil_?0.:1.));
+	}else{b_tex=a_tex;b_detail=a_detail;}
 	vec3 mineral=mix(a_tex,b_tex,blend);
-	vec3 detail=mix(a_detail,vec3(b_detail.g,1.-b_detail.r,b_detail.b),blend);
+	usual=mix(usual,MEANS[int(secondary)],blend);
+	float stones_=secondary==6.?blend:0.;
+	vec3 detail=mix(a_detail,b_detail,blend);
+	if(cap_>.01){
+		vec3 c_tex,c_detail;
+		lay_ground(third,lay_p,lay_x,lay_y,side,drift,false,c_tex,c_detail);
+		float over=smoothstep(.06,.94,cap_+(c_detail.b-detail.b)*.7*smoothstep(0.,.2,cap_)*smoothstep(1.,.8,cap_));
+		mineral=mix(mineral,c_tex,over);
+		usual=mix(usual,MEANS[int(third)],over);
+		detail=mix(detail,c_detail,over);
+		stones_*=1.-over;
+	}
 	// Steep faces: project rock from the side as well as from above, so cliffs carry real texture
 	// instead of a stretched smear, with a finer layer that appears as the camera comes close.
 	float near_f=1.-smoothstep(1.4,4.2,length(VERTEX));
@@ -220,25 +283,25 @@ void fragment(){
 		vec2 planes[3]={tq.zy,tq.xz,tq.xy};
 		for(int i=0;i<3;i++){
 			if(tw[i]<.04)continue;
-			vec2 ra=atlas(rock_id,planes[i]);
-			vec2 rx=dFdx(planes[i])*vec2(.25,.5),ry=dFdy(planes[i])*vec2(.25,.5);
+			vec3 ra=vec3(planes[i],rock_id);
+			vec2 rx=dFdx(planes[i]),ry=dFdy(planes[i]);
 			vec3 c0=textureGrad(ground,ra,rx,ry).rgb;
 			vec3 d0=textureGrad(ground_n,ra,rx,ry).rgb;
 			if(near_f>.01){
-				vec2 rb=atlas(rock_id,planes[i].yx*3.7+.31);
-				c0=mix(c0,c0*(.55+.9*textureGrad(ground,rb,rx.yx*vec2(1.85,7.4),ry.yx*vec2(1.85,7.4)).g),near_f*.7);
-				d0+=(textureGrad(ground_n,rb,rx.yx*vec2(1.85,7.4),ry.yx*vec2(1.85,7.4)).rgb-.5)*near_f*.7;
+				vec3 rb=vec3(planes[i].yx*3.7+.31,rock_id);
+				c0=mix(c0,c0*(.55+.9*textureGrad(ground,rb,rx.yx*3.7,ry.yx*3.7).g),near_f*.7);
+				d0+=(textureGrad(ground_n,rb,rx.yx*3.7,ry.yx*3.7).rgb-.5)*near_f*.7;
 			}
 			rk+=c0*tw[i];
 			rd+=d0*tw[i];
 		}
 		mineral=mix(mineral,rk,rocky);
+		usual=mix(usual,MEANS[int(rock_id)],rocky);
 		detail=mix(detail,rd,rocky);
-	}else if(near_f>.01&&detail_level>=1.){
-		vec2 fuv=uv*5.3;
-		vec3 fd=textureGrad(ground_n,atlas(inset,fuv),dx*5.3,dy*5.3).rgb;
-		detail+=(fd-.5)*near_f*.55;
 	}
+	// How the painted ground differs from its own mean, in light and in hue.
+	vec3 stray=clamp(mineral/usual,vec3(.35),vec3(1.9));
+	vec3 smooth_nm=nm;
 	vec4 gd=vec4(mix(detail.bbb,mineral,.35),detail.b);
 	vec3 tangent=normalize(cross(abs(dir.y)>.94?vec3(0.,0.,1.):vec3(0.,1.,0.),dir));
 	vec3 bump=tangent*(detail.r-.5)+cross(dir,tangent)*(detail.g-.5);
@@ -265,7 +328,7 @@ void fragment(){
 	}
 	NORMAL=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(nm,0.)).xyz);
 	float lat=abs(dir.y);
-	float grain=hash(floor(place*38.));
+	float grain=vnoise(place*38.);
 	vec3 col=COLOR.rgb*(.97+.04*grain);
 	float lava=0.;
 	float winter=(-sin(season)*sign(place.y));
@@ -283,6 +346,7 @@ void fragment(){
 		float basalt=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,facies.w)*(mark==47.?smoothstep(0.,.34,edge):1.);
 		float bog=(mark>99.5||mark>19.5&&mark<29.5)?0.:max(0.,-facies.w);
 		vec3 ink=mix(mineral,detail.bbb,.46);
+		float crags_soon=rocky;
 		float f1=vnoise(place*3.2);
 		float f2=vnoise(place*12.7+2.);
 		float f3=mix(ink.r,gd.g,.5);
@@ -296,21 +360,25 @@ void fragment(){
 		col=mix(col,vec3(.86,.68,.44)*(.72+.44*gd.b+.16*f2),dry*.69);
 		// Desert floor: wind ripples on open sand, darker gravel pavement and pale pans.
 		if(dry>0.){
-		float ripples=sin(dot(place,vec3(97.,31.,57.))+f1*7.+f2*3.)*.5+.5;
-		col*=1.+dry*(1.-smoothstep(.1,.3,slope))*((ripples-.5)*.1*near_d+(smoothstep(.6,.8,f1)-.5)*.12);
-		col=mix(col,vec3(.55,.42,.3)*(.8+.4*gd.r),dry*smoothstep(.7,.85,vnoise(place*4.1+7.))*.35);
+		// The slow swell of the sand in paler and deeper tones, and dunes that turn one side to the light.
+		float calm_=dry*(1.-smoothstep(.1,.3,slope))*(1.-rocky);
+		col*=1.+calm_*(.16*(f1-.5)+.12*(vnoise(place*1.3-6.)-.5));
+		col=mix(col,col*vec3(1.04,.90,.76),calm_*smoothstep(.45,.75,vnoise(place*1.9+7.))*.6);
+		if(calm_>.05&&near_d>.01&&detail_level>=1.&&base==3.){
+			float e=.02;
+			vec3 dq=place*2.1;
+			float d0=dune_field(dq);
+			vec3 g=(vec3(dune_field(dq+vec3(e*2.1,0.,0.)),dune_field(dq+vec3(0.,e*2.1,0.)),dune_field(dq+vec3(0.,0.,e*2.1)))-d0)/e;
+			nm=normalize(nm-(g-nm*dot(g,nm))*.052*calm_*near_d*(1.-.7*stony));
+			NORMAL=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(nm,0.)).xyz);
+			col*=1.+(d0-.42)*.26*calm_;
+		}
 		}
 		// Interleaved patches of upland heather, sunlit grass and wetter hollows.
 		float pasture=meadow*(1.-smoothstep(.10,.30,slope))*(1.-smoothstep(.24,.55,alt));
 		float stems=smoothstep(.31,.73,f2*.52+gd.r*.34+ink.r*.23);
 		col=mix(col,col*vec3(.66,.84,.84),pasture*(1.-stems));
 		col=mix(col,col*vec3(1.16,1.08,.88),pasture*stems);
-		if(near_d>.01 && detail_level>=1.){
-			float flecks=hash(floor(place*174.));
-			float field=smoothstep(.57,.76,.63*f2+.25*gd.g+.17*ink.r);
-			vec3 bloom=mix(vec3(.92,.31,.56),vec3(.99,.78,.28),smoothstep(.47,.58,f1));
-			col=mix(col,bloom,field*pasture*near_d*smoothstep(.82,.99,flecks)*.74);
-		}
 		float range_lat=smoothstep(.06,.53,lat);
 		float spring=max(0.,cos(season)*sign(place.y))*range_lat;
 		float arid=max(0.,-winter)*range_lat*(1.-rain);
@@ -470,7 +538,9 @@ void fragment(){
 		col=mix(col,vec3(.52,.35,.19)*(.8+.4*gd.b),woods*sw.z*tempr*.4*(1.-rain*.5));
 		// Dark loam between stems. Pebbles catch light above the finer soil.
 		float gaps=(1.-smoothstep(.32,.67,detail.b))*(1.-woods*.55);
-		col=mix(col,mineral,(.13+.27*gaps+.22*dry)*near_d);
+		col=mix(col,mineral,(.05+.12*gaps+.16*dry)*near_d);
+		col=mix(col,mineral*mix(vec3(1.),col/max(.08,dot(col,vec3(.333))),.35)*.8,stones_*.6*near_d*(1.-ice));
+		col*=mix(vec3(1.),stray,mix(.62,.55,dry)*near_d*(1.-ice)*(1.-.5*crags_soon));
 		// Small marks of life and weather, each in its own country.
 		if(!alien&&near_d>.01){
 			float open_=(1.-ice)*(1.-marsh)*(1.-smoothstep(.1,.4,COLOR.a))*(1.-smoothstep(.14,.3,slope))*near_d;
@@ -481,30 +551,20 @@ void fragment(){
 			// Drifts of clover, buttercup and daisy through open grass.
 			float bloom=smoothstep(.56,.7,vnoise(place*9.+11.))*(1.-woods)*(1.-dry)*(1.-tund)*open_;
 			if(bloom>0.){
-			float petal=smoothstep(.70,.80,vnoise(place*139.+vec3(3.,9.,1.)));
+			// Single flowers, each a small round head, white, gold or lilac by the drift it stands in.
+			vec3 fl_=cells3(place*96.);
+			float petal=smoothstep(.30,.17,fl_.x)*step(.45,fl_.z)*(1.-smoothstep(3.,8.,length(VERTEX)));
 			vec3 hue=mix(vec3(.93,.90,.80),mix(vec3(.93,.75,.22),vec3(.70,.45,.72),step(.6,vnoise(place*5.-6.))),step(.45,vnoise(place*6.+2.)));
-			col=mix(col,hue,bloom*petal*.8*clamp(1.-sw.w-.5*sw.z,0.,1.));
+			hue*=.8+.3*fl_.z;
+			col=mix(col,hue,bloom*petal*.85*clamp(1.-sw.w-.5*sw.z,0.,1.));
 			}
 			// Moss and needles in patches under trees.
 			if(woods*open_>0.)col=mix(col,mix(vec3(.24,.33,.10),vec3(.40,.29,.16),smoothstep(.42,.6,vnoise(place*21.+5.)))*(.8+.4*gd.b),woods*.38*open_);
-			// Dry pans crack into plates; pale salt gathers in the lowest.
-			if(dry*open_>0.){
-			float pan=smoothstep(.58,.72,vnoise(place*2.9-4.))*dry*(1.-mere)*(1.-smoothstep(.04,.12,slope));
-			if(pan>.02){
-				vec3 sp=place*29.,ip=floor(sp);
-				float d1=9.,d2=9.;
-				for(int i=0;i<27;i++){
-					vec3 o=vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.);
-					vec3 cp=ip+o+texelFetch(lattice,ivec3(ip+o)&ivec3(63),0).gba-sp;
-					float dd=dot(cp,cp);
-					if(dd<d1){d2=d1;d1=dd;}else d2=min(d2,dd);
-				}
-				float plate=smoothstep(.01,.10,sqrt(d2)-sqrt(d1));
-				col=mix(col,mix(vec3(.55,.40,.27),vec3(.84,.71,.53),plate)*(.9+.15*gd.b),pan*(.45+.35*(1.-plate))*open_);
-			}
-			// Dark gravel left lying where the wind has carried off the sand.
-			col=mix(col,vec3(.42,.32,.24)*(.7+.6*gd.g),smoothstep(.6,.72,vnoise(place*4.6+8.))*smoothstep(.5,.62,vnoise(place*83.))*dry*.5*open_);
-			}
+		}
+		// Mud and wet sand round a lake, dark at the water and drying out up the bank.
+		if(mere>.5&&!alien){
+			float damp_=smoothstep(.0,.9,COLOR.a+.5*(f2-.5)+.35*(vnoise(place*29.)-.5));
+			col=mix(col,col*vec3(.56,.55,.50),damp_*(1.-ice)*.85);
 		}
 		float beach=(1.-smoothstep(.002,.034,alt+relief*.016))*(1.-smoothstep(.06,.28,slope));
 		// River beds and their damp banks stay green, not beach sand.
@@ -611,6 +671,16 @@ void fragment(){
 		if(mark==5.||mark==10.||mark==14.||mark==17.||mark==30.||mark>=35.&&mark<=51.||mark==54.||mark==58.||mark>=59.&&mark<=64.)snow=0.;
 		if(alien)snow*=ice;
 		vec3 frost=mix(vec3(.53,.66,.78),vec3(.88,.87,.86),.23+.52*f2+.2*gd.a);
+		if(snow>.01&&detail_level>0.){
+			// Snow lies over the grass and stones: it has its own soft drifts and hides theirs.
+			vec3 s_tone,s_form;
+			lay_ground(7.,lay_p*.8,lay_x*.8,lay_y*.8,side,drift,false,s_tone,s_form);
+			frost=mix(frost,s_tone*(.92+.12*f1),.6);
+			vec3 east_=normalize(cross(abs(dir.y)>.94?vec3(0.,0.,1.):vec3(0.,1.,0.),dir));
+			vec3 lie_=normalize(smooth_nm+(east_*(s_form.r-.5)+cross(dir,east_)*(s_form.g-.5))*near_d*.5);
+			nm=normalize(mix(nm,lie_,snow*(1.-.6*rocky)));
+			NORMAL=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(nm,0.)).xyz);
+		}
 		col=mix(col,frost*(.85+.28*gd.a-.25*cracks),snow);
 		// Glaciers: blue ice tongues filling the hollows of cold ranges, with crevasse bands.
 		float cold=max(ice,tund)*smoothstep(.12,.3,alt);
@@ -1327,7 +1397,7 @@ void fragment(){
 		// Airless ground is dust and rock, struck over and over.
 		float bare=alien?1.-smoothstep(1.0,1.12,own_hue.g/max(.02,max(own_hue.r,own_hue.b))):0.;
 		if(bare>.01){
-			float grain=dot(texture(ground,place.xz*1.7).rgb,w3);
+			float grain=dot(texture(ground,vec3(place.xz*1.7,4.)).rgb,w3);
 			col=mix(col,own_hue*(.62+.42*light+.12*grain),.8*bare);
 			for(int s=0;s<3;s++){
 				float size=s==0?1.6:(s==1?4.3:11.);
