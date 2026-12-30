@@ -491,6 +491,7 @@ func food_spots():
  return []
 
 const PLENTY = 4
+const RIM = [Vector2(-1.3, 0), Vector2(1.3, 0), Vector2(0, -1.3), Vector2(0, 1.3), Vector2(1, 1), Vector2(-1, 1)]
 ## One small mark to a tile: a stalk and how much. Nothing on the open sea, at the rim of the cloud, or over a name.
 func draw_food():
  if globe.height() >= 12: return
@@ -507,9 +508,16 @@ func draw_food():
   var wide = 29.0 if food < 10 else 37.0
   var box = Rect2(pos - Vector2(wide / 2.0, 9), Vector2(wide, 18))
   if covered(box) or taken.any(func(r): return r.intersects(box)): continue
-  plate(box, Color("8fd05c") if food >= PLENTY else Color("8fd05c55"), Color("0f2a24"))
-  draw_texture_rect(GRAIN, Rect2(box.position + Vector2(3, 2.5), Vector2(13, 13)), false)
-  draw_string(ui.BODY, box.position + Vector2(17, 14), str(food), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ui.PALE)
+  # No box behind it: a thin dark edge round stalk and number keeps them clear of sand, grass and snow.
+  # Plenty is told by a brighter, larger number.
+  var rich = food >= PLENTY
+  var size = 17 if rich else 14
+  var grain = Rect2(box.position + (Vector2(-1, 0.5) if rich else Vector2(1, 1.5)), Vector2.ONE * (17.0 if rich else 14.5))
+  for d in RIM: draw_texture_rect(GRAIN, Rect2(grain.position + d, grain.size), false, Color(0, 0, 0, 0.5))
+  draw_texture_rect(GRAIN, grain, false, Color(1.25, 1.25, 1.1) if rich else Color.WHITE)
+  var at = box.position + Vector2(17, 15 if rich else 14)
+  draw_string_outline(ui.BODY, at, str(food), HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.02, 0.07, 0.05, 0.85))
+  draw_string(ui.BODY, at, str(food), HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("d6ff8c") if rich else ui.PALE)
 
 ## Whether a label may stand on a tile: its people have found it, and the cloud has lifted from it. A scenario can open on
 ## charts of the whole world, and its ground is then uncovered over the first moments.
