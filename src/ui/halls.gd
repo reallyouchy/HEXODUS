@@ -139,7 +139,7 @@ static func afloat(h, mid, wide):
  for j in 24: h.half(mid, wide - 1.0 - j * 1.2, Color(k_.pit, 0.095))
  # The floor is deep space: near black, with a breath of violet and blue about the rings and a thin dust of stars.
  for j in 40:
-  var c = Color("1d2f5c").lerp(Color("44245c"), smoothstep(0.15, 0.85, (j + 0.5) / 40.0))
+  var c = Color("111d3e").lerp(Color("2a1540"), smoothstep(0.15, 0.85, (j + 0.5) / 40.0))
   wash(h, mid, 90.0, wide * 0.55, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c, c.lerp(k_.pit, 0.7), 1)
   wash(h, mid, wide * 0.55, wide - 14.0, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lerp(k_.pit, 0.7), k_.pit, 1)
  for j in 150:
