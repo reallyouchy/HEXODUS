@@ -46,6 +46,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Colors** chosen for a civilization last for that game only.
 - **The council** has fifteen halls, one for each age. After the Information hall come a teal station, a hall of white and gold over blue space, and at last dark tiers over a purple galaxy.
 - **To look at**: natural disasters are drawn anew. Rivers are slimmer, and the lesser ones lie shallower in the land.
+- **Smoother turns.** Towns, ground and the moves of the others are worked out a little at a time, so the picture stands still far less when a turn ends in a large world, and the camera moves more evenly.
 
 ## New in 0.62.0
 

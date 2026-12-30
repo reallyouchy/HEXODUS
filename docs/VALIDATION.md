@@ -4,7 +4,9 @@
 | --- | --- |
 | `compile`, `v63` (new) | Pass: farms in the desert, lakes, works and wonders that go out of use, colors for one game |
 | Tests that touch what changed | Most pass, `campaign`, `disasters`, `perils`, `space` and `outland` among them. `arsenal`, `statecraft`, `realm`, `v56_unlocks`, `companies`, `models`, `hearths`, `riverlands`, `systems`, `v53_realm` and `v53_town` fail, all of them on 0.62.0 too. `cities` had to learn that Libraries and others now end |
-| Stills | Looked at: the fifteen council halls and the disasters |
+| With the speed work and the rivers joined | `compile`, `v63`, `smoke`, `disasters` and `rivers` pass. The other tests did not run again on the joined version |
+| Speed | Measured on the speed branch alone, see PERFORMANCE-PROMPT.md |
+| Stills | Looked at: the fifteen council halls, the disasters and the rivers, each before all was joined |
 
 Not checked: opening an old save, a long campaign, multiplayer, and a real graphics card.
 

@@ -1462,6 +1462,7 @@ func rebuild():
  if mode != "surface" and surface and surface.visible: lift_off()
  clear_ui()
  ui.wear("Defeat" if modal == "Victory" and not (sim.winner >= 0 and sim.winner < sim.humans) else modal if modal else ("Space" if mode in ["solar", "galaxy", "cosmos", "surface"] else ""))
+ atlas.books.clear()
  atlas.visible = mode == "play" and modal == "" and not cine
  if mode != "title" and sim and not cine and sim.sparked and not watching(): tell_sparks.call_deferred()
  if mode == "play" and modal == "" and not cine and sim.Scenario.on(sim) and sim.options.scenario.get("mail", []): (func(): if modal == "" and not cine and mode == "play": open("Dispatch")).call_deferred()
@@ -2812,9 +2813,13 @@ func next_turn():
  if staged_:
   g.scape.gentle = true
   await get_tree().process_frame
-  g.rebuild()
+  await g.rebuild_spread()
   await get_tree().process_frame
   lay_domes(g, sim.system.bodies[2].name)
+  await get_tree().process_frame
+  # Weighing the rivals is kept for the turn, so that the panels below find it done.
+  news("Victory")
+  await get_tree().process_frame
   atlas.rebuild()
   map_due = 0
   rebuild()
@@ -6491,7 +6496,8 @@ func place_habitats():
 const Skydome = preload("res://src/skydome.gd")
 func lay_domes(globe, place):
  var stand = {}
- for f in sim.players: for i in sim.Terraform.domes(sim, f, place): if f.id == sim.p.id or mode == "surface" or i in sim.p.seen: stand[i] = globe == surface and i not in sim.outposts(f, place)
+ var home_ = sim.Terraform.standing(sim) if sim.Terraform.home(sim, place) else null
+ for f in sim.players: for i in (home_.get(f.id, []) if home_ != null else sim.Terraform.domes(sim, f, place)): if f.id == sim.p.id or mode == "surface" or i in sim.p.seen: stand[i] = globe == surface and i not in sim.outposts(f, place)
  var air = globe.shell.get_node_or_null("Skydomes")
  if air == null:
   if stand.is_empty(): return

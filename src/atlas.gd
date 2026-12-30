@@ -150,6 +150,19 @@ func covered(rect):
 ## The residents of a city in a ring. In your own it fills green toward the next one, stands yellow when nothing grows, and
 ## turns orange and then red as hunger takes hold. Others wear their own colour.
 const HUNGER = [Color("67d87a"), Color("f0cd4a"), Color("f0954c"), Color("e2574c")]
+## The names are drawn anew in every picture while the camera moves, but the books of a city do not change with the view.
+## What they say is kept for a fifth of a second, and thrown away whenever the panels are built anew (rebuild in main.gd).
+const KEPT = 200
+var books = {}
+func book(c, k, work: Callable):
+ var now = Time.get_ticks_msec()
+ var key = [c.at, k]
+ var e = books.get(key)
+ if e != null and now < e[0] and is_same(e[1], c): return e[2]
+ var out = work.call()
+ # Not all at once: each city's page runs out at a moment of its own.
+ books[key] = [now + KEPT + c.at % 7 * 12, c, out]
+ return out
 func hunger(c):
  var spare = game.income(c)[0]
  var grow = game.Life.growth(game, c, spare)
@@ -161,7 +174,7 @@ func people_ring(hub, c, tone = null):
  draw_circle(hub, 15, Color("0d2b30e8"))
  draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
  if c.get("owner", -1) == game.active and tone == null:
-  var state = hunger(c)
+  var state = book(c, 0, func(): return hunger(c))
   if state[0] > 0.0: draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * state[0], 40, state[1], 3.5, true)
  else: draw_arc(hub, 13, 0, TAU, 40, Color(tone if tone != null else Arms.main(game, c.owner), 0.8), 2.0, true)
  draw_string(ui.BODY, hub + Vector2(-13, 5), str(c.pop), HORIZONTAL_ALIGNMENT_CENTER, 26, 13 if c.pop < 100 else 11, ui.PALE)
@@ -656,8 +669,9 @@ func _draw():
   if c.owner == game.active and c.job:
    # What is being made, in a ring that fills, and the turns it still needs.
    var hub = Vector2(box.end.x + 19, box.get_center().y)
-   var cost = float(maxi(1, game.city_cost(c, c.job)))
-   var rate = maxi(1, game.income(c)[1])
+   var page = book(c, 1, func(): return [float(maxi(1, game.city_cost(c, c.job))), maxi(1, game.income(c)[1])])
+   var cost = page[0]
+   var rate = page[1]
    draw_circle(hub, 15, Color("0d2b30e8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * clampf(game.progress(c) / cost, 0.0, 1.0), 40, ui.SEA, 3.5, true)

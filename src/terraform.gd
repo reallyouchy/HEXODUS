@@ -59,9 +59,20 @@ static func frame(sim, place): return sim.world if home(sim, place) else sim.wor
 
 ## The sky domes of a people at a place, by the tile each stands on.
 static func domes(sim, f, place):
- if home(sim, place): return range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].improvement == DOME and sim.world.tiles[i].owner == f.id)
+ if home(sim, place): return standing(sim).get(f.id, [])
  var patch = sim.worlds(f).get(place, {}).get("patch", {}) if f.has("space") else {}
  return patch.keys().filter(func(i): return patch[i].get("dome", false))
+
+## Every sky dome at home by its owner, found in one walk over the world, however many peoples are asked about.
+static func standing(sim) -> Dictionary:
+ var out = {}
+ var i: int = 0
+ for t: Dictionary in sim.world.tiles:
+  if t.improvement == DOME:
+   if not out.has(t.owner): out[t.owner] = []
+   out[t.owner].append(i)
+  i += 1
+ return out
 
 ## Every tile under those domes, and the dome it answers to.
 static func cover(sim, f, place):
@@ -77,7 +88,9 @@ static func cover(sim, f, place):
  return out
 
 static func dome_over(sim, f, place, tile):
- for i in frame(sim, place).rings(tile, REACH): if i in domes(sim, f, place): return i
+ var own = domes(sim, f, place)
+ if own.is_empty(): return -1
+ for i in frame(sim, place).rings(tile, REACH): if i in own: return i
  return -1
 
 ## At home the tiles under any dome are marked, so that storms, foul air and the sea know it at a glance.

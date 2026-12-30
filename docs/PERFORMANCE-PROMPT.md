@@ -55,3 +55,33 @@ Same machine, same saves, before and after. The machine has no graphics card, so
 - `stage_view` still spends most of its time preparing shaders and textures on the first visit to a ruler. That is the next place to look, on a computer with a graphics card.
 - Not measured: frame rate on real graphics hardware.
 - `tests/seams.gd` fails on 0.23.0 and 0.24.0 alike, with the same numbers: one lone island's edge steps by 0.10. It was left alone, because mending it would change the land.
+
+## After 0.62.0: the end of a turn and the moving camera
+
+Same machine and saves, before and after, without a graphics card. "Longest frame" is the longest time the picture stood still.
+
+| | 0.62.0 | Now |
+|---|---|---|
+| Longest frame while a turn ends, 163 cities, three turns | 2.6, 6.1, 6.8 s | 0.37, 0.42, 0.38 s |
+| Longest frame while a turn ends, 117 cities, three turns | 2.9, 2.4, 3.2 s | 0.64, 0.33, 0.40 s |
+| Whole end of turn, 163 cities, three turns | 17.0, 22.2, 19.8 s | 16.9, 15.5, 10.0 s |
+| Longest frame while towns catch up afterwards | 0.51 to 0.67 s | 0.22 to 0.37 s |
+| Mean frame while towns catch up afterwards | 151 to 201 ms | 15 to 76 ms |
+| Time until every town has caught up | 12 to 18 s | 13 to 39 s |
+| Camera moving, 163 cities: longest frame at three heights | 114, 93, 86 ms | 54, 32, 29 ms |
+| Camera moving, 163 cities: slowest one frame in a hundred | 46, 79, 78 ms | 42, 27, 27 ms |
+| Camera moving, 163 cities: mean frame | 25.0, 16.5, 15.2 ms | 22.8, 12.5, 12.1 ms |
+
+Old and new ran side by side under the same load, four copies at once for the turns and two for the camera, so read the comparison and not the seconds. The last mending of the order in which ground is cut came after these runs and left the times within a tenth of a second. State, buildings, ground, roads, tile heights and town centres agree with 0.62.0 after each of three turns on both saves.
+
+- **Towns** (`townscape.gd`, `refresh` and `furnish`): the work is cut into bites of 6 to 30 ms, by the length of the last frame. `await rest()` marks a place where it may stop. The old town stays until the new one and its ground are finished, then both change in the same frame. A second change while work is under way sets `again`. In tests and without streaming everything still runs in one go.
+- **Ground under towns** (`globe.gd`, `reground_soon` and `relay_step`): cut a few milliseconds a frame and put in place together, in the same order as before, because the first tile cut decides the points that both sides of an edge share.
+- **Cloud bank at the edge of the known world**: the heads over each tile are kept (`tile_heads`, `bank_rim`). Turning the globe only chooses among them. `paint` and `build_world` empty them.
+- **Sky domes** (`terraform.gd`, `standing`): one walk over the world instead of one for each people.
+- **The round of the peoples** (`society.gd`, `pause`): it may stop between two cities. The figures kept for the round are put aside meanwhile, so nothing drawn in between can change them.
+- **The view after a turn** (`rebuild_spread`): fog, borders, scars, animals and towns take a frame each. The buttons are covered meanwhile, as before.
+- **City names** (`atlas.gd`, `book`): hunger and the turns left are kept for a fifth of a second and thrown away at every `rebuild` in `main.gd`.
+- All towns together take longer to catch up after a turn, because they no longer hold up the picture.
+- With turns ended while towns are still being built, rules and roads agree as well. Small details of a few buildings and the last decimals of a few tiles then depend on how the work was split into frames, as they did in 0.62.0.
+- Pictures of old and new, drawn in software, show the same land, towns, borders and clouds. The web build exports and opens on the title without errors.
+- Left over: the panel of an open city (`city_production`, about 0.1 s each time it is built), and `survey_lanes` with `quick_tree` (about 0.15 s, once when the roads change).

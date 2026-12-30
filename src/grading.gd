@@ -42,6 +42,8 @@ func _init(scape):
  g = scape.g
 
 func clear():
+ hushed = false
+ unsaid.clear()
  plots.clear()
  nets.clear()
  maps.clear()
@@ -456,6 +458,14 @@ func bake(id):
   layer[id] = free.pop_back()
  upload(id)
 
+## While a town is built over several frames its new ground is worked out but not yet shown.
+var hushed = false
+var unsaid = {}
+func speak():
+ hushed = false
+ for id in unsaid: if maps.has(id) and layer.has(id): upload(id)
+ unsaid.clear()
+
 ## Bake what is waiting, and say which tiles have changed since the last time.
 func settle_down():
  for id in stale.keys(): bake(id)
@@ -480,9 +490,16 @@ func grow():
  g.terrain_mat.set_shader_parameter("plot_maps", tex)
  g.terrain_mat.set_shader_parameter("plot_frames", frames)
  g.terrain_mat.set_shader_parameter("plot_half", HALF)
- for id in layer: upload(id)
+ # The new card is blank, so everything goes on it at once.
+ var quiet = hushed
+ hushed = false
+ for id in layer: if maps.has(id): upload(id)
+ hushed = quiet
 
 func upload(id):
+ if hushed:
+  unsaid[id] = true
+  return
  var img = image(maps[id])
  img.convert(Image.FORMAT_RGBAH)
  tex.update_layer(img, layer[id])
