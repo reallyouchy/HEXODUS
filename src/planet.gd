@@ -3408,7 +3408,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    # Dry country turns green beside it, as round an oasis, and the green breaks up into the sand.
    var parched: float = smoothstep(0.1, 0.6, facies.x)
    if parched > 0.0:
-    var fringe: float = 1.0 - smoothstep(0.15, 0.34, x + minf(0.7 * maxf(x, 0.0), 0.08) * clampf(detail.get_noise_3dv(v * 4.0) + 0.5 * detail.get_noise_3dv(v * 11.0), -1.0, 1.0))
+    var fringe: float = 1.0 - smoothstep(0.0, 0.27, x + minf(0.9 * maxf(x, 0.0), 0.1) * clampf(detail.get_noise_3dv(v * 4.0) + 0.5 * detail.get_noise_3dv(v * 11.0), -1.0, 1.0))
     verdure = maxf(verdure, parched * fringe)
    # Only the bed is sand.
    var bed_: float = 0.8 * (1.0 - smoothstep(-0.12, -0.05, x))
@@ -3583,7 +3583,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var arid: float = 0.0 if not visual or canyon else 1.0 if t.bio == "Desert" else smoothstep(0.35, 0.8, facies.x)
   if arid > 0.0:
    var broad: float = 0.4 if t.get("navigable", false) else 0.28
-   var silt: float = 1.0 - smoothstep(drawn + 0.12 * broad, drawn + 0.42 * broad, d + 0.07 * detail.get_noise_3dv(v * 4.0) + 0.04 * detail.get_noise_3dv(v * 11.0))
+   # From the water outward the green thins slowly, in tongues, and never ends in a line.
+   var silt: float = 1.0 - smoothstep(drawn, drawn + 0.52 * broad, d + 0.07 * detail.get_noise_3dv(v * 4.0) + 0.05 * detail.get_noise_3dv(v * 11.0))
    var moist: float = arid * silt * (1.0 - 0.6 * upland)
    wet = maxf(wet, 0.03 * moist)
    verdure = maxf(verdure, minf(1.0, moist * 1.15))
@@ -3605,7 +3606,10 @@ func sample(v: Vector3, c: int, visual: bool = false):
   # The very green of an oasis.
   wet = maxf(wet, 0.03 * verdure)
   # On another world it is as green as whatever grows there.
-  col = col.lerp(palette.get("Oasis", Color(0.3, 0.44, 0.18)) * wsum, verdure * 0.75)
+  # Between the green and the sand lies a belt of dry grass, in a colour halfway.
+  var turf: Color = palette.get("Oasis", Color(0.3, 0.44, 0.18))
+  col = col.lerp((turf.lerp(Color(0.62, 0.57, 0.33), 0.75) if palette.is_empty() else turf) * wsum, smoothstep(0.0, 0.5, verdure) * 0.5)
+  col = col.lerp(turf * wsum, smoothstep(0.25, 1.0, verdure) * 0.75)
   facies.x *= 1.0 - 0.85 * verdure
  for spring: Array in about.springs:
   var d: float = v.distance_to(spring[0]) / spacing
@@ -3614,8 +3618,8 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var rim: float = 0.17 + 0.05 * detail.get_noise_3dv(v * 7.0)
   var pond: float = 1.0 - smoothstep(rim - 0.03, rim + 0.01, d)
   # Grass follows the damp ground out in tongues and thins into the sand.
-  var green: float = 1.0 - smoothstep(rim + 0.03, 0.36, d + 0.14 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
-  green *= 1.0 - smoothstep(0.34, 0.46, d)
+  var green: float = 1.0 - smoothstep(rim, 0.37, d + 0.14 * detail.get_noise_3dv(v * 4.0) + 0.06 * detail.get_noise_3dv(v * 11.0))
+  green *= 1.0 - smoothstep(0.28, 0.44, d)
   h = maxf(h, lerpf(lvl + 0.005 + 0.006 * smoothstep(rim, rim + 0.12, d), h, smoothstep(0.3, 0.45, d)))
   h = lerpf(h, lvl - 0.005 - 0.011 * (1.0 - smoothstep(0.0, rim, d)), pond)
   wet = maxf(wet, maxf(pond, 0.03 * green))

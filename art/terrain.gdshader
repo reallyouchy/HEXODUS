@@ -342,7 +342,9 @@ void fragment(){
 		col=mix(shelf,foreign>.5?bank_tone*.42:vec3(.13,.24,.36),smoothstep(.02,.22,depth));
 		col=mix(col,foreign>.5?bank_tone*.16:vec3(.05,.09,.18),smoothstep(.25,.5,depth));
 	}else{
-		float dry=smoothstep(.26,.96,facies.x);
+		// Where green ground meets sand the two mingle in tufts and patches, rather than along a line.
+		float tufts=.55*(vnoise(place*19.+3.)-.5)+.45*(vnoise(place*47.)-.5)+.35*(gd.g-.5);
+		float dry=smoothstep(.26,.96,facies.x+(alien?0.:tufts*1.5*smoothstep(.2,.5,facies.x)*(1.-smoothstep(.8,1.,facies.x))));
 		// Permanent ice only on true ice caps; tundra (mid values) gets its own living palette.
 		float ice=smoothstep(.7,.96,facies.y);
 		float tund=smoothstep(.38,.5,facies.y)*(1.-smoothstep(.66,.84,facies.y));

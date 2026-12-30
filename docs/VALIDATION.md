@@ -1,3 +1,15 @@
+# 0.62.0
+
+| Check | Result |
+| --- | --- |
+| `v62`, `legions` (new) | Pass: eclipses, divisions, pillage, trade in war, holy cities, even ores, merchants and escorts, supply, spawns, and 800 different alien companies |
+| Turns drawn in stages | 25 turns with and without the pauses end in the same state on one world. The longest standstill at turn 130 fell from 1.3 and 1.9 seconds to 0.4 and 0.7 on two turns measured, on a slow machine without a graphics card |
+| The sweep of the defeat cinematic | Over 24 patches of known land it stood over the unknown in 3 of 14400 steps, on patches with holes cut into them |
+| Stills | Looked at: council halls, borders, shield badges, autumn woods, alien companies and animals, bare desert, and green banks along rivers, great rivers and lakes in a desert |
+| The `tests/test.sh` list | 76 pass. `gifts`, `arsenal`, `planet`, `systems`, `heritage`, `riverlands`, `seams`, `reach_shots`, `coverage`, `companies`, `companies_replay`, `hearths`, `pass_shots`, `menus`, `models`, `v53_realm` and `v53_town` fail, all of them on 0.61.0 too. After the last changes to river banks and the technology window only the tests of terrain and windows ran again |
+
+Not checked: merchants walking and the defeat cinematic with the eye, a long campaign, multiplayer, and a real graphics card.
+
 # 0.61.0
 
 | Check | Result |

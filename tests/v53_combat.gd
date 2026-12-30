@@ -167,6 +167,7 @@ func names():
 	var a = sim.spawn(0, "Galley", 0)
 	a.force = 4
 	check(sim.unit_name(a) == "Galley fleet", sim.unit_name(a))
+	if "Hierarchy" not in sim.p.tech: sim.p.tech.append("Hierarchy")
 	var b = sim.spawn(0, "Archers", 5)
 	var d = sim.spawn(0, "Archers", 9)
 	check(sim.Bands.merger(sim, b, d)[1].contains("a division") and sim.Bands.merger(sim, b, a).is_empty(), "what joining up would make")

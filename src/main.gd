@@ -4657,6 +4657,12 @@ func click_tech(hit, at):
   tree_last = ""
   # It is in the queue already, so a second click only closes the window.
   if hit in sim.p.get("ahead", []): return decided()
+  # What lies further off is queued with everything on the way to it, the cheapest first, and the window stays.
+  if sim.lore.road_to(sim.p, hit).size() > 1:
+   sim.queue_study(hit, not Input.is_key_pressed(KEY_SHIFT))
+   sfx("select")
+   toast("%d technologies queued on the way to %s   ·   first %s" % [sim.lore.itinerary(sim.p).size(), hit, sim.p.target])
+   return rebuild()
   return learn_tech(hit)
  tree_last = hit
  tree_spot = at
