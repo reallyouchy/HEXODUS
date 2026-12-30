@@ -1,3 +1,13 @@
+# 0.63.0
+
+| Check | Result |
+| --- | --- |
+| `compile`, `v63` (new) | Pass: farms in the desert, lakes, works and wonders that go out of use, colors for one game |
+| Tests that touch what changed | Most pass, `campaign`, `disasters`, `perils`, `space` and `outland` among them. `arsenal`, `statecraft`, `realm`, `v56_unlocks`, `companies`, `models`, `hearths`, `riverlands`, `systems`, `v53_realm` and `v53_town` fail, all of them on 0.62.0 too. `cities` had to learn that Libraries and others now end |
+| Stills | Looked at: the fifteen council halls and the disasters |
+
+Not checked: opening an old save, a long campaign, multiplayer, and a real graphics card.
+
 # 0.62.0
 
 | Check | Result |
