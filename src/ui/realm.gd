@@ -228,7 +228,7 @@ class Chamber extends Control:
  const WOOD = Color("6b4527")
  const DARK = Color("3b2414")
  const GOLD = Color("d9b36c")
- ## In the three space ages the hall is a station of its own: two banks of floating platforms round a world, a sun or the galaxy.
+ ## In the three space ages the hall is a station of its own: two banks of floating platforms round the sun, the galaxy or the cosmic web.
  var space:
   get: return age >= LOOKS.size()
  ## One half circle, parted down the middle: peoples fill the left of it, city states the right.
@@ -246,7 +246,7 @@ class Chamber extends Control:
   if space:
    station(mid, wide)
    for s in spots: seat(s, mid)
-   # A dark plate under the title of each officer, so that it reads over a world or a sun.
+   # A dark plate under the title of each officer, so that it reads over whatever shines there.
    for s in spots: if s.size() > 4:
     var first = s[2] >= 30.0
     var wide_ = 58.0 if first else 88.0
@@ -477,7 +477,7 @@ class Chamber extends Control:
    var at = mid + Vector2.from_angle(PI + rng.randf() * PI) * sqrt(rng.randf()) * (wide - 16)
    draw_circle(at, rng.randf_range(0.4, 1.5), Color(Color("cfe4ff").lerp(Color("ffdcb0"), rng.randf()), rng.randf_range(0.25, 0.9)))
   if age <= 12: orbits(mid, wide, glow)
-  elif age == 13: suns(mid, wide, rng)
+  elif age >= 14: web(mid, 124.0, wide - 22.0, PI + 0.03, TAU - 0.03, 95, rng, 1.0)
   # The hull: plated metal with lamps set in it.
   draw_arc(mid, wide - 7, PI, TAU, 180, beam(3), 14.0, true)
   draw_arc(mid, wide - 1, PI, TAU, 180, Color("8fa3c8"), 1.5, true)
@@ -501,17 +501,16 @@ class Chamber extends Control:
     for e in [a1 if side == 0 else a0]:
      var u = Vector2.from_angle(e)
      draw_line(mid + u * (r - px - 9), mid + u * (r + px + 9), Color(tone, 0.8), 2.0, true)
-  if age >= 14:
+  if age == 13:
+   # Ribs of a dome of glass, closed over the seats.
+   for j in 13: draw_line(mid + Vector2.from_angle(PI + PI * j / 12.0) * 120, mid + Vector2.from_angle(PI + PI * j / 12.0) * (wide - 14), Color(glow, 0.13), 1.5, true)
+   for j in 4: draw_arc(mid, lerpf(170.0, wide - 60.0, j / 3.0), PI, TAU, 90, Color(glow, 0.1), 1.2, true)
    # Arms of the galaxy sweep over the whole hall.
    for j in 1800:
     var f = pow(rng.randf(), 0.6)
     var a = f * 4.4 + PI * (j % 2) + rng.randfn(0.0, 0.2)
     var at = mid + Vector2.from_angle(a) * f * (wide - 20)
     if at.y < mid.y - 2: draw_circle(at, rng.randf_range(0.5, 1.7), Color(Color("ffe6bd").lerp(tone_of(f), f), 0.5))
-  elif age >= 13:
-   # Ribs of a dome of glass, closed over the seats.
-   for j in 13: draw_line(mid + Vector2.from_angle(PI + PI * j / 12.0) * 120, mid + Vector2.from_angle(PI + PI * j / 12.0) * (wide - 14), Color(glow, 0.13), 1.5, true)
-   for j in 4: draw_arc(mid, lerpf(170.0, wide - 60.0, j / 3.0), PI, TAU, 90, Color(glow, 0.1), 1.2, true)
   draw_line(mid - Vector2(wide, 0), mid + Vector2(wide, 0), Color("8fa3c8"), 2.0, true)
   # Bridges of light cross the gulf between the two banks.
   for e in [PI * 1.5]:
@@ -520,10 +519,10 @@ class Chamber extends Control:
    draw_line(mid + u * 112, mid + u * (wide - 15), Color(glow, 0.13), 24.0, true)
    for x in [-12, 12]: draw_line(mid + u * 112 + over * x, mid + u * (wide - 15) + over * x, Color(glow, 0.75), 1.4, true)
    for k in range(122, int(wide) - 18, 16): draw_line(mid + u * k - over * 8, mid + u * k + over * 8, Color(glow, 0.3), 1.4, true)
-  # Under the officers: the home world, a sun, or the galaxy, as far as the age reaches.
+  # Under the officers: the sun, the galaxy, or the web of all galaxies, as far as the age reaches.
   draw_circle(mid, 114, Color("0b1228"), true, -1.0, true)
-  if age <= 12: world(mid, rng)
-  elif age == 13: sun(mid)
+  if age <= 12: sun(mid)
+  elif age >= 14: web(mid, 4.0, 102.0, 0.0, TAU, 44, rng, 0.62)
   else:
    for k in 5: draw_circle(mid, 100 - k * 18, Color(0.35, 0.55, 1.0, 0.05 + 0.02 * k), true, -1.0, true)
    for k in 90:
@@ -539,57 +538,61 @@ class Chamber extends Control:
    var u = Vector2.from_angle(TAU * k / 36.0)
    draw_line(mid + u * 104, mid + u * (108 if k % 3 else 100), Color(glow, 0.7), 1.2, true)
 
- ## The planetary hall hangs in orbit: rings of satellites round the world, and its moon.
+ ## The planetary hall lies in the plane of the home system: its planets go round the sun in the middle.
+ const PLANETS = [[Color("b9a58e"), 6.0, 1.86, false], [Color("e6c07a"), 9.0, 1.3, false], [Color("4f9be0"), 10.0, 1.62, false], [Color("d2694a"), 8.0, 1.2, false], [Color("d9a878"), 19.0, 1.38, false], [Color("e8d3a0"), 15.0, 1.74, true], [Color("8fd8e0"), 12.0, 1.13, false]]
  func orbits(mid, wide, glow):
-  for j in 4:
-   var r = lerpf(150.0, wide - 40.0, j / 3.0)
-   for k in 60: draw_arc(mid, r, PI + PI * k / 60.0, PI + PI * (k + 0.55) / 60.0, 5, Color(glow, 0.3), 1.2, true)
-   for k in 3 + j:
-    var a = PI + PI * fposmod(0.17 + 0.29 * j + (k + 0.3) / (3.0 + j), 1.0)
-    var at = mid + Vector2.from_angle(a) * r
-    var u = Vector2.from_angle(a).orthogonal()
-    # A satellite between its two panels.
-    draw_line(at - u * 9, at + u * 9, Color("5f8fd8"), 4.0, true)
-    draw_circle(at, 3.2, Color("e6eef8"), true, -1.0, true)
-  var moon = mid + Vector2.from_angle(PI * 1.31) * 205.0
-  draw_circle(moon, 19, Color("c4c8ce"), true, -1.0, true)
-  for e in [[-6, -5, 4.5], [5, 3, 5.5], [-4, 8, 3.0], [8, -8, 2.6]]: draw_circle(moon + Vector2(e[0], e[1]), e[2], Color("979ca6"), true, -1.0, true)
-  draw_arc(moon, 18.5, 0, TAU, 40, Color(1, 1, 1, 0.5), 1.2, true)
+  for j in PLANETS.size():
+   var row = PLANETS[j]
+   var r = lerpf(138.0, wide - 42.0, j / float(PLANETS.size() - 1))
+   draw_arc(mid, r, PI, TAU, 140, Color(glow, 0.26), 1.2, true)
+   var at = mid + Vector2.from_angle(PI * row[2]) * r
+   # The trail it leaves along its way.
+   for k in 14: draw_arc(mid, r, PI * row[2] - 0.03 * (k + 1), PI * row[2] - 0.03 * k, 4, Color(row[0], 0.6 * (1.0 - k / 14.0)), 2.0, true)
+   draw_circle(at, row[1] + 3.0, Color(row[0], 0.16), true, -1.0, true)
+   draw_circle(at, row[1], row[0].darkened(0.45), true, -1.0, true)
+   # Its day side faces the sun.
+   for k in 5: draw_circle(at + (mid - at).normalized() * row[1] * 0.07 * (k + 1), row[1] * (0.92 - 0.08 * k), row[0].darkened(0.3 - 0.07 * k), true, -1.0, true)
+   if row[3]:
+    draw_set_transform(at, 0.45, Vector2(1.0, 0.34))
+    for x in 2: draw_arc(Vector2.ZERO, row[1] * (1.55 + 0.3 * x), 0, TAU, 50, Color("f2e2b8", 0.75), 2.4, true)
+    draw_set_transform(Vector2.ZERO)
 
- ## The home world from above: seas, land, cloud and the thin blue of its air.
- func world(mid, rng):
-  for k in 6: draw_circle(mid, 111 - k * 2.2, Color(0.4, 0.75, 1.0, 0.07), true, -1.0, true)
-  for k in 12: draw_circle(mid + Vector2(-2.2, -2.6) * k, 98 - k * 5.0, Color("123f78").lerp(Color("2f86c0"), k / 11.0), true, -1.0, true)
-  for land in [[-46, -38, 34, 24], [-30, 26, 24, 32], [38, -30, 32, 25], [48, 26, 22, 27], [2, -74, 30, 9], [6, 70, 26, 9]]:
-   var shape = PackedVector2Array()
-   var seed_ = float(land[0]) * 0.7 + land[1]
-   for k in 40:
-    var a = TAU * k / 40.0
-    var rough = 1.0 + 0.16 * sin(a * 3.0 + seed_) + 0.1 * sin(a * 7.0 + seed_ * 2.0) + 0.05 * sin(a * 13.0 + seed_)
-    shape.append(mid + (Vector2(land[0], land[1]) + Vector2(cos(a) * land[2], sin(a) * land[3]) * rough).limit_length(96.0))
-   draw_colored_polygon(shape, Color("4c8a4c"))
-   var heart_ = PackedVector2Array()
-   var c = mid + Vector2(land[0], land[1])
-   for q in shape: heart_.append(c + (q - c) * 0.55)
-   draw_colored_polygon(heart_, Color("a99a5c", 0.75))
-  for k in 11:
-   var a = rng.randf() * TAU
-   var r = rng.randf_range(20.0, 90.0)
-   draw_arc(mid, r, a, a + rng.randf_range(0.35, 0.9), 24, Color(1, 1, 1, 0.34), rng.randf_range(3.0, 6.5), true)
-  draw_arc(mid, 98, 0, TAU, 110, Color("9fd8ff"), 2.6, true)
-
- ## The stellar hall looks out on other suns, joined into constellations.
- func suns(mid, wide, rng):
-  var last = Vector2.ZERO
-  for k in 26:
-   var at = mid + Vector2.from_angle(PI + PI * (k + rng.randf_range(0.2, 0.8)) / 26.0) * rng.randf_range(170.0, wide - 40.0)
-   if k % 5: draw_line(last, at, Color("ffd9a0", 0.28), 1.0, true)
-   last = at
-   var tone = [Color("ffd27a"), Color("bcd6ff"), Color("ff9a6a"), Color("fff4dc")][k % 4]
-   var r = rng.randf_range(2.2, 4.6)
-   for j in 3: draw_circle(at, r * (3.4 - j), Color(tone, 0.1), true, -1.0, true)
-   for x in [Vector2.RIGHT, Vector2.DOWN]: draw_line(at - x * r * 3.2, at + x * r * 3.2, Color(tone, 0.5), 1.0, true)
-   draw_circle(at, r, tone, true, -1.0, true)
+ ## The cosmic web: threads of galaxies between the knots where clusters gather, and the dark voids they leave.
+ func web(mid, inner, outer, a0, a1, n, rng, size_):
+  var knots = []
+  # In the half circle of the hall nothing hangs below the floor line.
+  var floor_ = mid.y - 6.0 if a0 > 0.0 else INF
+  var kept = func(q): return Vector2(q.x, minf(q.y, floor_))
+  # The knots keep their distance from each other, which is what opens the voids.
+  for k in n * 14:
+   var at = Vector2.from_angle(rng.randf_range(a0, a1)) * sqrt(rng.randf_range(inner * inner, outer * outer))
+   if knots.all(func(q): return q.distance_to(at) > outer * 1.15 / sqrt(n)): knots.append(at)
+   if knots.size() >= n: break
+  var done = {}
+  for j in knots.size():
+   var near = range(knots.size())
+   near.sort_custom(func(a, b): return knots[a].distance_squared_to(knots[j]) < knots[b].distance_squared_to(knots[j]))
+   for i in near.slice(1, 4):
+    var key = Vector2i(mini(i, j), maxi(i, j))
+    if done.has(key): continue
+    done[key] = true
+    var a = knots[j]
+    var b = knots[i]
+    var bend = (b - a).orthogonal() * rng.randf_range(-0.16, 0.16)
+    var line = PackedVector2Array()
+    for k in 13:
+     var f = k / 12.0
+     line.append(kept.call(mid + a.lerp(b, f) + bend * sin(f * PI)))
+    draw_polyline(line, Color("8a5cff", 0.1), 9.0 * size_, true)
+    draw_polyline(line, Color("c79bff", 0.2), 3.5 * size_, true)
+    draw_polyline(line, Color("ffc9f4", 0.42), 1.1, true)
+    for k in int(a.distance_to(b) / 3.4):
+     var f = rng.randf()
+     draw_circle(kept.call(mid + a.lerp(b, f) + bend * sin(f * PI) + Vector2(rng.randfn(), rng.randfn()) * 2.2 * size_), rng.randf_range(0.5, 1.3), Color(Color("ffd9f6") if k % 3 else Color("9ab8ff"), 0.8), true, -1.0, true)
+  for j in knots.size():
+   var r = rng.randf_range(2.0, 4.6) * size_
+   for k in 4: draw_circle(mid + knots[j], r * (3.6 - 0.7 * k), Color(Color("ff9df0").lerp(Color("fff0d0"), k / 3.0), 0.13), true, -1.0, true)
+   draw_circle(mid + knots[j], r, Color("fff4e2"), true, -1.0, true)
 
  ## A sun with its flares, and planets on their way round it.
  func sun(mid):
