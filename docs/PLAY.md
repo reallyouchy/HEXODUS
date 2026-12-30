@@ -50,6 +50,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Birds, rocks and great trees.** Eight kinds of birds beat and glide on feathered wings. Rocks, cliffs, icebergs, cactus and driftwood are worn into shape, and redwoods, baobabs and kapoks have real bark and boughs. Bare trees show their twigs in winter.
 - **Cities.** Houses stand taller toward the middle, landmarks are larger, and the palaces of all 71 peoples are new, with courts, gardens, towers and people. Many special buildings show roofs and domes that were missing. Ores show their seams.
 - **Leader scenes.** Statues wear robes and stand on plinths, trees have leaves, and dogs have faces.
+- **Ground, lakes and sky.** The land is painted anew: rippled sand, blades of grass, clean snow, and lakes with soft shores. Undiscovered land fades into soft cloud, and the weather clouds match it; storms show rain.
+- **Arrows, food and names.** Orders to move, attack and trade are painted strokes on the ground. The food of a tile is one small tag with a number, shown round gatherers and settlers, on the land of an open city and on rich tiles in the Resources lens; Map options has Off, Where needed and All land. City names no longer cover one another; a city without room for its name is a dot until you come closer.
 - **Ships leave a wake** under way, with foam at the bow and white water astern.
 - **Knowledge Tree.** Pointing at a card no longer dots the way to its first requirement, which the drawn line already shows.
 - Quick moves and Quick combat skip the marching and fighting as before.
