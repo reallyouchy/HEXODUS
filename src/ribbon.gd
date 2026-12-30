@@ -46,7 +46,7 @@ func ring(area, key):
  fence.mesh = enclose(area, 0.32, 0.13)
  fence.cast_shadow = 0
  var light = ShaderMaterial.new()
- light.shader = preload("res://art/reach.gdshader")
+ light.shader = preload("res://art/range.gdshader")
  light.render_priority = 3
  # Where hills or woods stand in front, a faint trace shows through, so that the line never seems broken.
  if not through:
