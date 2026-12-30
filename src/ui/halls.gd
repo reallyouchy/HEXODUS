@@ -14,11 +14,12 @@ static func polygon(mid, r, n, turn):
  return p
 ## Where the seats of a tier are: the angle where they begin, and the step from one to the next. See seat_all.
 static func seats(h, side, ring): return [h.ends(side)[0] + (0.015 if side == 0 else 0.03), (h.SWEEP - 0.045) / ring[2]]
-## How far the open floor reaches on one side before the first tier.
-static func well(h, wide, side):
- var r = wide - 60.0
- for ring in h.rings[side]: r = minf(r, ring[0] - ring[1] - 28.0)
- return r
+## A band of floor whose colour runs from one shade at its inner edge to another at its outer one.
+static func wash(h, mid, r0, r1, a0, a1, c0, c1, n = 60):
+ for k in n:
+  var u = Vector2.from_angle(lerpf(a0, a1, k / float(n)))
+  var v = Vector2.from_angle(lerpf(a0, a1, (k + 1.04) / n) if k < n - 1 else a1)
+  h.draw_polygon(PackedVector2Array([mid + u * r0, mid + u * r1, mid + v * r1, mid + v * r0]), PackedColorArray([c0, c1, c1, c0]))
 
 static func draw(h, mid, wide):
  match h.look.kind:
@@ -41,17 +42,12 @@ static func row(h, mid, ring, side, deck, desk, edge, lit):
 # ---------------------------------------------------------------- Planetary: plates and consoles
 static func hull(h, mid, wide):
  var k_ = h.look
- h.half(mid, wide - 8, k_.pit)
- # The floor: staggered plates that meet without a seam, told apart only by their shade, and a few guide lights.
- var rows = maxi(4, int((wide - 154.0) / 46.0))
- for j in rows:
-  var r0 = lerpf(118.0, wide - 14.0, j / float(rows))
-  var r1 = lerpf(118.0, wide - 14.0, (j + 1) / float(rows))
-  var n = 8 + j * 3
-  for x in n:
-   var a = PI + PI * x / n
-   sector(h, mid, r0 - 0.4, r1 + 0.4, a - 0.4 / r0, a + PI / n + 0.4 / r0, k_.pit.lightened([0.07, 0.13, 0.1][(x + j * 2) % 3]), 5)
-  if j % 2 == 1: for x in n * 2: h.draw_arc(mid, r0, PI + PI * (x + 0.3) / (n * 2.0), PI + PI * (x + 0.7) / (n * 2.0), 6, Color(k_.line, 0.5), 2.0, true)
+ # The floor goes down to the dais in four broad steps, each lit from the middle and in shade under the next.
+ for j in 4:
+  var r0 = lerpf(100.0, wide - 12.0, j / 4.0)
+  var r1 = lerpf(100.0, wide - 12.0, (j + 1) / 4.0)
+  var c = k_.pit.lerp(k_.low, 0.62 - 0.15 * j)
+  wash(h, mid, r0, r1, PI, TAU, c.lightened(0.05), c.darkened(0.3))
  # The hull: one thick, plain band.
  sector(h, mid, wide - 14, wide, PI, TAU, k_.wall, 90)
  h.draw_arc(mid, wide - 14, PI, TAU, 160, k_.dark, 2.0, true)
@@ -94,21 +90,10 @@ static func gilded(h, mid, wide):
  var k_ = h.look
  var foot = wide - 15.0
  h.half(mid, foot + 3, k_.dark)
- # The floor of the well is inlaid: a wheel of long blades, light on dark, with a band of lozenges round it.
- h.half(mid, foot, k_.pit)
- var ends = [well(h, wide, 0), well(h, wide, 1)]
- for j in 30:
-  var end = ends[int(j >= 15)]
-  if end < 180.0: continue
-  var a = PI + PI * (j + 0.5) / 30.0
-  var u = Vector2.from_angle(a)
-  var swell = lerpf(118.0, end, 0.62)
-  var broad = swell * PI / 60.0 * 0.92
-  h.draw_colored_polygon(PackedVector2Array([mid + u * 116, mid + u * swell + u.orthogonal() * broad, mid + u * (end - 26), mid + u * swell - u.orthogonal() * broad]), k_.low.lightened(0.14) if j % 2 else k_.low.darkened(0.12))
-  h.draw_line(mid + u * 124, mid + u * (end - 30), Color(k_.line, 0.32), 1.0, true)
-  var g = mid + u * (end - 14)
-  h.draw_colored_polygon(PackedVector2Array([g + u * 8, g + u.orthogonal() * 6, g - u * 8, g - u.orthogonal() * 6]), Color(k_.line, 0.55))
- for side in 2: if ends[side] >= 180.0: for r in [ends[side] - 26, ends[side] - 2]: h.draw_arc(mid, r, h.ends(side)[0], h.ends(side)[1], 90, Color(k_.line, 0.6), 1.4, true)
+ # A polished floor: broad panels of deep blue, a shade apart, that brighten toward the gold in the middle.
+ for j in 14:
+  var c = k_.low if j % 2 else k_.low.darkened(0.2)
+  wash(h, mid, 100.0, foot + 2.0, PI + PI * j / 14.0, PI + PI * (j + 1) / 14.0, c.lerp(k_.high, 0.75).lerp(k_.wall, 0.1), k_.pit.lerp(c, 0.3), 5)
  # Tiers edged with gold, and a small lozenge between each seat and the next.
  for side in 2:
   var rows = h.rings[side].size()
@@ -152,24 +137,11 @@ static func afloat(h, mid, wide):
  var k_ = h.look
  # No wall and no edge. The dark thins out until nothing is left of it.
  for j in 24: h.half(mid, wide - 1.0 - j * 1.2, Color(k_.pit, 0.095))
- # What holds the hall shows only as bent lines of force in the open floor.
- var ends = [well(h, wide, 0), well(h, wide, 1)]
- for j in 46:
-  var end = ends[int(j >= 23)]
-  if end < 160.0: continue
-  var a = PI + PI * (j + 0.5) / 46.0
-  var line = PackedVector2Array()
-  for x in 22:
-   var f = x / 21.0
-   var bent = a + (0.34 * f * f) * (1.0 if a < PI * 1.5 else -1.0) * sin((a - PI) * 2.0)
-   line.append(mid + Vector2.from_angle(clampf(bent, PI, TAU)) * lerpf(126.0, end + 10.0, f))
-  h.draw_polyline(line, Color(k_.high, 0.36 if j % 3 == 0 else 0.17), 1.3, true)
-  if j % 3 == 0: h.draw_circle(line[13 + j % 5], 2.2, Color(k_.edge, 0.85), true, -1.0, true)
- for j in 4:
-  for side in 2:
-   if ends[side] < 170.0: continue
-   var r = lerpf(148.0, ends[side] - 4.0, j / 3.0)
-   for x in 3: h.draw_arc(mid, r, h.ends(side)[0] + h.SWEEP * (x + 0.12 + 0.07 * j) / 3.0, h.ends(side)[0] + h.SWEEP * (x + 0.72 + 0.05 * j) / 3.0, 30, Color(k_.line, 0.34), 1.3, true)
+ # The floor is only light: pale round the rings in the middle, blue on one side and rose on the other, gone before the rim.
+ for j in 40:
+  var c = Color("5c7fd0").lerp(Color("b57cc4"), smoothstep(0.15, 0.85, (j + 0.5) / 40.0))
+  wash(h, mid, 90.0, wide * 0.5, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lightened(0.18), c.lerp(k_.pit, 0.55), 1)
+  wash(h, mid, wide * 0.5, wide - 14.0, PI + PI * j / 40.0, PI + PI * (j + 1) / 40.0, c.lerp(k_.pit, 0.55), k_.pit, 1)
  # Pale tiers that rest on nothing, each with its shadow far below it and a blade of light for a desk.
  for side in 2:
   var rows = h.rings[side].size()
