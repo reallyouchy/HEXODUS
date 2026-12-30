@@ -790,7 +790,8 @@ func wildfire(e):
  var few = 1.0 / DENSE[e.grade]
  var k = 0
  var flame = FLAME[e.grade]
- for i in e.path.slice(0, 9 if g.quality >= 2 else 6):
+ # Fire in country nobody has seen stays under its cloud.
+ for i in e.path.filter(func(i): return g.knows(i)).slice(0, 9 if g.quality >= 2 else 6):
   var t0 = 0.55 * k
   k += 1
   var p = g.w.tiles[i].p
