@@ -38,6 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.67.0
+
+- Fights beyond the planet are fought on the map where they happen: ships come in, shields light, and what is lost breaks apart. Quick combat skips them.
+- Light and heavy warships can go down to the ground of the home world, or attack enemy towns on other worlds. Troops, air defense and batteries fire back, on the way down and on the way up. A powered Deflector array keeps ships out. Air defense spends 1 steel a round and batteries 1 component, one round a turn each.
+- Stations grow with their people, at 4 and at 10 residents. Voyages are flown before your eyes.
+- Two in five living worlds have every kind of country, each in colors of its own.
+- A station or star you settle runs itself. Make it a holding once you have a government and a route, gate or relay reaches it.
+- One button leads through craft and stations that wait for orders. A craft with its orders is let go. Fleets can hunt the enemy by themselves.
+
 ## New in 0.66.0
 
 - **Every age lasts as long as the others.** 40 turns in an ordinary game, 20, 30 or 60 if you choose so. A game can begin in any age and be won in any age. The usual one runs from the Stone Age to the Planetary Age: its paths to victory open on turn 510, and the last turn is 540.

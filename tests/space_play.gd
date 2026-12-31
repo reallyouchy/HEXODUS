@@ -217,6 +217,15 @@ func run():
 				p.space.probed[b.name] = true
 				p.stars.probed[q.name] = true
 				app.enter_system(q.name)
+				if "orbit" in want:
+					app.pick_place(b.name)
+					app.hud.visible = false
+					app.orrery.distance = app.orrery.size_of(b.name) * 3.3
+					app.orrery.eased = app.orrery.distance
+					app.orrery.face_light()
+					app.orrery.bare = true
+					await shot("orbit%d" % skip, 45)
+					break
 				app.open_surface(b.name)
 				var kinds = {}
 				for t in app.surface.w.tiles: if not t.water: kinds[t.bio] = kinds.get(t.bio, 0) + 1
