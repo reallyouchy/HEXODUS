@@ -32,12 +32,12 @@ static func factors(sim, c):
  var own = c.culture.get(c.owner, 0) / pop
  var rival = 0.0
  for id in c.culture: if id != c.owner: rival = maxf(rival, c.culture[id] / pop)
- out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival * sim.Seasons.nation(sim, f), -4.0 * calm, 3.0)])
+ out.append(["Shared culture" if 3.0 * own >= 5.0 * rival * sim.Seasons.nation(sim, f) else "Foreign culture", clampf(3.0 * own - 5.0 * rival * sim.Seasons.nation(sim, f), -4.0 * calm, 3.0)])
  if f.faith or not c.faith.is_empty():
   var ours = c.faith.get(c.owner, 0) / pop if f.faith else 0.0
   var theirs = 0.0
   for id in c.faith: if id != c.owner: theirs = maxf(theirs, c.faith[id] / pop)
-  out.append(["Shared faith" if ours >= theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5 * calm, 2.0)])
+  out.append(["Shared faith" if 2.0 * ours >= 2.5 * theirs else "Foreign faith", clampf(2.0 * ours - 2.5 * theirs, -2.5 * calm, 2.0)])
  # Nothing weighs more than whether people are content.
  var glad = sim.society.happiness(sim, c)
  out.append(["Happiness" if glad >= 50 else "Unhappiness", clampf((glad - 50) / (14.0 if glad >= 50 else 6.0), -7.0, 3.0)])
