@@ -253,7 +253,7 @@ const PATHS = {
 "Cultural": ["Culture", "Lead the culture of most settlements in the world and draw visitors to your works and wonders."],
 "Religious": ["Religion", "Found a faith, keep its holy city and win most of the world to it."],
 "Economic": ["Economy", "Hold the greater part of the world's wealth and trade abroad."],
-"Scientific": ["Knowledge", "Walk the road to space, from the first satellite to the Exodus."],
+"Scientific": ["Knowledge", "Learn all there is to learn, then lead the way into space."],
 "Diplomatic": ["Diplomacy", "Bind five peoples to you in alliance."]}
 
 ## What each path still asks, as [wording, progress 0-1, state].
@@ -291,11 +291,18 @@ static func demands(sim, f, path):
    add.call("Gold and savings, 3 turns of the world's earnings", f.stock.Gold + f.bank, sim.Life.fortune(sim))
    add.call("Trade partners", f.routes.size(), 1)
   "Scientific":
+   if sim.win_age() < sim.PLANETARY and not sim.Scenario.on(sim):
+    for a in sim.win_age() + 1:
+     var known = sim.lore.tally(f, a)
+     add.call("%s technologies" % sim.AGES[a], known[0], known[1])
+    return out
    out.append(["Launch pad", 1.0 if sim.Projects.pad(sim, f) >= 0 or f.projects else 0.0, "Built" if sim.Projects.pad(sim, f) >= 0 else ("Done" if f.projects else "Not yet")])
-   for k in sim.Projects.ROAD: out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
+   for k in sim.Projects.ROAD.slice(0, 5 if sim.win_age() == 12 and sim.options.get("even", false) else (6 if sim.win_age() == 13 and sim.options.get("even", false) else 7)): out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
   "Diplomatic":
    add.call("Alliances. A galactic union counts as two", f.allies.size() + 2 * int(sim.ties.union_member(f)), 5)
- if sim.wide(path): add.call("Worlds beyond home where your people live", sim.abroad(f), 1)
+ if sim.options.get("even", false):
+  if sim.wide(path) or path == "Scientific" and sim.win_age() in [12, 13]: add.call("People of yours living on " + sim.hold_words(), sim.hold(f), sim.hold_needed())
+ elif sim.wide(path): add.call("Worlds beyond home where your people live", sim.abroad(f), 1)
  return out
 
 static func paths(app):

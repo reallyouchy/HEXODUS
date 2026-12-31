@@ -32,9 +32,9 @@ static func health(sim, c):
 static func happiness(sim, c):
  var f = sim.players[c.owner]
  var soc = sim.society
- var rows = [["Every settlement", 34], ["Luxuries", soc.FINE * mini(10, sim.Trade.fineries(sim, c).size())], ["Health", int(sim.health(c) * 0.42)], ["Religion", sim.Faiths.local(sim, c, "content") + 4 * int(sim.faithful(c))], ["Shared culture", 4 * int(sim.follows(c))], ["Great works", 2 * mini(4, c.works.size())],
-  ["No work", -4 * soc.unemployed(sim, c)], ["Pollution", -int(c.get("pollution", 0.0) * 0.4)], ["Turmoil", -15 * int(sim.turmoil(f))], ["Strained rule", -6 * int(sim.strained(f))], ["War weariness", -int(f.get("weariness", 0.0))],
-  ["Crime", -int(soc.crime(sim, c) / 2)], ["At war", -6 * f.war.filter(func(w): return w < sim.players.size()).size()], ["Damage to the city", -int(maxi(0, 100 - c.hp) * 0.25)], ["Governor and gifts", sim.Governors.sum(sim, c, "happy")],
+ var rows = [["Every settlement", soc.BASE], ["What people have come to expect", -soc.wants(sim, c)], ["Luxuries", soc.finery(sim, c)], ["More towns than the ruler can govern", -2 * mini(8, sim.stretch(f))], ["Health", int(sim.health(c) * 0.38)], ["Religion", sim.Faiths.local(sim, c, "content") + 4 * int(sim.faithful(c))], ["Shared culture", 4 * int(sim.follows(c))], ["Great works", 2 * mini(4, c.works.size())],
+  ["No work", -4 * soc.unemployed(sim, c)], ["Pollution", -int(c.get("pollution", 0.0) * 0.4)], ["Turmoil", -15 * int(sim.turmoil(f))], ["Strained rule", -6 * int(sim.strained(f))], ["War weariness", -int(f.get("weariness", 0.0) * 0.6)],
+  ["Crime", -int(soc.crime(sim, c) / 2)], ["At war", -6 * f.war.filter(func(w): return w < sim.players.size()).size()], ["Damage to the city", -int(maxi(0, 100 - c.hp) * 0.25)], ["Governor and gifts", soc.treats(sim, c)],
   ["Taxes", sim.Taxes.mood(sim, c)], ["Siege", -20 * int(sim.Siege.besieged(sim, c))], ["Revolt", -25 * int(sim.Siege.revolting(sim, c))], ["Unease", -8 * int(c.get("uneasy", 0) > sim.turn)]]
  if f.has("stars"): rows.append(["Goods from other worlds", mini(10, sim.Aliens.exotics(sim, f).size())])
  for b in soc.DELIGHTS: if b in c.built: rows.append([b, soc.DELIGHTS[b]])

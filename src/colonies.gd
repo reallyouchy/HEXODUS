@@ -39,7 +39,7 @@ static func left(sim, c): return maxi(0, LIFE - (sim.turn - c.colony)) if young(
 
 ## Whether a merchant is keeping the way open between this colony and another settlement of its people.
 static func supplied(sim, c):
- return sim.units.any(func(u): return u.owner == c.owner and u.has("trade") and u.trade.owner == c.owner and not u.trade.held and c.at in [u.trade.from, u.trade.to])
+ return sim.units.any(func(u): return u.owner == c.owner and u.has("trade") and u.trade.owner == c.owner and not u.trade.held and c.at in [u.trade.from, u.trade.to] + u.trade.get("calls", []))
 
 ## Where the ships fill up: the largest settlement on the colony's own routes, or the largest of its people when that one has
 ## nobody to spare. Null when no route is open or only a last resident is left everywhere.

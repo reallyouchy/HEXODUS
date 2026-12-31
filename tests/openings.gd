@@ -64,9 +64,9 @@ func run():
 	var two = camp.call(0, land.filter(func(i): return e.world.near(i, land[0]) > 4.5)[0], 1)
 	var they = camp.call(1, land.filter(func(i): return e.world.near(i, land[0]) > 4.5 and e.world.near(i, two.at) > 4.5)[0], 1)
 	e.p.war = []
-	check(e.disband_camp(one) == "" and two.pop == 4 and e.troops(0).is_empty(), "its people move to the other camp")
+	check(e.disband_camp(one) == "" and two.pop == 3 and e.troops(0).is_empty(), "half of its people move to the other camp")
 	check(e.short_handed("Hunter-gatherer", they) and not e.short_handed("Hunter-gatherer", two), "one resident is too few")
-	check(e.disband_camp(two) == "" and e.troops(0).size() == 1 and they.pop == 4, "one band, and the rest go abroad")
+	check(e.disband_camp(two) == "" and e.troops(0).size() == 1 and they.pop == 2, "one band, and half of the rest go abroad")
 	print(e.p.events[0])
 	# Agriculture: camps are villages, bands are settlers.
 	var seat = camp.call(0, land[0], 2)
@@ -109,7 +109,7 @@ func run():
 	check(L.haste(s, "Iron") == 1.0 and L.haste(s, "Gunpowder") > 3.0, "ahead of its time")
 	var far = L.haste(s, "Gunpowder")
 	s.turn = 260
-	check(L.haste(s, "Gunpowder") < far and L.haste(s, "Gunpowder", L.due(s, "Gunpowder") - 9) == 1.0, "its time comes nearer")
+	check(L.haste(s, "Gunpowder") < far and L.haste(s, "Gunpowder", L.due(s, "Gunpowder") - 2) == 1.0, "its time comes nearer")
 	check(L.early_words(s, "Iron") == "" and "Ahead of its time" in L.early_words(s, "Computers"), "and the menus say so")
 	# One that others hand over whole waits until its time is near.
 	var p = s.players[0]
@@ -131,7 +131,7 @@ func run():
 	for k in [12, 13, 14]:
 		s.options.win_age = k
 		turns.append(s.claim_turn())
-		check(s.age_at(s.claim_turn()) == k and s.reaches(f, "Cultural") == (k == 12), "wins open in age %d" % k)
+		check(s.age_at(s.claim_turn()) == k and not s.reaches(f, "Cultural"), "wins open in age %d" % k)
 	s.options.erase("win_age")
 	check(s.claim_turn() == turns[0], "an old save opens with Planetary")
 

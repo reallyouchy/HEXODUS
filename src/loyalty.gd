@@ -5,6 +5,10 @@ extends RefCounted
 const UNREST = 40.0
 const REVOLT = 12.0
 const THRESHOLD = 4.0
+const BINDS = 0.65
+const TURNS = 1.3
+## A free city that nobody has won over by then stands on its own for good, as a city state.
+const ALONE = 24
 const STEADY = {"Palace": 3.0, "Courthouse": 2.0, "Monument": 0.5, "City walls": 0.5, "Barracks": 0.5, "Amphitheater": 0.5, "Broadcast tower": 1.0, "Sacred site": 0.5}
 
 ## Everything that moves loyalty this turn: [[what, how much]], strongest first.
@@ -17,7 +21,7 @@ static func factors(sim, c):
  var own = c.culture.get(c.owner, 0) / pop
  var rival = 0.0
  for id in c.culture: if id != c.owner: rival = maxf(rival, c.culture[id] / pop)
- out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival, -4.0 * calm, 3.0)])
+ out.append(["Shared culture" if own >= rival else "Foreign culture", clampf(3.0 * own - 5.0 * rival * sim.Epochs.nation(sim, f), -4.0 * calm, 3.0)])
  if f.faith or not c.faith.is_empty():
   var ours = c.faith.get(c.owner, 0) / pop if f.faith else 0.0
   var theirs = 0.0
@@ -36,7 +40,7 @@ static func factors(sim, c):
  var far = sim.Colonies.drift(sim, c)
  if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
  var thin = sim.stretch(f)
- if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(5.0, sim.STRETCH_LOYALTY * thin)])
+ if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(9.0, sim.STRETCH_LOYALTY * thin)])
  if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
  if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
  var levy = sim.Taxes.grudge(sim, c)
@@ -44,7 +48,9 @@ static func factors(sim, c):
  var law = sim.rule_bonus(f, "loyal")
  if law: out.append(["Policy", float(law)])
  var chief = sim.Governors.sum(sim, c, "loyal")
- if chief: out.append(["Governor", float(chief)])
+ # The more a city has been given, the less one gift more is worth to it.
+ if chief: out.append(["Governor, laws and customs", float(chief) if chief <= 2 else 2.0 + (chief - 2) * 0.35])
+ if not sim.is_capital(c): out.append(["Wish for a say of its own", -(0.05 * c.pop + 0.01 * f.tech.size())])
  if sim.Siege.besieged(sim, c): out.append(["Under siege", -3.0])
  if c.get("agitated", 0) > sim.turn: out.append(["Foreign agents", -5.0])
  # A grievance that a scenario gives a city, for as long as those it is held against rule there.
@@ -54,6 +60,8 @@ static func factors(sim, c):
  if f.get("weariness", 0.0) > 8.0: out.append(["War weariness", -minf(2.0, f.weariness / 25.0)])
  if c.get("taken", -99) + 12 > sim.turn: out.append(["Conquered lately", -2.5])
  if c.get("food", 0) < 0: out.append(["Hunger", -1.5])
+ # What binds a city to its rulers is slow to build, and what turns it against them is quick to work.
+ for r in out: r[1] *= BINDS if r[1] > 0.0 else TURNS
  out = out.filter(func(r): return absf(r[1]) >= 0.05)
  out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
  return out
@@ -235,6 +243,8 @@ static func pull(sim, f, q):
  if f.faith: v += 1.5 * c.faith.get(f.id, 0) / maxf(1.0, c.pop)
  if q.id in f.routes: v += 0.8
  v += clampf(f.opinion[q.id] / 40.0, -1.0, 1.5) + q.get("gift", {}).get(f.id, 0.0)
+ # A people that already holds more than it can govern has little to offer.
+ if sim.stretch(f): v *= 0.5
  if q.from == f.id: v *= 0.5 if sim.turn - q.since < 12 else 0.85
  return maxf(0.0, v)
 
@@ -252,7 +262,10 @@ static func free_turn(sim, q):
  if best >= 0 and q.pull[best] > 1.0 and (sim.turn + q.id) % 3 == 0: sim.spread(c, "culture", best, 1)
  if best < 0 or q.pull[best] < THRESHOLD or sim.turn - q.since < 5:
   q.suitor = -1
+  q.alone = int(q.get("alone", 0)) + 1
+  if q.alone >= roundi(ALONE * sim.breadth()): stand(sim, q)
   return
+ q.alone = 0
  # The stronger the influence, the sooner the gates open.
  var wait = clampi(roundi(44.0 / q.pull[best]), 3, 12)
  if q.suitor != best:
@@ -262,6 +275,25 @@ static func free_turn(sim, q):
   return
  q.joins = mini(q.joins, sim.turn + wait)
  if sim.turn >= q.joins: join(sim, q, best)
+
+## Nobody's city takes its place among the city states, under its own name, with the walls, people and works it has.
+static func stand(sim, q):
+ var used = sim.posts.filter(func(x): return x.type == "Envoy" and not x.has("star") and not x.get("fallen", false)).map(func(x): return x.get("trait", 0))
+ var open = range(sim.Clans.STATES.size()).filter(func(j): return j not in used)
+ if open.is_empty(): return
+ var c = q.city
+ q.type = "Envoy"
+ # Its calling is one that no other city state follows. Which one belongs to the place.
+ q.trait = open[absi(hash([sim.world.world_seed, q.at])) % open.size()]
+ q.was_free = true
+ for k in ["pull", "gift", "suitor", "joins", "alone", "since"]: q.erase(k)
+ c.owner = q.id
+ c.merge({"people": float(c.pop), "census": c.pop, "desks": {}, "urban": [], "born": sim.turn, "locked": []})
+ c.loyalty = 100.0
+ c.land = c.get("land", Array(sim.world.patch(c.at, 1)))
+ sim.claim_land()
+ sim.redraw_borders()
+ for f in sim.players: if q.at in f.seen: sim.log_event(f.id, "%s has stood alone long enough   ·   it is a city state now" % q.label, q.at)
 
 static func join(sim, q, id, taken = false):
  var c = q.city

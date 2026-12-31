@@ -44,7 +44,7 @@ static func show(app):
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. When one breaks up its people move to your other settlements. From your last camp one band sets out again.\nOnce your people learn Agriculture every camp becomes a village and stays for good.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
+  note.tooltip_text = "Camps follow the herds. When one breaks up half of its people reach your other settlements. From your last camp one band sets out again.\nOnce your people learn Agriculture every camp becomes a village and stays for good.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
  elif sim.Colonies.young(c):
   # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
@@ -203,7 +203,7 @@ static func figures(app, c, roles, staffed):
  var n = g.next[1]
  var rate = g.births - g.deaths
  var tone = func(v): return ui.SEA if v > 0.0 else (RED if v < 0.0 else ui.TEXT)
- add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)]],
+ add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)], ["Fields in " + sim.Epochs.season_name(sim, c), "%d%%" % roundi(sim.Epochs.season_share(sim, c) * 100.0), tone.call(sim.Epochs.season_share(sim, c) - 1.0)]],
   {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
  add.call("Births", "%.1f%% a turn" % g.births, parts.call(g.born, 1.0, "%+.1f%%"))
  add.call("Deaths", "%.1f%% a turn" % g.deaths, parts.call(g.dead, -1.0, "%+.1f%%"))

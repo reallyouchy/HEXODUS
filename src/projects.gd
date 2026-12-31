@@ -116,11 +116,12 @@ static func spacefaring(f): return f != null and "Orbital station" in f.projects
 ## What still keeps a people on the ground, for a button that waits on it.
 static func waits(f): return "Complete the Moon landing first" if not stargazing(f) else "Complete the Orbital station project first"
 
+static func exodus_wait(sim): return int(0.75 * sim.age_length()) if sim.options.get("even", false) else 100
 ## Why a city cannot take this on, or "".
 static func check(sim, f, c, k):
  var row = ROWS[k]
  # A campaign that opens in a space age has everything the exodus needs, so it has to wait its time.
- if k == "Exodus" and sim.options.has("outset_turn") and sim.turn < sim.options.outset_turn + 100: return "Your people are not ready to leave. Possible from turn %d" % (sim.options.outset_turn + 100)
+ if k == "Exodus" and sim.options.has("outset_turn") and sim.turn < sim.options.outset_turn + exodus_wait(sim): return "Your people are not ready to leave. Possible from turn %d" % (sim.options.outset_turn + exodus_wait(sim))
  if not sim.has(row[0], f): return "Learn " + row[0]
  if k in ONCE and done(f, k): return "Already done"
  if COMMON.has(k):

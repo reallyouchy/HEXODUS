@@ -63,6 +63,7 @@ const Intrigue = preload("res://src/intrigue.gd")
 const Ledger = preload("res://src/ledger.gd")
 const Stocks = preload("res://src/stocks.gd")
 const Scenario = preload("res://src/scenario.gd")
+const Epochs = preload("res://src/epochs.gd")
 var society = Society.new()
 ## Infrastructure by name: [discovery, what it does].
 var RURAL = Works.INFRA.keys().reduce(func(d, k): d[k] = [Works.INFRA[k].tech, Works.INFRA[k].note]; return d, {})
@@ -575,13 +576,16 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "win_age": 13, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 540, "span": 600, "win_age": 12, "begin": 0, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
  reset_routes()
  options = DEFAULTS.duplicate(true)
  options.merge(opts, true)
+ # A limit without a word about the length of the ages is the length of the whole calendar, as it always was.
+ if opts.has("turn_limit") and not opts.has("span"): options.erase("span")
+ options.even = true
  options.erase("finds")
  options.campaign = Saves.new_id()
  Scenario.rename(self)
@@ -667,6 +671,9 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  Boons.reserve(self)
  Scenario.begin(self)
  Wildlife.populate(self)
+ # On a small island there is nowhere to run, so no beast of prey waits beside the first fire of a people that begins on one.
+ for f in players:
+  if root(f.civ) in Planet.ISLANDERS: beasts = beasts.filter(func(b): return Wildlife.KINDS[b.kind][5] != "hunt" or world.near(b.at, f.home) > 5.0)
  active = 0
  p = players[0]
  Outset.begin(self)
@@ -842,38 +849,44 @@ func rise_in(f, c):
  refresh_vision(f)
  for o in players: if not o.has("dormant"): log_event(o.id, "%s rises for %s%s, and a new people has entered history" % [c.name, CIVS[f.civ][0], " against %s" % label(old) if old >= 0 and old != f.id else ""], c.at)
 
-## The calendar runs from the last ice age to the stars, slowing as history quickens.
-const CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6458, 1500], [0.7125, 1760], [0.7833, 1970], [0.8416, 2060], [0.9, 2300], [0.9541, 2700], [1.0, 3000]]
+## The calendar runs from the last ice age to the stars, slowing as history quickens. Every age has the same share of it:
+## AGE_TURNS turns in an ordinary game, 600 in all. Campaigns begun before 0.66 keep the calendar they were begun with.
+const AGE_TURNS = 40
+const CALENDAR = [[0 / 15.0, -12000], [1 / 15.0, -10000], [2 / 15.0, -8000], [3 / 15.0, -5000], [4 / 15.0, -3300], [5 / 15.0, -1200], [6 / 15.0, 500], [7 / 15.0, 1000], [8 / 15.0, 1300], [9 / 15.0, 1500], [10 / 15.0, 1760], [11 / 15.0, 1970], [12 / 15.0, 2060], [13 / 15.0, 2300], [14 / 15.0, 2700], [15 / 15.0, 3000]]
+const OLD_CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6458, 1500], [0.7125, 1760], [0.7833, 1970], [0.8416, 2060], [0.9, 2300], [0.9541, 2700], [1.0, 3000]]
+func calendar(): return CALENDAR if options.get("even", false) else OLD_CALENDAR
 func span():
  var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else options.get("years", 320))
 ## Whether this is a story, with a pace and a calendar of its own.
 func told(): return Scenario.on(self) and not Scenario.flows(options.scenario)
-## How long this game is against an ordinary one of 480 turns.
-func breadth(): return 1.0 if Scenario.on(self) else span() / 480.0
+## How long this game is against an ordinary one.
+func breadth(): return 1.0 if Scenario.on(self) else span() / (600.0 if options.get("even", false) else 480.0)
+## The turns the calendar gives to one age.
+func age_length(): return span() / 15.0
 func year(at = -1):
  if Scenario.on(self): return Scenario.date_at(options.scenario, turn if at < 0 else at).year
  var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
- for k in range(1, CALENDAR.size()):
-  if f <= CALENDAR[k][0] or k == CALENDAR.size() - 1:
-   var a = CALENDAR[k - 1]
-   var b = CALENDAR[k]
+ for k in range(1, calendar().size()):
+  if f <= calendar()[k][0] or k == calendar().size() - 1:
+   var a = calendar()[k - 1]
+   var b = calendar()[k]
    return roundi(lerpf(a[1], b[1], (f - a[0]) / (b[0] - a[0])))
  return 0
 func turn_of(y):
  if Scenario.on(self): return Scenario.turn_of(options.scenario, {"year": y})
- for k in range(1, CALENDAR.size()):
-  if y <= CALENDAR[k][1]:
-   var a = CALENDAR[k - 1]
-   var b = CALENDAR[k]
+ for k in range(1, calendar().size()):
+  if y <= calendar()[k][1]:
+   var a = calendar()[k - 1]
+   var b = calendar()[k]
    return maxi(1, int(span() * lerpf(a[0], b[0], float(y - a[1]) / (b[1] - a[1]))))
  return int(span())
 func age_at(at):
  if Scenario.on(self): return players.reduce(func(a, f): return maxi(a, f.age), 0)
- for k in range(CALENDAR.size() - 1, -1, -1): if at / span() >= CALENDAR[k][0]: return mini(k, AGES.size() - 1)
+ for k in range(calendar().size() - 1, -1, -1): if at / span() >= calendar()[k][0]: return mini(k, AGES.size() - 1)
  return 0
 ## The turn on which the calendar comes to an age. An accelerated game comes to it sooner.
-func age_opens(k): return ceili(CALENDAR[clampi(k, 0, AGES.size() - 1)][0] * span() / float(speed))
+func age_opens(k): return ceili(calendar()[clampi(k, 0, AGES.size() - 1)][0] * span() / float(speed))
 func date():
  if Scenario.on(self): return Scenario.say(options.scenario, turn)
  var y = year()
@@ -1349,7 +1362,7 @@ func settle_down(f):
   var news = ([("%d camps are villages now" if grown > 1 else "%d camp is a village now") % grown] if grown else []) + ([("%d bands are settlers" if bands.size() > 1 else "%d band is a party of settlers") % bands.size()] if bands else [])
   log_event(f.id, "Your people farm and stay   ·   " + ", ".join(news))
 func camp_life(f): return NOMAD if has("Shelter", f) else FIRESIDE
-## What a camp builds keeps its people there longer, each kind once. Every structure older than Agriculture counts, roads aside:
+## What a camp builds keeps its people there longer, every time it is built, and so do its projects. Every structure older than Agriculture counts, roads aside:
 ## one to three turns by its materials and its work, stone weighing twice as much as wood. Two wonders were worth staying for.
 ## Stones that others left behind do not count, and neither does a sacred site, which needs a prophet of a later age.
 const GREAT_KEEP = {"Göbekli Tepe": 10, "Stonehenge": 10}
@@ -1368,15 +1381,23 @@ func keeps(k):
  return n
 func keep_words(k): return "%d turn%s longer" % [keeps(k), "" if keeps(k) == 1 else "s"]
 func camp_span(c):
- var n = camp_life(players[c.owner])
+ var n = camp_life(players[c.owner]) + int(c.get("stay", 0))
  for k in c.get("keeps", []): n += keeps(k)
  for k in c.built: if k not in c.get("keeps", []): n += keeps(k)
  return n
 func settle_in(c, k):
- if not keeps(k) or not nomadic(c) or k in c.get("keeps", []): return
+ if not keeps(k) or not nomadic(c): return
  if not c.has("keeps"): c.keeps = []
  c.keeps.append(k)
  log_event(p.id, "%s has its %s   ·   the camp stays %s" % [c.name, title(k) if k in WONDERS else title(k).to_lower(), keep_words(k)], c.at)
+## A project of the stone ages keeps a camp together too: a turn for every twelve of its industry.
+func project_keeps(k):
+ var row = Projects.COMMON.get(k, [])
+ return maxi(1, roundi(Projects.price(k) / 12.0)) if row and row[2] <= 2 else 0
+func linger(c, k):
+ if not nomadic(c) or not project_keeps(k): return
+ c.stay = int(c.get("stay", 0)) + project_keeps(k)
+ log_event(p.id, "%s   ·   %s keeps the camp together %d turn%s longer" % [c.name, k, project_keeps(k), "" if project_keeps(k) == 1 else "s"], c.at)
 ## Turns until a camp breaks up, or -1 for a settlement that stays.
 func camp_left(c):
  return maxi(int(band_due(c)), camp_span(c) - (turn - c.get("born", turn))) if nomadic(c) else -1
@@ -1384,11 +1405,11 @@ func camp_left(c):
 ## The bands and camps of a people that still live off wild country.
 func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() + towns(f.id).filter(func(c): return nomadic(c)).size()
 
-## How many settlements a people can govern well: more with every age, and one more for every two courthouses.
+## How many settlements a people can govern well: more with writing, roads and whatever else carries orders (see epochs.gd), and one more for every three courthouses.
 ## Camps do not count, since nobody governs a camp.
 const STRETCH_GROWTH = 0.08
-const STRETCH_LOYALTY = 0.5
-func reach_of_rule(f): return 999 if Creeds.has(self, f, "satrapy") else 4 + int(1.25 * f.age) + int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 2.0)
+const STRETCH_LOYALTY = 0.9
+func reach_of_rule(f): return 999 if Creeds.has(self, f, "satrapy") else Epochs.rule(f) + int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 3.0)
 func governed(f): return towns(f.id).filter(func(c): return stage(c) > 0 and not Siege.puppet(c) and not Creeds.light(self, f, c)).size()
 ## Settlements held beyond that.
 func stretch(f): return maxi(0, governed(f) - reach_of_rule(f))
@@ -2409,9 +2430,12 @@ func earn(c, worked = null):
  prod += roles.idle + 1
  # A besieged city cannot reach its fields.
  var cut = Siege.besieged(self, c)
+ var fields = 0
  for i in worked:
   var extra = Works.yields(self, world.tiles[i], f)
-  if not cut or i == c.at: food += food_yield(world.tiles[i]) + extra[0]
+  if not cut or i == c.at:
+   food += food_yield(world.tiles[i]) + extra[0]
+   if not world.tiles[i].water: fields += food_yield(world.tiles[i]) + extra[0]
   prod += extra[1]
   gold += extra[2]
   sc += extra[3]
@@ -2420,11 +2444,15 @@ func earn(c, worked = null):
   if more:
    # The second and third pair of hands on one piece of land add a little less than the first.
    var by = Works.helping([extra[0] + food_yield(world.tiles[i]), extra[1], extra[2], extra[3], extra[4]])
-   if not cut: food += by[0] * more
+   if not cut:
+    food += by[0] * more
+    if not world.tiles[i].water: fields += by[0] * more
    prod += by[1] * more
    gold += by[2] * more
    sc += by[3] * more
    cult += by[4] * more
+ # The year is felt in the fields and on the hunt: plenty at the harvest, little in winter and in the dry months.
+ food += Epochs.season_food(self, c, fields)
  var center = c.get("urban", []).size()
  prod += 4 * center + 6 * c.get("merged", []).size()
  gold += 4 * center + 6 * c.get("merged", []).size()
@@ -2752,6 +2780,7 @@ func complete_item(c, k):
  if Projects.ROWS.has(k):
   use_paid(c, k)
   Projects.finish(self, players[c.owner], c, k)
+  linger(c, k)
   if k not in Projects.STEADY: log_event(p.id, "%s completed the %s project" % [c.name, k])
   return true
  if "@" in k:
@@ -4303,9 +4332,11 @@ func pillage(u):
  if not Creeds.has(self, p, "plunder"): u.mp = 0
  work_cache.clear()
  shifts.clear()
- remember(players[loser], p.id, 2.0, label(p.id) + " pillaged our land")
- Intrigue.incident(self, loser, "wreck")
- log_event(loser, "%s pillaged a %s" % [label(p.id), what.to_lower()])
+ # A city state keeps no memory or news of its own.
+ if loser < players.size():
+  remember(players[loser], p.id, 2.0, label(p.id) + " pillaged our land")
+  Intrigue.incident(self, loser, "wreck")
+  log_event(loser, "%s pillaged a %s" % [label(p.id), what.to_lower()])
  log_event(p.id, "Pillaged a %s   ·   %s   ·   +15 HP" % [what.to_lower(), ", ".join(loot)])
  return ""
 
@@ -4955,18 +4986,34 @@ const WORLD_AGE = 11
 ## The first turn on which a path can be held. No path decides the game before the calendar itself comes to the age that the
 ## players chose for it, however far ahead of it a people has run. A game from before there was a choice opens with the Planetary age.
 const PLANETARY = 12
-func win_age(): return maxi(PLANETARY, int(options.get("win_age", PLANETARY)))
+func win_age(): return clampi(int(options.get("win_age", PLANETARY)), 0 if options.get("even", false) else PLANETARY, AGES.size() - 1)
+## An age is played before it is won: the paths open when three quarters of it are over. Half an age after its end the campaign
+## is decided by what each people leaves behind, so that a game that is to end in an age does end there.
+const OPENS = 0.75
+const GRACE = 0.5
+func last_turn(age = win_age()): return ceili((age + 1 + GRACE) * age_length() / float(speed))
 func claim_turn():
+ if options.get("even", false) and not Scenario.on(self): return age_opens(win_age()) + int(OPENS * age_length() / float(speed))
  var first = int(Life.DATA.first_claim) + int(options.get("outset_turn", 0))
  return first if Scenario.on(self) else maxi(first, age_opens(win_age()))
 ## In the Planetary age whoever takes over the home world has won. From the Stellar age on it is only one of many: culture, faith, wealth
 ## and votes then win for a people that also lives on another one.
 const WIDE = ["Cultural", "Religious", "Economic", "Diplomatic"]
 func abroad(f): return Townships.places(self, f).size() if f.has("space") and f.has("stars") else 0
-func wide(path): return path in WIDE and win_age() > PLANETARY and not Scenario.on(self)
-func reaches(f, path): return not wide(path) or abroad(f) > 0
+func wide(path): return path in WIDE and (win_age() >= PLANETARY if options.get("even", false) else win_age() > PLANETARY) and not Scenario.on(self)
+## Whoever wins an age among the stars holds the space that goes with it: worlds of the home star in the Planetary age, other stars
+## in the Stellar and another galaxy in the Galactic.
+func hold(f):
+ if not f.has("space") or not f.has("stars"): return 0
+ var kind = ["planetary", "stellar", "galactic"][clampi(win_age() - PLANETARY, 0, 2)]
+ return Townships.places(self, f).filter(func(e): return e[0] == kind).size()
+func hold_needed(): return 2 if win_age() == 13 else 1
+func hold_words(): return ["a world beyond the home world", "2 other stars", "another galaxy"][clampi(win_age() - PLANETARY, 0, 2)]
+func reaches(f, path):
+ if not wide(path): return true
+ return hold(f) >= hold_needed() if options.get("even", false) else abroad(f) > 0
 ## Whoever is the last people left need not wait for it.
-func alone(f): return players.size() > 1 and turn >= Life.DATA.first_claim and players.all(func(o): return o.id == f.id or not o.has("dormant") and eliminated(o))
+func alone(f): return players.size() > 1 and turn >= mini(Life.DATA.first_claim, claim_turn()) and players.all(func(o): return o.id == f.id or not o.has("dormant") and eliminated(o))
 ## Half of all rival capitals make a conqueror of the world: 2 of 2, 3 of 5, 6 of 11, 12 of 23.
 func crowns_needed(): return maxi(1, mini(players.size() - 1, maxi(2, ceili((players.size() - 1) * 0.5))))
 func standings(f):
@@ -5000,17 +5047,43 @@ func standings(f):
  var goal = Life.fortune(self)
  var wealth_share = Life.share(self, f)
  var eco = clamp(0.4 * wealth_share / Life.DATA.economic_share + 0.3 * min(1.0, float(wealth) / goal) + 0.3 * min(1, f.routes.size()), 0.0, 1.0)
- var launched = Projects.ROAD.filter(func(k): return k in f.projects).size()
- var sci = clamp(0.8 * launched / 6.0 + 0.2 * f.tech.size() / float(lore.order.size()), 0.0, 1.0)
+ var mind = learned(f)
+ # What counts is weighed from the Information age on, or from the age the game is played for if that comes earlier.
+ var ripe_age = mini(WORLD_AGE, win_age())
+ var many = 12 if win_age() >= WORLD_AGE else mini(12, 2 * players.filter(func(x): return not eliminated(x)).size())
  var backing = statecraft.support(self, f)
  var dip = 1.0 if f.get("elected", false) else clamp(backing / 0.5, 0.0, 0.99) * (1.0 if statecraft.congress_open(self) else 0.5)
+ var accord = ["Diplomatic", dip, "%d%% of council votes lean your way   ·   win a world election with more than half" % int(backing * 100), f.get("elected", false), "League of nations"]
+ # Before there is a council to elect anyone, the city states decide whom they look up to.
+ if win_age() < Statecraft.COUNCIL_AGE and not Scenario.on(self):
+  var free = posts.filter(func(q): return q.type == "Envoy" and not q.has("star") and not q.get("fallen", false))
+  var sworn = free.filter(func(q): return q.get("overlord", -1) == f.id).size()
+  var bar = maxi(2, ceili(free.size() * 0.4))
+  accord = ["Diplomatic", minf(1.0, sworn / float(bar)), "Suzerain of %d of the %d city states it takes" % [sworn, bar], sworn >= bar, "First among cities"]
  return [
   ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals" % [int(pop_share * 100), held, crowns], mine.size() >= 4 and held >= crowns, "Dominion"],
-  ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= WORLD_AGE and everyone.size() >= 12 and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
-  ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   take a holy city of your faith"]) if f.faith else "Found a faith with a great prophet", f.age >= WORLD_AGE and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
-  ["Economic", eco, "earns %d%% of the world's gold   ·   %d of %d gold saved   ·   %d routes" % [int(wealth_share * 100), wealth, goal, f.routes.size()], f.age >= WORLD_AGE and wealth_share >= Life.DATA.economic_share and wealth >= goal and f.routes.size() >= 1, "Economic hegemony"],
-  ["Scientific", sci, "%d of 6 space projects   ·   %d technologies" % [launched, f.tech.size()], "Exodus" in f.projects, "Galactic exodus"],
-  ["Diplomatic", dip, "%d%% of council votes lean your way   ·   win a world election with more than half" % int(backing * 100), f.get("elected", false), "League of nations"]]
+  ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= ripe_age and everyone.size() >= many and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
+  ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   take a holy city of your faith"]) if f.faith else "Found a faith with a great prophet", f.age >= ripe_age and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= many, "Faith of the world"],
+  ["Economic", eco, "earns %d%% of the world's gold   ·   %d of %d gold saved   ·   %d routes" % [int(wealth_share * 100), wealth, goal, f.routes.size()], f.age >= ripe_age and wealth_share >= Life.DATA.economic_share and wealth >= goal and f.routes.size() >= 1, "Economic hegemony"],
+  ["Scientific", mind[0], mind[1], mind[2], mind[3]],
+  accord]
+
+## What a people of learning has to do depends on the age the game is played for: know everything up to that age while the world is
+## one, hold the home system in the Planetary age, launch the star ark in the Stellar, and lead the exodus in the Galactic.
+## [how far along, in words, whether it is done, what the ending is called]
+func learned(f):
+ var road = Projects.ROAD.filter(func(k): return k in f.projects).size()
+ var age = win_age()
+ if not options.get("even", false) or Scenario.on(self) or age >= 14: return [clampf(0.8 * road / 6.0 + 0.2 * f.tech.size() / float(lore.order.size()), 0.0, 1.0), "%d of 6 space projects   ·   %d technologies" % [mini(road, 6), f.tech.size()], "Exodus" in f.projects, "Galactic exodus"]
+ if age < PLANETARY:
+  var all = lore.order.filter(func(k): return lore.nodes[k].age <= age)
+  var known = all.filter(func(k): return k in f.tech).size()
+  return [known / float(all.size()), "%d of the %d technologies up to the %s age" % [known, all.size(), AGES[age]], known >= all.size(), "Age of reason"]
+ var goal = "Lunar port" if age == PLANETARY else "Star ark"
+ var steps = Projects.ROAD.find(goal) + 1
+ var here = mini(hold(f), hold_needed())
+ return [clampf(0.7 * mini(road, steps) / float(steps) + 0.3 * here / float(hold_needed()), 0.0, 1.0), "%d of %d space projects   ·   people on %s%s" % [mini(road, steps), steps, hold_words(), "" if here >= hold_needed() else " still to come"],
+  goal in f.projects and here >= hold_needed(), "Masters of the home system" if age == PLANETARY else "Children of the stars"]
 
 ## The exodus needs a people already living among the stars: two colonies and one charted galaxy.
 func exodus_missing(f):
@@ -5238,7 +5311,7 @@ func ai():
    for kind in ["Vassalage", "Peace with reparations"]:
     if accord_gate(enemy, kind) == "" and diplomacy(enemy, kind) == "": break
    if enemy not in p.war: continue
-  if turn - since >= 12 and might(p.id) < might(enemy) * 1.1 and (not has("Currency") or p.stock.Gold >= 12):
+  if turn - since >= 12 and (might(p.id) < might(enemy) * 1.1 or p.get("weariness", 0.0) > 16.0) and (not has("Currency") or p.stock.Gold >= 12):
    diplomacy(enemy, "Make peace")
  if turn > 8 and turn % 9 == p.id % 9 and has("Trade") and towns(p.id):
   for id in p.routes:
@@ -5260,13 +5333,13 @@ func ai():
   c.focus = "Production" if at_hand(c, "Wood") + at_hand(c, "Stone") < 6 and c.pop > 1 else "Balanced"
   if c.job: continue
   # A camp that breaks up makes no new camps, so its people go out as bands in good time, the last camp's first of all.
-  if nomadic(c) and camp_left(c) <= 5 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() < (2 if towns(p.id).size() == 1 else 1 + int(c.pop >= 3)):
+  if nomadic(c) and camp_left(c) <= 5 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() + towns(p.id).size() < 4 and troops(p.id).filter(Bands.founder).size() < (2 if towns(p.id).size() == 1 else 1):
    c.job = "Hunter-gatherer"
    continue
   # New settlements come before anything but the fields, one party for every three that are missing.
   var short = Rival.towns(self, p) - towns(p.id).size()
   # Before the plough a people keeps two or three camps, so that one is always feeding while another moves on.
-  if not has("Agriculture"): short = mini(short, (3 if p.age >= 1 else 2) - towns(p.id).size())
+  if not has("Agriculture"): short = mini(short, 2 - towns(p.id).size())
   if short > 0 and c.pop >= (2 if has("Agriculture") or nomadic(c) else 3) and (nomadic(c) or c.built.size() >= 1):
    var kind = "Settler" if allowed("Settler", c) else "Hunter-gatherer"
    var out = troops(p.id).filter(func(v): return v.kind in ["Settler", "Hunter-gatherer"]).size() + towns(p.id).filter(func(v): return v.job in ["Settler", "Hunter-gatherer"]).size()
@@ -5276,7 +5349,7 @@ func ai():
   # A camp with nothing better to do raises stones or earth, and stays longer for it.
   if nomadic(c) and c.built.size() >= 1:
    for k in ["Stone circle", "Earth tomb", "Stone alignment", "Standing stone", "Earth mound"]:
-    if c.job or k in c.get("keeps", []) or not has(Works.INFRA[k].tech) or not ai_able(c, k): continue
+    if c.job or c.get("keeps", []).count(k) >= 2 or not has(Works.INFRA[k].tech) or not ai_able(c, k): continue
     var ground = improve_sites(c, k).filter(func(i): return allowed("%s@%d" % [k, i], c))
     if ground and turns_for(c, k) < camp_left(c): c.job = "%s@%d" % [k, ground[-1]]
    if c.job: continue
@@ -5478,6 +5551,7 @@ func in_deep(u): return world.tiles[u.at].kind == "Deep ocean" and UNITS[u.kind]
 
 func finish_player():
  shifts.clear()
+ if p.id < humans and not p.has("dormant") and options.get("even", false): Epochs.season_news(self, p)
  if p.get("gov_free",0)<=turn:p.gov_offer=[]
  if p.has("dormant"): return
  Stewards.act(self, p)

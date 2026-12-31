@@ -252,11 +252,11 @@ func cost_text(name): return "%d science" % price(name)
 const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 6, "Fire": 8}
 const STEP = [12, 26, 60, 130, 230, 1400, 3000, 4600, 5200, 5400, 5600, 5800, 6000, 8000, 10000]
 ## However rich in schools a people is, a discovery of each age takes at least this many turns.
-const LEAST = [3, 5, 8, 9, 7, 15, 18, 22, 18, 12, 6, 4, 3, 4, 5]
+const LEAST = [5, 7, 9, 5, 3.5, 4.5, 6, 7, 4.5, 4, 2.3, 2.6, 2.2, 4.5, 8]
 ## The stories of the scenarios keep a quicker pace of their own, so that their quests can be met in their time.
 const STORY = {"early": {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5},
  "step": [7, 15, 27, 48, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000], "least": [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]}
-## The numbers are for a game of 480 turns. A shorter or longer one keeps the same share of its turns for every age.
+## The numbers are for a game of 600 turns, 40 to an age: a people that learns as fast as it can fills nine tenths of them. A shorter or longer one keeps the same share of its turns for every age.
 func least(sim, name): return maxf(1.0, (STORY.least if sim.told() else LEAST)[clampi(nodes[name].age, 0, LEAST.size() - 1)] * sim.breadth() / float(sim.speed) * haste(sim, name)) if not EARLY.has(name) else 1.0
 
 ## Nobody outruns their time by much. A discovery of an age that the calendar has not come to takes longer the further off that
@@ -290,7 +290,9 @@ func price(name):
  var told = sim != null and sim.told()
  if EARLY.has(name): return (STORY.early if told else EARLY)[name]
  var n = nodes[name]
- return roundi((STORY.step if told else STEP)[clampi(n.age, 0, STEP.size() - 1)] * (1.0 + 0.06 * maxi(0, n.needs.size() - 1)))
+ # A shorter or longer game asks for less or more, so that every age keeps its share of the turns.
+ var long = sim.breadth() if sim and sim.options.get("even", false) and not told else 1.0
+ return roundi((STORY.step if told else STEP)[clampi(n.age, 0, STEP.size() - 1)] * long * (1.0 + 0.06 * maxi(0, n.needs.size() - 1)))
 
 ## Science a people makes each turn: one for every resident, and more from schools, specialists, gifts and trade.
 func output(sim, f):
