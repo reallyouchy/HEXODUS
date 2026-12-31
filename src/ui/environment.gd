@@ -78,6 +78,8 @@ static func show(app):
   ui.txt(b, cards[j][0], 10, 5, 168, 22, 13, ui.GOLD)
   ui.txt(b, cards[j][1], 10, 24, 168, 36, 23, ui.PALE, true)
   ui.fit(ui.txt(b, cards[j][2], 10, 60, 170, 22, 12, ui.MUTED), 170)
+ # The clear glass of the menu lets the land through, so what is written small stands on a ground of its own.
+ ui.panel(d, 24, 300, 1192, 408, ui.BLUE, ui.CLEAR, 4, false)
  # One field for each age, in the colour of its weather.
  ui.txt(d, "THE CLIMATE OF THE AGES", 34, 304, 380, 22, 13, ui.GOLD)
  var at = clampi(int(E.mean_age(sim)), 0, 14)

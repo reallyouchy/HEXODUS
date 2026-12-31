@@ -1,3 +1,15 @@
+# 0.66.0
+
+Three pieces of work were joined for this version: pacing and balance, climate with water and looks, and the interface. Each was tested alone. After the join there were only short checks, at the owner's wish.
+
+| Check on the joined game | Result |
+| --- | --- |
+| `compile`, `smoke` | Pass. `smoke` showed one name left over from the join, which was put right |
+| Starts in the Old Stone, Middle Stone, Bronze and Industrial ages | The ice lies over the first two only. A free city turned city state with a suzerain has dotted borders |
+| Stills | Looked at: the first turn and the Environment menu |
+
+Not checked: a whole game from the Stone Age to the Planetary Age, wins in the Stellar and Galactic ages, opening an old save after the join, multiplayer, borders on other worlds, and a real graphics card.
+
 # 0.65.0
 
 Seven pieces of work were joined for this version: cities, units, the opening with dates and space, borders and clouds, the map and its panels, gold with a rule for each people, and speed. **The joined game was not tested, at the owner's wish.** Each piece was tested alone. The table below is about gold and the rules, before the join.
