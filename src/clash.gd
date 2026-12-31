@@ -231,7 +231,7 @@ func _process(delta):
   var up = at.normalized()
   if absf(up.dot(dir)) > 0.98: up = up.cross(Vector3.RIGHT).normalized()
   var side = up.cross(dir).normalized()
-  e.body.transform = Transform3D(Basis(side, dir.cross(side), dir).scaled_local(Vector3(s[1], s[1], s[0]) * wide), at)
+  e.body.transform = Transform3D(Basis(side, dir.cross(side), dir).scaled_local(Vector3(s[1], s[1], s[0]) * 0.72 * wide), at)
   if f < 1.0: continue
   spark(e.b, s[5] * wide, Color(s[2]) if s[4] else Color("b9a78a"), s[4])
   if e.landed.is_valid(): e.landed.call()

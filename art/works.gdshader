@@ -34,6 +34,9 @@ varying float flood;
 varying vec3 world_at;
 // Of a figure with joints, a number of its own; below nothing for everything else.
 varying flat float person;
+// Whether this is a person, a beast or an engine rather than a building, and which way is up for the eye.
+varying flat float alive;
+varying flat vec3 aloft;
 // While a wonder is being raised: where it stands in the world, the height it has reached, which way is up and how wide its site is.
 uniform vec4 raising=vec4(0.,0.,0.,-1.);
 uniform vec4 raising_up=vec4(0.,1.,0.,0.);
@@ -134,6 +137,16 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 		upR=feet*sin(ph+3.1416)*(.45*walk+.35*run)*-loose+.02*breath*still;
 		upL=feet*sin(ph)*(.45*walk+.35*run)*-loose+.02*sin(t*1.5+s*2.+.6)*still;
 		foR=foL=feet*(walk*.12+run*.75)*(style==0?1.:.25);
+		// At rest nobody stands like the next: the weight on one leg, the other knee slack, shoulders turned, arms lowered.
+		float easy=feet*still*(1.-busy)*(.5+.5*fract(own*31.)),bears=fract(own*23.)>.5?1.:-1.;
+		if(easy>0.){
+			turn_+=(fract(own*41.)-.5)*.5*easy;look+=(fract(own*53.)-.5)*.7*easy;nod-=.07*fract(own*61.)*easy;
+			side-=bears*.05*easy;lean+=(fract(own*37.)-.4)*.09*easy;
+			if(style==1){float low_=fract(own*19.);upR-=.5*low_*easy;foR-=.25*low_*easy;wrist-=.75*low_*easy;upL-=.3*fract(own*7.3)*easy;}
+			else if(style==2||style==7)wrist+=(fract(own*19.)-.5)*.16*easy;
+			else if(style==0){upR+=(fract(own*19.)-.5)*.3*easy;foR+=.35*fract(own*29.)*easy;upL+=(fract(own*7.3)-.5)*.3*easy;foL+=.3*fract(own*43.)*easy;}
+			carry*=1.-.3*fract(own*19.)*easy;
+		}
 		if(act==1.){
 			float up=bump(0.,.3,.36,.5,f),hit=smoothstep(.36,.48,f)*(1.-smoothstep(.62,1.,f));
 			if(style==1||style==0){
@@ -182,7 +195,7 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 			sink=.32*bump(0.,.3,.4,.8,dead);lean=.35*go_*(fract(own*3.)>.5?1.:-1.);upR=.9*go_;upL=1.1*go_*fract(own*11.);wrist=-1.1*go_;nod=.4*go_;carry*=1.-go_;foR=.5*go_;
 		}
 		// The weight goes from one foot to the other.
-		shift=feet*still*(1.-busy)*.028*sin(t*.37+s*2.);
+		shift=feet*still*(1.-busy)*.02*sin(t*.37+s*2.)+bears*.04*easy;
 		float run_=run*feet,bob=feet*(walk*(1.-run)*(-.018-.018*cos(ph*2.))+run_*(.03+.055*abs(sin(ph+.5))));
 		float drop_=-sink*feet+bob;
 		if(part==24||part==25){
@@ -192,6 +205,7 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 			float a=sin(at_)*mix(.37,.72,run)*walk+run*.12;
 			float fold_=(.1+pow(max(0.,cos(at_+.45)),1.5)*mix(.68,1.6,run))*walk;
 			a+=still*(1.-busy)*q*.07*(fract(own*13.)-.35);
+			if(q!=bears){a+=.3*easy;fold_+=.42*easy;}
 			// Bending the knees lowers the hips; a lunge puts the left foot forward and the right behind.
 			float bend=acos(clamp(1.-sink/.92*1.02,-1.,1.))*step(.0001,sink);
 			a+=bend;fold_+=2.*bend;
@@ -199,6 +213,8 @@ void figure(inout vec3 p,inout vec3 n,int part,vec2 way,vec4 joint,vec4 rootf,ve
 			float low=joint.w,shin=smoothstep(.8,1.2,low),foot=smoothstep(1.85,2.3,low);
 			float flat_=-(a-fold_)*mix(1.,.45,walk*step(0.,cos(at_)))+walk*.35*max(0.,-sin(at_))*step(cos(at_),0.);
 			swing(p,n,ankle,flat_*foot);swing(p,n,knee,-fold_*shin);swing(p,n,hip,a);
+			// The slack leg stands a little out to its side.
+			if(q!=bears)p.x+=q*.05*easy*(root.y-p.y);
 			p.x+=shift*METRE*clamp((p.y-root.y+.92*METRE)/(.92*METRE),0.,1.);
 			p.yz+=vec2(drop_,step_)*METRE;
 		}else if(part==26){
@@ -475,6 +491,8 @@ void vertex(){
 		VERTEX.x+=ring;
 		NORMAL.xz=vec2(ca*NORMAL.x+sa*NORMAL.z,ca*NORMAL.z-sa*NORMAL.x);
 	}
+	alive=person>=0.||(other<.5&&(motion==2.||motion==3.||motion==4.||motion==10.))?1.:0.;
+	aloft=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(0.,1.,0.,0.)).xyz);
 	rise=VERTEX.y;
 	flood=motion==6.?UV2.x:0.;
 	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -678,9 +696,40 @@ void fragment(){
 			}
 		}
 	}
+	float folds_=0.;
+	bool living=alive>.5&&max(other,hide)<.5;
+	if(living){
+		// The same hand painted them as painted the land: broad dabs of warmer and cooler colour, folds that run down cloth,
+		// hair that lies along a flank, plate that mirrors sky and earth, and mud to the knee.
+		float self=person<0.?seed:person;
+		vec3 at_=local_pos+self*7.;
+		float dab=smoothstep(.28,.72,vnoise(at_*vec3(190.,105.,190.))),wash_=vnoise(at_*vec3(95.,60.,95.)+9.);
+		bool cloth_=code==18.,fur_=code==11.,plate=code==6.||code==16.||code==17.;
+		float up_=dot(NORMAL,aloft);
+		if(cloth_)folds_=smoothstep(.2,.8,vnoise(at_*vec3(285.,50.,285.)))+.5*vnoise(at_*vec3(170.,210.,170.));
+		else if(fur_)folds_=.7*vnoise(at_*vec3(800.,260.,800.))+.6*vnoise(at_*vec3(240.,160.,150.));
+		else folds_=.5*dab;
+		float lum_=dot(col,vec3(.3,.59,.11));
+		col=mix(vec3(lum_),col,cloth_?.84:.92);
+		col*=cloth_?.66+.40*folds_+.24*dab:fur_?.70+.30*folds_+.2*dab:.87+.24*dab;
+		// Dark cloth keeps enough light to show its folds from afar.
+		col*=1.+.75*(1.-smoothstep(.01,.13,lum_));
+		col*=mix(vec3(.93,.97,1.06),vec3(1.12,1.01,.83),smoothstep(.3,.7,wash_));
+		if(cloth_||fur_)col*=1.+(fract(self*13.7)-.5)*(fur_?.34:.2);
+		// Sun fades what faces the sky; what hangs under stays deep.
+		col*=mix(.78,1.12,smoothstep(-.8,.75,up_));
+		if(plate){
+			vec3 back_=reflect(-VIEW,NORMAL);float h_=dot(back_,aloft)+.25*(dab-.5);
+			vec3 seen=mix(vec3(.20,.17,.12),vec3(.62,.72,.84),smoothstep(-.05,.35,h_))*(1.-.45*smoothstep(-.35,-.02,h_)*(1.-smoothstep(-.02,.2,h_)));
+			col=mix(col*.82,col*(.35+1.35*seen)+.05*seen,person<0.||code==6.?.55:.75)*(1.-.35*smoothstep(.6,.85,wash_));
+			rough=max(rough,.5);
+		}
+		float mud=(1.-smoothstep(.002,person<0.?.02:.017,rise+.012*(dab-.5)))*(1.-night*.3);
+		col=mix(col,vec3(.30,.245,.165)*(.75+.5*dab),mud*(fur_?.3:.55));
+	}
 	// Relief: courses, tiles, boards and grain catch the light instead of being only painted on.
-	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&code!=11.&&code!=21.){
-		float h=.35*grain+.25*blotch;
+	if(detail>.5&&close>.03&&code!=8.&&code!=9.&&code!=7.&&(code!=11.||living)&&code!=21.){
+		float h=living?(code==18.?3.6:2.2)*(1.-.75*smoothstep(.0004,.0011,px))*folds_:.35*grain+.25*blotch;
 		if(code==1.){vec2 b=q*vec2(62.,130.);b.x+=.5*mod(floor(b.y),2.);h+=.55*(hash(vec3(floor(b),3.))*.5-max(lines(b.y,.07),lines(b.x,.05)));}
 		else if(code==2.)h+=.9*abs(sin((n.x>n.z?drawn.z:drawn.x)*150.*3.1416));
 		else if(code==3.)h-=.7*lines((n.y>.72?drawn.x:drawn.y)*170.,.1);
@@ -726,7 +775,7 @@ void fragment(){
 		glow+=col*vec3(1.,.66,.34)*wash*night*(memory>.5?.2:.85);
 	}
 	// People and their mounts keep some light on the shaded side, so that they read against the ground.
-	EMISSION=fresh+glow+col*(flood>0.?vec3(.27,.27,.28):person>=0.?vec3(.30,.30,.32)+.35*pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.):vec3(.17,.175,.185))*(1.-night*.94);
+	EMISSION=fresh+glow+col*(flood>0.?vec3(.27,.27,.28):living?mix(vec3(.19,.17,.14),vec3(.35,.375,.42),smoothstep(-.7,.8,dot(NORMAL,aloft)))+.16*pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),2.):vec3(.17,.175,.185))*(1.-night*.94);
 }
 void light(){
 	// Sky light wraps a little way round into shade, as it does on the woods and hills.
