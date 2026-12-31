@@ -1,13 +1,16 @@
 extends Node3D
-## A battle beyond the planet, seen from among the ships. Both sides come in the way their age travels, trade fire the way
-## their class makes war, shields light where they are struck, and what is lost comes apart in burning pieces. It lasts a few
-## seconds, any key or click ends it, and nothing is decided here: `row` tells what the rules have already settled.
+## A battle beyond the planet, fought on the map where it happens, as companies fight on the ground. Both sides come in the way
+## their age travels, trade fire the way their class makes war, shields light where they are struck, and what is lost comes
+## apart in burning pieces. It lasts under four seconds, the player keeps the camera and every menu, and nothing is decided
+## here: `row` tells what the rules have already settled.
 ## row: place, scale, words, sound, and two sides, `ours` and `theirs`: {name, tone, kind, base, role, force, was, now, town}.
 ## `was` and `now` are strength in percent. `base` is the body plan of a people that is not human, `town` a place under siege.
 const Skirmish = preload("res://src/skirmish.gd")
 const Bulwark = preload("res://src/bulwark.gd")
 const BURN = preload("res://art/fireball.gdshader")
-const LONG = 6.4
+const LONG = 6.0
+## How much faster than the clock of the scene it all runs.
+const PACE = 1.65
 const CLASH = 1.35       # when the first shots go
 const END = 4.15         # when the last ship lost breaks up
 const MANY = {"Light": 5, "Scout": 3, "Raider": 4, "Mercenary": 4, "Support": 2, "Heavy": 3, "Siege": 1, "Carrier": 1, "Ballistic": 2}
@@ -21,15 +24,8 @@ var t = 0.0
 var ships = []           # {node, side, spot, from, size, swift, seed, dies, dead, role, kind}
 var shots = []           # [when, shooter, target, how]
 var rng = RandomNumberGenerator.new()
-var hidden_ = []
-var cam_was = []
 var shake = 0.0
-var bars = []
-var lines
 var flash
-var shot = -1
-var eye = Vector3.ZERO
-var look = Vector3.ZERO
 var hold
 var away = Vector3.ZERO
 var over = false
@@ -110,26 +106,14 @@ func setup(v, r):
  if not v.nodes.has(r.place): return false
  rng.seed = hash([r.place, r.get("seed", 0)])
  v.add_child(self)
- v.film = self
- v.clear_marks()
- v.clear_trail()
  hold = v.nodes[r.place]
- var wide = v.size_of(r.place) if v.has_method("size_of") else 1.1
- var sun = -hold.global_position if r.scale == "planetary" and hold.global_position.length() > 0.2 else Vector3(0.6, 0.35, 0.7)
- sun = sun.normalized()
- # Over the lit side of the world, with the world itself behind everything.
- var out = Basis(Vector3.UP, 0.95) * sun
- out = (Vector3(out.x, 0, out.z).normalized() + Vector3(0, 0.34, 0)).normalized()
- var u = wide * (0.3 if r.scale == "planetary" else 0.5)
- basis = Basis.looking_at(-out, Vector3.UP).scaled(Vector3.ONE * u)
- away = out * (wide * (1.25 if r.scale == "planetary" else 1.0) + u * 4.6) + Vector3(0, wide * 0.55, 0)
+ var wide = v.size_of(r.place) if v.has_method("size_of") else 0.4
+ # As wide as the free middle of the screen, side by side as one looks at it, and in front of the world it is fought over.
+ var far = maxf(v.cam.global_position.distance_to(hold.global_position), 0.5)
+ var u = clampf(far * 0.062, wide * 0.1, 4.0)
+ basis = v.cam.global_basis.orthonormalized().scaled(Vector3.ONE * u)
+ away = v.cam.global_basis.z * minf(wide * 1.15 + u * 1.6, far * 0.55) + v.cam.global_basis.y * u * 0.9
  global_position = hold.global_position + away
- cam_was = [v.cam.near, v.cam.fov, v.cam.position, v.cam.rotation]
- v.cam.near = u * 0.05
- # The marks of fleets make way for the fleets themselves.
- for n in v.crew.values() + v.plates.guests.map(func(e): return e.node): if is_instance_valid(n) and n.visible:
-  n.visible = false
-  hidden_.append(n)
  for e in [[Vector3(-3.5, 5, 6), Color("fff0dc"), 1.5], [Vector3(4, -2.5, -4), FIRE[r.scale].lerp(Color("7fa4ff"), 0.6), 1.2]]:
   var l = OmniLight3D.new()
   l.position = e[0]
@@ -144,7 +128,6 @@ func setup(v, r):
  add_child(flash)
  for side in 2: muster(side, r.ours if side == 0 else r.theirs)
  plan()
- board()
  step(0.0)
  return true
 
@@ -204,17 +187,21 @@ func plan():
 func finish():
  if over: return
  over = true
- for n in hidden_: if is_instance_valid(n): n.visible = true
- if is_instance_valid(view):
-  view.film = null
-  view.cam.near = cam_was[0]
-  view.cam.fov = cam_was[1]
- if is_instance_valid(lines): lines.queue_free()
+ put_away(true)
  queue_free()
  if then.is_valid(): then.call()
 
-func busy(): return false
-func done(): return t >= LONG
+## The marks of the two who fight make way for the ships themselves.
+func put_away(back = false):
+ var ids = [row.ours, row.theirs].filter(func(e): return e.has("unit")).map(func(e): return e.unit.get("uid", -9))
+ for k in ids: if is_instance_valid(view.crew.get(k)): view.crew[k].visible = back
+ for e in view.plates.guests: if e.unit.get("uid", -8) in ids and is_instance_valid(e.node): e.node.visible = back
+func _process(delta):
+ if over: return
+ if not is_instance_valid(hold) or not view.visible: return finish()
+ put_away()
+ step(delta * PACE)
+ if t >= LONG: finish()
 
 # How they move ---------------------------------------------------------------------------------
 
@@ -225,7 +212,7 @@ func where(e, at):
  var p = e.spot
  var come = clampf(at / CLASH, 0.0, 1.0)
  var k = 1.0 - pow(1.0 - come, 3.0)
- var from = {"planetary": 6.0, "stellar": 26.0, "galactic": 1.7}[row.scale]
+ var from = {"planetary": 3.6, "stellar": 16.0, "galactic": 1.7}[row.scale]
  p.x -= way * from * (1.0 - k)
  if at > CLASH:
   var on = at - CLASH
@@ -526,85 +513,18 @@ func step(delta):
  if row.scale == "stellar" and not row.has("rift") and t > CLASH * 0.5:
   row.rift = true
   for e in ships: if not e.has("town"): burn(where(e, CLASH * 0.62), 0.8 * e.size, 0.55, 2, FIRE.stellar)
- tell()
+ if t > END and not row.has("told"):
+  row.told = true
+  for side in 2:
+   var d = row.ours if side == 0 else row.theirs
+   if d.was - d.now > 0: number("−%d" % (d.was - d.now) if d.now > 0 else "Destroyed" if d.has("unit") or d.now <= 0 else "", side)
 
-## Three looks at it: over the shoulder of whoever leads, then the whole fight from the side, then the ship that is lost.
-func frame(cam, delta):
- if over: return
- step(delta)
- if over: return
- var lead = ships[0].node.position
- var cut = 0 if t < CLASH + 0.35 else (1 if t < END - 0.55 else 2)
- var goal = [eye, look]
- match cut:
-  0: goal = [lead + Vector3(-0.75 - 0.35 * ships[0].size, 0.5 + 0.2 * ships[0].size, 1.7 + 0.85 * ships[0].size), Vector3(0.9, -0.25, -2.6)]
-  1: goal = [Vector3(-0.9 + 0.55 * (t - CLASH), 0.75, 6.5 - 0.3 * (t - CLASH)), Vector3(0.15, 0.0, -0.2)]
-  _:
-   var lost = ships.filter(func(e): return e.dies < 90.0)
-   var end = lost.reduce(func(a, b): return a if a.dies > b.dies else b) if lost else (mates(1)[0] if mates(1) else ships[0])
-   var p = where(end, minf(t, end.dies)) if not end.dead else end.node.position
-   var back = 1.0 + 0.32 * maxf(0.0, t - END)
-   goal = [p + Vector3((-1.7 if end.side else 1.7), 0.55, 2.5) * maxf(0.9, end.size) * back, p]
- if cut != shot:
-  shot = cut
-  eye = goal[0]
-  look = goal[1]
- else:
-  var k = 1.0 - exp(-delta * 5.0)
-  eye = eye.lerp(goal[0], k)
-  look = look.lerp(goal[1], k)
- var jolt = Vector3(sin(t * 71.0), sin(t * 83.0 + 1.0), 0) * shake
- cam.fov = 40.0
- cam.global_position = to_global(eye + jolt)
- cam.look_at(to_global(look + jolt * 0.6))
- if t >= LONG: finish()
-
-## The names of both sides, what each has left, and how it went.
-func board():
- lines = CanvasLayer.new()
- lines.layer = 40
- add_child(lines)
- for y in [0, 748]:
-  var b = ColorRect.new()
-  b.color = Color(0, 0, 0, 0.9)
-  b.position = Vector2(-400, y - (200 if y == 0 else 0))
-  b.size = Vector2(2240, 262)
-  b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  lines.add_child(b)
- for side in 2:
-  var s = row.ours if side == 0 else row.theirs
-  var x = 120 if side == 0 else 1000
-  words(s.name, x, 758, 320, 17, Color("f3ead2"), HORIZONTAL_ALIGNMENT_LEFT if side == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-  var back = ColorRect.new()
-  back.color = Color(1, 1, 1, 0.13)
-  back.position = Vector2(x, 786)
-  back.size = Vector2(320, 5)
-  lines.add_child(back)
-  var bar = ColorRect.new()
-  bar.color = s.tone.lerp(Color.WHITE, 0.25)
-  bar.size = Vector2(320, 5)
-  bar.position = back.position
-  lines.add_child(bar)
-  bars.append([bar, x, side, s])
- bars.append(words(row.get("words", ""), 440, 755, 560, 19, Color("ffdc78"), HORIZONTAL_ALIGNMENT_CENTER))
- bars[2].modulate.a = 0.0
-func words(text, x, y, w, size, col, lie):
- var l = Label.new()
- l.text = text
- l.add_theme_font_override("font", preload("res://art/Cinzel.ttf"))
- l.add_theme_font_size_override("font_size", size)
- l.add_theme_color_override("font_color", col)
- l.position = Vector2(x, y)
- l.size = Vector2(w, 26)
- l.clip_text = true
- l.horizontal_alignment = lie
- lines.add_child(l)
- return l
-func tell():
- if bars.size() < 3: return
- var k = smoothstep(CLASH + 0.2, END, t)
- for b in [bars[0], bars[1]]:
-  var n = lerpf(b[3].was, maxf(0.0, b[3].now), k) / 100.0
-  b[0].size.x = 320.0 * n
-  b[0].position.x = b[1] + (320.0 * (1.0 - n) if b[2] else 0.0)
- bars[2].modulate.a = smoothstep(END - 0.1, END + 0.4, t)
+## What it cost, over the heads of whoever paid.
+func number(text, side):
+ var l = view.title(text, Color("ff8f6a") if side == 0 else Color("ffdc78"), 24)
+ add_child(l)
+ l.position = Vector3(-2.7 if side == 0 else 2.7, 0.9, 0.5)
+ var tw = l.create_tween()
+ tw.tween_property(l, "position:y", 1.7, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+ tw.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.8)
+ tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.4).set_delay(0.8)

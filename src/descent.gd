@@ -153,6 +153,103 @@ static func splash(sim, f, u, id, damage):
    sim.log_event(v.owner, "%s was destroyed by fire from the sky" % sim.unit_name(v), v.at)
  if many: sim.log_event(f.id, "The blast reached %d more" % many)
 
+# On other worlds ----------------------------------------------------------------------------------
+
+## The people at war with `f` who have towns on the ground of another world, or null.
+static func below(sim, f, place):
+ for id in f.war: if id < sim.players.size() and sim.outposts(sim.players[id], place): return sim.players[id]
+ return null
+## Those who hold a world's towns: its people, and trained troops once their own age makes them.
+static func garrison(sim, g, place): return 34.0 + 10.0 * sim.Townships.people(sim, g, "planetary", place) + (46.0 if g.age >= SPACE_AGE else 0.0)
+static func raid_check(sim, f, s):
+ if not ship(sim, s.unit): return "Only light and heavy warships can go down"
+ if s.to: return "Still under way"
+ if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
+ var g = below(sim, f, s.at)
+ if g == null: return "No enemy town on the ground here"
+ if preload("res://src/bulwark.gd").name_of("planetary") in sim.Realms.stands(g, s.at):
+  var e = sim.Realms.grid(sim, g)
+  if e[0] >= e[1]: return "The shield of %s keeps ships out. Destroy the array in orbit, or cut its power" % sim.label(g.id)
+ return ""
+## What it would come to: [strength taken from the town, damage taken, whether batteries join in].
+static func raid_odds(sim, f, s, g):
+ var mine = maxf(5.0, sim.Realms.might(sim, f, s))
+ var guns = sim.Armada.shield(sim, g, s.at) > 0.0 and paid(sim, g.id, "battery", false)
+ return [mine * 0.6 * WEIGHT.get(sim.Warfare.arm(s.unit.kind), [1.0])[0], clampi(int(30.0 * garrison(sim, g, s.at) / mine) + (18 if guns else 0), 5, 95), guns]
+## Down among the towns of another world and up again. Much harder on them than fire from orbit, and much harder on the ship.
+static func raid(sim, f, s):
+ var why = raid_check(sim, f, s)
+ if why: return {"why": why}
+ var g = below(sim, f, s.at)
+ var place = s.at
+ var o = raid_odds(sim, f, s, g)
+ var at = int(sim.outposts(g, place)[0])
+ var out = {"why": "", "at": at, "unit": s.unit, "place": place, "hurt": o[1], "guns": o[2]}
+ if o[2]: paid(sim, g.id, "battery", true)
+ s.spent = sim.turn
+ s.unit.hp -= o[1]
+ g.realm.siege = g.realm.get("siege", {})
+ g.realm.siege[place] = g.realm.siege.get(place, 0.0) + o[0]
+ var folk = sim.Townships.folk(g).get(place, {})
+ if folk.get("n", 0.0) > 1.0: folk.n = maxf(1.0, folk.n * 0.88)
+ s.unit.xp = s.unit.get("xp", 0) + 3
+ if s.unit.hp <= 0:
+  sim.Realms.lost(sim, f, s, "over the towns of " + place)
+  out.words = "%s was brought down over %s" % [sim.unit_name(s.unit), place]
+ else:
+  var left = sim.Armada.town_guard(sim, g, "planetary", place)
+  if left <= 0.0:
+   sim.Armada.capture(sim, f, g, "planetary", place)
+   out.words = "%s has fallen" % place
+  else: out.words = "%s hit hard   ·   %d strength left   ·   your ship lost %d HP" % [place, left, o[1]]
+ sim.log_event(f.id, out.words)
+ sim.log_event(g.id, "%s of %s came down over your towns on %s" % [sim.unit_name(s.unit), sim.label(f.id), place])
+ return out
+
+## The raid as one sees it from the ground: down through the sky, fire both ways, and the climb or the fall. About four seconds.
+static func show_raid(g, out, tone, then):
+ var u = out.unit.duplicate()
+ u.at = out.at
+ var top = hull(g, u, tone)
+ var up = g.w.tiles[u.at].p
+ var c = g.cell_scale()
+ var end = top.position
+ var from = end + (up * 3.4 + up.cross(Vector3.UP).normalized() * 2.0) * c
+ var beside = g.w.tiles[u.at].adj
+ var falls = out.unit.hp <= 0
+ var state = {"t": 0.0, "shot": 0, "lance": 0}
+ var fly = func(t):
+  if not is_instance_valid(top): return
+  if t < 1.2:
+   var f = t / 1.2
+   top.position = from.lerp(end, 1.0 - pow(1.0 - f, 2.2))
+   if f < 0.8: burn(g, top.position, lerpf(0.36, 0.13, f) * c, 0.45, 0, Color(1.0, 0.55, 0.22))
+  elif falls and t > 3.0: top.position = end.lerp(g.place(u.at) + up * 0.04 * c, pow(clampf((t - 3.0) / 0.8, 0.0, 1.0), 2.0))
+  elif t > 3.3: top.position = end.lerp(from, pow((t - 3.3) / 1.1, 2.0))
+  if t > 1.1 and t < 3.1 and t > 1.1 + 0.24 * state.shot:
+   state.shot += 1
+   var a = g.place(beside[state.shot % beside.size()]) + up * 0.05 * c
+   beam(g, a, end, Color("ffb45a"), 0.017 * c)
+   burn(g, end + Vector3(randfn(0, 1), randfn(0, 1), randfn(0, 1)) * 0.08 * c, 0.2 * c, 0.55, 0, Color(1.0, 0.5, 0.2))
+  if t > 1.4 and t < 3.0 and t > 1.4 + 0.42 * state.lance:
+   state.lance += 1
+   var p = g.place(u.at) + g.pose(up) * Vector3(randf_range(-0.28, 0.28), 0.02, randf_range(-0.28, 0.28)) * c
+   beam(g, end, p, Color("6fe6ff"), 0.03 * c)
+   burn(g, p + up * 0.06 * c, 0.36 * c, 0.8, 0, Color(1.0, 0.52, 0.22))
+   burn(g, p, 0.9 * c, 0.7, 1, Color("6fe6ff"))
+   g.shake = 0.8
+ fly.call(0.0)
+ var tw = g.create_tween()
+ tw.tween_method(fly, 0.0, 3.85 if falls else 4.4, 3.85 if falls else 4.4)
+ if falls: tw.tween_callback(func():
+  burn(g, g.place(u.at), 1.0 * c, 1.2, 0, Color(1.0, 0.5, 0.2))
+  burn(g, g.place(u.at), 1.9 * c, 0.9, 1, Color(1.0, 0.7, 0.4))
+  if is_instance_valid(top): top.visible = false)
+ tw.tween_interval(0.9 if falls else 0.1)
+ tw.tween_callback(func():
+  if is_instance_valid(top): top.queue_free()
+  then.call())
+
 # What one sees ---------------------------------------------------------------------------------
 
 static var yard

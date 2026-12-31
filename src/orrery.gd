@@ -434,10 +434,11 @@ func furnish():
   riders.append({"node": thing, "place": place, "far": size_of(place) * (1.42 + 0.11 * (k % 5)) + 0.07 + 0.012 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.09 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
  # A station grows as a city does: its buildings are joined to it, and its infrastructure flies by itself.
  var hubs = {}
+ var who_ = {}
  var hub_at = func(place, tone):
   if not hubs.has(place):
-   hubs[place] = craft("Orbital station" if R.station_name(sim, "planetary", place) == "Orbital station" else "Interstellar station", tone)
-   hang.call(hubs[place], place, 0.22 if place == system.key else 0.1)
+   hubs[place] = station_of(who_.f, "planetary" if R.station_name(sim, "planetary", place) == "Orbital station" else "stellar", place, tone)
+   hang.call(hubs[place], place, 0.34 if place == system.key else 0.16)
   return hubs[place]
  var fix = func(thing, place):
   moving.add_child(thing)
@@ -448,6 +449,7 @@ func furnish():
   if not mine and not f.has("realm"): continue
   var tone = sim.hue(f)
   var r = R.state(f)
+  who_.f = f
   hubs.clear()
   var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
   for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.08)
@@ -496,13 +498,11 @@ func furnish():
    var hurt = s.unit.hp < 50
    if hurt: ship.add_child(flare(0.9, Color(1.0, 0.45, 0.2, 0.5)))
    crew[s.unit.uid] = ship
-   if not s.to: hang.call(ship, s.at, 0.09)
+   if not s.to: hang.call(ship, s.at, 0.125)
    else:
     moving.add_child(ship)
-    ship.scale = Vector3.ONE * 0.11
-    var burn = flare(1.1, Color(0.55, 0.85, 1.0, 0.95))
-    burn.position = Vector3(0, 0, 0.6)
-    ship.add_child(burn)
+    ship.scale = Vector3.ONE * 0.15
+    Voyage.wake(self, ship, "planetary", tone)
     riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
   if not mine: continue
   for m in f.space.get("missions", []):
@@ -546,10 +546,11 @@ func furnish():
   var ship = Node3D.new()
   ship.add_child(stranger(who, x.unit.kind, tone))
   plates.guests.append({"node": ship, "unit": x.unit, "kind": x.unit.kind, "name": who, "col": tone, "foe": sim.Starfolk.hostile(sim, sim.p, who), "hp": x.unit.get("hp", 100), "place": "" if x.to else x.at})
-  if not x.to: hang.call(ship, x.at, 0.09)
+  if not x.to: hang.call(ship, x.at, 0.125)
   elif nodes.has(x.to):
    moving.add_child(ship)
-   ship.scale = Vector3.ONE * 0.11
+   ship.scale = Vector3.ONE * 0.15
+   Voyage.wake(self, ship, "planetary", tone)
    riders.append({"node": ship, "trip": [x.at, x.to, x.since, x.due]})
  for e in sim.Tempests.all(sim): if e.scale == "planetary" and nodes.has(e.place) and sim.Tempests.seen(sim, sim.p, e):
   var row = sim.Tempests.KINDS[e.kind]
@@ -566,6 +567,19 @@ func furnish():
  var seat = system.bodies.filter(func(b): return b.get("living", false))
  if q and seat and sim.Aliens.starfaring(sim, q) and not R.held(sim, sim.p, name): for k in 3: hang.call(craft(["gate", "warship", "synchrotron"][k], Color(q.color)), seat[0].name, 0.22)
  settled_plates()
+ under_way()
+
+## A burn as a craft sets out or comes in. Between the two the turn clock carries it along its way.
+var was_under = {}
+func under_way():
+ var now = {}
+ for f in sim.players: if f.has("realm"): for s in f.realm.fleet: if s.scale == "planetary" and crew.has(s.unit.uid) and nodes.has(s.at):
+  now[s.unit.uid] = s.to != ""
+  if was_under.has(s.unit.uid) and was_under[s.unit.uid] != now[s.unit.uid] and is_visible_in_tree():
+   var at = nodes[s.at].global_position + Vector3(0, size_of(s.at) * 1.5, 0)
+   if s.to: Voyage.leave(self, at, 0.3, "planetary")
+   else: Voyage.arrive(self, at, 0.3, "planetary")
+ was_under = now
 
 ## The same bounded territory as among the stars. Each settled world holds the space round it, and in the system of another
 ## star whoever holds that star holds everything out to the last lane, but for the worlds that others have settled.

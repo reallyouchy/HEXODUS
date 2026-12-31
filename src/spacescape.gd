@@ -432,6 +432,36 @@ func fight(at, size, _col = Color(1.0, 0.5, 0.25), down = false):
  Skirmish.rage(self, at, size, arms, sim.hue(sim.p).lerp(Color("8fdcff"), 0.45), down)
  arms = ""
 func realm_scale(): return "planetary"
+const Voyage = preload("res://src/voyage.gd")
+## Where every fleet was when the map was last drawn: uid to [place on the map, whether under way]. Whoever has moved since is
+## seen to fly there.
+var last_seen = {}
+var flying = {}
+var seen_on = ""
+func flights(spot_, size):
+ var on = str([realm_scale(), get("gal"), get("system").star.name if get("system") and get("system").get("star") else ""])
+ var now = {}
+ for o in sim.players: if o.has("realm"): for s in o.realm.fleet:
+  var id = s.unit.uid
+  if s.scale != realm_scale() or not is_instance_valid(crew.get(id)) or not crew[id].visible and not is_instance_valid(flying.get(id)): continue
+  var rest = spot_.call(s.at)
+  var p = crew[id].position if s.to else rest
+  if p == null: continue
+  now[id] = [p, s.to != ""]
+  if seen_on != on or not last_seen.has(id):
+   if is_instance_valid(flying.get(id)): crew[id].visible = false
+   continue
+  var was = last_seen[id]
+  if was[0].distance_to(p) > size * 1.2 and is_visible_in_tree():
+   if is_instance_valid(flying.get(id)): flying[id].queue_free()
+   flying[id] = Voyage.flight(self, s.unit.kind, sim.hue(o), was[0], p, size, realm_scale(), func():
+    if is_instance_valid(crew.get(id)): crew[id].visible = true)
+  elif s.to and not was[1]: Voyage.leave(self, p, size, realm_scale())
+  if is_instance_valid(flying.get(id)) and not flying[id].is_queued_for_deletion(): crew[id].visible = false
+ last_seen = now
+ seen_on = on
+## The station of a place, as large as the people in it have made it.
+func station_of(f, scale, place, tone): return craft(HullWork.Stations.grown({"planetary": 0, "stellar": 1, "galactic": 2}[scale], sim.Townships.people(sim, f, scale, place)), tone)
 ## A shield that stands round a place shows itself when the place is struck.
 func guard_up(node, r, scale, place):
  var B = preload("res://src/bulwark.gd")

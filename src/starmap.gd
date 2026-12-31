@@ -172,9 +172,9 @@ func refresh():
  for k in r.claims: if here.call(k): plates.put(k, k, tone.lightened(0.3), 1)
  for k in st.get("colonies", {}): if here.call(k): mark.call(k, sim.Emblems.of("Settler"), Color("7deedb"))
  for k in R.stations(f): if here.call(k):
-  var hub = craft("Interstellar station", tone)
+  var hub = station_of(f, "stellar", k, tone)
   moving.add_child(hub)
-  hub.scale = Vector3.ONE * 0.3
+  hub.scale = Vector3.ONE * 0.5
   plates.hubs[k] = hub
   circle(hub, at.call(k), 0.8, 11)
  for k in r.built:
@@ -216,7 +216,7 @@ func refresh():
   tone = sim.hue(e[0])
   var ship = craft(craft_kind(s.unit.kind), tone)
   crew[s.unit.uid] = ship
-  ship.scale = Vector3.ONE * 0.3
+  ship.scale = Vector3.ONE * 0.42
   moving.add_child(ship)
   heap[s.at] = heap.get(s.at, 0) + 1
   # A merchant bound for another galaxy is last seen leaving home.
@@ -230,14 +230,13 @@ func refresh():
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
    ship.position = at.call(s.at).lerp(at.call(s.to), part) + Vector3(0, 0.6, 0)
-   var burn = flare(0.9, Color(0.55, 0.85, 1.0, 0.95))
-   burn.position = Vector3(0, 0, 0.6)
-   ship.add_child(burn)
+   Voyage.wake(self, ship, "stellar", tone)
    ship.look_at(at.call(s.to) + Vector3(0, 0.6, 0))
    pass # the arrow of a fleet under way is drawn over the map (src/spacearrows.gd)
  # A thread of light joins every pair of gates that are next to each other.
  var doors = sim.Armada.gates(sim, f, "stellar").filter(func(k): return here.call(k))
  for j in range(1, doors.size()): moving.add_child(lane(at.call(doors[j - 1]), at.call(doors[j]), Color(0.45, 0.85, 1.0, 0.5), 1.0))
+ flights(func(k): return at.call(k) + Vector3(0, 0.3, 0) if here.call(k) else null, 0.42)
  folk()
  weather()
  realm.claim(realm.seats(sim, self, "stellar"), 3.4, 0.95)

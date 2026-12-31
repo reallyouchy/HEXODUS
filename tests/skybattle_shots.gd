@@ -35,6 +35,9 @@ func run():
 		v.selected = s[1]
 		for k in 3: await process_frame
 		var b = load("res://src/skybattle.gd").new()
+		v.distance = 9.0 if s[0] == "stellar" else (26.0 if s[0] == "galactic" else 1.6)
+		v.eased = v.distance
+		await process_frame
 		if not b.setup(v, {"place": s[1], "scale": s[0], "ours": s[2], "theirs": s[3], "words": s[4], "sound": Callable()}): print("NO STAGE")
 		for at in (OS.get_environment("AT") if OS.get_environment("AT") else "0.9,2.6,4.35").split(","):
 			while is_instance_valid(b) and b.t < float(at): await process_frame

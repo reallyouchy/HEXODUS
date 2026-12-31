@@ -143,7 +143,8 @@ func ships():
    if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    crew[s.unit.uid] = ship
-   ship.scale = Vector3.ONE * 0.5
+   ship.scale = Vector3.ONE * 0.8
+   if s.to: Voyage.wake(self, ship, "galactic", tone)
    moving.add_child(ship)
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
@@ -175,9 +176,9 @@ func refresh_marks():
  var r = R.state(sim.p)
  var tone = sim.hue(sim.p)
  for k in R.stations(sim.p): if nodes.has(k):
-  var hub = craft("Intergalactic station", tone)
+  var hub = station_of(sim.p, "galactic", k, tone)
   moving.add_child(hub)
-  hub.scale = Vector3.ONE * 0.7
+  hub.scale = Vector3.ONE * 1.15
   plates.hubs[k] = hub
   circle(hub, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 0.9, 11)
  for k in r.built:
@@ -216,6 +217,7 @@ func refresh_marks():
   if cosmos.find(k) < 0: continue
   plates.sign_(k, sim.Emblems.of("Settler"), Color("7deedb"))
  ships()
+ flights(func(k): return cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 1.6, 0) if cosmos.find(k) >= 0 else null, 0.8)
  realm.round_ = true
  realm.claim(realm.seats(sim, self, "galactic"), 6.5, 1.8)
  plates.settle("galactic")

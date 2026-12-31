@@ -77,6 +77,25 @@ func run():
 		app.order(row[0])
 		await shot("drop3", 7)
 		print("HP ", s.unit.hp, " ", sim.p.events.slice(0, 3))
+	if "raid" in want:
+		var rust = sim.system.bodies[3].name
+		p.space.probed[rust] = true
+		app.open_solar()
+		app.open_surface(rust)
+		await rest(3)
+		var dry = range(app.surface.w.tiles.size()).filter(func(i): return not app.surface.w.tiles[i].water)[40]
+		app.close_surface()
+		sim.worlds(foe)[rust] = {"habitats": [dry, app.surface.w.tiles[dry].adj[0]]}
+		sim.Townships.folk(foe)[rust] = {"n": 12.0}
+		var s = raise.call(p, "Star cruiser", rust, "planetary")
+		app.redraw_realm()
+		app.pick_fleet(s.unit.uid)
+		await shot("raid0", 3)
+		app.fleet_raid()
+		await shot("raid1", int(1.0 * Engine.max_fps) if Engine.max_fps else 14)
+		await shot("raid2", 14)
+		await rest(45)
+		await shot("raid3", 3)
 	if "fight" in want:
 		var place = sim.system.bodies[3].name
 		app.open_solar()
@@ -87,8 +106,10 @@ func run():
 		app.pick_fleet(s.unit.uid)
 		await shot("fight0", 8)
 		app.fleet_strike(place)
-		while is_instance_valid(app.skyfight) and app.skyfight.t < 4.2: await process_frame
+		while is_instance_valid(app.skyfight) and app.skyfight.t < 2.6: await process_frame
 		await shot("fight1", 1)
+		while is_instance_valid(app.skyfight) and app.skyfight.t < 4.4: await process_frame
+		await shot("fight1b", 1)
 		while is_instance_valid(app.skyfight): await process_frame
 		await shot("fight2", 6)
 	if "solar" in want or "galaxy" in want or "cosmos" in want:
@@ -110,6 +131,7 @@ func run():
 			R.state(p).built[b] = R.STRUCTURES.keys().filter(func(k): return R.STRUCTURES[k][0] == e[1]).slice(0, 5)
 			var st = raise.call(p, e[3][4], b, e[1])
 			print("EST ", R.establish(sim, p, st))
+			sim.Townships.folk(p)[b] = {"n": 12.0}
 			for k in e[3].slice(1, 4): raise.call(p, k, b, e[1])
 			var s = raise.call(p, e[3][0], a, e[1])
 			app.redraw_realm()
@@ -122,9 +144,17 @@ func run():
 			s.tank = 9
 			app.send_fleet_to(b)
 			print("SENT ", s.to, " ", p.events[0] if p.events else "")
+			v.distance = {"planetary": 9.0, "stellar": 12.0, "galactic": 34.0}[e[1]]
+			v.eased = v.distance
 			await shot(e[0] + "1", 5)
 			sim.turn += 1
 			app.redraw_realm()
-			await shot(e[0] + "2", 10)
+			await shot(e[0] + "2", 9)
+			sim.turn = s.due
+			s.at = s.to
+			s.to = ""
+			s.path = []
+			app.redraw_realm()
+			await shot(e[0] + "3", 9)
 	print("DONE")
 	quit()

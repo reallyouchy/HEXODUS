@@ -867,6 +867,10 @@ static func fleet(app, scale):
  if app.mode != "surface" and scale == "planetary" and sim.Descent.ship(sim, s.unit) and R.kind(sim, "planetary", s.at) == "Home":
   var no = sim.Descent.check(sim, f, s)
   acts.append(["Target", "Go down to the surface", app.fleet_descend if no == "" else Callable(), 1, no if no else "Choose any ground you have seen. It can attack at once and hits very hard, but whatever stands below can shoot back, and air defenses, batteries and space age troops fire on it as it comes down."])
+ elif app.mode != "surface" and scale == "planetary" and sim.Descent.ship(sim, s.unit) and not s.to and sim.Descent.below(sim, f, s.at):
+  var no = sim.Descent.raid_check(sim, f, s)
+  var o = sim.Descent.raid_odds(sim, f, s, sim.Descent.below(sim, f, s.at))
+  acts.append(["Target", "Go down and attack the towns", app.fleet_raid if no == "" else Callable(), 5 if no == "" else 0, no if no else "Takes about %d of their %d strength. The garrison%s will cost it about %d HP." % [o[0], sim.Armada.town_guard(sim, sim.Descent.below(sim, f, s.at), "planetary", s.at), " and batteries" if o[2] else "", o[1]]])
  if app.mode != "surface" and scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])

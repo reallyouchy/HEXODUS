@@ -71,5 +71,15 @@ func _initialize():
 		p.realm.fleet.back().erase("spent")
 		print("grid ", e, "  ", w)
 		if e[0] >= e[1]: want(w.begins_with("The shield"), "shield " + w)
+	# Towns on another world.
+	var rust = sim.system.bodies[3].name
+	sim.worlds(foe)[rust] = {"habitats": [40, 41]}
+	want(D.below(sim, p, rust) == foe, "towns below")
+	R.raise(sim, p, {"kind": "Star cruiser", "place": rust, "scale": "planetary"})
+	var r = p.realm.fleet.back()
+	var before = sim.Armada.town_guard(sim, foe, "planetary", rust)
+	var o = D.raid(sim, p, r)
+	want(o.why == "" and r.unit.hp < 100 and (sim.Armada.town_guard(sim, foe, "planetary", rust) < before or "fallen" in o.words), "raid " + str(o))
+	want(D.raid_check(sim, p, r) != "", "one raid a turn")
 	print("OK descent" if bad.is_empty() else "ERROR " + str(bad))
 	quit(int(bad.size() > 0))

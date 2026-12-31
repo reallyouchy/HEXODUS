@@ -319,9 +319,10 @@ const Designs = preload("res://src/hulls.gd")
 const Works = preload("res://src/spaceworks.gd")
 const Strange = preload("res://src/strange.gd")
 const Abodes = preload("res://src/abodes.gd")
+const Stations = preload("res://src/stations.gd")
 static var made = {}
 static func book(name):
- for b in [Designs, Works, Strange, Abodes]: if b.has(name): return b
+ for b in [Designs, Works, Strange, Abodes, Stations]: if b.has(name): return b
  return null
 ## One craft by name, ready to stand on a map. `sc` lends its soft lights.
 static func build(sc, name, team, big = 1.0):

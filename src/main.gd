@@ -2134,11 +2134,6 @@ func drag_lists(e):
  return false
 
 func _input(e):
- if is_instance_valid(skyfight):
-  if e is InputEventMouseMotion: return
-  get_viewport().set_input_as_handled()
-  if (e is InputEventKey and not e.echo or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed: skyfight.finish()
-  return
  if catch_key(e) or off_turn: return
  if mode not in ["loading", "intro", "zoom"] and not cine and (drag_order(e) or drag_lists(e)): return
  if mode == "loading":
@@ -2631,6 +2626,20 @@ func fleet_descend():
  dropping = s
  toast("Click where %s should come down" % sim.unit_name(s.unit))
  update_map(true)
+## Down among the enemy's towns on another world, shown from its ground, and back to the stars.
+func fleet_raid():
+ var s = fleet_now()
+ if s == null: return
+ var out = sim.Descent.raid(sim, sim.p, s)
+ if out.why: return realm_done(out.why, "")
+ if quick_fight or calm or DisplayServer.get_name() == "headless" or not sim.surface_open(sim.p, out.place): return realm_done("", out.words, "impact")
+ open_surface(out.place)
+ surface.focus(out.at)
+ surface.distance = 5.0
+ sfx("whoosh")
+ sim.Descent.show_raid(surface, out, sim.hue(sim.p), func():
+  if mode == "surface": close_surface()
+  realm_done("", out.words, "impact"))
 func drop_at(i):
  var s = dropping
  var why = sim.Descent.check(sim, sim.p, s, i)
@@ -5892,10 +5901,11 @@ func weigh_course(v, k):
  if enemy and why == "": words = "Attack   ·   " + A.odds(sim, sim.p, s, k)
  v.chart([s.at] + path.map(func(e): return e[0]), path.map(func(e): return e[1]), Color("ffb27a") if why else (Color("ff6a50") if enemy else Color("7deedb")), words)
 
-## A battle on the map that is open. What follows it waits until it has played or been passed over.
+## A battle on the map that is open, over whatever place it is fought for. Menus and camera stay with the player.
 const Skybattle = preload("res://src/skybattle.gd")
 var skyfight = null
 func sky_battle(row, after):
+ if is_instance_valid(skyfight): skyfight.finish()
  if row == null or quick_fight or DisplayServer.get_name() == "headless": return after.call()
  skyfight = Skybattle.new()
  row.sound = sfx
@@ -5903,11 +5913,9 @@ func sky_battle(row, after):
   skyfight.free()
   skyfight = null
   return after.call()
- hud.visible = false
  sfx("whoosh")
  skyfight.then = func():
   skyfight = null
-  hud.visible = true
   after.call()
 ## One that befell the player while the others moved: there, and back again.
 func sky_show(row, after):
@@ -5929,7 +5937,9 @@ func fleet_strike(at = ""):
  var why = sim.Armada.strike(sim, sim.p, s, at)
  if why == "" and row and not quick_fight:
   Skybattle.close(sim, sim.p, row)
-  return sky_battle(row, func(): realm_done("", row.words, "impact"))
+  redraw_realm()
+  rebuild()
+  return sky_battle(row, func(): toast(row.words))
  if why == "":
   space_view().arms = sim.Armada.role(s.unit.kind)
   space_view().strike(at)
