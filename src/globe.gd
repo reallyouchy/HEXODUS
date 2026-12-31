@@ -263,6 +263,7 @@ func _ready():
  water_mat.render_priority = -1
  bank_mat.shader = preload("res://art/cumulus.gdshader")
  bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
+ bank_mat.set_shader_parameter("billow", billows())
  bank_mat.render_priority = 2
  shell.add_child(bank)
  lay_abyss()
@@ -4301,6 +4302,7 @@ func _process(delta):
    tell(m, "night", night)
   # The hem and the heads take their light from the deck, so the three never differ.
   for m in [mist_mat, bank_mat]: for key in [&"vapor_tone", &"moonlit", &"golden", &"night", &"sun_dir", &"reveal", &"veil"]: tell(m, key, cover_mat.get_shader_parameter(key))
+  tell(bank_mat, "turn", shell.global_basis.inverse())
   clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   for m in clouds.mats:
    tell(m, "golden", golden)

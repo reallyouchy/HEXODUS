@@ -15,6 +15,7 @@ uniform vec3 sun_dir=vec3(.6,.4,.7);
 uniform sampler2D veil : filter_nearest, hint_default_white;
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
 uniform sampler3D billow : repeat_enable, filter_linear_mipmap;
+#include "res://art/sheet.gdshaderinc"
 varying vec3 p;
 varying float bulk;
 vec3 lies(float id){int i=int(id+.5);return texelFetch(veil,ivec2(i%64,i/64),0).rgb;}
@@ -41,17 +42,4 @@ vec3 stand(vec3 v,vec3 much){
 	// The higher of the two, with the crease between them rounded.
 	float k=max(.16-abs(bank-foot),0.);
 	return v/r*(max(bank,foot)+k*k/.64);
-}
-float drift(vec3 q){vec3 a=abs(normalize(q));a*=a;vec2 w=vec2(TIME*.003,0.);
-	return dot(a,vec3(texture(vapor,q.yz*.27+w).r,texture(vapor,q.xz*.27+w).r,texture(vapor,q.xy*.27+w).r));}
-float heads(vec3 q){
-	return (1.-texture(billow,q*.26).r)*.55+(1.-texture(billow,q*.71+.37).r)*.3+(1.-texture(billow,q*1.9+.11).r)*.15;
-}
-vec3 vapour(vec3 q,float f,vec3 s){
-	// Heads of cloud packed together, lit from the slope of the field they make.
-	vec3 at=q+(f-.5)*.3+vec3(TIME*.004,0.,0.);
-	float h=heads(at);
-	float lit=clamp(.58+(h-heads(at+s*.14))*2.1,0.,1.);
-	float hollow=smoothstep(.25,.8,h);
-	return vapour_night(vapour_tone_of(lit*.62+.26*hollow+.2*f,0.,golden)*vapor_tone,night,moonlit);
 }

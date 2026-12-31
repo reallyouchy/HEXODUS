@@ -1,6 +1,6 @@
 extends SceneTree
 ## The chosen tile, the borders of two peoples, and the ways of march, attack, trade and shot.
-## PART=1 or 2 takes half of them. Drawing is off while it waits, which needs --fixed-fps.
+## PART=1 or 2 takes half of them, PART=clouds the unexplored edge alone. Drawing is off while it waits, which needs --fixed-fps.
 ## OUT=/tmp/shots xvfb-run -a -s "-screen 0 1440x810x24" godot --fixed-fps 60 --rendering-driver opengl3 --script tests/glow_shots.gd
 var app
 var out = OS.get_environment("OUT")
@@ -75,8 +75,9 @@ func run():
 	for i in w.patch(home, 7): sim.p.vision[i] = true
 	app.update_map(true)
 	print("READY ", Time.get_ticks_msec() / 1000)
-	if part != "2": await towns(c, home)
-	if part != "1": await ways(home, next, land)
+	if part == "clouds": await edge(home)
+	elif part != "2": await towns(c, home)
+	if part not in ["1", "clouds"]: await ways(home, next, land)
 	print("PASS • glow shots")
 	quit()
 func towns(c, home):
@@ -95,6 +96,16 @@ func towns(c, home):
 	app.rebuild()
 	await shot("2_borders", 6.5)
 	await shot("3_borders_far", 12.0)
+	await edge(home)
+func edge(home):
+	app.g.mark(-1)
+	var rim = app.sim.world.patch(home, 11).filter(func(i): return app.sim.world.near(i, home) > 9.5 and not app.sim.world.tiles[i].water)
+	app.g.focus(rim[0] if rim else home, true)
+	await shot("8_cloud_edge", 5.0)
+	await shot("9_cloud_wide", 8.5)
+	app.g.night_override = 1.0
+	await shot("10_cloud_night", 8.5)
+	app.g.night_override = -1.0
 func ways(home, next, land):
 	var sim = app.sim
 	var w = sim.world

@@ -3,8 +3,8 @@ const vec3 VAPOUR_NIGHT=vec3(.10,.13,.23);
 const vec3 VAPOUR_MOON=vec3(.27,.33,.50);
 // Colour of vapour: how lit it is, how dark a rain cloud it is, how golden the hour.
 vec3 vapour_tone_of(float lit,float dark,float golden){
-	vec3 shade=mix(vec3(.55,.64,.77),vec3(.60,.50,.62),golden);
-	vec3 light=mix(vec3(.985,.975,.95),vec3(1.,.79,.58),golden);
+	vec3 shade=mix(vec3(.33,.40,.50),vec3(.38,.31,.42),golden);
+	vec3 light=mix(vec3(.71,.76,.82),vec3(.90,.70,.53),golden);
 	shade=mix(shade,shade*vec3(.30,.33,.41),dark);
 	light=mix(light,light*vec3(.46,.50,.59),dark);
 	return mix(shade,light,clamp(lit,0.,1.));
@@ -18,8 +18,10 @@ vec4 vapour_folds(sampler2D tex,vec2 uv,float seed){
 	float c=texture(tex,q*6.9).r;
 	return vec4(a,b,c,a*.5+b*.32+c*.18);
 }
-float vapour_body(float d,float f){return smoothstep(.05,.85,(1.-sqrt(d))*1.3+(f-.5)*1.15);}
+// A rounded dome of cloud, 0 in the crease beside it and 1 on its crown.
+float cap(sampler3D billow,vec3 q){return clamp(sqrt(max(0.,1.-texture(billow,q).r))*1.8-.36,0.,1.);}
+float vapour_body(float d,float f){return smoothstep(.05,.85,(1.-sqrt(d))*1.3+(f-.5)*.95);}
 float vapour_light(vec3 ball,vec3 across,vec3 upward,vec4 f,vec3 sun){
-	vec3 n=normalize(ball+(across*(f.y-.5)+upward*(f.z+f.x-1.))*.8);
-	return smoothstep(-.35,1.05,dot(n,sun)+(f.w-.5)*1.7);
+	vec3 n=normalize(ball+(across*(f.y-.5)+upward*(f.z+f.x-1.))*.6);
+	return smoothstep(-.45,1.05,dot(n,sun)+(f.w-.5)*1.1);
 }

@@ -14,5 +14,6 @@ void vertex(){
 }
 void fragment(){
 	vec3 s=normalize((inverse(MODEL_MATRIX)*vec4(sun_dir,0.)).xyz);
-	ALBEDO=vapour(p,drift(p)*.6+drift(p*2.7)*.4,s);
+	vec3 eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz;
+	ALBEDO=blanket(p,s,eye);
 }
