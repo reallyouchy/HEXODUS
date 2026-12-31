@@ -41,7 +41,10 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 ## New in 0.65.0: the opening, the dates and space
 
 - **Hunter-gatherers fight.** They have 150 health and three moves, can attack enemy units and raiders in the open, and share a tile with a merchant, another civilian or soldiers. They still storm no settlement. A band that is beaten is gone, even the last one.
-- **A camp that breaks up leaves no unit.** Send its people out as hunter-gatherers before that. The game warns you when a camp is your last hope.
+- **Any camp can be disbanded.** Its people move to your other settlements, the nearest first. From your last settlement one band of hunter-gatherers sets out, and anyone else goes to live among other peoples. The same happens when a camp's time runs out.
+- **Agriculture ends the wandering.** Once a people learns it, every camp is a village that stays for good and every band of hunter-gatherers is a party of settlers. No farm is needed for that any more.
+- **Set a settlement free.** A button beside the name of a village, town or city makes it a free city, if most of its people follow another culture, if you annexed, took or won it, or if its loyalty is below 40. Not the capital, your last settlement, a young colony or a place under siege.
+- **Too few people.** Hunter-gatherers, settlers and colonists stay in the production list, greyed out, when a place has fewer than two residents.
 - **Wild animals see two tiles, not five.** Once you are farther away they leave you alone.
 - **Rivals find their feet.** Their bands keep away from predators, go into camp before it is too late, and never walk to the same ground twice over.
 - **Ahead of its time.** A technology of an age that the calendar has not come to takes longer, the more so the further off that age is. Up to ten turns ahead cost nothing. One that others hand over whole waits until its time is near, and a great scientist gives half of it. The research list shows such technologies in gold, and their tips say how much longer they take and until when.
@@ -448,7 +451,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. A camp lasts 5 turns, or 10 with Shelter. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
 4. **Choose production** and train a second hunter once it has two residents, since the band takes one along. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter onto an animal to hunt it. A kill heals the hunter and feeds the nearest settlement. **Hunt and gather** heals a band by 10 HP for each point of food on its tile and brings no goods home.
-6. Research Language, open Culture and adopt a tradition. After Agriculture, build a farm on a camp's land: the camp becomes a village and stays for good. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
+6. Research Language, open Culture and adopt a tradition. When you learn Agriculture your camps become villages and stay for good, and your hunter-gatherers become settlers. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 

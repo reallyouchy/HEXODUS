@@ -41,7 +41,51 @@ func run():
 	check(e.found(e.troops(0).filter(e.Bands.founder)[0]) == "", "a camp")
 	e.turn += 40
 	e.break_camps()
-	check(e.towns(0).is_empty() and e.troops(0).is_empty(), "no band after a camp")
+	check(e.towns(0).is_empty() and e.troops(0).map(func(v): return v.kind) == ["Hunter-gatherer"], "one band sets out from the last camp")
+	# Camps can be disbanded, and nobody is lost who has somewhere to go.
+	var land = range(e.world.tiles.size()).filter(func(i): return e.Wildlife.open(e, i) and e.world.near(i, e.troops(0)[0].at) < 12.0)
+	var camp = func(owner, at, pop):
+		var was = e.active
+		e.active = owner
+		e.p = e.players[owner]
+		if "Fire" not in e.p.tech: e.p.tech.append("Fire")
+		var b = e.spawn(owner, "Hunter-gatherer", at)
+		var no = e.found(b)
+		check(no == "", "camp: " + no)
+		var c = e.city_at(at)
+		c.pop = pop
+		e.active = was
+		e.p = e.players[was]
+		return c
+	e.units = e.units.filter(func(v): return v.owner > 1)
+	e.beasts = []
+	e.posts.filter(func(q): return q.type == "Warden").map(func(q): e.Loyalty.end(e, q))
+	var one = camp.call(0, land[0], 3)
+	var two = camp.call(0, land.filter(func(i): return e.world.near(i, land[0]) > 4.5)[0], 1)
+	var they = camp.call(1, land.filter(func(i): return e.world.near(i, land[0]) > 4.5 and e.world.near(i, two.at) > 4.5)[0], 1)
+	e.p.war = []
+	check(e.disband_camp(one) == "" and two.pop == 4 and e.troops(0).is_empty(), "its people move to the other camp")
+	check(e.short_handed("Hunter-gatherer", they) and not e.short_handed("Hunter-gatherer", two), "one resident is too few")
+	check(e.disband_camp(two) == "" and e.troops(0).size() == 1 and they.pop == 4, "one band, and the rest go abroad")
+	print(e.p.events[0])
+	# Agriculture: camps are villages, bands are settlers.
+	var seat = camp.call(0, land[0], 2)
+	e.p.tech.append("Agriculture")
+	check(e.stage(seat) == 0, "still a camp")
+	e.settle_down(e.p)
+	check(e.stage(seat) == 1 and e.camp_left(seat) == -1 and e.troops(0).map(func(v): return v.kind) == ["Settler"], "a village and settlers")
+	print(e.p.events[0])
+	# A village can be set free on good grounds only.
+	var s2 = e.troops(0)[0]
+	s2.at = two.at
+	s2.mp = 2
+	check(e.found(s2) == "", "second village")
+	var v2 = e.city_at(two.at)
+	var free = e.towns(0).filter(func(c): return not e.is_capital(c))[0]
+	check(e.Loyalty.set_free(e, free) != "" and v2 != null, "no grounds yet")
+	free.culture = {0: 1, 1: 3}
+	check(e.Loyalty.set_free(e, free) == "" and e.towns(0).size() == 1 and e.posts.any(func(q): return q.type == "Free" and q.at == free.at and e.p.opinion[q.id] == 40), "a free city")
+	print(e.p.events[0])
 	# Hunter-gatherers: hardier, quicker, able to fight units and to walk with a merchant.
 	var g = game()
 	var h = g.troops(0).filter(g.Bands.founder)[0]

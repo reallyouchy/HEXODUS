@@ -309,6 +309,16 @@ func beckon(sim, c):
   m[0].moves = m[0].get("moves", []).filter(func(x): return x[2] > sim.turn - 10) + [[m[1], m[2], sim.turn, "A new life"]]
  return true
 
+## One resident of a camp that is no more comes to live here and brings their culture and faith along.
+func arrive(sim, from, c):
+ from.pop -= 1
+ c.pop += 1
+ for k in ["culture", "faith"]: transfer(from, c, k)
+ c.migration = c.get("migration", 0) + 1
+ if from.owner != c.owner:
+  c.newcomers = from.owner
+  c.contact_end = sim.turn + 6
+
 ## What weighs most with those who go from one place to another: the worst of the old home or the best of the new.
 var pulls = {}
 func reason_to_move(sim, low, target):

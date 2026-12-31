@@ -704,6 +704,7 @@ static func hand_over(sim, f, post, stay):
  post.at = -1
  var c = {"at": at, "owner": f.id, "name": post.label, "pop": 3, "people": 3.0, "census": 3, "food": 2, "desks": {}, "prod": 0, "job": "", "built": ["City walls"], "culture": {}, "faith": {}, "works": [], "focus": "Balanced", "hp": 50, "locked": [], "born": sim.turn}
  sim.world.tiles[at].improvement = ""
+ c.roots = -1
  if had:
   c.pop = maxi(1, int(had.pop * stay))
   c.people = float(c.pop)

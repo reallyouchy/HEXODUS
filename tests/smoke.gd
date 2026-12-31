@@ -86,10 +86,7 @@ func run():
 			app.next_turn()
 			await process_frame
 	assert(sim.has("Agriculture"))
-	# The camp becomes a village once it has a farm, and only then sends out settlers.
-	var farm_at=sim.improve_sites(sim.towns(0)[0],"Farm")[0]
-	assert(not sim.allowed("Settler",sim.towns(0)[0]))
-	sim.world.tiles[farm_at].improvement="Farm"
+	# The camp becomes a village with Agriculture, and only then sends out settlers.
 	sim.take_root(sim.towns(0)[0])
 	assert(sim.allowed("Settler",sim.towns(0)[0]))
 	app.focus_city(sim.towns(0)[0])

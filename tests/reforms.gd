@@ -103,10 +103,10 @@ func _init():
  var scout=sim.spawn(0,"Scout",home)
  scout.name="Pathfinder"
  assert(sim.unit_name(scout)=="Pathfinder" and sim.disband(scout)=="")
- # Someone must be left who can light the next fire.
- assert(sim.disband_camp(c)!="")
  u.kind="Hunter-gatherer"
- assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==1)
+ assert(sim.troops(0).size()==1 and sim.disband_camp(c)=="" and sim.towns(0).is_empty() and sim.troops(0).size()==2)
+ # From the last camp a band sets out.
+ sim.units.erase(sim.troops(0).filter(func(v):return v!=u)[0])
  assert(sim.disband(u)!="")
  u.kind="Hunter-gatherer"
  u.at=home

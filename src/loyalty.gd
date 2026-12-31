@@ -155,8 +155,36 @@ static func end(sim, q):
  q.erase("city")
  q.erase("rebel")
 
+## What lets a people set one of its settlements free, [[the reason, whether it holds]]. One is enough.
+static func grounds(sim, c):
+ var own = c.culture.get(c.owner, 0)
+ var others = 0
+ for k in c.culture: if k != c.owner: others += c.culture[k]
+ return [["Most of its people follow another culture", others > own],
+  ["You annexed it, took it or won it over", c.get("roots", c.get("bound", c.owner)) != c.owner or c.get("taken", -1) > 0],
+  ["Its loyalty is below %d" % UNREST, c.get("loyalty", 100.0) < UNREST]]
+
+## Why a settlement cannot be set free now, or "".
+static func bars(sim, c):
+ if sim.stage(c) < 1 or c.get("planetary", false): return "Only a village, town or city can be set free"
+ if sim.is_capital(c): return "The capital cannot be set free"
+ if sim.towns(c.owner).size() < 2: return "Your last settlement cannot be set free"
+ if sim.Colonies.young(c): return "A young colony cannot stand alone yet"
+ if c.has("fell") or c.has("razing"): return "Decide its fate first"
+ if sim.Siege.besieged(sim, c): return "Not while it is under siege"
+ if not grounds(sim, c).any(func(r): return r[1]): return "One of these is needed"
+ return ""
+
+## Its rulers open the gates themselves. The city remembers it kindly, and so does whoever its people look to.
+static func set_free(sim, c):
+ if c.owner != sim.active or c not in sim.cities: return "Not your settlement"
+ var no = bars(sim, c)
+ if no: return no
+ secede(sim, c, true)
+ return ""
+
 ## The city shuts its gates to its rulers and governs itself.
-static func secede(sim, c):
+static func secede(sim, c, freed = false):
  var old = c.owner
  var f = sim.players[old]
  var gang = rebels(sim, c)
@@ -176,12 +204,20 @@ static func secede(sim, c):
  c.queue = []
  c.erase("paid")
  var q = post(sim, {"at": c.at, "type": "Free", "label": c.name, "trait": 3, "overlord": -1, "hp": maxi(50, c.hp), "truce": {}, "hired": -99, "target": -1, "city": c, "from": old, "since": sim.turn, "pull": {}, "gift": {}, "suitor": -1})
- for other in sim.players: other.opinion[q.id] = -20 if other.id == old else 0
+ for other in sim.players: other.opinion[q.id] = (40 if freed else -20) if other.id == old else 0
  sim.claim_land()
  sim.work_cache.clear()
  sim.shifts.clear()
  sim.redraw_borders()
  sim.seat()
+ if freed:
+  sim.log_event(old, "You set %s free   ·   it is a free city and thinks well of you" % c.name, c.at)
+  for other in sim.players:
+   if other.id == old: continue
+   if c.culture.get(other.id, 0) > c.culture.get(old, 0): sim.remember(other, old, 8.0, "%s set %s free" % [sim.label(old), c.name])
+   sim.log_event(other.id, "%s set %s free   ·   win it over with influence" % [sim.label(old), c.name], c.at)
+  sim.refresh_vision(f)
+  return
  sim.log_event(old, "%s has broken away and is now a free city" % c.name, c.at)
  for other in sim.players: if other.id != old: sim.log_event(other.id, "%s broke away from %s   ·   win it over with influence" % [c.name, sim.label(old)], c.at)
  sim.refresh_vision(f)
