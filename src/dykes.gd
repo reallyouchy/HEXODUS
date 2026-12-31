@@ -168,13 +168,47 @@ static func banks(scape, i, off):
    for n in 13:
     var f = lerpf(s[1], end, n / 12.0)
     var at = w.river_at(s[0], f)
-    var v = (at[0] + at[1] * side * w.spacing * (G.channel_width(t, q, f) + off)).normalized()
-    var j = w.locate(v, i)
-    var clear = not w.tiles[j].water and scape.level(v, j) > 0.006 and scape.dry(v, i, off * 0.8)
-    for p in gates: if p.distance_to(v) < 0.05 * w.spacing: clear = false
+    # Where the bank is cut away or a bend comes near, the line steps back from the water rather than break off.
+    var v: Vector3
+    var clear = false
+    for back in [0.0, 0.02, 0.04, 0.065, 0.09]:
+     v = (at[0] + at[1] * side * w.spacing * (G.channel_width(t, q, f) + off + back)).normalized()
+     var j = w.locate(v, i)
+     clear = not w.tiles[j].water and scape.level(v, j) > 0.006 and scape.dry(v, i, off * 0.8)
+     if clear: break
+    for p in gates: if p.distance_to(v) < 0.034 * w.spacing: clear = false
     if clear: line.append(v)
     if line.size() > 1 and (not clear or n == 12): out.append(line)
     if not clear: line = []
+ return out
+
+## Where a line of wall ends on dry land and another begins close by, as where a stream runs into a greater river, one more
+## length joins the two. A gate for a road stays open.
+static func links(scape, i, off):
+ var w = scape.g.w
+ var S = w.spacing
+ var tips = []
+ for a in [i] + w.tiles[i].adj:
+  if not on_river(w.tiles[a]) or rank(w.tiles[a]) != 2: continue
+  var row = banks(scape, a, off)
+  for n in row.size(): for e in [0, -1]: tips.append([row[n][e], a, "%d %d" % [a, n]])
+ var gates = []
+ for a in [i] + w.tiles[i].adj: for r in scape.ways.course.get(a, {}).values(): for p in r[0]: gates.append(scape.grading.point(a, p.x, p.y))
+ # Ends that already meet are taken.
+ var loose = tips.filter(func(t): return not tips.any(func(o): return o != t and o[2] != t[2] and o[0].distance_to(t[0]) < 0.03 * S))
+ var nearest = func(t):
+  var best = null
+  for o in loose: if o[2] != t[2] and (best == null or o[0].distance_to(t[0]) < best[0].distance_to(t[0])): best = o
+  return best
+ var out = []
+ for t in loose:
+  if t[1] != i: continue
+  var o = nearest.call(t)
+  if o == null or o[1] < i or o[1] == i and o[2] < t[2] or t[0].distance_to(o[0]) > 0.42 * S or nearest.call(o) != t: continue
+  var line = range(7).map(func(n): return t[0].lerp(o[0], n / 6.0).normalized())
+  if line.all(func(v):
+   var j = w.locate(v, i)
+   return not w.tiles[j].water and scape.dry(v, j, 0.015) and not gates.any(func(p): return p.distance_to(v) < 0.03 * S)): out.append(line)
  return out
 
 static func mark(i): return "dyke %d" % i
@@ -185,7 +219,7 @@ static func draw(scape, i):
  var out = []
  if rank(t) == 0 or t.water or t.river < 0: return out
  if rank(t) == 2:
-  for line in banks(scape, i, 0.045): scape.chain("Floodwall", scape.joints(line, i, false), i, out, 0, 1.0)
+  for line in banks(scape, i, 0.045) + links(scape, i, 0.045): scape.rampart("Floodwall", line, i, out)
   return out
  var G = scape.grading
  var tall = 0.034 * scape.width()

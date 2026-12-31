@@ -209,41 +209,41 @@ const GREEN = ["Grassland", "Savannah", "Forest", "Jungle", "Marsh", "Swamp", "B
 ## near asks for something beside the tile, any accepts one of several conditions.
 const INFRA = {
 "Farm": {"tech": "Agriculture", "note": "+2 food. Clears the ground for crops. Grassland can be sown at once, and savannah and desert beside a river. Desert away from water waits for Genetic Engineering. All other ground waits for the craft that tames it", "kinds": ["Plains", "Hills"], "not_bios": ["Ice"]},
-"Pasture": {"tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
-"Camp": {"tech": "Animal Husbandry", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
+"Pasture": {"firm": true, "tech": "Animal Husbandry", "note": "+1 food and +2 industry from grazing herds", "kinds": ["Plains", "Hills"], "any": {"res": ["Cattle", "Sheep", "Horses", "Camels", "Llamas"], "bios": ["Grassland", "Savannah"]}, "food": 1, "prod": 2},
+"Camp": {"firm": true, "tech": "Animal Husbandry", "note": "+1 food and +2 gold where game runs", "kinds": ["Plains", "Hills"], "any": {"res": ["Furs", "Deer", "Bison", "Reindeer", "Ivory"], "bios": ["Taiga", "Forest", "Tundra"]}, "food": 1, "gold": 2},
 "Plantation": {"tech": "Calendar", "note": "+3 gold from orchards, vines and cash crops", "kinds": ["Plains", "Hills"], "res": ["Grapes", "Cotton", "Sugar", "Spices", "Coffee", "Dates", "Bananas", "Tea", "Cocoa", "Silk", "Incense"], "gold": 3, "food": 1},
 "Mine": {"tech": "Metallurgy", "note": "+2 industry and the ore, metal or gems below. Only on a deposit that your people can name, which the map shows, and never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "dry": true},
 "Quarry": {"tech": "Construction", "note": "+1 stone and +2 industry from cut rock. Never on a river or in wetland", "kinds": ["Hills", "Plains"], "prod": 2, "stock": "Stone", "dry": true},
-"Lumber mill": {"tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
+"Lumber mill": {"firm": true, "tech": "Metallurgy", "note": "+1 wood and +2 industry. Keeps the forest standing", "kinds": ["Hills", "Plains"], "bios": WOODED, "prod": 2, "stock": "Wood"},
 "Fishing boats": {"tech": "Fishing", "note": "+2 food and +1 gold from any shallow sea, or from a catch in a great river", "water": true, "river": true, "open": ["Shallow ocean"], "res": ["Fish", "Whales", "Pearls", "Crabs", "Lobsters", "Dyes", "Sea turtles"], "food": 2, "gold": 1},
 "Fish trap": {"tech": "Seafaring", "note": "+1 food from the shallow sea. A ring of stakes that a camp sets, and the tide fills", "water": true, "kinds": ["Shallow ocean"], "food": 1, "camp": true},
-"Windmill": {"tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
-"Moai": {"tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
-"Mulberry grove": {"tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
+"Windmill": {"firm": true, "tech": "Machines", "note": "+2 food and +2 industry on open, windy ground", "kinds": ["Hills", "Plains"], "any": {"near": ["coast"], "kinds": ["Hills"], "bios": ["Grassland"]}, "not_bios": WOODED + FROZEN, "food": 2, "prod": 2},
+"Moai": {"firm": true, "tech": "Sculpture", "note": "+3 influence and +1 science. Stone faces that watch over a coast", "kinds": ["Plains", "Hills"], "bios": ["Grassland", "Savannah"], "near": ["coast"], "cult": 3, "lore": 1},
+"Mulberry grove": {"firm": true, "tech": "Agriculture", "note": "+3 gold and +1 influence from silk", "kinds": ["Plains", "Hills"], "not_bios": ["Ice", "Tundra", "Desert"], "gold": 3, "cult": 1},
 "Canal garden": {"tech": "Agriculture", "note": "+4 food from ditches that carry the river inland", "kinds": ["Plains"], "near": ["river"], "food": 4},
 "Reef islet": {"tech": "Fishing", "note": "+3 food, +1 industry and +1 gold. Basalt islets raised on the shallows", "water": true, "near": ["coast"], "food": 3, "prod": 1, "gold": 1},
 "Pearl bank": {"tech": "Fishing", "note": "+4 gold and +1 influence from divers' boats over the oyster beds", "water": true, "near": ["coast"], "gold": 4, "cult": 1},
 "Gold dredge": {"tech": "Metallurgy", "note": "+3 industry and +2 gold from river gravel", "kinds": ["Plains", "Hills"], "near": ["river"], "prod": 3, "gold": 2},
-"Platform mound": {"tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
-"Standing stone": {"tech": "Stone Tools", "note": "+1 influence. One tall stone, raised by a camp and left standing for ever", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 1, "camp": true, "old": true},
-"Stone alignment": {"tech": "Language", "note": "+2 influence. Rows of stones that a camp sets toward the rising sun", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "camp": true, "old": true},
-"Stone circle": {"tech": "Ritual", "note": "+2 influence and +1 science. A ring of stones where bands meet each year", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "lore": 1, "camp": true, "old": true},
-"Earth mound": {"tech": "Shelter", "note": "+1 influence. Basket upon basket of earth, heaped over a place that matters", "kinds": ["Plains", "Hills"], "cult": 1, "old": true},
-"Earth tomb": {"tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
-"Fort": {"tech": "Masonry", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
+"Platform mound": {"firm": true, "tech": "Construction", "note": "+2 influence, +1 food and +1 gold on open ground", "kinds": ["Plains"], "not_bios": WOODED + FROZEN, "food": 1, "gold": 1, "cult": 2},
+"Standing stone": {"firm": true, "tech": "Stone Tools", "note": "+1 influence. One tall stone, raised by a camp and left standing for ever", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 1, "camp": true, "old": true},
+"Stone alignment": {"firm": true, "tech": "Language", "note": "+2 influence. Rows of stones that a camp sets toward the rising sun", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "camp": true, "old": true},
+"Stone circle": {"firm": true, "tech": "Ritual", "note": "+2 influence and +1 science. A ring of stones where bands meet each year", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "cult": 2, "lore": 1, "camp": true, "old": true},
+"Earth mound": {"firm": true, "tech": "Shelter", "note": "+1 influence. Basket upon basket of earth, heaped over a place that matters", "kinds": ["Plains", "Hills"], "cult": 1, "old": true},
+"Earth tomb": {"firm": true, "tech": "Ritual", "note": "+2 influence. A stone chamber under a grass mound, where the ancestors lie", "kinds": ["Plains", "Hills"], "cost": {"Stone": 1}, "cult": 2, "old": true},
+"Fort": {"firm": true, "tech": "Masonry", "note": "+50% defense for a garrison, and +1 sight", "kinds": ["Hills", "Plains"], "cost": {"Stone": 1}},
 "Sea wall": {"tech": "Mechanization", "note": "Concrete poured along the shore. Holds back the rising sea from this tile and every tile beside it, a city included, and a tsunami strikes a grade weaker there. It does nothing against a river in flood", "kinds": ["Plains", "Hills"], "near": ["coast"], "cost": {"Stone": 3, "Steel": 1}},
-"Sky dome": {"tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. No pollution gathers in the city, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
+"Sky dome": {"firm": true, "tech": "Climate Control", "note": "Holds the air within 3 tiles warm, wet and still. No pollution gathers in the city, storms and the rising sea stay out, and you can shape every tile inside. Draws 12 MW. One for each city", "kinds": ["Plains", "Hills"], "cost": {"Aluminium": 4}, "load": 12},
 "Oil well": {"tech": "Petroleum", "note": "+1 industry, and +1 oil with +4 industry if the drill strikes it. Never on a river or in wetland", "kinds": ["Plains"], "bios": ["Desert", "Tundra", "Savannah", "Ice"], "prod": 1, "dry": true},
-"Oil plant": {"tech": "Petroleum", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
-"Coal plant": {"tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
+"Oil plant": {"dry": true, "tech": "Petroleum", "note": "+50 MW. Burns 1 oil each turn. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 50, "burns": "Oil", "dirt": 2},
+"Coal plant": {"dry": true, "tech": "Electricity", "note": "+40 MW. Burns 1 coal each turn and dirties the air. Needs 1 resident to run", "kinds": ["Plains", "Hills"], "cost": {"Stone": 2}, "energy": 40, "burns": "Coal", "dirt": 3},
 "Hydro dam": {"tech": "Electricity", "note": "+50 MW from a river held between hills", "kinds": ["Hills", "Plains"], "near": ["river"], "any": {"kinds": ["Hills"], "near": ["mountain", "hill"]}, "cost": {"Stone": 3}, "energy": 50},
-"Geothermal plant": {"tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
-"Wind farm": {"tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
-"Solar farm": {"tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
-"Nuclear plant": {"tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
-"Airport": {"tech": "Aviation", "note": "+10 gold from visitors. Aircraft are built only in a city with an airport on its land. One for each city", "kinds": ["Plains"], "cost": {"Steel": 3, "Stone": 3}, "gold": 10, "load": 14},
-"Launch pad": {"tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
-"Missile silo": {"tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
+"Geothermal plant": {"dry": true, "tech": "Geology", "note": "+45 MW from volcanic heat", "kinds": ["Plains", "Hills"], "near": ["volcano"], "cost": {"Steel": 1}, "energy": 45},
+"Wind farm": {"firm": true, "tech": "Renewble Energy", "note": "+25 MW. Hills, coasts and open grassland catch the wind", "kinds": ["Plains", "Hills"], "any": {"kinds": ["Hills"], "near": ["coast"], "bios": ["Grassland", "Tundra"]}, "not_bios": WOODED, "cost": {"Steel": 1}, "energy": 25},
+"Solar farm": {"firm": true, "tech": "Renewble Energy", "note": "+30 MW under dry, clear skies", "kinds": ["Plains"], "bios": ["Desert", "Savannah", "Grassland"], "cost": {"Aluminium": 1}, "energy": 30},
+"Nuclear plant": {"dry": true, "tech": "Nuclear Physics", "note": "+140 MW. Needs cooling water and 1 uranium every eight turns", "kinds": ["Plains"], "near": ["fresh", "coast"], "cost": {"Steel": 2}, "energy": 140, "burns": "Uranium", "every": 8},
+"Airport": {"dry": true, "tech": "Aviation", "note": "+10 gold from visitors. Aircraft are built only in a city with an airport on its land. One for each city", "kinds": ["Plains"], "cost": {"Steel": 3, "Stone": 3}, "gold": 10, "load": 14},
+"Launch pad": {"dry": true, "tech": "Rocketry", "note": "Opens space projects and lets craft reach orbit", "kinds": ["Plains"], "not_bios": ["Ice", "Jungle", "Swamp", "Marsh", "Wetland"], "cost": {"Steel": 4, "Stone": 4}},
+"Missile silo": {"dry": true, "tech": "Rocketry", "note": "Launches nuclear missiles kept in this city up to 15 tiles", "kinds": ["Plains", "Hills"], "cost": {"Steel": 3, "Stone": 3}},
 "Power lines": {"tech": "Electricity", "note": "Run to the city you choose, at a price for every tile. Cities joined by lines share what their power stations have to spare", "kinds": ["Plains", "Hills"], "link": true},
 "Water main": {"tech": "Engineering", "note": "Runs to the city you choose, at a price for every tile. Fresh water flows from any city that has it to every city on the main", "kinds": ["Plains", "Hills"], "link": true},
 "Levee": {"tech": "Construction", "note": "Banks of earth along both sides of a river. Choose a river tile, and every tile of that river in the city's land gets them, at a price for each. They take 50% off the harm of level 1 floods and 25% off level 2, and halve the good that river mud does, on the river's tiles and on the ground beside a navigable river", "kinds": ["Plains", "Hills"], "link": true},
@@ -395,6 +395,9 @@ static func fields_text(): return "Grassland plains can be farmed from the start
 ## Empty when the land suits a rule, otherwise a short reason.
 static func suits(sim, id, rule):
  var t = sim.world.tiles[id]
+ # Swamp, marsh and bog carry nothing heavier than what is made for them, and nothing at all stands in the pool of an oasis.
+ if t.bio in Planet.WETLANDS and not t.water and (rule.get("firm", false) or rule.has("text") and t.bio not in rule.get("bios", []) and sim.city_at(id) == null): return "The ground is too wet to carry it"
+ if rule.has("text") and t.get("oasis", false) and sim.city_at(id) == null: return "The pool of the oasis lies here"
  # Boats work a navigable river as they do the sea.
  var boats = rule.get("river", false) and t.get("navigable", false)
  if t.water != rule.get("water", false) and not boats: return "Needs open water" if rule.get("water", false) else "Needs land"
@@ -430,7 +433,7 @@ static func improve_check(sim, id, k):
  elif t.improvement == k: return "Already built"
  # What was struck down can always be mended where it stood.
  if t.get("broken", "") == k and not t.water: return ""
- if rule.get("dry", false) and sodden(t): return "The river runs through this tile" if t.river >= 0 else "Wetland is too soft to dig"
+ if rule.get("dry", false) and sodden(t): return "The river runs through this tile" if t.river >= 0 else "Wetland is too soft to %s" % ("dig" if k in ["Mine", "Quarry", "Oil well"] else "build on")
  var why = suits(sim, id, rule)
  if why: return why
  if k == "Farm":

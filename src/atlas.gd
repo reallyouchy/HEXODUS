@@ -1054,6 +1054,10 @@ func ground_parts(t, f):
  for e in game.world.food_parts(t, game.shown_res(t, f)):
   out.append(("%d %s" if out.is_empty() and e[1] > 0 else "%+d %s") % [e[1], e[0]])
   sum += e[1]
+ var sky_ = game.Climate.Epochs.harvest(game, t)
+ if sky_ and sum + sky_ >= 0:
+  out.append("%+d %s" % [sky_, game.Climate.Epochs.harvest_name(game)])
+  sum += sky_
  sum = maxi(0, sum)
  if t.get("natural_id", 0) > 0 and all > sum: return ["%d %s" % [all, t.natural]]
  if all < sum: out.append("%d damaged land" % (all - sum))

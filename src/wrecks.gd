@@ -157,6 +157,7 @@ static func beneath(s, t):
  var k = e.what
  var look = s.dress(e.age)
  if not s.meshes.has(k): k = s.LOOKS.get(k, k)
+ if look == "_f" and not s.meshes.has(k + look): look = "_e"
  if look and s.meshes.has(k + look): k += look
  if s.meshes.has(k): return [k, OLD if old else FALLEN, e.what]
  if e.trade == "home" and free: return ["%s_%d" % ["Town" if e.size > 1 else "Camp", e.age], TOWN_OLD if old else TOWN, e.what]

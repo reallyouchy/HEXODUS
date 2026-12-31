@@ -40,6 +40,8 @@ varying flat vec3 aloft;
 // While a wonder is being raised: where it stands in the world, the height it has reached, which way is up and how wide its site is.
 uniform vec4 raising=vec4(0.,0.,0.,-1.);
 uniform vec4 raising_up=vec4(0.,1.,0.,0.);
+// Where the eye is while a wonder is shown, and how far its site is cleared of whatever stood there. Below nothing nobody looks.
+uniform vec4 clearing=vec4(0.,0.,0.,-1.);
 float hash(vec3 q){q=fract(q*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // Ready-made random values, 64 to a side; the card blends between them for us.
 global uniform sampler3D lattice : repeat_enable, filter_linear;
@@ -493,6 +495,19 @@ void vertex(){
 	}
 	alive=person>=0.||(other<.5&&(motion==2.||motion==3.||motion==4.||motion==10.))?1.:0.;
 	aloft=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(0.,1.,0.,0.)).xyz);
+	if(clearing.w>=0.){
+		// The old town makes room: nothing stands on the site of the wonder, nor between it and the eye.
+		vec3 o=MODEL_MATRIX[3].xyz-raising.xyz,eye=clearing.xyz-raising.xyz;
+		o-=raising_up.xyz*dot(o,raising_up.xyz);eye-=raising_up.xyz*dot(eye,raising_up.xyz);
+		float away=length(o)/raising_up.w;
+		if(away>.05){
+			vec3 way=normalize(eye);
+			float along=dot(o,way),across=length(o-way*along)/raising_up.w;
+			float k=max(clearing.w*(1.-smoothstep(.62,.8,away)),smoothstep(.25,.6,along/raising_up.w)*(1.-smoothstep(.75,1.3,across)));
+			VERTEX.y*=1.-.96*k;
+			if(k>.97&&away<.8)VERTEX=vec3(0.);
+		}
+	}
 	rise=VERTEX.y;
 	flood=motion==6.?UV2.x:0.;
 	world_at=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;

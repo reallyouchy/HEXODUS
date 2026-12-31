@@ -62,6 +62,7 @@ static func barred(t, turn):
 ## What the ground still carries of it, in words.
 static func scars(t, turn):
  if t.get("waking", -1) >= turn: return "About to erupt"
+ if t.has("shelf"): return "Dry sea floor, %s" % ("under water in %d turns" % maxi(1, t.shelf.due - turn) if t.shelf.has("due") else "until the ice melts")
  var rich = soil(t, turn)
  if rich: return "%s, +%d food for %d more turn%s" % [rich[2], rich[0], rich[1], "" if rich[1] == 1 else "s"]
  if t.get("ill", -1) < turn: return ""

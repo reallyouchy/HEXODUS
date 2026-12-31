@@ -2562,6 +2562,7 @@ func night_now(): return night
 
 ## The sea has taken some tiles, or given them back.
 func redraw_shores(ids):
+ scape.dry_up()
  for i in ids:
   for r in feeders.keys(): feeders[r].erase(i)
   var t = w.tiles[i]
@@ -2590,6 +2591,7 @@ func forget_rims(all):
    if t.adj.all(func(a): return all.has(a) or b.distance_to(w.tiles[a].p) > w.spacing * 0.8): rim_cache.erase(b)
 
 func renew(ids):
+ scape.dry_up()
  w.fresh()
  # Ground that waited to be cut goes with the rest.
  ids = ids + relaid.keys()

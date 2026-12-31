@@ -2,6 +2,7 @@ extends RefCounted
 ## A warming world. Each people's industry leaves a carbon footprint; together they warm the planet. Warmth feeds
 ## storms and lifts the sea over low coasts, tile by tile, until sea walls hold it or the world is cooled again.
 ## Late discoveries let a people draw the heat back out of the sky and calm its own weather.
+const Epochs = preload("res://src/epochs.gd")
 const MOST = 6.0  # degrees at which the meter is full
 const BASE = 14.0  # average temperature of an unspoilt world
 const START = 1.0  # degrees before the first tile can flood
@@ -10,22 +11,29 @@ const WALL = "Sea wall"
 const FED = ["Flood", "Hurricane", "Drought", "Wildfire", "Tornado", "Sandstorm", "Locusts", "Blizzard"]
 ## key: [name, which is also a city project, discovery, gold each turn for those who rent it, what it does]
 const WORKS = {
-"cooling": ["Atmospheric cooling", "Climate Control", 12, "Draws 0.03° of warming out of the sky each turn, twice that with Planetary Engineering"],
-"shield": ["Weather control", "Climate Control", 10, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker"]}
+"cooling": ["Atmospheric cooling", "Climate Control", 12, "Puts the climate in your hands: the world moves 0.03° a turn toward the warmth you choose in the Environment menu, twice that with Planetary Engineering"],
+"shield": ["Weather control", "Climate Control", 10, "Choose the weather over your land in the Environment menu: calm skies, or rain on time"]}
 
 static func meter(sim): return clampf(sim.society.warming / MOST, 0.0, 1.0)
-static func sea_level(sim): return sim.society.warming * 0.4
+## How hard the sea presses on low coasts, in degrees: the warmth itself, and the water of the melted caps.
+static func tide(sim): return heat(sim) + Epochs.PUSH * Epochs.melted(sim)
+static func sea_level(sim): return heat(sim) * 0.4 + Epochs.HELD * Epochs.melted(sim) + minf(0.0, Epochs.book(sim).nature) * Epochs.LOW
 static func fury(sim): return 1.0 + 0.35 * sim.society.warming
 ## A people that has finished the project of that name has it for good. The other rulers rent theirs by the turn.
 static func running(sim, f, k): return f != null and (WORKS[k][0] in f.projects or f.get("climate", {}).get(k, false) and sim.has(WORKS[k][1], f))
 
-static func cool(sim, f): sim.society.warming = maxf(0.0, sim.society.warming - (0.06 if sim.has("Planetary Engineering", f) else 0.03))
+static func cool(sim, f):
+ var pull = 0.06 if sim.has("Planetary Engineering", f) else 0.03
+ if Epochs.commands(sim, f): Epochs.steer(sim, f, pull)
+ else: sim.society.warming = maxf(0.0, sim.society.warming - pull)
+## The warmth the sea answers to: what industry added, and what the keepers of the climate have set.
+static func heat(sim): return sim.society.warming + Epochs.tuned(sim)
 
 ## How warm the world must be before the sea can take a tile, or INF for one that is safe.
 static func need(sim, i):
  var w = sim.world
  var t = w.tiles[i]
- if t.water or t.kind != "Plains" or t.has("natural_id") or t.get("navigable", false): return INF
+ if t.water or t.kind != "Plains" or t.has("shelf") or t.has("natural_id") or t.get("navigable", false): return INF
  if not t.adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake" and w.tiles[a].bio != "Sea ice"): return INF
  var v = START + 4.5 * smoothstep(0.02, 0.1, t.height) + 0.4 * float(absi(hash([w.world_seed, i, "sea"])) % 100) / 100.0
  if t.form in ["Delta", "Valley"] or t.bio in ["Marsh", "Swamp", "Wetland", "Bog"]: v -= 0.6
@@ -37,17 +45,18 @@ static func walled(sim, i):
  var w = sim.world
  return w.tiles[i].improvement == WALL or w.tiles[i].adj.any(func(a): return w.tiles[a].improvement == WALL)
 
-static func at_risk(sim, i, more = 0.0): return not sim.world.tiles[i].get("domed", false) and not walled(sim, i) and need(sim, i) <= sim.society.warming + more
+static func at_risk(sim, i, more = 0.0): return not sim.world.tiles[i].get("domed", false) and not walled(sim, i) and need(sim, i) <= tide(sim) + more
 
 static func play_round(sim):
  var w = sim.world
  sim.Terraform.mark(sim)
- var heat = sim.society
+ Epochs.play_round(sim)
+ var air = sim.society
  for f in sim.players:
   for k in WORKS:
    if f.id >= sim.humans and sim.has(WORKS[k][1], f):
     if not f.has("climate"): f.climate = {}
-    f.climate[k] = heat.warming > (0.5 if k == "cooling" else 1.5) and f.stock.Gold > 80
+    f.climate[k] = air.warming > (0.5 if k == "cooling" else 1.5) and f.stock.Gold > 80
    # Someone who rented it in an older save keeps it.
    elif f.id < sim.humans and f.get("climate", {}).get(k, false):
     f.climate.erase(k)
@@ -64,7 +73,7 @@ static func play_round(sim):
    if k == "cooling": cool(sim, f)
  if sim.turn % 3 == 0:
   var log_ = sim.options.get("heat_log", [])
-  log_.append(snappedf(heat.warming, 0.001))
+  log_.append(snappedf(air.warming, 0.001))
   if log_.size() > 160: log_ = range(0, log_.size(), 2).map(func(k): return log_[k])
   sim.options.heat_log = log_
  # Dry land comes back when the sea falls, two tiles a turn at most.
@@ -75,7 +84,7 @@ static func play_round(sim):
  for i in w.tiles.size():
   var t = w.tiles[i]
   if t.has("dry"):
-   if back < 2 and heat.warming < t.dry.need - 0.25 and sim.unit_at(i) == null:
+   if back < 2 and tide(sim) < t.dry.need - 0.25 and sim.unit_at(i) == null:
     surface(sim, i)
     back += 1
     changed = true
@@ -84,12 +93,12 @@ static func play_round(sim):
   if t.has("sinking"):
    if not at_risk(sim, i): t.erase("sinking")
    elif sim.turn >= t.sinking: due.append(i)
-  elif heat.warming >= START and at_risk(sim, i) and sim.post_at(i) == null: fresh.append(i)
+  elif heat(sim) >= START and at_risk(sim, i) and sim.post_at(i) == null: fresh.append(i)
  # The sea warns before it comes: a few tiles at a time, and longer for a city.
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([w.world_seed, sim.turn, "rising"])
  var warned = {}
- for n in mini(fresh.size(), maxi(1, ceili(heat.warming * 1.5))):
+ for n in mini(fresh.size(), maxi(1, ceili(air.warming * 1.5))):
   var i = fresh.pop_at(rng.randi() % fresh.size())
   var c = sim.city_at(i)
   w.tiles[i].sinking = sim.turn + (12 if c else 6)
