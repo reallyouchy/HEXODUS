@@ -729,7 +729,7 @@ func setup_civilization(d):
  grad.fill_from = Vector2(0.0, 0.0)
  grad.fill_to = Vector2(0.52, 0.0)
  grad.gradient = Gradient.new()
- grad.gradient.colors = PackedColorArray([Color("17595dd8"), Color("17595d00")])
+ grad.gradient.colors = PackedColorArray([Color("23282dd8"), Color("23282d00")])
  var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 176)
  veil.texture = grad
  ui.badge(portrait, "../civilizations/" + row[6], accent, Color(hues_of(index)[1]), 22, 14, 56)
@@ -3333,7 +3333,7 @@ func leader_row():
   var b = ui.arms(onto, "Star" if e else "../civilizations/" + row[6], main, Color(row[7]).darkened(0.65) if e else Arms.second(sim, id), x, top, px, high, audience_for.bind(id), "%s of %s   ·   %s%s" % [row[1], row[0], state, "" if e else "   ·   relations %+d" % sim.p.opinion[id]])
   b.name = "Ruler%d" % id
   if state in ["At war", "Allied"]: ui.block(b, 5, high - 5, px - 10, 3, Color("e2574c") if state == "At war" else Color("67d87a"))
-  if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(onto, x + px - (3 if onto == hud else 9), top + 4)
+  if ask_of(id) or sim.offers.any(func(o): return o.to == sim.active and o.from == id): ui.alert(onto, x + px - (3 if onto == hud else 9), top + 4, true)
   x += px + 4
 
 func turn_dock(todo, label):
@@ -3355,7 +3355,7 @@ func top_bar():
  var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
  ui.arms(bar, "../civilizations/" + sim.CIVS[p.civ][6], Arms.main(sim, p.id), Arms.second(sim, p.id), 6, 4, 48, 46, open.bind("Self"), "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
  ui.fit(ui.txt(bar, sim.CIVS[p.civ][1], 62, 5, 142, 24, 17, ui.PALE, true), 142)
- ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, sim.hue(p)), 142)
+ ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, ui.apart(sim.hue(p), Color("1e2226"))), 142)
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  if mode in ["solar", "galaxy", "cosmos", "surface"] and "Space" not in shown: shown.append("Space")
@@ -3366,7 +3366,7 @@ func top_bar():
  for k in shown:
   ui.square(hud, k, k, x, 61, 48, 46, toggle_views if k == "Space" else open.bind("Chronicle" if k == "Victory" else k), tips.get(k, k), 27)
   if k == "Space" and views_open: RealmUI.views(self, x)
-  if news(k): ui.alert(hud, x + 45, 65)
+  if news(k): ui.alert(hud, x + 45, 65, k == "Diplomacy" and not sim.asks(sim.active).is_empty())
   var kept = p.people.size() if k == "Legends" else 0
   if kept: ui.txt(hud, str(kept), x + 26, 86, 20, 20, 12, ui.PALE, false, 2)
   x += 52
@@ -3494,7 +3494,6 @@ func heads_up():
  atlas.mover = actor if actor and actor.owner == sim.active else null
  preload("res://src/ui/notes.gd").show(self)
  research_box(ready_techs())
- atlas.open_city = settle if actor == null else null
  atlas.trade_city = settle if settle and city_tab == "Trade" and actor == null else null
  var legends = {8: [["f0c464", "Your settlements"], ["67d8c4", "Trading partners"], ["e07060", "Under sanctions"], ["4a5560", "No trade"]], 9: [["e04a3a", "At war"], ["67d87a", "Allies"], ["5fb6ff", "Your vassals"], ["c8d86a", "Treaty partners"], ["b0a080", "At peace"], ["8a8a8a", "Free peoples"]], 5: [["3a2a5a", "Small"], ["ffd27a", "Sixteen or more residents"]], 6: [["f0e6c8", "Leading culture, fainter when mixed"]], 7: [["f0e6c8", "Leading faith, grey without one"]], 10: [["67d87a", "Clean"], ["8a3a2a", "Heavily polluted"], ["e0a040", "Deposits nearly exhausted"], ["5fb6ff", "Low coast the sea may take"], ["ff5fa8", "Flooding within turns"], ["2a6ab8", "Under the sea"]]}
  # What the colors mean gives way to a menu opened from the small map.
@@ -7669,7 +7668,7 @@ const GUIDE = [
  ["Trade lanes", "Train a Merchant, bring it into one of your settlements and select it. Every settlement in range is marked: point at one to see what a route would bring, and click it to send the merchant. With Sailing merchants take ship along coasts, and with the Compass across oceans; ships reach twice as far and move faster. The merchant travels turn by turn, trades, and pays its home city when it returns, then sets out again until you cancel or something stops it. Before Currency merchants barter surplus goods. Afterwards they mostly earn gold. Between your own cities they carry food to the hungrier one. They also carry culture, faith and word of new discoveries, improve relations, and carry luxuries and materials between your cities in every age. They leave no road behind them; roads are built. A city's Trade tab shows its own routes and the Economy window all of them. Sanctions, war and raiders end routes. You can run one route per city, more with engineering, banking and trading halls."],
  ["Cultural identity","Each settlement holds the cultures of its residents. Influence, a settlement's population times its bonuses, wins residents over at home and nearby. Blended settlements gain influence and science; a foreign majority costs production. The Culture lens draws influence between settlements as arrows and shows how each one's people are divided. Foreign culture wears loyalty away. Courthouses, garrisons and your own influence and tourism hold it."],
  ["First fire","Gather stone from hills and wood from a forest: Stone Tools and Fire come from what your people do. Select a hunter on open land and found a camp."],
- ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Food is marked round gatherers and settlers in hand, on the land of an open city and, where there is plenty, in the Resources lens. The map options can show it on all land. Settings   ·   Controls changes every button and key."],
+ ["Explore", "Drag the globe to rotate, scroll to zoom and click a tile to send the unit in hand there. A click on its own tile, or Esc, puts it down. The right button looks at a tile without giving an order. H goes home, Tab cycles units, L changes the map lens. Food is marked round gatherers and settlers in hand, and on the land of a city while you place its people. The map options can show it on all land. Settings   ·   Controls changes every button and key."],
  ["Build", "Industry comes from residents, the tiles and buildings they work, and power. Units and buildings also cost wood, stone and metals from the city's stores. Use + to queue more units. Structures can be built once per settlement. Older units and buildings go out of use as knowledge replaces them."],
  ["Discoveries", "Every technology has a discovery of its own: something your people do, hold or see that gives the idea away. Most ask for something done several times, such as mining three copper. Making a discovery pays half the cost of its technology, once, and it can be made as soon as the age of the technology is open. The knowledge tree and the research box say what each one asks for and how far you have come. A lightbulb on a card shows that its discovery is made, by your own people or by transmission.\n\nPeoples who already have a technology can bring its discovery to you. This is called transmission, and has a bar of its own on the tree. Merchants, migrants, a shared faith, a culture that mixes with yours, allies, embassies, open borders, near borders and research pacts all add to it, your present goal first. City states pass on what at least half of the peoples know, by trade or to their suzerain. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. War teaches only the arts of war. Agents can steal a discovery, and a captured city gives one away at once. It comes twice as fast from a people 8 or more technologies ahead of you, and faster for each further people you have met who knows it. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and make distance matter less."],
  ["Society", "Settlements track work, happiness, health, crime and pollution. People move toward better lives. Rule over people of another culture strains loyalty."],

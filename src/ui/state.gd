@@ -115,7 +115,7 @@ static func government(app):
   ui.fit(ui.txt(b, row[2], 10, 38, 158, 18, 12, ui.TEXT), 158)
   ui.fit(ui.txt(b, ("In office" if p.gov == k else ("Outgrown" if past else app.slots_text(k))) if known else row[0], 10, 55, 158, 17, 11, ui.SEA if p.gov == k else ui.MUTED), 158)
   if k in fresh:
-   b.add_theme_stylebox_override("normal", ui.box(Color("2a7d78c0"), ui.GOLD, 4, 2))
+   b.add_theme_stylebox_override("normal", ui.box(ui.ACTIVE, ui.GOLD, 4, 2))
    ui.txt(b, "NEW", 118, 57, 50, 16, 11, ui.GOLD, false, 2)
 
 # ---- culture
