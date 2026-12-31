@@ -240,6 +240,7 @@ static func value(sim, f, from, d, path):
  var halls = ["Market", "Caravanserai", "Feitoria", "Bank", "National bank", "Stock exchange", "Harbor"]
  var per = 2 + 2 * (sim.MARKETS.find(money(sim, f)) + 1) + int(d.pop / 4.0) + mini(3, lacking) + 2 * from.built.filter(func(b): return b in halls).size()
  if sim.statecraft.active(sim, "Trade standards"): per += 2
+ if sim.Creeds.has(sim, f, "cape"): per += int(path.size() / 4.0)
  # Members of the council keep their best terms for one another.
  var out = sim.congress.get("out", {})
  if d.owner != f.id and d.owner < sim.players.size() and out.has(f.id) != out.has(d.owner): per = int(per * (0.5 if "Expelled" in [out.get(f.id, {}).get("why", ""), out.get(d.owner, {}).get("why", "")] else 0.75))
@@ -507,7 +508,7 @@ static func calls(sim, c = null):
   var pays = gold > 0 and d.owner != f.id and d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner])
   var left = effort(sim, f, tr.leg.slice(tr.step))
   var part = tr.step / maxf(1.0, tr.leg.size() - 1.0) * 0.5 + (0.0 if tr.out else 0.5)
-  out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": net(sim, f, d, gold), "share": hosts(sim, f, d, gold) if pays else 0, "guest": u.owner != (sim.active if c == null else c.owner), "here": c != null and c.at in [tr.from, tr.to]})
+  out.append({"unit": u, "a": tr.a, "b": tr.b, "path": tr.path, "held": tr.held, "out": tr.out, "part": part, "turns": maxi(1, ceili(left / maxf(1.0, sim.pace(u)))), "sent": tr.get("sent", tr.cargo if tr.out else {}), "got": tr.get("got", {} if tr.out else tr.cargo), "gold": net(sim, f, d, gold), "share": hosts(sim, f, d, gold) if pays else 0, "guest": u.owner != (c.owner if c != null else sim.active), "here": c == null or c.at in [tr.from, tr.to]})
  out.sort_custom(func(a, b): return [int(not a.here), int(a.guest), a.unit.uid] < [int(not b.here), int(b.guest), b.unit.uid])
  return out
 

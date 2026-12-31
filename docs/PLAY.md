@@ -38,7 +38,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
-## New in 0.65.0: the opening, the dates and space
+## New in 0.65.0
 
 - **Hunter-gatherers fight.** They have 150 health and three moves, can attack enemy units and raiders in the open, and share a tile with a merchant, another civilian or soldiers. They still storm no settlement. A band that is beaten is gone, even the last one.
 - **Any camp can be disbanded.** Its people move to your other settlements, the nearest first. From your last settlement one band of hunter-gatherers sets out, and anyone else goes to live among other peoples. The same happens when a camp's time runs out.
@@ -50,6 +50,16 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Ahead of its time.** A technology of an age that the calendar has not come to takes longer, the more so the further off that age is. Up to ten turns ahead cost nothing. One that others hand over whole waits until its time is near, and a great scientist gives half of it. The research list shows such technologies in gold, and their tips say how much longer they take and until when.
 - **Choose when wins open.** The Game tab of a new game has a row for it: from the Planetary Age (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). In the Planetary Age it is enough to take over the home world. From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. A saved game from before opens with Planetary.
 - **More room for space.** In a game of 480 turns Early Modern opens about turn 310, Industrial 342, Information 376, Planetary 404, Stellar 432 and Galactic 458. Space ages have 76 turns where they had 60.
+- **A rule of their own.** Each of the 71 peoples plays by one rule that nobody else has. It stands first on the card of a new game, when a campaign opens, in the Field Guide and beside the word Government. Computer peoples play by theirs too.
+- **Policies pull in different directions.** Most used to add a few points of something. Now they change what a city makes by a share, and many take something in return or count only at peace, at war, in the capital, on the coast or in small cities. Computer rulers work out what each would bring them today.
+- **Gold is for spending.** Troops, buildings and wages cost more with every age, and a realm of many cities spends a share of its earnings on ruling them. Of the gold above what an age needs at hand, 8% a turn goes to patrons and becomes culture, for you as for your rivals. Gold in a bank is safe from that. The Economy window lists every cost.
+- **Rivals** buy more when they are rich, at the same rising prices as you.
+- **Economic hegemony** asks for half of the gold the whole world earns, not of what lies in chests, savings worth 3 turns of the world's earnings, and one trade partner.
+- **Cities on streets.** Towns have a square, streets, full centers and rows of houses along roads and rivers, and each large city has a skyline of its own.
+- **Units** and animals stand smaller beside the houses, with better paint, faces and poses.
+- **The map** has one thin border line with a soft tint inside, one unbroken cloud over land nobody has seen, and icons that fade as you zoom out.
+- **Teal panels** with more contrast.
+- **Smoother.** The ground close up is worked out beside the game and not in its way, and turns are quicker. The barter and trade route pages open again with a merchant on the road.
 
 ## New in 0.64.0
 

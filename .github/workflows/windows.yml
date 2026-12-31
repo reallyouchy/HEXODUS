@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.63.0 with building and land rules, space councils, new disasters, slimmer rivers and smoother turns, Dec 30 2026
+# Last asked for: 0.65.0 with cities on streets, redone units, fairer openings, thin borders, one cloud, teal panels, a rule for each people, spendable gold and faster turns, Dec 31 2026
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:

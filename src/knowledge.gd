@@ -313,11 +313,11 @@ func turns(sim, f, name):
  var usual = price(name) / least(sim, name) * haste(sim, name)
  var n = 0
  while left > 0.001 and n < 480:
-  left -= minf(made, usual / haste(sim, name, sim.turn + n))
+  left -= minf(made, usual / haste(sim, name, sim.turn + n)) * sim.Creeds.learns(sim, f, name)
   n += 1
  return maxi(1, n)
 ## The science that can go into it in one turn.
-func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name))
+func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name)) * sim.Creeds.learns(sim, f, name)
 
 ## Open the books on a discovery. What has been learned of it is kept, however often the goal changes.
 func begin(_sim, f, name):
@@ -382,7 +382,7 @@ func advance(sim, f):
  # What scholars cannot use at once goes over to the next turn, up to a turn's worth.
  var pool = output(sim, f) + f.get("knowledge", 0.0)
  var used = minf(pool, price(goal) / least(sim, goal))
- f.study[goal] += used
+ f.study[goal] += used * sim.Creeds.learns(sim, f, goal)
  helped(sim, f, goal)
  f.knowledge = minf(output(sim, f), pool - used)
  if done(f, goal) >= 0.999:
