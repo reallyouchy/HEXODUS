@@ -164,7 +164,7 @@ static func show(m):
   m.ui.block(b, 0, 0, 3, 44, color)
   m.ui.icon(b, icon, 8, 7, 30, color)
   if count > 1: m.ui.txt(b, str(count), 26, 25, 16, 18, 12, m.ui.PALE, true, 2)
-  if r.has("ask") or r.has("post") or r.has("unit") or r.has("threat"): m.ui.alert(m.hud, x + 3, y + 3)
+  if r.has("ask") or r.has("post") or r.has("unit") or r.has("threat"): m.ui.alert(m.hud, x + 3, y + 3, r.has("ask") or r.has("threat"))
   # A small cross in the corner puts it away; so does the right button.
   var cross = m.ui.btn(b, "", 28, 0, 16, 16, func(): away.call_deferred(), 2, "Put away")
   m.ui.txt(cross, "×", 0, -3, 16, 18, 13, m.ui.MUTED, false, 1)

@@ -815,7 +815,7 @@ static func seat_all(app, hall, benches, c, open):
   var hit = ui.btn(hall, "", pt.x - px * 0.9, pt.y - px * 0.9, px * 1.8, px * 1.8, app.open.bind("Self") if id == sim.active else (Callable() if not yes else app.audience_for.bind(id)), 2, tip)
   hit.modulate = Color(1, 1, 1, 0.55)
   for look in ["normal", "disabled", "hover", "pressed"]: hit.add_theme_stylebox_override(look, StyleBoxEmpty.new())
-  if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75)
+  if yes and id != sim.active and id < sim.statecraft.FAR and (app.ask_of(id) or id >= sim.players.size() and sim.Clans.waiting(sim.posts[id - sim.players.size()], sim.active)): ui.alert(hall, pt.x + px * 0.75, pt.y - px * 0.75, true)
  var sides = [civs, states].map(func(w): return w.filter(func(i): return i not in officers))
  # The aisle always runs down the middle, however many sit on either side.
  var arc = hall.SWEEP - 0.045
