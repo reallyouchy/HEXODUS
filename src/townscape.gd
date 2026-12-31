@@ -2967,7 +2967,7 @@ func beast_scale(k):
  if k in ["Horseman", "Horse archer"]: return tall * 1.6 / maxf(0.004, box.end.y)
  if g.troops.meshes.has(k) or k == "Tribal": return tall * 1.1 / maxf(0.004, box.end.y)
  var stature = maxf(box.end.y, box.size.z * 0.6)
- return tall / MAN * pow(stature / MAN, -0.35)
+ return 0.9 * tall / MAN * pow(stature / MAN, -0.35)
 
 ## Huts round a fire, then a fence of stakes, then watchtowers and a hall.
 func camp_poses(b, id):

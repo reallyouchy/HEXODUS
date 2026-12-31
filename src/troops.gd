@@ -10,15 +10,17 @@ var facing = {}
 var torches = []
 
 ## Model, how many, spacing between them, size. Several rows make a mixed company.
-## Larger than life, so that an army stands out among houses. The Unit size setting picks the column:
+## Somewhat larger than life, so that an army is seen among houses without standing over the roofs of a whole quarter. The Unit size setting picks the column:
 ## people and riders first, then engines, then aircraft, which are long to begin with, then ships and boats, which
 ## have to fit a coastal tile and the bed of a navigable river.
-const GROW = [[2.5, 3.6, 4.7, 6.2], [2.35, 3.1, 3.8, 4.8], [2.2, 2.6, 3.0, 3.6], [1.15, 1.35, 1.6, 1.9]]
+const GROW = [[1.6, 2.1, 2.8, 3.7], [1.25, 1.6, 2.1, 2.7], [1.0, 1.25, 1.6, 2.1], [0.85, 1.0, 1.2, 1.45]]
+## Soldiers of later ages are people too, though they come from the yard that builds the engines.
+const SUITED = ["Powered infantry", "Star marines", "Void legion", "Railgun team", "Photon riflemen", "Quasar gunners", "Orbital rangers", "Star rangers", "Quantum scouts", "Plasma lancers", "Graviton lancers", "Singularity lancers"]
 const LONG = ["Air wing", "Bomber", "Jet fighter", "Swarm fighter", "Stratospheric bomber", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]
 var size = 1
-func grow(kind, sea): return GROW[3 if sea else (2 if kind in LONG else (1 if ENGINES.has(kind) else 0))][size]
-const FOOT = [8, 0.062, 1.0]
-const RIDE = [5, 0.11, 0.95]
+func grow(kind, sea): return GROW[3 if sea else (2 if kind in LONG else (1 if ENGINES.has(kind) and kind not in SUITED else 0))][size]
+const FOOT = [12, 0.057, 1.0]
+const RIDE = [7, 0.105, 0.95]
 const CAST = {
 "Hunter-gatherer": [["Settler", 2], ["Huntress", 1], ["Settler woman", 2], ["Huntress", 1]],
 # With stone tools the same band carries spears, axes and hammerstones.
@@ -45,7 +47,7 @@ const ENGINES = {"Sea reavers": ["Longship", 2, 0.3, 1.2, ""], "Recon drones": [
 "Chariot": ["Chariot", 3, 0.17, 0.95, ""], "War elephant": ["War elephant", 3, 0.17, 0.95, ""],
 "Catapult": ["Catapult", 2, 0.17, 0.95, "Swordsman"], "Trebuchet": ["Trebuchet", 1, 0.2, 1.0, "Swordsman"], "Cannon": ["Cannon", 2, 0.14, 1.1, "Musketeer"],
 "Artillery": ["Howitzer", 2, 0.15, 1.1, "Rifleman"], "Anti-tank gun": ["Howitzer", 2, 0.15, 0.9, "Trooper"], "Rocket artillery": ["Rocket truck", 2, 0.17, 1.0, "Trooper"],
-"Tank": ["Tank", 3, 0.17, 0.85, ""], "Battle tank": ["Battle tank", 3, 0.19, 0.85, ""], "Mech infantry": ["Mech", 4, 0.13, 0.9, ""], "Helicopter": ["Helicopter", 2, 0.24, 1.0, ""],
+"Tank": ["Tank", 3, 0.17, 0.85, ""], "Battle tank": ["Battle tank", 3, 0.19, 0.85, ""], "Mech infantry": ["Mech", 4, 0.13, 0.9, ""], "Helicopter": ["Helicopter", 2, 0.24, 0.72, ""],
 "Kinetic lance": ["Kinetic lance", 1, 0.2, 1.0, ""], "Plasma torpedo": ["Plasma torpedo", 1, 0.2, 1.0, ""], "Singularity missile": ["Singularity missile", 1, 0.2, 1.1, ""], "Missile": ["Missile", 1, 0.2, 1.0, "Trooper"], "Nuclear missile": ["Missile", 1, 0.2, 1.4, "Trooper"], "Atomic bomb": ["Atomic bomb", 1, 0.2, 1.2, "Trooper"], "Cruise missile": ["Missile", 2, 0.16, 0.75, ""],
 "Air wing": ["Fighter", 3, 0.26, 1.0, ""], "Bomber": ["Bomber", 2, 0.36, 0.95, ""], "Jet fighter": ["Jet", 3, 0.26, 1.0, ""], 
 "Galley": ["Galley", 1, 0.3, 1.5, ""], "Wa'a": ["Canoe", 2, 0.22, 1.3, ""], "Longship": ["Longship", 1, 0.3, 1.5, ""], "Frigate": ["Galleon", 1, 0.3, 1.25, ""], "Privateer": ["Galleon", 1, 0.3, 1.2, ""], "Buccaneer sloop": ["Galleon", 1, 0.3, 1.1, ""], "Barbary corsair": ["Galley", 1, 0.3, 1.5, ""], "Commerce raider": ["Ironclad", 1, 0.3, 1.4, ""], "Galleon": ["Galleon", 1, 0.3, 1.5, ""],
@@ -106,15 +108,19 @@ func ranks(kind, hp, boat = "", person = ""):
  if meshes.has(kind) and kind != "Spearman": spec[0] = kind
  # Losses thin the ranks.
  var n = maxi(1, ceili(spec[1] * clampf(hp / 100.0, 0.1, 1.0)))
- var wide = spec[1] if spec[1] <= 3 else (3 if spec[1] == 5 else ceili(spec[1] / 2.0))
+ var wide = spec[1] if spec[1] <= 3 else (3 if spec[1] == 5 else (4 if spec[1] > 6 else ceili(spec[1] / 2.0)))
  var air = kind in ["Air wing", "Bomber", "Jet fighter", "Drone swarm", "Helicopter"]
  for j in n:
   var row = int(j / wide)
   var across = mini(wide, spec[1] - row * wide)
   var x = (j % wide - (across - 1) * 0.5) * spec[2]
-  var z = -row * spec[2] * 1.25 + (0.5 * spec[2] if spec[1] > wide else 0.0)
+  var z = (ceili(spec[1] / float(wide)) - 1) * 0.6 * spec[2] - row * spec[2] * 1.25
   if air or spec[1] == 3: z -= absf(x) * 0.6 - spec[2] * 0.3
-  out.append([spec[0], x, z, spec[3]])
+  # Ranks of living men are never ruled with a line, and no two are of one height.
+  if spec[1] > 3 and not air:
+   x += (fposmod(j * 0.754878, 1.0) - 0.5) * 0.46 * spec[2]
+   z += (fposmod(j * 0.569840 + 0.3, 1.0) - 0.5) * 0.5 * spec[2]
+  out.append([spec[0], x, z, spec[3] * (0.96 + 0.08 * fposmod(j * 0.618034, 1.0)) if spec[1] > 3 else spec[3]])
  if crew:
   for j in maxi(1, ceili(3 * hp / 100.0)): out.append([crew, (j - 1) * 0.085 * (1.0 if spec[1] < 2 else 1.4), -0.13, 1.0])
  return out
@@ -220,10 +226,13 @@ func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
    var up = tr.basis.y.normalized()
    var big = r[3] * s.grow * g.scape.width()
    var turn = Basis(up.cross(fwd), up, fwd)
+   # Each looks a little his own way.
+   if part[2] and not own and line < 0.5: turn = turn * Basis(Vector3.UP, (fposmod(j * 0.381966 + 0.2, 1.0) - 0.5) * 0.36)
    if own:
     turn = turn * Basis(Vector3.UP, own[4]) * Basis(Vector3.RIGHT, own[3])
     tr.origin += up * own[2] * g.scape.width()
-   tr.basis = turn.scaled_local(Vector3.ONE * big)
+   # From above a slender figure is a stroke; broader shoulders let it be read.
+   tr.basis = turn.scaled_local(Vector3(1.15, 1.0, 1.15) * big if part[2] and not ENGINES.has(part[3]) else Vector3.ONE * big)
    part[0].multimesh.set_instance_transform(j, tr)
    if s.has("wake"):
     trail(s, sheet, part, tr)
@@ -283,7 +292,7 @@ func refresh():
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and u.kind != "Helicopter" and g.w.waterway(u.at) and not sim.city_at(u.at) and sim.sailing(sim.players[u.owner]):
    var age = sim.players[u.owner].age
    # Until a people knows Sailing it paddles a canoe with no sail. The great seafarers of the islands sail their double canoes from the start.
-   boat = canoe(sim.players[u.owner]) if not sim.has("Sailing", sim.players[u.owner]) else "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else "Ironclad")
+   boat = canoe(sim.players[u.owner]) if not sim.has("Sailing", sim.players[u.owner]) else "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else ("Ironclad" if age < 12 or not meshes.has("Landing craft") else "Landing craft"))
   var s = assemble(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
@@ -470,7 +479,7 @@ var halo_mesh = QuadMesh.new()
 var halo_warm = halo(Color(1.0, 0.55, 0.2, 0.55))
 var halo_cool = halo(Color(1.0, 0.88, 0.62, 0.45))
 func halo(c):
- halo_mesh.size = Vector2(0.11, 0.11)
+ halo_mesh.size = Vector2(0.08, 0.08)
  var m = flat(c, true)
  var fade = GradientTexture2D.new()
  fade.gradient = Gradient.new()

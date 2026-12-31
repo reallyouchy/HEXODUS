@@ -4135,7 +4135,7 @@ func clearance(at, i):
 
 func unit_badge(u):
  var branch = sim.UNITS[u.kind][7]
- return (0.62 if branch == "Space" else ([0.4, 0.43, 0.46, 0.51][troops.size] if branch in ["Air", "Missile", "Sea"] else 0.29 * [1.2, 1.55, 1.9, 2.35][troops.size])) * cell_scale()
+ return (0.62 if branch == "Space" else ([0.34, 0.37, 0.41, 0.46][troops.size] if branch in ["Air", "Missile", "Sea"] else 0.29 * [0.9, 1.05, 1.3, 1.65][troops.size])) * cell_scale()
 
 ## A point given in the globe's own space, or far off screen when the planet hides it.
 func screen_at(v):

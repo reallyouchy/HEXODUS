@@ -79,18 +79,19 @@ def head(s, x, y, z, skin, hair, lady=False, beard=None, mous=None, old=False, b
             px, py, pz = sin(az) * cos(el), sin(el), cos(az) * cos(el); low = max(0, -py); front = max(0, pz)
             w = 1 - .3 * low ** 1.7 + .05 * max(0, py) * (1 - py); d = 1 - .08 * low * front - (.3 * low if pz < 0 else 0) + (.08 if pz < 0 else 0) * max(0, py + .2)
             q = [px * A * w, py * B, pz * C * d]; X = abs(q[0])
-            q[2] += .010 * gs(X - .055, .025) * gs(q[1] + .028, .032) * front - .014 * gs(X - .036, .02) * gs(q[1] - .012, .017) * front + .007 * gs(q[1] - .043, .014) * front * gs(X - .03, .04) + .012 * gs(X, .035) * gs(q[1] + .108, .024) * front
-            c = sk * 1.; c = c * (1 - .3 * gs(X - .036, .024) * gs(q[1] - .014, .018) * front) + (red - c) * .3 * gs(X - .056, .026) * gs(q[1] + .035, .025) * front + (red - c) * .6 * gs(X, .026) * gs(q[1] + .068, .009) * front
+            q[2] += .010 * gs(X - .055, .025) * gs(q[1] + .028, .032) * front - .017 * gs(X - .036, .021) * gs(q[1] - .012, .018) * front + .010 * gs(q[1] - .041, .013) * front * gs(X - .03, .042) - .006 * gs(X - .06, .02) * gs(q[1] + .075, .03) * front + .012 * gs(X, .035) * gs(q[1] + .108, .024) * front
+            c = sk * 1.; c = c * (1 - .46 * gs(X - .034, .026) * gs(q[1] - .016, .019) * front) * (1 - .2 * gs(X - .062, .02) * gs(q[1] + .07, .035) * front) * (1 + .1 * gs(X, .05) * gs(q[1] - .075, .03) * front) + (red - c) * .3 * gs(X - .056, .026) * gs(q[1] + .035, .025) * front + (red - c) * .6 * gs(X, .026) * gs(q[1] + .068, .009) * front
             c = c * (1 - .25 * gs(q[1] + .13, .03)); v.append((x + q[0], y + q[1], z + q[2])); cc.append(c)
     for j in range(ne):
         for i in range(na): k = (i + 1) % na; f.append((j * na + i, j * na + k, j * na + na + k, j * na + na + i))
     f += [tuple(range(na))[::-1], tuple(range(ne * na, ne * na + na))]; s.add(v, f, skin, FLESH, True, jitter=0, cols=np.array(cc))
-    s.loft([(x, y + .03, z + .093), (x, y - .012, z + .114), (x, y - .034, z + .127), (x, y - .044, z + .108)], [(.008, .01), (.0105, .013), (.017, .012), (.015, .006)], skin, FLESH, 6, jitter=0)
+    s.loft([(x, y + .03, z + .093), (x, y - .012, z + .114), (x, y - .034, z + .127), (x, y - .044, z + .108)], [(.0085, .011), (.0115, .015), (.0185, .0135), (.016, .006)], mix(skin, 'b8573a', .13), FLESH, 6, jitter=0)
     for q in (-1, 1):
-        ell(s, x + q * .036, y + .011, z + .088, .0165, .0098, .010, 'ddd5c8', PLAIN, 7, 4); ell(s, x + q * .035, y + .0105, z + .0955, .0078, .0085, .0045, '1d1410', PLAIN, 6, 3)
-        s.loft([(x + q * .014, y + .036, z + .1035), (x + q * .037, y + .043, z + .1015), (x + q * .064, y + .032, z + .081)], [(.0035, .0042), (.0035, .0045), (.002, .002)], brow or mix(hair, tone_, .25), FUR, 4, jitter=0)
+        ell(s, x + q * .036, y + .008, z + .0865, .0145, .0062, .0088, 'b9ab9a', PLAIN, 7, 4); ell(s, x + q * .0355, y + .0085, z + .0925, .0076, .0064, .0045, '20140e', PLAIN, 6, 3)
+        s.loft([(x + q * .018, y + .012, z + .0935), (x + q * .036, y + .0185, z + .0965), (x + q * .055, y + .0115, z + .085)], [(.0022, .003), (.0042, .0052), (.002, .003)], mix(skin, '3a1c10', .42), FLESH, 5, jitter=0)
+        s.loft([(x + q * .014, y + .036, z + .1035), (x + q * .037, y + .043, z + .1015), (x + q * .064, y + .032, z + .081)], [(.0045, .0058), (.005, .0062), (.0025, .003)], brow or mix(hair, tone_, .12), FUR, 4, jitter=0)
         ell(s, x + q * (A + .004), y - .003, z - .006, .011, .029, .018, skin, FLESH, 6, 4)
-    s.loft([(x - .026, y - .068, z + .0935), (x, y - .067, z + .1035), (x + .026, y - .068, z + .0935)], [(.003, .003), (.004, .0045), (.003, .003)], mix(dark, 'a83a3a', .45 if lady else .2), PLAIN, 5, jitter=0)
+    s.loft([(x - .026, y - .068, z + .0935), (x, y - .067, z + .1035), (x + .026, y - .068, z + .0935)], [(.0032, .003), (.0055, .0055), (.0032, .003)], mix(dark, 'a83a3a', .5 if lady else .3), PLAIN, 5, jitter=0)
     if beard:
         n = 4; L = beard if isinstance(beard, float) else .05; pts = []
         s.loft([(x - .082, y + .0, z + .012), (x - .078, y - .06, z + .045), (x - .04, y - .105 - L * .3, z + .082), (x, y - .115 - L * .4, z + .092), (x + .04, y - .105 - L * .3, z + .082), (x + .078, y - .06, z + .045), (x + .082, y, z + .012)], [(.008, .016), (.016, .026), (.02, .03), (.022, .032), (.02, .03), (.016, .026), (.008, .016)], hair, FUR, 6, fine=1)
