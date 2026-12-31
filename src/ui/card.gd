@@ -120,7 +120,7 @@ func ink():
    var x = PAD
    if info.get("icon", ""):
     var art = picture(info.icon)
-    if art: words.draw_texture_rect(art, Rect2(PAD, r[2], 23, 23), false, Color.WHITE if ui.painted(info.icon, info.get("tone", ui.GOLD)) else info.get("tone", ui.GOLD))
+    if art: words.draw_texture_rect(art, Rect2(PAD, r[2], 23, 23), false, info.get("tone", ui.GOLD))
     x += 30
    r[1].draw(words.get_canvas_item(), Vector2(x, r[2]), ui.GOLD)
   elif r[0] == "rule": words.draw_line(Vector2(PAD, r[2] + 1), Vector2(across - PAD, r[2] + 1), Color(ui.GOLD, 0.4), 1.0)
@@ -128,9 +128,7 @@ func ink():
    if r[0]: words.draw_string(ui.BODY, Vector2(PAD, r[2] + 15), r[0], HORIZONTAL_ALIGNMENT_LEFT, LABEL - 8, 13, ui.SEA)
    r[1].draw(words.get_canvas_item(), Vector2(PAD + (LABEL if r[0] else 0.0), r[2]), r[3] if r[3] != null else ui.TEXT)
 
-func picture(k):
- var full = ui.painted(k, info.get("tone", ui.GOLD))
- return full if full else ui.art(k)
+func picture(k): return ui.art(k)
 
 func tell(what):
  if typeof(what) == typeof(last) and what == last: return

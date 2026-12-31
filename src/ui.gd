@@ -250,16 +250,12 @@ func art(k):
     icons[k] = ImageTexture.create_from_image(img)
  return icons[k]
 
-## The painted twin of an icon, for places that ask for no colour of their own. Null if it has none.
-func painted(k, c = GOLD): return art("color/" + k) if c == GOLD and "/" not in k else null
-
 func icon(parent, k, x, y, width = 24, c = GOLD):
  var el = TextureRect.new()
- var full = painted(k, c)
- el.texture = full if full else art(k)
+ el.texture = art(k)
  el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
- el.modulate = Color.WHITE if full else word(c)
+ el.modulate = word(c)
  return put(parent, el, x, y, width, width)
 
 func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = false):
@@ -308,10 +304,14 @@ func glyph(parent, k, x, y, w, h, action, tip, mode = 0, px = 26):
 
 ## A square button in the colours of the menu it opens.
 var skins = {}
+## Where it leads to a victory its picture wears that victory's colour, on a deeper shade so that it stands out.
+const ROADS = {"Gold": Color("ffc84a"), "Economy": Color("ffc84a"), "Knowledge": Color("6fb8ff"), "Culture": Color("cda0ff"), "Religion": Color("ffffff"), "Diplomacy": Color("62e596"), "Military": Color("ff7d6b")}
 func square(parent, k, pic, x, y, w, h, action, tip, px = 26):
  var b = glyph(parent, pic, x, y, w, h, action, tip, 0, px)
- if TONES.has(k): dress(b, TONES[k].map(func(c): return Color(Color(c), 0.96)), w, h)
- if k in ["Religion", "Victory"] and not painted(pic): b.get_child(0).modulate = Color("8a6a2c")
+ var road = k in ROADS and pic == k
+ if TONES.has(k): dress(b, TONES[k].map(func(c): return Color(Color(c).darkened(0.35 if road else 0.0), 0.96)), w, h)
+ if road: b.get_child(0).modulate = ROADS[k]
+ elif k in ["Religion", "Victory"]: b.get_child(0).modulate = Color("8a6a2c")
  return b
 
 ## A square button with a people's crest: their first colour for the crest and the edge, their second behind it.

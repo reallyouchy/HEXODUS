@@ -44,8 +44,8 @@ def finish(path):
             if d: body.append('<path ' + re.sub(r'\bd="[^"]*"', f'd="{d}"', bare) + '/>')
         elif tag in ('circle', 'rect', 'ellipse', 'polygon'): body.append(f'<{tag} {bare}/>')
     if not line: return False
-    # Signs without a body, like a cross or an arrow, are plain heavy strokes: an edge would only dull them.
-    if not m: wide = max(wide * 1.1, v * (.062 if body else .078))
+    # One weight for every icon, whatever it shows. Signs without a body, like an arrow, need no edge: it would only dull them.
+    if not m: wide = v * .064
     thin = v * (.034 if body else 0.0)
     ends = 'stroke-linejoin="round" stroke-linecap="round"'
     size = 96

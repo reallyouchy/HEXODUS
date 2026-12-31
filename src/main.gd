@@ -3289,7 +3289,7 @@ Nothing is being researched"], "Knowledge"])
   var left = (step - 8 - wide) / 2.0
   var px = 20 if tight else 26
   # Each wears the colour of the victory it leads to: gold, blue, violet, white, green and red.
-  ui.icon(cell, "color/bar/" + r[0], left, 13 if tight else 10, px, Color.WHITE)
+  ui.icon(cell, r[0], left, 13 if tight else 10, px, ui.ROADS.get(r[0], ui.GOLD))
   ui.fit(ui.txt(cell, r[2] + ("  " + r[3] if r[3] and not tight else ""), left + px + 6, 3, wide - px - 6, 24, 16, ui.PALE), wide - px - 7)
   ui.fit(ui.txt(cell, r[3] if tight and r[3] and r[3][0] in "+-" else r[1], left + px + 6, 24, wide - px - 6, 17, 11, ui.MUTED), wide - px - 7)
 
