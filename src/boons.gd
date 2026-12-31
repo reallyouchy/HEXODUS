@@ -222,10 +222,8 @@ static func give(sim, f, c, gift, k):
   "migrants": return "a newcomer from abroad" if sim.society.beckon(sim, c) else "nobody came from abroad"
   "idea":
    for i in n:
-    var aim = f.target if f.get("target", "") and f.target not in f.tech else sim.lore.suggest(sim, f)
-    if aim:
-     f.progress[aim] = 6.0
-     return "%s is worked out" % aim
+    var aim = sim.lore.nearest(sim, f)
+    if aim: return ("%s is worked out" if sim.lore.inspire(sim, f, aim) else "%s comes closer") % aim
   "half", "third":
    var aim = n if n else f.get("target", "")
    if not aim or aim in f.tech or not sim.lore.nodes.has(aim): return ""

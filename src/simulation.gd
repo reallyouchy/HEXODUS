@@ -573,7 +573,7 @@ var speed = 1
 var uid = 0
 var sandbox = false
 ## New-game options. civs: leader per seat; difficulty scales AI output; victories lists enabled paths.
-const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
+const DEFAULTS = {"civs": [0, 1, 2, 3], "difficulty": 1, "turn_limit": 320, "win_age": 13, "victories": ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"], "reveal": false, "map": {}, "disasters": 1, "minors": 8, "true_time": false, "aliens": true, "outset": 0, "spread": 0, "home_look": 0, "ports": 2, "corsairs": 1}
 var options = DEFAULTS.duplicate(true)
 
 func setup(s, civ, human_count, pace = 1, opts = {}):
@@ -841,7 +841,7 @@ func rise_in(f, c):
  for o in players: if not o.has("dormant"): log_event(o.id, "%s rises for %s%s, and a new people has entered history" % [c.name, CIVS[f.civ][0], " against %s" % label(old) if old >= 0 and old != f.id else ""], c.at)
 
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
-const CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6542, 1500], [0.725, 1760], [0.8042, 1970], [0.875, 2060], [0.9375, 2300], [0.9792, 2700], [1.0, 3000]]
+const CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6458, 1500], [0.7125, 1760], [0.7833, 1970], [0.8416, 2060], [0.9, 2300], [0.9541, 2700], [1.0, 3000]]
 func span():
  var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else options.get("years", 320))
@@ -870,6 +870,8 @@ func age_at(at):
  if Scenario.on(self): return players.reduce(func(a, f): return maxi(a, f.age), 0)
  for k in range(CALENDAR.size() - 1, -1, -1): if at / span() >= CALENDAR[k][0]: return mini(k, AGES.size() - 1)
  return 0
+## The turn on which the calendar comes to an age. An accelerated game comes to it sooner.
+func age_opens(k): return ceili(CALENDAR[clampi(k, 0, AGES.size() - 1)][0] * span() / float(speed))
 func date():
  if Scenario.on(self): return Scenario.say(options.scenario, turn)
  var y = year()
@@ -3542,10 +3544,8 @@ func use_person(k, belief = "", rite = {}):
   "Scientist":
    # The one being studied first, then whatever lies nearest.
    for n in PEOPLE[k][2]:
-    var aim = p.target if p.target and p.target not in p.tech else lore.suggest(self, p)
-    if not aim: break
-    p.progress[aim] = 6.0
-    if not lore.open(p, aim) or not lore.nodes[aim].needs.all(func(x): return x in p.tech): break
+    var aim = lore.nearest(self, p)
+    if not aim or not lore.inspire(self, p, aim) or not lore.open(p, aim) or not lore.nodes[aim].needs.all(func(x): return x in p.tech): break
     lore.grant(p, aim)
     discovered(aim)
     if p.target == aim: p.target = ""
@@ -4850,13 +4850,21 @@ func space_bonus(f, key):
  return total + Realms.yields(self, f, key) + Marvels.yields(self, f, key)
 
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
-## Culture, faith and coin win the world only once there is one world to win: from the Information age. Before it the wars of the peoples still decide who is left.
+## Culture, faith and coin count only once there is one world to win: from the Information age, see also claim_turn. Before it the wars of the peoples still decide who is left.
 const WORLD_AGE = 11
-## The first turn on which a path can be held. No path decides the game before the calendar itself comes to that age,
-## however far ahead of it a people has run.
+## The first turn on which a path can be held. No path decides the game before the calendar itself comes to the age that the
+## players chose for it, however far ahead of it a people has run. A game from before there was a choice opens with the Planetary age.
+const PLANETARY = 12
+func win_age(): return maxi(PLANETARY, int(options.get("win_age", PLANETARY)))
 func claim_turn():
  var first = int(Life.DATA.first_claim) + int(options.get("outset_turn", 0))
- return first if Scenario.on(self) else maxi(first, ceili(CALENDAR[WORLD_AGE][0] * span() / float(speed)))
+ return first if Scenario.on(self) else maxi(first, age_opens(win_age()))
+## In the Planetary age whoever takes over the home world has won. From the Stellar age on it is only one of many: culture, faith, wealth
+## and votes then win for a people that also lives on another one.
+const WIDE = ["Cultural", "Religious", "Economic", "Diplomatic"]
+func abroad(f): return Townships.places(self, f).size() if f.has("space") and f.has("stars") else 0
+func wide(path): return path in WIDE and win_age() > PLANETARY and not Scenario.on(self)
+func reaches(f, path): return not wide(path) or abroad(f) > 0
 ## Whoever is the last people left need not wait for it.
 func alone(f): return players.size() > 1 and turn >= Life.DATA.first_claim and players.all(func(o): return o.id == f.id or not o.has("dormant") and eliminated(o))
 ## Half of all rival capitals make a conqueror of the world: 2 of 2, 3 of 5, 6 of 11, 12 of 23.
@@ -4970,7 +4978,7 @@ func settle_site(u):
  var top = -99.0
  if sites.has(u.uid):
   var last = sites[u.uid]
-  if world.tiles[last].owner < 0 and not crowded(last): return last
+  if world.tiles[last].owner < 0 and not crowded(last) and not Bands.claimed(self, u, last): return last
  if no_site.get(p.id, 0) > turn: return -1
  var anchors = [p.home] + towns(p.id).map(func(c): return c.at)
  var pool = {}
@@ -4986,7 +4994,7 @@ func settle_site(u):
  for i in pool:
   var t = world.tiles[i]
   if t.water or t.owner >= 0 or taken.has(i) or t.get("navigable", false) or world.hallowed(i) or t.kind in ["Mountains", "Volcano"]: continue
-  if not anchors.any(func(a): return world.near(a, i) < 7.0) or Colonies.beyond(self, p, i) > 0.0: continue
+  if not anchors.any(func(a): return world.near(a, i) < 7.0) or Colonies.beyond(self, p, i) > 0.0 or Bands.claimed(self, u, i): continue
   var score = 0.0
   for j in [i] + t.adj:
    if not worth.has(j): worth[j] = world.tile_food(world.tiles[j]) * 1.5 + (2.0 if world.tiles[j].res else 0.0) + (2.5 if Works.farm_lacks(self, j, p).is_empty() else 0.0)
@@ -5241,25 +5249,7 @@ func ai():
   if breath.is_valid(): await breathe()
   if u not in units or not u.mp: continue
   if u.kind == "Hunter-gatherer":
-   var game = world.tiles[u.at].adj.map(func(i): return beast_at(i)).filter(func(b): return b != null and (Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
-   if game and u.hp > 55 and towns(p.id): Wildlife.strike(self, u, game[0])
-   elif not has("Fire") or u.hp < 75: ai_forage(u)
-   elif towns(p.id) and towns(p.id).size() >= (Rival.towns(self, p) if has("Agriculture") else mini(Rival.towns(self, p), 3 if p.age >= 1 else 2)):
-    var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i) and world.near(i, p.home) < 4.5)
-    if u.hp >= 80 and Bands.city_of(self, u) and harvest(u) == "": continue
-    # The next ground of their own that has not been picked bare.
-    var fresh = ways.filter(func(i): return world.tiles[i].owner == p.id and not gathered(i) and food_yield(world.tiles[i]) > 0)
-    if fresh: ways = fresh
-    if ways: step(u, ways[(u.uid * 7 + turn) % ways.size()])
-   else:
-    # A band without a camp looks for better ground, and widens the search if it is crowded out.
-    var site = settle_site(u)
-    if site == u.at: found(u)
-    elif site >= 0:
-     var hop = approach(u, site)
-     if hop >= 0: step(u, hop)
-     else: p.home = u.at
-    else: p.home = u.at
+   Bands.lead(self, p, u)
    continue
   if u.kind == "Colonist":
    Colonies.ai_move(self, p, u)
@@ -5486,7 +5476,7 @@ func finish_player():
   if not p.has("streak"): p.streak = {}
   var claim = claim_turn()
   for row in standings(p):
-   var held = (turn >= claim or row[0] == "Domination" and alone(p)) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = (turn >= claim or row[0] == "Domination" and alone(p)) and row[3] and reaches(p, row[0]) and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:

@@ -16,7 +16,7 @@ static func level(sim): return LEVELS[clampi(int(sim.options.get("difficulty", 1
 static func wits(sim): return level(sim).wits
 
 ## What a people cannot do without, in the order it should be learned. Between these it follows whatever is cheap.
-const ROAD = ["Stone Tools", "Fire", "Language", "Shelter", "Domestication", "Pottery", "Agriculture", "Construction", "Animal Husbandry", "Metallurgy", "Wheel", "Writing", "Bronze", "Masonry", "Currency", "Government", "Horseriding", "Iron", "Engineering", "Philosophy", "Machines", "Gunpowder", "Architecture", "Banking", "Printing Press", "Scientific Method", "Steam Engine", "Steel", "Electricity", "Mechanization", "Internal Combustion", "Computers", "Automation", "Rocketry", "Fusion Power"]
+const ROAD = ["Stone Tools", "Fire", "Language", "Shelter", "Domestication", "Pottery", "Agriculture", "Construction", "Animal Husbandry", "Metallurgy", "Wheel", "Writing", "Bronze", "Masonry", "Currency", "Government", "Horseriding", "Iron", "Engineering", "Philosophy", "Machines", "Gunpowder", "Architecture", "Banking", "Printing Press", "Scientific Method", "Steam Engine", "Steel", "Electricity", "Mechanization", "Internal Combustion", "Computers", "Automation", "Rocketry", "Reusable Heavy-Lift Spacecraft", "Engineered Biospheres", "Fusion Power", "Interstellar Propulsion", "Stellar Engineering Science", "Galactic Charter"]
 
 ## The next discovery on the way to the next thing on that road that can be begun today, or "".
 static func aim(sim, f):
@@ -28,7 +28,7 @@ static func aim(sim, f):
  if "Agriculture" in f.tech: road = intent(sim, f).learn.filter(func(k): return lore.nodes.has(k) and lore.nodes[k].age <= f.age + 1) + road
  for key in road:
   if key in f.tech or not lore.nodes.has(key): continue
-  if lore.nodes[key].age > f.age + 2: return ""
+  if lore.nodes[key].age > f.age + 2 or lore.haste(sim, key) > 1.4: return ""
   var path = {}
   var line = [key]
   while line:
@@ -39,7 +39,7 @@ static func aim(sim, f):
   var best = ""
   for k in path:
    var st = lore.status(sim, f, k, ctx)
-   if st[1] and (best == "" or lore.price(k) * (1.0 if st[2] else 5.0) < lore.price(best) * (1.0 if lore.status(sim, f, best, ctx)[2] else 5.0)): best = k
+   if st[1] and not lore.early(sim, f, k) and (best == "" or lore.price(k) * (1.0 if st[2] else 5.0) < lore.price(best) * (1.0 if lore.status(sim, f, best, ctx)[2] else 5.0)): best = k
   if best: return best
  return ""
 

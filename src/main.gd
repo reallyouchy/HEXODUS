@@ -135,6 +135,8 @@ func stages_turns():
  if staged_turns == null: staged_turns = DisplayServer.get_name() != "headless" and get_tree().get_script() == null
  return staged_turns and not net.active() and not cine
 var turn_limit = 480
+## The age of the calendar from which a path to victory can be held.
+var win_age = 13
 var disasters = 1
 var reveal = false
 var victories = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
@@ -1139,16 +1141,20 @@ var observing = false
 ## Whether the Economy menu shows its trade routes instead of its money.
 var econ_routes = false
 func setup_game(d):
- option_row(d, 160, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), sim_levels())
- option_row(d, 218, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every technology takes")
+ option_row(d, 118, "Difficulty", DIFFICULTY, difficulty, func(j): difficulty = j; rebuild(), sim_levels())
+ option_row(d, 174, "Pace", ["Standard", "Accelerated"], pace - 1, func(j): pace = j + 1; rebuild(), "Accelerated halves the time every technology takes")
  var limits = [320, 480, 720, 0]
- option_row(d, 276, "Turn limit", ["320", "480", "720", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "480 gives every age time to play out. At the limit the highest legacy score wins")
- ui.txt(d, "Victories", 44, 342, 220, 30, 18, ui.GOLD, true)
+ option_row(d, 230, "Turn limit", ["320", "480", "720", "None"], limits.find(turn_limit), func(j): turn_limit = limits[j]; rebuild(), "480 gives every age time to play out. At the limit the highest legacy score wins")
+ ui.txt(d, "Victories", 44, 296, 220, 30, 18, ui.GOLD, true)
  var all = ["Domination", "Cultural", "Religious", "Economic", "Scientific", "Diplomatic"]
  for j in all.size():
   var k = all[j]
-  ui.btn(d, k, 270 + (j % 3) * 228, 334 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
- ui.txt(d, "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none.", 44, 446, 900, 40, 15, ui.MUTED, false, 0, true)
+  ui.btn(d, k, 270 + (j % 3) * 228, 288 + int(j / 3.0) * 52, 220, 44, toggle_victory.bind(k), 3 if k in victories else 0, "Turn this path to victory on or off")
+ var opens = func(k): return ceili(Sim.CALENDAR[k][0] * (turn_limit if turn_limit else 480) / float(pace))
+ option_row(d, 396, "Wins open in", ["Planetary", "Stellar", "Galactic"], win_age - 12, func(j): win_age = 12 + j; rebuild(), ["Whoever takes over the home world wins", "Time for colonies and star fleets before anyone wins", "The whole road, from the first fire to the galaxies"])
+ var words = "With every path turned off, the campaign runs to its turn limit, or as a sandbox if there is none."
+ if victories: words = "No path wins before turn %d. Only the last people left can win sooner." % opens.call(win_age) + (" Culture, religion, economy and diplomacy also need people on another world." if win_age > 12 else " Taking over the home world is enough.")
+ ui.txt(d, words, 270, 444, 690, 44, 14, ui.MUTED, false, 0, true)
  option_row(d, 494, "Observer mode", ["Off", "On"], int(observing), func(j): observing = j == 1; rebuild(), ["You lead the first people in the list", "Nobody plays. Every people is led by the computer, and you watch the whole world, turn by turn or at any speed"])
  ui.txt(d, "Seed", 44, 560, 220, 30, 18, ui.GOLD, true)
  var field = ui.put(d, LineEdit.new(), 270, 552, 240, 44, true)
@@ -1297,7 +1303,7 @@ func start_campaign():
  map.wonders = draw_wonders()
  map.plenty = RICH_OPTS[riches][1]
  if map_world == 2: map = Sim.Planet.Paint.settings(drawn_map)
- var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "pool": pool.duplicate(), "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
+ var args = [world_seed, seats[0], humans, pace, {"civs": seats.duplicate(), "characters": characters.duplicate(), "hues": hues.duplicate(true), "difficulty": difficulty, "turn_limit": turn_limit, "win_age": win_age, "years": 480, "victories": victories.duplicate(), "reveal": reveal, "map": map, "disasters": disasters, "minors": minors, "pool": pool.duplicate(), "observe": observing and not net.hosting, "true_time": true_time and map_world == 1, "aliens": aliens}.merged(space)]
  if Pace.on: await fresh.callv("setup", args)
  else: fresh.callv("setup", args)
  sim = fresh
@@ -4629,6 +4635,7 @@ func tree_note(name):
  if opens: rows.append(["Unlocks  " + ", ".join(opens), ui.GOLD])
  var toll = sim.Life.effect(sim, name)
  if toll: rows.append(["In all your settlements " + toll, ui.GOLD])
+ if lore.early_words(sim, name): rows.append([lore.early_words(sim, name), Color("f0a464")])
  if n.needs: rows.append(["Requires  " + ", ".join(n.needs), Color("f0c464")])
  var next = lore.leads_to(name)
  if next: rows.append(["Leads to  " + ", ".join(next), TREE_NEXT])
@@ -4918,6 +4925,9 @@ func tech_detail(d, ctx, name = ""):
  if not known: ui.txt(body, "%s of research" % lasts, 126, row + 6, 138, 22, 13, ui.SEA, false, 2)
  ui.txt(body, "%d science" % lore.price(name) if known or not going else "%d of %d science" % [roundi(lore.done(p, name) * lore.price(name)), lore.price(name)], 6, row + 28, 258, 24, 14, ui.TEXT)
  row += 58
+ if lore.early_words(sim, name):
+  var early = ui.txt(body, lore.early_words(sim, name), 6, row - 4, 258, 0, 13, Color("f0a464"), false, 0, true)
+  row += tree_text_height(early) + 4
  row = discovery_detail(body, name, ctx, row)
  ui.rule(body, 5, row, 258)
  ui.txt(body, "REQUIRES", 6, row + 6, 258, 22, 13, ui.GOLD)
@@ -7657,7 +7667,7 @@ const GUIDE = [
  ["Growth of settlements", "Camps, villages, cities, colonies and city states all grow by one rule: births less deaths, in percent of their people a turn. The Population tab lists what goes into each.\n\nFood to spare, health, fresh water, happiness and low taxes bring births, and a few people on open land have many. Idle hands, war weariness, heavy taxes and hunger cost births.\n\nEarly on many are born and many die. Engineering, Medicine, Chemistry and other technologies, with aqueducts, bathhouses and hospitals, bring deaths down while births stay high, and a city booms. City life, factories, libraries, schools, universities and laboratories, and learning such as the Printing Press, Sociology and Computers, then bring births down too. The most learned cities stay level or shrink a little unless people move in. Small towns keep more children than big cities. Hunger, plague and siege raise deaths, and so does an ageing people.\n\nFood that is gathered, hunted, traded or given feeds new families at once. People who move in or out are counted apart, as migration."],
  ["Work in buildings", "Residents can work in buildings as well as on the land. Early buildings have one place, those of the Middle Ages and early modern times two, and those of the industrial age and later three.\n\nSome work needs schooling: libraries, schools, universities, observatories, banks, stock exchanges, hospitals, broadcast towers, electronics plants and laboratories. Each of them has one place, and one more for each of two other houses of learning in the city, so three at most. The hover text of a building says which."],
  ["Migration", "Every place draws people or drives them off. Food, work, happiness, open land and city lights draw. Hunger, crime, crowding, plague, disasters, siege and conquest drive them off. Pollution, war, enemies or rebels nearby, revolt, turmoil and loyalty under 50 drive them off too. Free governments draw people, and hard ones repel them. Each turn some of the people of a poorer place set out for a better one, more of them the wider the gap and the larger the town, and fewer the longer the road. They move freely within a country and under a migration accord, less freely along trade routes, over open borders and near borders, and never to an enemy. Settlements that a merchant links directly count as less than half as far, at home and abroad. Families go to colonies of their own people sooner and from farther away, and ships on an open trade route carry some from home to a young colony each turn. Migration only moves people: everyone who arrives somewhere has left somewhere else. People who flee war, revolt, plague or disaster cross any border within 14 tiles that is not shut. Guest right and Open door double who comes from abroad. Closed gates and Passport control stop everyone, both ways. Fascism, Communism and Autocracy let fewer leave. A city's Population tab shows who came, who went and why, and the Population lens draws it on the map. Households carry their culture and faith. Neighbours exchange knowledge through trade, migration, culture and religion."],
- ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the technology you are researching, and each technology costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a technology is finished goes to the next. Half of that cost can come from the discovery that belongs to the technology. A technology always takes a few turns, however rich your schools are. No people runs far ahead of itself: an age opens only once every technology from two ages before it is known."],
+ ["Science", "Every resident makes 1 science a turn. Libraries, schools, universities, specialists, gifts, wonders and trade add more. All of it goes into the technology you are researching, and each technology costs a set amount of science and nothing else. Your science per turn stands in the bar at the top. What is left over when a technology is finished goes to the next. Half of that cost can come from the discovery that belongs to the technology. A technology always takes a few turns, however rich your schools are. One from an age that the calendar has not come to takes longer, the more so the further off that age is. No people runs far ahead of itself: an age opens only once every technology from two ages before it is known."],
  ["Banks and loans", "Each bank holds a set amount of gold and pays interest on it. When one is full a notice stands at the right and an ! on the city's Trade tab. The National bank comes with Fiat Currency and holds far more. Orbital, interstellar and intergalactic banks do the same out in space. Banks also lend: a debt cuts what you earn each turn until it is paid off, and a people that cannot pay goes bankrupt."],
  ["Stock market", "With Stocks and a Stock exchange, companies grow out of what each people really makes. Buy and sell shares from the Economy window. A company pays its owners a dividend every turn. Its price rises with good business and falls with war, disaster and market crashes."],
  ["Airports", "Aircraft need an airport on the land of the city that builds them. It is infrastructure: choose it under Production and place it on a flat tile. Each city keeps one. Helicopters, drones and the fighters and bombers of the space ages need it too."],
@@ -7711,7 +7721,7 @@ The great weapons are units, from space lasers and orbital strikes to those that
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
  ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Click for the next one, or press Escape, Space or Enter to pass over the rest."],
- ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns, from the calendar's Information age on (turn 386 of 480). Only the last people left wins sooner. At the turn limit the highest standing wins."],
+ ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns. The game setup says from which age on they count: Planetary (turn 404 of 480), where taking over the home world is enough, Stellar (432, the usual choice) or Galactic (458). From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. Only the last people left wins sooner. At the turn limit the highest standing wins."],
  ["Saving", "Every game has an autosave of its own, written at the end of each turn, and a new game never replaces the saves of another. Save as often as you like from the game menu or with F5: each save is kept. Load game lists them all, the newest first. F9 goes back to the newest save of the game you are in. Load an earlier save and the turns played after it are kept too. A victory or defeat never overwrites the autosave: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 

@@ -142,6 +142,9 @@ static func strike(sim, u, b):
   u.hp -= hurt
   sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), named(b), damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:
+   if sim.Bands.last_hope(sim, u):
+    sim.Bands.scatter(sim, u, b)
+    return ""
    sim.units.erase(u)
    sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), named(b)], u.at)
   return ""
@@ -221,6 +224,10 @@ static func play_round(sim):
    if close and rng.randf() < 0.6: flee(sim, b, close[0], rng)
    elif rng.randf() < 0.5: wander(sim, b, rng)
    continue
+  # Whoever has just fed leaves people alone.
+  if b.get("sated", -1) > sim.turn:
+   if rng.randf() < 0.5: wander(sim, b, rng)
+   continue
   var bold = (0.18 if era < 4 else 0.0) + (0.42 if k[5] == "hunt" else 0.1) + 0.3 * int(b.get("scared", -9) >= sim.turn - 1)
   if close and rng.randf() < bold and sim.turn > 4:
    maul(sim, b, people[close[rng.randi() % close.size()]], rng)
@@ -276,6 +283,10 @@ static func maul(sim, b, u, rng):
  var hurt = maxi(3, int(might(b) * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
  u.hp -= hurt
  var who = u.get("person", u.kind)
+ if u.hp <= 0 and sim.Bands.last_hope(sim, u):
+  sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s attacked your %s for %d" % [cap(named(b)), who, hurt])
+  sim.Bands.scatter(sim, u, b)
+  return
  sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s %s your %s%s" % [cap(named(b)), "killed" if u.hp <= 0 else "attacked", who, "" if u.hp <= 0 else " for %d" % hurt])
  if u.hp <= 0:
   sim.units.erase(u)

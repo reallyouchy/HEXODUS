@@ -134,6 +134,7 @@ static func menu(app):
    if lore.leads_to(name): tip += "\nLeads to " + ", ".join(lore.leads_to(name))
    tip += "\n" + spark(sim, name, ctx)
    if not sim.Sparks.made(p, name): tip += "\nTransmission   ·   %d%%" % int(lore.contact(p, name) * 100.0)
+   if lore.early_words(sim, name): tip += "\n" + lore.early_words(sim, name)
    if needs: tip += "\nStill needs: " + ", ".join(needs)
    var done = lore.done(p, name)
    var act = func():
@@ -147,7 +148,7 @@ static func menu(app):
    var turns = lore.turns(sim, p, name)
    var cost = "%d science / %d turn%s" % [lore.price(name), turns, "" if turns == 1 else "s"]
    var room = ceilf(ui.BODY.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 4
-   ui.txt(b, cost, 298 - room, 4, room, 24, 12, ui.SEA if can else ui.MUTED, false, 2)
+   ui.txt(b, cost, 298 - room, 4, room, 24, 12, ui.GOLD if can and lore.haste(sim, name) > 1.01 else (ui.SEA if can else ui.MUTED), false, 2)
    ui.fit(ui.txt(b, name, 46, 3, 246 - room, 24, 15, ui.PALE if can else ui.TEXT), 246 - room)
    var next = lore.leads_to(name)
    ui.fit(ui.txt(b, "Unlocks  " + ", ".join(opens) if opens else n.opens, 46, 27, 250, 20, 11, ui.GOLD if opens else ui.MUTED), 250)

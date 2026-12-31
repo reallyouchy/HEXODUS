@@ -296,6 +296,7 @@ static func demands(sim, f, path):
    for k in sim.Projects.ROAD: out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
   "Diplomatic":
    add.call("Alliances. A galactic union counts as two", f.allies.size() + 2 * int(sim.ties.union_member(f)), 5)
+ if sim.wide(path): add.call("Worlds beyond home where your people live", sim.abroad(f), 1)
  return out
 
 static func paths(app):

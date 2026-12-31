@@ -31,6 +31,104 @@ static func bury(sim):
   f.war.clear()
   f.allies.clear()
 
+# ---- the last band of a people, and how the computer leads its own
+## The last founders of a people without a hearth are never wiped out by beasts or raiders. They scatter with a few wounds and
+## come together again a little way off, and whoever fell on them has had enough for some turns.
+const REST = 6
+static func last_hope(sim, u): return founder(u) and sim.towns(u.owner).is_empty() and sim.troops(u.owner).filter(founder).size() < 2
+static func scatter(sim, u, b):
+ u.hp = 25
+ b.sated = sim.turn + REST
+ var ways = sim.world.patch(u.at, 3).filter(func(i): return sim.world.near(i, b.at) > 1.6 and sim.Wildlife.open(sim, i) and sim.world.tiles[i].owner in [-1, u.owner])
+ if ways:
+  # Good hunting first, and not beside the next pack.
+  var worth = func(i): return sim.food_yield(sim.world.tiles[i]) + 3.0 * minf(2.0, danger(sim, u, i))
+  u.at = ways.reduce(func(x, y): return y if worth.call(y) > worth.call(x) else x)
+  u.erase("path")
+  sim.see_unit(sim.players[u.owner], u)
+ sim.log_event(u.owner, "%s scattered your last band   ·   the survivors come together again nearby" % sim.Wildlife.cap(sim.Wildlife.named(b)), u.at)
+
+## How far the nearest predator or raider is that this people can see.
+static func danger(sim, u, at):
+ var d = 9.0
+ for b in sim.beasts: if b.kind != sim.Hordes.CAMP and sim.Wildlife.KINDS[b.kind][5] in ["hunt", "raid"] and b.get("sated", -1) <= sim.turn and (b.at in sim.players[u.owner].vision or sim.world.near(b.at, u.at) < 2.5): d = minf(d, sim.world.near(b.at, at))
+ return d
+
+## Ground that another band of the same people is already on its way to.
+static func claimed(sim, u, at): return sim.units.any(func(v): return v.owner == sim.p.id and v.uid != u.uid and founder(v) and sim.sites.has(v.uid) and sim.world.near(sim.sites[v.uid], at) < 2.5)
+
+## A band goes on looking for the best ground for so many turns. After that any fair ground will do.
+const SEARCH = 5
+static func fair(sim, at): return ([at] + sim.world.tiles[at].adj).reduce(func(n, i): return n + sim.world.tile_food(sim.world.tiles[i]), 0.0) >= 5.0
+
+## One turn of a band that the computer leads. It strikes at easy game, keeps away from what hunts it, and does not stay
+## out in the open longer than it must: a camp is safer than any walk.
+static func lead(sim, f, u):
+ var W = sim.world
+ var mine = sim.towns(f.id)
+ var limit = sim.Rival.towns(sim, f)
+ var enough = mine.size() >= (limit if sim.has("Agriculture") else mini(limit, 3 if f.age >= 1 else 2))
+ var near = danger(sim, u, u.at)
+ if enough: u.erase("set_out")
+ elif sim.has("Fire"):
+  if not u.has("set_out"): u.set_out = sim.turn
+  if (sim.turn - u.set_out >= SEARCH or near < 2.6) and fair(sim, u.at) and sim.found(u) == "": return
+ if near < 2.6 and (u.hp < 90 or not sim.has("Stone Tools")):
+  retreat(sim, f, u)
+  if u in sim.units and u.mp > 0 and u.hp < 100: sim.harvest(u)
+  return
+ var game = W.tiles[u.at].adj.map(func(i): return sim.beast_at(i)).filter(func(b): return b != null and (sim.Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
+ if game and u.hp > 55 and mine:
+  sim.Wildlife.strike(sim, u, game[0])
+  return
+ if not sim.has("Fire") or u.hp < 60:
+  sim.ai_forage(u)
+  return
+ if enough:
+  var ways = W.tiles[u.at].adj.filter(func(i): return sim.can_move(u, i) and not sim.unit_at(i) and not sim.city_at(i) and not sim.beast_at(i) and W.near(i, f.home) < 4.5)
+  if u.hp >= 80 and city_of(sim, u) and sim.harvest(u) == "": return
+  # The next ground of their own that has not been picked bare.
+  var fresh = ways.filter(func(i): return W.tiles[i].owner == f.id and not sim.gathered(i) and sim.food_yield(W.tiles[i]) > 0)
+  if fresh: ways = fresh
+  if ways: sim.step(u, ways[(u.uid * 7 + sim.turn) % ways.size()])
+  return
+ # Without a camp of its own it goes for better ground, and widens the search if it is crowded out.
+ var site = sim.settle_site(u)
+ if site < 0:
+  f.home = u.at
+  sim.ai_forage(u)
+  return
+ while u in sim.units and u.at != site and u.mp > 0:
+  var hop = sim.approach(u, site)
+  if hop < 0:
+   f.home = u.at
+   sim.sites.erase(u.uid)
+   return
+  var was = u.at
+  sim.step(u, hop)
+  if u.at == was: return
+ if u in sim.units and u.at == site and u.mp > 0: sim.found(u)
+
+## Away from whatever hunts them, into their own camp if it is at hand.
+static func retreat(sim, f, u):
+ while u in sim.units and u.mp > 0:
+  var worth = func(i):
+   var c = sim.city_at(i)
+   return 9.0 if c and c.owner == f.id else minf(4.0, danger(sim, u, i)) + 0.12 * sim.food_yield(sim.world.tiles[i])
+  var here = worth.call(u.at)
+  var best = -1
+  for i in sim.world.tiles[u.at].adj:
+   var c = sim.city_at(i)
+   if sim.unit_at(i) or sim.beast_at(i) or c and c.owner != f.id or not sim.can_move(u, i): continue
+   var v = worth.call(i)
+   if v > here + 0.2:
+    here = v
+    best = i
+  if best < 0: return
+  var was = u.at
+  sim.step(u, best)
+  if u.at == was: return
+
 # ---- hunting and gathering for a city
 static func city_of(sim, u):
  if sim.world.tiles[u.at].owner != u.owner: return null

@@ -16,9 +16,9 @@ func run():
 	for e in [[3, -5000], [4, -3300], [5, -1200], [9, 1500], [10, 1760], [11, 1970]]:
 		check(s.age_at(s.turn_of(e[1]) + 1) == e[0], "%s opens in %d" % [s.AGES[e[0]], e[1]])
 	check(s.year(480) == 3000, "the last turn is the year 3000")
-	# No path decides the game before the Information age, unless one people is left alone.
+	# No path decides the game before the Stellar age, unless one people is left alone.
 	var t = s.claim_turn()
-	check(s.age_at(t) == 11 and s.age_at(t - 2) == 10, "wins wait for the Information age: %d" % t)
+	check(s.age_at(t) == 13 and s.age_at(t - 2) == 12, "wins wait for the Stellar age: %d" % t)
 	check(not s.alone(s.p), "nobody is alone yet")
 	check("before turn" in s.statecraft.election_check(s), "no world election before its time")
 	# Shorter games and the quicker pace keep the same shares.

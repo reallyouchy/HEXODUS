@@ -38,6 +38,14 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.65.0: the opening, the dates and space
+
+- **A people's last band is never wiped out by beasts or raiders.** It scatters, comes together again nearby with 25 health, and whatever fell on it leaves people alone for six turns. This holds for you and for every rival, as long as there is no settlement and no other band.
+- **Rivals find their feet.** Their bands keep away from predators, go into camp before it is too late, and never walk to the same ground twice over.
+- **Ahead of its time.** A technology of an age that the calendar has not come to takes longer, the more so the further off that age is. Up to ten turns ahead cost nothing. One that others hand over whole waits until its time is near, and a great scientist gives half of it. The research list shows such technologies in gold, and their tips say how much longer they take and until when.
+- **Choose when wins open.** The Game tab of a new game has a row for it: from the Planetary Age (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). In the Planetary Age it is enough to take over the home world. From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. A saved game from before opens with Planetary.
+- **More room for space.** In a game of 480 turns Early Modern opens about turn 310, Industrial 342, Information 376, Planetary 404, Stellar 432 and Galactic 458. Space ages have 76 turns where they had 60.
+
 ## New in 0.64.0
 
 - **Ages keep step with the calendar.** Discoveries take longer, most of all from the Iron Age to the Late Middle Ages, and ask for more science. In a game of 480 turns the Bronze Age opens about turn 126, Early Modern about 314, Industrial about 348 and Information about 386. A shorter or longer game keeps the same shares.
@@ -241,7 +249,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **A look for every age**: buildings, walls, infrastructure and stones change through all fifteen ages, and a city's buildings keep their places as it grows.
 - **Wetlands** are shaped into the ground with the same water as lakes, and rivers often end in them.
 - **Units for the space ages**: melee, ranged, anti-cavalry, cavalry, siege, scouts, ships and aircraft in each.
-- **Rivals with a plan**: computer peoples settle and explore more, march on one city together and press a war they are winning. Domination asks for half of the rival capitals. Culture, faith and wealth can win from the Information age.
+- **Rivals with a plan**: computer peoples settle and explore more, march on one city together and press a war they are winning. Domination asks for half of the rival capitals. Culture, faith and wealth can win from the Stellar Age, for a people that also lives on another world.
 - **Great people**: work on everyone of your age and the age before at the same time. Quests and discoveries ask for more than an accident.
 - **Observer mode** on any map, with its own turn button.
 - **Traditions**: adopt any whose requirement you have met. A camp can be your capital.
@@ -496,7 +504,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 
 ## How to win
 
-In a game of 480 turns no path decides the game before turn 386, when the calendar reaches the Information Age. Only a people left alone in the world wins sooner.
+In a game of 480 turns no path decides the game before turn 432, when the calendar reaches the Stellar Age, unless you chose another age in the game setup. Culture, religion, economy and diplomacy also ask that your people live on another world. Only a people left alone in the world wins sooner.
 
 - **Galactic exodus** — build a launch pad, then complete the Satellite, Spacewalk, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.

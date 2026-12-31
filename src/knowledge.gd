@@ -250,14 +250,41 @@ func cost_text(name): return "%d science" % price(name)
 
 ## What a discovery costs in science, and nothing else. A capable people spends most of an age's years on that age.
 const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 6, "Fire": 8}
-const STEP = [12, 26, 60, 130, 230, 1400, 3200, 5700, 7200, 8000, 8500, 10000, 13000, 21000, 30000]
+const STEP = [12, 26, 60, 130, 230, 1400, 3000, 4600, 5200, 5400, 5600, 5800, 6000, 8000, 10000]
 ## However rich in schools a people is, a discovery of each age takes at least this many turns.
-const LEAST = [3, 5, 8, 9, 7, 15, 18, 22, 18, 12, 7, 6, 5, 7, 8]
+const LEAST = [3, 5, 8, 9, 7, 15, 18, 22, 18, 12, 6, 4, 3, 4, 5]
 ## The stories of the scenarios keep a quicker pace of their own, so that their quests can be met in their time.
 const STORY = {"early": {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5},
  "step": [7, 15, 27, 48, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000], "least": [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]}
 ## The numbers are for a game of 480 turns. A shorter or longer one keeps the same share of its turns for every age.
-func least(sim, name): return maxf(1.0, (STORY.least if sim.told() else LEAST)[clampi(nodes[name].age, 0, LEAST.size() - 1)] * sim.breadth() / float(sim.speed)) if not EARLY.has(name) else 1.0
+func least(sim, name): return maxf(1.0, (STORY.least if sim.told() else LEAST)[clampi(nodes[name].age, 0, LEAST.size() - 1)] * sim.breadth() / float(sim.speed) * haste(sim, name)) if not EARLY.has(name) else 1.0
+
+## Nobody outruns their time by much. A discovery of an age that the calendar has not come to takes longer the further off that
+## age still is: LEAD turns ahead cost nothing, and every SLOW turns beyond that add the usual time once more.
+const LEAD = 10.0
+const SLOW = 5.0
+## The turn on which the calendar comes to the age of a discovery, or 0 where the world keeps another calendar.
+func due(sim, name): return 0 if sim.Scenario.on(sim) else sim.age_opens(nodes[name].age)
+func haste(sim, name, at = -1):
+ var scale = sim.breadth() / float(sim.speed)
+ return 1.0 + maxf(0.0, due(sim, name) - (sim.turn if at < 0 else at) - LEAD * scale) / (SLOW * scale)
+## A flash of insight, from a great scientist or a lucky find, finishes what lies nearest in its own time. Of a discovery whose
+## time has not come it can only give half. Returns whether it is finished.
+func inspire(sim, f, name):
+ var whole = haste(sim, name) <= 1.5
+ f.progress[name] = 6.0 if whole else minf(6.0, f.progress.get(name, 0.0) + 3.0)
+ return whole
+func nearest(sim, f):
+ var aim = f.get("target", "")
+ return aim if aim and aim not in f.tech and haste(sim, aim) <= 1.5 else suggest(sim, f)
+## Ideas from others alone, a find and a theft say, can add up to a whole technology. It then waits until its time is near.
+func early(sim, f, name): return f.get("progress", {}).get(name, 0.0) >= 5.99 and haste(sim, name) > 1.5
+func ripe(sim, name): return ceili(due(sim, name) - (LEAD + 0.5 * SLOW) * sim.breadth() / float(sim.speed))
+## What the menus say of it, or "" when its time has come.
+func early_words(sim, name):
+ var n = haste(sim, name)
+ if name not in sim.p.tech and early(sim, sim.p, name): return "Worked out, but ahead of its time   ·   in use from turn %d" % ripe(sim, name)
+ return "" if n <= 1.01 or name in sim.p.tech else "Ahead of its time   ·   takes %.1f times as long, less each turn until turn %d" % [n, due(sim, name) - LEAD * sim.breadth() / float(sim.speed)]
 func price(name):
  var sim = keeper.get_ref() if keeper else null
  var told = sim != null and sim.told()
@@ -277,7 +304,18 @@ func output(sim, f):
 ## How much of it is done, from 0 to 1. Half of it can come from the discovery that belongs to it.
 func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name) + f.get("progress", {}).get(name, 0.0) / 6.0, 0.0, 1.0)
 func begun(f, name): return f.get("study", {}).has(name)
-func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
+func turns(sim, f, name):
+ if early(sim, f, name): return maxi(1, ripe(sim, name) - sim.turn)
+ if haste(sim, name) <= 1.0: return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
+ # Each turn that passes brings its time nearer, so the days are counted one by one.
+ var left = (1.0 - done(f, name)) * price(name)
+ var made = output(sim, f)
+ var usual = price(name) / least(sim, name) * haste(sim, name)
+ var n = 0
+ while left > 0.001 and n < 480:
+  left -= minf(made, usual / haste(sim, name, sim.turn + n))
+  n += 1
+ return maxi(1, n)
 ## The science that can go into it in one turn.
 func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name))
 
@@ -315,7 +353,7 @@ func advance(sim, f):
  if not f.has("study"): f.study = {}
  var found = []
  for k in f.progress.keys():
-  if k not in f.tech and nodes.has(k) and done(f, k) >= 0.999 and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
+  if k not in f.tech and nodes.has(k) and done(f, k) >= 0.999 and not early(sim, f, k) and open(f, k) and nodes[k].needs.all(func(x): return x in f.tech):
    grant(f, k)
    found.append(k)
  for name in order:
@@ -323,15 +361,16 @@ func advance(sim, f):
   if nodes[name].needs.all(func(x): return x in f.tech) and not requirement_met(sim, f, ctx, name): f.wait[name] = f.wait.get(name, 0) + 1
  var goal = f.get("target", "")
  # A campaign from before the ages had gates may be in the middle of something that is closed now. It waits its turn.
- if nodes.has(goal) and goal not in f.tech and not open(f, goal) and begun(f, goal):
+ # Neither do scholars wait idly for one that is worked out before its time.
+ if nodes.has(goal) and goal not in f.tech and (not open(f, goal) and begun(f, goal) or early(sim, f, goal)):
   goal = suggest(sim, f)
   f.target = goal
  if f.id >= sim.humans and not (begun(f, goal) and goal not in f.tech):
   goal = ""
   var best = INF
   for name in order:
-   if name in f.tech or not status(sim, f, name, ctx)[0]: continue
-   var s = price(name) * (1.0 - done(f, name)) * (0.7 if name in sim.SPINE else 1.0)
+   if name in f.tech or early(sim, f, name) or not status(sim, f, name, ctx)[0]: continue
+   var s = price(name) * (1.0 - done(f, name)) * haste(sim, name) * (0.7 if name in sim.SPINE else 1.0)
    if s < best:
     best = s
     goal = name
@@ -430,10 +469,10 @@ func suggest(sim, f):
  var best = ""
  var score = INF
  for name in order:
-  if name in f.tech: continue
+  if name in f.tech or early(sim, f, name): continue
   var st = status(sim, f, name, ctx)
   if not st[1]: continue
-  var s = price(name) * (1.0 - done(f, name)) + (0.0 if st[2] else 9000.0)
+  var s = price(name) * (1.0 - done(f, name)) * haste(sim, name) + (0.0 if st[2] else 9000.0)
   if name in sim.SPINE: s *= 0.6
   if s < score:
    score = s

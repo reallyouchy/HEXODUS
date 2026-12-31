@@ -204,7 +204,7 @@ func run():
 		for e in sim.hazards.recent: if e.has("place"): blows[e.kind] = e.msg
 	print(blows)
 	check(blows.size() > 8, "they stand among the disasters of the turn")
-	check(sim.turn == 482 and sim.winner < 0 and sim.p == p, "nobody wins at once")
+	check(sim.turn == 469 and sim.winner < 0 and sim.p == p, "nobody wins at once")
 	check(sim.Doom.ruins(sim).values().any(func(r): return r.kind == "Neutron star"), "supernova leaves an ember")
 	var finds = A.places(sim, "stellar", home_star).filter(func(k): return sim.Finds.at(sim, "stellar", k) != "")
 	check(finds.size() > 5, "discoveries")
