@@ -181,6 +181,8 @@ static func army(sim, f):
 static func presses(sim, f, id):
  if id >= sim.players.size() or not sim.towns(id): return false
  var war = sim.Temperament.part(f, "war") + 0.3 * int(plan(sim, f) == "Domination")
+ # Nor does anybody gain by taking still more towns than can be held.
+ if sim.stretch(f) > 2: return false
  if war < 0.3 or f.get("weariness", 0.0) > 12.0 + 16.0 * war: return false
  return sim.might(f.id) > sim.might(id) * (1.45 - 0.35 * war)
 
