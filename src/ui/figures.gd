@@ -70,4 +70,4 @@ static func card(app, k, sums, yields):
    rows = [["Strength", str(roundi(sim.might(p.id))), null]] + top(kinds.keys().map(func(q): return ["%d × %s" % [kinds[q][0], sim.title(q)], kinds[q][1]]), "Troops", 5, false)
    rows.append(["Rank", "%s among the peoples you know" % ["Strongest", "Second", "Third"][rank] if rank < 3 else "%d peoples you know are stronger" % rank, null])
    rows.append(["Victory", "Take the capitals of your rivals", app.ui.GOLD])
- return {"title": {"Knowledge": "Science", "Diplomacy": "World council", "Military": "Army"}.get(k, k), "icon": k, "rows": rows}
+ return {"title": {"Knowledge": "Science", "Diplomacy": "World council", "Military": "Army"}.get(k, k), "icon": "color/bar/" + k, "tone": Color.WHITE, "rows": rows}

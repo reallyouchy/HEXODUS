@@ -68,4 +68,19 @@ save('Pin', p('M16 30.500 Q3.500 18 5 10.500 Q7 2 16 2 Q25 2 27 10.500 Q28.500 1
 save('Sow', p('M4 26.500 Q16 21 28 26.500 V29.500 H4Z','soil',S), l('M16 25 V14','pine',2.4), p('M16 17.500 Q6 17.500 5 8 Q15 8 16 17.500Z','leaf',S), p('M16 14 Q17 4 27 4 Q26.500 14 16 14Z','leaf',S))
 save('Gather', (out / 'Basket.svg').read_text().split('</defs>')[1].replace('</svg>', ''))
 save('Governor', p('M10 17 L6.500 30 12 27.500 16 30.500 20 27.500 25.500 30 22 17Z','wine',S), c(16,11.500,9.500,'gold',S), c(16,11.500,6.800,'violet'), p('M16 5.800 L17.700 9.500 21.600 10 18.700 12.700 19.500 16.600 16 14.700 12.500 16.600 13.300 12.700 10.400 10 14.300 9.500Z','#fff3c4'))
+
+# The figures of the top bar wear the colour of the victory they lead to: shades of one colour, from dark to light.
+import re
+ROADS = {'Gold': ('7a4a08', 'f0ae2c', 'fff0b0'), 'Knowledge': ('123a86', '3f8ef0', 'd6ecff'), 'Culture': ('4a2088', 'a96bf0', 'f0dcff'),
+ 'Religion': ('8f8a78', 'e9e4d4', 'ffffff'), 'Diplomacy': ('0f5a34', '35c274', 'd2ffe0'), 'Military': ('7a1512', 'ee4a3c', 'ffd8cc')}
+def shade(ramp, h):
+    rgb = lambda s: [int(s[i:i+2], 16) for i in (0, 2, 4)]
+    r, gr, b = rgb(h)
+    f = min(1, max(0, ((r*.3 + gr*.59 + b*.11) / 255 - .12) / .84))
+    lo, hi, t = (ramp[0], ramp[1], f / .6) if f < .6 else (ramp[1], ramp[2], (f - .6) / .4)
+    return '#' + ''.join('%02x' % round(x + (y - x) * t) for x, y in zip(rgb(lo), rgb(hi)))
+(out / 'bar').mkdir(exist_ok=True)
+for name, ramp in ROADS.items():
+    s = (out / f'{name}.svg').read_text()
+    (out / 'bar' / f'{name}.svg').write_text(re.sub(r'#([0-9a-f]{6})\b', lambda m: m.group(0) if m.group(0) == EDGE else shade(ramp, m.group(1)), s))
 print(len(list(out.glob('*.svg'))), 'painted')
