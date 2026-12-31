@@ -208,8 +208,8 @@ func _ready():
  card.ui = ui
  card.app = self
  over.add_child(card)
- ui.icons["Military"] = preload("res://art/icons/Military.svg")
- ui.icons["Hunter"] = preload("res://art/icons/Hunter.svg")
+ # Icons are drawn far smaller than they are kept, so everything flat reads the smaller copies made for that.
+ get_tree().root.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  atlas.visible = false
  atlas.globe = g
  atlas.ui = ui
@@ -3214,7 +3214,11 @@ func research_box(ready): Study.box(self, ready)
 ## The date, age, turn and hour share one block with the turn button. A click anywhere on it goes on.
 var realm_key = ""
 var realm_sum = []
+## The same city by city, and the hover boxes made from it when somebody points.
+var realm_from = []
+var realm_told = {}
 ## The figures that belong to the whole realm, grouped and spread evenly. Goods live in each city's own stores.
+const Figures = preload("res://src/ui/figures.gd")
 func realm_bar(bar):
  var p = sim.p
  var mine = sim.towns(p.id)
@@ -3222,8 +3226,11 @@ func realm_bar(bar):
  if key != realm_key:
   realm_key = key
   realm_sum = [0, 0, 0, 0, 0, 0, 0, 0]
+  realm_told = {}
+  realm_from = []
   for c in mine:
    var v = sim.income(c)
+   realm_from.append([c, v])
    realm_sum[0] += v[3]
    realm_sum[1] += v[2]
    realm_sum[3] += sim.city_influence(c, v)
@@ -3261,6 +3268,9 @@ Nothing is being researched"], "Knowledge"])
   cell.mouse_filter = Control.MOUSE_FILTER_STOP
   cell.tooltip_text = r[4]
   cell.name = "Realm" + r[0]
+  cell.set_meta("card", func():
+   if not realm_told.has(r[0]): realm_told[r[0]] = Figures.card(self, r[0], realm_sum, realm_from)
+   return realm_told[r[0]])
   # With many figures side by side each keeps to its number, and only the store of gold still tells what a turn adds.
   var tight = step < 110.0
   var wide = minf(step - 8, 150)
@@ -3386,7 +3396,7 @@ func top_bar():
  var clock = ui.put(bar, Control.new(), 1116, 4, 262, 46)
  clock.name = "Clock"
  clock.mouse_filter = Control.MOUSE_FILTER_STOP
- clock.tooltip_text = "%s, moon %d of 8 (one moon cycle is one season)   ·   Year %d" % [Almanac.eclipse(sim.turn, sim.world.world_seed) if Almanac.eclipse(sim.turn, sim.world.world_seed) else Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn)]
+ clock.tooltip_text = "%s\nAge\t%s\nTurn\t%d\nSeason\t%s  ·  one moon cycle, 8 turns\nMoon\t%s  ·  %d of 8\nYear\t%d  ·  32 turns" % [sim.date(), sim.AGES[p.age], sim.turn, SEASONS[local], Almanac.eclipse(sim.turn, sim.world.world_seed) if Almanac.eclipse(sim.turn, sim.world.world_seed) else Almanac.MOONS[phase], Almanac.season_turn(sim.turn) + 1, Almanac.year(sim.turn)]
  var moon = ui.put(clock, Control.new(), 2, 3, 40, 40)
  moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
  moon.draw.connect(func():
@@ -3718,12 +3728,12 @@ func place_at(id):
    return
   if not sim.shortage(settle, name).is_empty(): toast("Not enough materials for another %s" % k.to_lower())
   elif not (sim.order_only(name, settle) if placing_only else sim.enqueue(name, settle)): toast("Already ordered there")
-  else:
-   sfx("select")
-   placing_only = false
+  else: sfx("select")
   if not Input.is_key_pressed(KEY_SHIFT) and not sim.shortage(settle, name).size():
    placing = ""
-   return ordered()
+   # What was added with + leaves the list open for more.
+   return ordered() if placing_only else rebuild()
+  placing_only = false
   rebuild()
   return
  if not sim.set_site(settle, k, -1 if id == settle.at else id): return
@@ -3737,7 +3747,8 @@ func place_at(id):
  if placing_only: sim.order_only(k, settle)
  elif sim.can_queue(k, settle): sim.enqueue(k, settle)
  sfx("select")
- ordered()
+ if placing_only: ordered()
+ else: rebuild()
 
 ## The home world is cut afresh where its land has changed.
 func redraw_land():
@@ -3864,8 +3875,10 @@ const Emblems = preload("res://src/emblems.gd")
 
 ## Icon of a unit, building or wonder, tinted by what it is.
 func emblem(parent, k, x, y, px, dim = false):
- if sim.title(k) not in Emblems.ICONS and sim.Works.INFRA.has(k): return ui.icon(parent, "Mine", x, y, px, ui.MUTED if dim else ui.PALE)
- var c = ui.MUTED if dim else (Color("f0a48c") if k in sim.UNITS and k not in sim.CIVIL else (ui.SEA if k in sim.UNITS else (ui.GOLD if k in sim.WONDERS else ui.PALE)))
+ if sim.title(k) not in Emblems.ICONS and sim.Works.INFRA.has(k): return ui.icon(parent, "Mine", x, y, px, ui.MUTED if dim else Color("b9e88c"))
+ # Troops red, civilians teal, wonders gold, projects violet, work on the land green and buildings blue.
+ var c = Color("ff9f85") if k in sim.UNITS and k not in sim.CIVIL else (ui.SEA if k in sim.UNITS else (Color("ffd98a") if k in sim.WONDERS else (Color("d3bcff") if k in sim.Projects.ROWS else (Color("b9e88c") if rural(k) else Color("bfe2ff")))))
+ if dim: c = ui.MUTED
  return ui.icon(parent, Emblems.of(sim.title(k)), x, y, px, c)
 
 func job_cost(k):
@@ -4184,8 +4197,10 @@ func drag_order(e):
   return true
  return false
 
+## + adds to the end of the line, and the list stays open for more.
 func queue_job(k):
- if sim.enqueue(k, settle): ordered()
+ if sim.enqueue(k, settle): sfx("select")
+ rebuild()
 
 var legend_filter = 0
 var visiting = ""
@@ -8000,6 +8015,7 @@ func map_options():
   ["Wonder names", atlas.show.wonders, func(): atlas.show.wonders = not atlas.show.wonders],
   ["Unit badges", atlas.show.units, func(): atlas.show.units = not atlas.show.units],
   ["Hex grid", g.grid > 0.0, func(): g.grid = 0.0 if g.grid > 0.0 else 0.28; g.terrain_mat.set_shader_parameter("grid", g.grid)],
+  ["Borders", g.ribbons.bordered, func(): g.ribbons.show_borders(not g.ribbons.bordered)],
   ["Weather fronts", weather_on, func(): weather_on = not weather_on; g.weather_on = weather_on; g.set_fronts(sim.skies.packed() if weather_on else sim.skies.packed_empty())]]
  var h = rows.size() * 36 + 12
  var d = ui.panel(hud, beside(), foot() - h, 256, h, ui.INK, ui.LINE)

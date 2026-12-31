@@ -4200,19 +4200,12 @@ func lines_off(on):
  if glow_ring: glow_ring.visible = not on and glow_id >= 0
  terrain_mat.set_shader_parameter("grid", 0.0 if title or on else grid)
 
-## Outlines of every people's land, as far as it is known: {owner: [tiles, colour, key]}.
+## Outlines of every people's land, as far as it is known (holdings.gd).
 var land_key = 0
 func outline():
  lines_off(staging)
  if not ribbons or title or not sim: return
- var areas = {}
- for i in w.tiles.size():
-  var o = w.tiles[i].owner
-  if o < 0 or not knows(i): continue
-  if not areas.has(o): areas[o] = [{}, Arms.main(sim, o), 0, null, Arms.second(sim, o), sim.tone(o)]
-  areas[o][0][i] = true
- for o in areas: areas[o][2] = hash(areas[o][0].keys())
- ribbons.borders(areas)
+ ribbons.borders(preload("res://src/holdings.gd").areas(sim, w, knows, Arms))
 
 func focus(id, instant = false):
  var v = w.tiles[id].p

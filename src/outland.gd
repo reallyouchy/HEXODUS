@@ -80,8 +80,7 @@ func tag(pos, words, rim, ground, signs = [], r = 16, col = null):
  return rect
 
 func picture(k, at, px, tone):
- if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
- if ui.icons[k]: draw_texture_rect(ui.icons[k], Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
+ if ui.art(k): draw_texture_rect(ui.art(k), Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
 
 func _draw():
  var sim = app.sim

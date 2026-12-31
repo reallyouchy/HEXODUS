@@ -70,9 +70,22 @@ func _process(delta):
  fence_age += delta if g.motion else 9.0
  grow()
 
-## Territory: one thin line in each people's colour with a soft tint inside it. It is woven anew only when land changes hands.
+## Territory: one thin line, each people's first colour inside and their second outside, with a soft tint of the first. It is woven anew only when land changes hands.
 var realms = {}
 var laid = null
+## Whether borders are drawn at all, on every world. Set from the options of the small map.
+static var bordered = true
+func show_borders(on):
+ bordered = on
+ for k in realms: realms[k][1].visible = on
+
+## Land of one people that is ruled in different ways has a key for each part: 3, "3~governor". Only the dotted side draws
+## the line between them.
+static func root(k): return str(k).get_slice("~", 0)
+static func mute(k, other):
+ if other == null or root(k) != root(other): return false
+ return "~" not in str(k) or "~" in str(other) and str(other) < str(k)
+
 func borders(areas):
  for k in realms.keys():
   if not areas.has(k):
@@ -93,8 +106,9 @@ func borders(areas):
     var b = t.corners[n]
     var other = g.neighbor(t, (a + b).normalized())
     if str(whose.get(other, "")) == str(k): continue
-    rim.append([a, b, i, other, whose.has(other)])
-    sides.append([i, other, whose.get(other, -1), openness(i, other)])
+    var hush = mute(k, whose.get(other))
+    rim.append([a, b, i, other, whose.has(other), hush])
+    sides.append([i, other, whose.get(other, -1), openness(i, other), hush])
   edges[k] = rim
   var key = [hash([sides, areas[k].slice(1)]), g.surface_heights.size()]
   if realms.has(k) and realms[k][0] == key: continue
@@ -109,8 +123,10 @@ func borders(areas):
   var k = e[0]
   if realms.has(k): realms[k][1].queue_free()
   var node = MeshInstance3D.new()
-  node.mesh = realm_mesh(edges[k], at)
+  var dotted = areas[k].size() > 6 and areas[k][6]
+  node.mesh = realm_mesh(edges[k], at, CORE * (1.25 if dotted else 1.0))
   node.cast_shadow = 0
+  node.visible = bordered
   var m = ShaderMaterial.new()
   m.shader = laid
   m.next_pass = ShaderMaterial.new()
@@ -118,8 +134,12 @@ func borders(areas):
   for l in [m, m.next_pass]:
    l.render_priority = 2
    l.set_shader_parameter("tint", areas[k][1])
+   if areas[k].size() > 4: l.set_shader_parameter("rim", areas[k][4])
    l.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
-   l.set_shader_parameter("core", CORE * g.w.spacing * g.R)
+   l.set_shader_parameter("core", CORE * (1.25 if dotted else 1.0) * g.w.spacing * g.R)
+   if dotted:
+    l.set_shader_parameter("dots", 1.0)
+    l.set_shader_parameter("between", areas[k][7])
   node.material_override = m
   add_child(node)
   realms[k] = [e[1], node]
@@ -150,7 +170,9 @@ const FINE = 6
 ## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
 const CLEAR = 0.65
 ## How wide the line of a border is, in tiles.
-const CORE = 0.028
+const CORE = 0.044
+## From one dot to the next along the border of a place that is held but not ruled in person, in tiles.
+const DOT = 0.19
 ## How far inland its soft tint reaches, in tiles.
 const WASH = 0.38
 ## One smooth line through every border at once: {point: where it comes to lie}. Peoples who meet read the same points,
@@ -195,7 +217,7 @@ func point_key(at, v):
  return key
 
 ## The land of one people outlined: a thin line laid on the ground and the tint that fades inland from it.
-func realm_mesh(rim, at):
+func realm_mesh(rim, at, core = CORE):
  var size = g.cell_scale()
  var ground = SurfaceTool.new()
  ground.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -210,12 +232,12 @@ func realm_mesh(rim, at):
   while from.has(here):
    var e = from[here].pop_back()
    if from[here].is_empty(): from.erase(here)
-   for s in FINE: loop.append([at.get(point_key(at, e[0].lerp(e[1], s / float(FINE))), e[0]), e[2], e[3], 0.0 if e[4] else 1.0])
+   for s in FINE: loop.append([at.get(point_key(at, e[0].lerp(e[1], s / float(FINE))), e[0]), e[2], e[3], 0.0 if e[4] else 1.0, e.size() > 5 and e[5]])
    here = point_key(at, e[1])
   var n = loop.size()
   if n < FINE * 3: continue
   # Where the clouds of unknown country begin the line fades out, and close to them nothing of it shines through.
-  var open = range(n).map(func(j): return openness(loop[j][1], loop[j][2]))
+  var open = range(n).map(func(j): return 0.0 if loop[j][4] else openness(loop[j][1], loop[j][2]))
   if open.max() <= 0.0: continue
   var fade = open.map(func(x): return float(x > 0.0))
   for pass_ in 4: fade = range(n).map(func(j): return (fade[j - 1] + fade[j] * 2.0 + fade[(j + 1) % n]) * 0.25)
@@ -233,7 +255,7 @@ func realm_mesh(rim, at):
    var along = loop[(j + 1) % n][0] - loop[j - 1][0]
    var side = v.cross(along).normalized() * turn
    var row = []
-   for o in [0.0, CORE, WASH]:
+   for o in [0.0, core, WASH]:
     var q = (v + side * o * g.w.spacing).normalized()
     # The line keeps the height of the shared point itself, so that both peoples' lines lie in one plane and
     # neither can stand before the other. Only the wash follows its own ground.
@@ -246,6 +268,10 @@ func realm_mesh(rim, at):
    var tops = range(n).map(func(j): return rows[j][0][c][1])
    for pass_ in 4: tops = range(n).map(func(j): return (tops[j - 1] + tops[j] * 2.0 + tops[(j + 1) % n]) * 0.25)
    for j in n: rows[j][0][c] = rows[j][0][c][0] * (g.R + tops[j] + 0.012 * size)
+  # How far along the line each point lies, counted in dots. Their number is made to fit, so that no dot is cut in two.
+  var run = [0.0]
+  for j in n: run.append(run[-1] + loop[j][0].distance_to(loop[(j + 1) % n][0]))
+  var fit = maxf(8.0, roundf(run[-1] / (DOT * g.w.spacing) / 8.0) * 8.0) / maxf(run[-1], 1e-6)
   for j in n:
    if open[j] <= 0.0: continue
    var a = rows[j]
@@ -254,7 +280,7 @@ func realm_mesh(rim, at):
    for c in 2:
     for q in [[a, c], [a, c + 1], [b, c + 1], [a, c], [b, c + 1], [b, c]]:
      ground.set_color(ends[int(is_same(q[0], b))])
-     ground.set_uv(Vector2(0.0, q[1] * 0.5))
+     ground.set_uv(Vector2(run[j + int(is_same(q[0], b))] * fit, q[1] * 0.5))
      ground.set_normal(q[0][1])
      ground.add_vertex(q[0][0][q[1]])
  return ground.commit()

@@ -146,8 +146,7 @@ func draw_badge(e):
   draw_string(ui.BODY, pos + Vector2(3, 15.5), str(e.n), HORIZONTAL_ALIGNMENT_CENTER, 18, 12, ui.PALE)
 
 func picture(k, at, px, tone):
- if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
- if ui.icons[k]: draw_texture_rect(ui.icons[k], Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
+ if ui.art(k): draw_texture_rect(ui.art(k), Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
 
 ## The badge under a point, or null.
 var pointed_at = null
@@ -310,8 +309,7 @@ func show_(r, box, signs, pt, chosen):
  draw_string(ui.BODY, Vector2(x, y + 18), r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if r.rank < 5 else 13, ui.PALE if r.rank < 5 else Color(r.col, 0.9))
  x += ui.BODY.get_string_size(r.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if r.rank < 5 else 13).x + 5
  for s in signs:
-  if not ui.icons.has(s[0]): ui.icons[s[0]] = load("res://art/icons/%s.svg" % s[0])
-  if ui.icons[s[0]]: draw_texture_rect(ui.icons[s[0]], Rect2(x, y + 4, 18, 18), false, s[1])
+  if ui.art(s[0]): draw_texture_rect(ui.art(s[0]), Rect2(x, y + 4, 18, 18), false, s[1])
   x += 21
   if s[2] > 1:
    draw_string(ui.BODY, Vector2(x - 1, y + 18), str(s[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, s[1])

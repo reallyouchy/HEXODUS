@@ -1,3 +1,4 @@
+# Run tools/icon_finish.py after this: it gives the lines their body and edge.
 from pathlib import Path
 paths={
 'Pillage':'M16 3 Q19 9 24 13 Q28 20 22 26 Q19 29 16 29 Q8 29 7 21 Q7 16 11 13 Q12 17 15 17 Q13 10 16 3Z M16 29 Q11 25 16 20 Q21 25 16 29',
@@ -40,7 +41,11 @@ paths={
 'Ability':'M16 3 20 12 29 13 22 19 24 28 16 23 8 28 10 19 3 13 12 12Z',
 'Close':'M7 7 25 25 M7 25 25 7',
 'Pin':'M16 29 Q0 10 10 5 Q16 1 22 5 Q32 10 16 29Z M16 9 A4 4 0 1 0 16.01 9',
-'Sound':'M4 12 H9 L16 5 V27 L9 20 H4Z M21 11 Q26 16 21 21 M24 6 Q34 16 24 26'}
+'Sound':'M4 12 H9 L16 5 V27 L9 20 H4Z M21 11 Q26 16 21 21 M24 6 Q34 16 24 26',
+'Governor':'M16 2.500 A8.500 8.500 0 1 0 16.01 2.500Z M16 6.500 L17.500 9.500 20.800 10 18.400 12.300 19 15.500 16 14 13 15.500 13.600 12.300 11.200 10 14.500 9.500Z M10.500 18 L7.500 29.500 12.500 27 16 30 19.500 27 24.500 29.500 21.500 18',
+'Colony':'M11 24 V3 M11 4 H26 L22.500 8.500 26 13 H11Z M4 24 Q11 18 18 24 Z M2 29 Q6 26.500 10 29 Q14 31 18 29 Q22 26.500 26 29 Q28 30 30 29',
+'Puppet':'M5 5 H27 M16 2.500 V7.500 M7 5 V17 M25 5 V17 M16 7.500 V11 M16 11 A3.500 3.500 0 1 0 16.01 11Z M12 19 H20 L21.500 25 H10.500Z M12 19.500 L7 17 M20 19.500 L25 17 M13.500 25 V30 M18.500 25 V30',
+'Vassal':'M7 14 L5 4 11 8.500 16 2.500 21 8.500 27 4 25 14Z M16 17 V20 M10.500 29.500 L9 22 13 25 16 21 19 25 23 22 21.500 29.500Z'}
 Path("art/icons").mkdir(exist_ok=True)
 for key,path in paths.items():
  Path("art/icons/"+key+".svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32"><path d="{path}" stroke="white" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>')

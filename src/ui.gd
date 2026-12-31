@@ -6,10 +6,14 @@ const MUTED = Color("c9e2df")
 const SEA = Color("7deedb")
 ## One look everywhere: deep teal panels with a thin gold rim, carved gold titles, solid gold for the main action, and
 ## bright teal for what is chosen or running.
-const INK = Color("0f3d42ec")
+const INK = Color("0f3d42c4")
 const ACTIVE = Color("2a8f87e6")
 const DARK = Color("142133")
 const LINE = Color("b99b6299")
+## How much of its fill each kind of ground keeps: large panels, small ones, and buttons and boxes. The world shows through the
+## rest. Every panel takes it from here. Pale menus keep more, or their dark words would sink into the land.
+const GLASS = [0.67, 0.62, 0.8]
+const PALER = 0.86
 const BLUE = Color("1d6266d8")
 const CLEAR = Color(0, 0, 0, 0)
 const ROMAN = preload("res://art/Cinzel.ttf")
@@ -79,6 +83,7 @@ func word(c):
 const ROUND = 4
 func box(c, edge = LINE, r = ROUND, w = 1):
  c = tint(c)
+ if c.a > 0.5 and c.a < 0.99 and not pale(): c.a *= GLASS[2]
  edge = Color(Color("b4b9be"), edge.a) if tone == "Defeat" and Color(edge, 1.0) == GOLD else tint(edge)
  var s = StyleBoxFlat.new()
  s.bg_color = c
@@ -131,8 +136,10 @@ func wash(p, big):
  if not washes.has(key):
   var g = Gradient.new()
   g.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
-  g.colors = PackedColorArray([Color("1f6d70ec"), Color("124a4ef2"), Color("082a30f7")] if big else [Color("1d6669e0"), Color("124a4ee8"), Color("0b343af0")])
-  if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
+  var stops = [Color("1f6d70ec"), Color("124a4ef2"), Color("082a30f7")] if big else [Color("1d6669e0"), Color("124a4ee8"), Color("0b343af0")]
+  if tone: stops = TONES[tone].map(func(c): return Color(c))
+  var keep = PALER if pale() else GLASS[0 if big else 1]
+  g.colors = PackedColorArray(stops.map(func(c): return Color(c, c.a * keep)))
   var t = GradientTexture2D.new()
   t.gradient = g
   t.width = 128
@@ -188,6 +195,11 @@ func txt(parent, s, x, y, w, h = 28, size = 18, color = TEXT, roman = false, ali
  a.add_theme_font_override("font", ROMAN if roman else BODY)
  a.add_theme_font_size_override("font_size", size)
  a.add_theme_color_override("font_color", word(color))
+ # On see-through ground a soft shadow holds pale words together.
+ if not pale() and color.v > 0.5:
+  a.add_theme_color_override("font_shadow_color", Color(0.0, 0.05, 0.07, 0.5))
+  a.add_theme_constant_override("shadow_offset_x", 1)
+  a.add_theme_constant_override("shadow_offset_y", 1)
  a.horizontal_alignment = align
  a.vertical_alignment = 1
  a.clip_text = true
@@ -226,12 +238,28 @@ func wordmark(parent, x, y, size, col = Color("f2d79b")):
   for ring in [outer, inner]: el.draw_polyline(close.call(ring), col, 1.0, true))
  return put(parent, el, x - all * 0.5, y - cap * 0.5, all, cap)
 
+## Every picture of the interface, with smaller copies of itself, so that it stays clean at the size of a word. Null if there is none.
+func art(k):
+ if k not in icons:
+  var path = "res://art/crest.svg" if k == "Crest" else "res://art/icons/" + k + ".svg"
+  icons[k] = load(path) if ResourceLoader.exists(path) else null
+  if icons[k] and DisplayServer.get_name() != "headless":
+   var img = icons[k].get_image()
+   if img and not img.is_compressed():
+    img.generate_mipmaps()
+    icons[k] = ImageTexture.create_from_image(img)
+ return icons[k]
+
+## The painted twin of an icon, for places that ask for no colour of their own. Null if it has none.
+func painted(k, c = GOLD): return art("color/" + k) if c == GOLD and "/" not in k else null
+
 func icon(parent, k, x, y, width = 24, c = GOLD):
  var el = TextureRect.new()
- if k not in icons: icons[k] = load("res://art/crest.svg" if k == "Crest" else "res://art/icons/" + k + ".svg")
- el.texture = icons[k]
+ var full = painted(k, c)
+ el.texture = full if full else art(k)
+ el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
  el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
- el.modulate = word(c)
+ el.modulate = Color.WHITE if full else word(c)
  return put(parent, el, x, y, width, width)
 
 func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = false):
@@ -280,10 +308,10 @@ func glyph(parent, k, x, y, w, h, action, tip, mode = 0, px = 26):
 
 ## A square button in the colours of the menu it opens.
 var skins = {}
-func square(parent, k, art, x, y, w, h, action, tip, px = 26):
- var b = glyph(parent, art, x, y, w, h, action, tip, 0, px)
+func square(parent, k, pic, x, y, w, h, action, tip, px = 26):
+ var b = glyph(parent, pic, x, y, w, h, action, tip, 0, px)
  if TONES.has(k): dress(b, TONES[k].map(func(c): return Color(Color(c), 0.96)), w, h)
- if k in ["Religion", "Victory"]: b.get_child(0).modulate = Color("8a6a2c")
+ if k in ["Religion", "Victory"] and not painted(pic): b.get_child(0).modulate = Color("8a6a2c")
  return b
 
 ## A square button with a people's crest: their first colour for the crest and the edge, their second behind it.

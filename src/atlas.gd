@@ -1,6 +1,7 @@
 extends Control
 const Almanac = preload("res://src/almanac.gd")
 const Arms = preload("res://src/heraldry.gd")
+const Holdings = preload("res://src/holdings.gd")
 const Lenses = preload("res://src/lenses.gd")
 const ENEMY = Color("e2322b")
 var game
@@ -140,8 +141,19 @@ func plate(rect, rim, ground, wide = 1):
   plates[key] = st
  draw_style_box(plates[key], rect)
 
+## The rim of a name plate, broken into dashes of a second colour: a place that is held but not ruled in person.
+func dashes(rect, tone):
+ var at = rect.position + Vector2(5, 1)
+ while at.x < rect.end.x - 8:
+  for y in [rect.position.y + 1, rect.end.y - 1]: draw_line(Vector2(at.x, y), Vector2(at.x + 5, y), tone, 2.4)
+  at.x += 10
+ for x in [rect.position.x + 1, rect.end.x - 1]: draw_line(Vector2(x, rect.get_center().y - 4), Vector2(x, rect.get_center().y + 4), tone, 2.4)
+
+## Marks end here, below the top bar: its glass is clear enough that they would show behind its figures.
+const BAR = 66.0
 ## Labels keep out from under the panels of an open city.
 func covered(rect):
+ if rect.position.y < 52.0: return true
  var app = get_parent()
  while app and app.get("settle") == null and app.get("hud") == null: app = app.get_parent()
  if app == null or app.get("settle") == null or app.get("actor") != null: return false
@@ -353,7 +365,7 @@ func draw_units(idx):
  for at in tiles:
   var first = tiles[at][0]
   var pos = globe.screen(at, globe.unit_badge(first))
-  if pos.x < -60 or pos.x > 1500 or pos.y < -60 or pos.y > 870: continue
+  if pos.x < -60 or pos.x > 1500 or pos.y < BAR or pos.y > 870: continue
   # In a city they stand in a row over the middle of the town, under its name and bars.
   if home.has(at): pos = Vector2(nameplates[at].get_center().x, nameplates[at].end.y + 42.0) if nameplates.has(at) else pos
   order.append([0 if mover and mover.at == at else (1 if first.owner == game.active else 2), at, pos])
@@ -452,6 +464,11 @@ func badge(b, idx):
   draw_circle(pos, 16, ground)
   draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28 * f), 2.4, true)
   draw_arc(pos, 15, -PI / 2, TAU * u.hp / game.full_hp(u) - PI / 2, 30, tone, 2.4, true)
+ if u.has("steward"):
+  # Troops under a governor: a broken ring in the governors' colour, and their seal at the shoulder.
+  for k in 10: draw_arc(pos + Vector2(0, 1.0 if u.get("fortified", false) else 0.0), 20.5, k * TAU / 10.0, (k + 0.55) * TAU / 10.0, 5, Color(Holdings.GOVERNOR, f), 2.2, true)
+  draw_circle(pos + Vector2(-13, -12), 8.0, ink)
+  picture("Governor", pos + Vector2(-13, -12), 13, Color(Holdings.GOVERNOR, f))
  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16, f))
  picture(game.Emblems.of(game.title(u.kind)), pos, 22, pale)
  # Two pips for a division, three for a corps and four for an army.
@@ -486,8 +503,7 @@ func plate_at(pos):
  return -1
 
 func picture(k, at, px, tone = Color.WHITE):
- if not ui.icons.has(k): ui.icons[k] = load("res://art/icons/%s.svg" % k)
- if ui.icons[k]: draw_texture_rect(ui.icons[k], Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
+ if ui.art(k): draw_texture_rect(ui.art(k), Rect2(at - Vector2.ONE * px / 2.0, Vector2.ONE * px), false, tone)
 
 ## Each deposit has its own painted coin. Its rim tells plants, animals and minerals apart.
 const GRAIN = preload("res://art/icons/Grain.svg")
@@ -623,7 +639,7 @@ func _draw():
    var t = game.world.tiles[i]
    if t.cooldown: continue
    var spot = globe.screen(i, 0.23)
-   if spot.x < -30 or spot.x > 1470 or spot.y < -30 or spot.y > 840 or not globe.laid(i): continue
+   if spot.x < -30 or spot.x > 1470 or spot.y < BAR or spot.y > 840 or not globe.laid(i): continue
    var r = game.shown_res(t)
    if not r:
     # What still lies in the ground has the same coin, or two smaller ones side by side where there is oil as well as ore.
@@ -660,6 +676,10 @@ func _draw():
   var signs = []
   if game.is_capital(c): signs.append(["../production/capital", Color("ffd76a")])
   if c.has("holy"): signs.append(["../production/holycity", Color("ffe9b6")])
+  # Whoever gives the orders here, if not the people themselves.
+  var rule_ = "vassal" if Holdings.lord(game, c.owner) >= 0 else Holdings.kind(c)
+  var ruler = Holdings.trim(game, rule_, c.owner, Arms) if rule_ else null
+  if rule_: signs.append([Holdings.SIGN[rule_], ruler])
   # Your own agents, which nobody else sees.
   if game.Agents.hidden(game.p, c.owner, c.at): signs.append(["../production/eye", Color("9fe8d0")])
   # Behind the name: whose culture leads here, then whose faith.
@@ -675,12 +695,14 @@ func _draw():
   var box = tag(pos, c.name, ui.PALE, 16, signs, Arms.main(game, c.owner), Arms.deep(game, c.owner), tail, [before, after, under])
   if box == null: speck(pos, Arms.main(game, c.owner))
   if box:
+   if rule_: dashes(box, ruler)
    nameplates[c.at] = box
    taken.append(Rect2(box.position - Vector2(before, 0), box.size + Vector2(before + after, under)))
   # Under the panels of an open city there is no name, and nothing may be hung from it.
   if box == null: continue
   city_bars(c, pos)
   people_ring(Vector2(box.position.x - 19, box.get_center().y), c)
+  if rule_ == "governor": draw_arc(Vector2(box.position.x - 19, box.get_center().y), 15.5, 0, TAU, 40, Holdings.GOVERNOR, 1.6, true)
   if left >= 0:
    # Left of its people, the turns a camp has left stand in a ring that empties.
    var hub = Vector2(box.position.x - 53, box.get_center().y)
@@ -714,6 +736,7 @@ func _draw():
    if at.x < -120 or at.x > 1560 or at.y < -60 or at.y > 870: continue
    var hue = game.tone(q.id)
    var signs = [["../production/capital", hue.lightened(0.3)]]
+   if q.get("overlord", -1) >= 0: signs.append([Holdings.SIGN.vassal, Holdings.trim(game, "vassal", q.id, Arms)])
    if q.id in game.p.war: signs.append(["../production/rebel", Color("ff5a4e")])
    if game.Agents.hidden(game.p, q.id, q.at): signs.append(["../production/eye", Color("9fe8d0")])
    var lord = q.get("overlord", -1)
@@ -722,6 +745,7 @@ func _draw():
    if plate_ == null:
     speck(at, hue)
     continue
+   if lord >= 0: dashes(plate_, Holdings.trim(game, "vassal", q.id, Arms))
    taken.append(Rect2(plate_.position - Vector2(36, 0), plate_.size + Vector2(56, 20)))
    people_ring(Vector2(plate_.position.x - 19, plate_.get_center().y), q.city, hue)
    city_bars(q.city, at)
@@ -749,7 +773,7 @@ func _draw():
   # Herds are for those who look closely. Raiders and their camps show from any height.
   if not b.has("tribe") and faded() < 0.05: continue
   var pos = globe.screen(b.at, 0.24)
-  if pos.x < -900: continue
+  if pos.x < -900 or pos.y < BAR + 26: continue
   var tone = ENEMY if not b.has("tribe") else Arms.RED.lightened(0.12)
   # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
@@ -783,6 +807,10 @@ func _draw():
   if t.kind == "Volcano": lie.append(["Dormant", "Active", "Erupting"][game.world.vent_state(hovered, game.turn)])
   if lie: rows.append(["Land", "  ·  ".join(lie), null])
   if t.owner >= 0: rows.append(["Territory", game.label(t.owner), game.tone(t.owner).lightened(0.35)])
+  if t.owner >= 0:
+   var seat = game.cities.filter(func(c): return c.owner == t.owner and hovered in game.territory(c))
+   var held_as = Holdings.words(game, seat[0] if seat else null, t.owner)
+   if held_as: rows.append(["Rule", held_as, Holdings.GOVERNOR if held_as.begins_with("Run by") else ui.GOLD])
   if t.river >= 0: rows.append(["Water", "Navigable river" if t.get("navigable", false) else "River", null])
   elif game.world.riverside(t): rows.append(["Water", "Fresh water", null])
   var held = game.shown_res(t)
@@ -1088,14 +1116,13 @@ func draw_people(c):
   var on = id in worked
   var pinned = id in c.locked
   var hot = last_mouse.distance_to(pt) < 19
-  if "Citizen" not in ui.icons: ui.icons["Citizen"] = load("res://art/icons/Citizen.svg")
   if on:
    # Somebody works here: a full disc, gold where they are pinned, with a dark figure on it.
    var fill = Color("f2c65a") if pinned else Color("35d8c4")
    draw_circle(pt + Vector2(0, 2), 21, Color(0, 0, 0, 0.45))
    draw_circle(pt, 20, Color("fffbe9"))
    draw_circle(pt, 17.5, fill.lightened(0.25) if hot else fill)
-   draw_texture_rect(ui.icons["Citizen"], Rect2(pt - Vector2(14, 15), Vector2(28, 28)), false, Color("06262c"))
+   draw_texture_rect(ui.art("Citizen"), Rect2(pt - Vector2(14, 15), Vector2(28, 28)), false, Color("06262c"))
    if pinned:
     draw_circle(pt + Vector2(15, 12), 9, Color("06262c"))
     draw_rect(Rect2(pt + Vector2(10.5, 11), Vector2(9, 7)), ui.GOLD)

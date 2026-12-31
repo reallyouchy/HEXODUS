@@ -120,7 +120,7 @@ func ink():
    var x = PAD
    if info.get("icon", ""):
     var art = picture(info.icon)
-    if art: words.draw_texture_rect(art, Rect2(PAD, r[2], 23, 23), false, info.get("tone", ui.GOLD))
+    if art: words.draw_texture_rect(art, Rect2(PAD, r[2], 23, 23), false, Color.WHITE if ui.painted(info.icon, info.get("tone", ui.GOLD)) else info.get("tone", ui.GOLD))
     x += 30
    r[1].draw(words.get_canvas_item(), Vector2(x, r[2]), ui.GOLD)
   elif r[0] == "rule": words.draw_line(Vector2(PAD, r[2] + 1), Vector2(across - PAD, r[2] + 1), Color(ui.GOLD, 0.4), 1.0)
@@ -129,10 +129,8 @@ func ink():
    r[1].draw(words.get_canvas_item(), Vector2(PAD + (LABEL if r[0] else 0.0), r[2]), r[3] if r[3] != null else ui.TEXT)
 
 func picture(k):
- if k not in ui.icons:
-  var path = "res://art/icons/" + k + ".svg"
-  ui.icons[k] = load(path) if ResourceLoader.exists(path) else null
- return ui.icons[k]
+ var full = ui.painted(k, info.get("tone", ui.GOLD))
+ return full if full else ui.art(k)
 
 func tell(what):
  if typeof(what) == typeof(last) and what == last: return
@@ -153,7 +151,8 @@ func settle_by(at, gap = Vector2(18, 20)):
 func words_of(node):
  while node is Control:
   var s = node.get_tooltip(node.get_local_mouse_position())
-  if s: return [node, s]
+  # What has a box of its own says more than a line of words.
+  if s: return [node, node.get_meta("card").call() if node.has_meta("card") else s]
   if node.mouse_filter == MOUSE_FILTER_STOP and not node.get_parent() is Button: return []
   node = node.get_parent()
  return []
