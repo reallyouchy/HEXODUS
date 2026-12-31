@@ -3969,7 +3969,7 @@ func campfire(i, big = 1.0):
  fires.append(light)
 
 ## Coal smoke over the works of the Industrial Age.
-const STACKS = {"Mark_10_1": [Vector3(-0.02, 0.064, -0.0255), Vector3(-0.0085, 0.055, -0.0255)], "Home_10_4": [Vector3(-0.0125, 0.072, -0.0185)]}
+const STACKS = {"Mark_10_1": [Vector3(-0.02, 0.064, -0.0255), Vector3(-0.0085, 0.055, -0.0255)], "Home_10_4": [Vector3(-0.0125, 0.072, -0.0185)], "Tower_10_0": [Vector3(0.0205, 0.087, -0.0225)]}
 var smokes = null
 var soot_mat = null
 func stacks():
@@ -3983,7 +3983,7 @@ func stacks():
  smoulder()
  for c in sim.cities:
   if remembered(c.at) or scape.age_of(c.owner) != 10 or not scape.cache.has(c.at): continue
-  var left = 14
+  var left = 18
   for e in scape.cache[c.at][1]:
    if not STACKS.has(e[0]): continue
    for top in STACKS[e[0]]:

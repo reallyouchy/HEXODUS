@@ -22,6 +22,8 @@ const Grading = preload("res://src/grading.gd")
 var grading
 ## Where the roads run: see src/ways.gd.
 const Ways = preload("res://src/ways.gd")
+const Streets = preload("res://src/streets.gd")
+const Skyline = preload("res://src/skyline.gd")
 var ways
 var pad_img
 var pad_tex
@@ -58,7 +60,7 @@ func setup(globe):
  lone_mat = mat.duplicate()
  lone_mat.set_shader_parameter("lone", 1.0)
  road_mat.shader = preload("res://art/road.gdshader")
- for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/shoal.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/eras.glb"), preload("res://art/bulwarks.glb")]:
+ for pack in [preload("res://art/works.glb"), preload("res://art/wonders.glb"), preload("res://art/naturals.glb"), preload("res://art/beasts.glb"), preload("res://art/shoal.glb"), preload("res://art/footings.glb"), preload("res://art/uniques.glb"), preload("res://art/palaces.glb"), preload("res://art/signature.glb"), preload("res://art/holy.glb"), preload("res://art/civic.glb"), preload("res://art/ages.glb"), preload("res://art/eras.glb"), preload("res://art/bulwarks.glb"), preload("res://art/skyline.glb")]:
   var scene = pack.instantiate()
   for m in scene.get_children():
    if m is MeshInstance3D:
@@ -2004,7 +2006,7 @@ func town(c, out):
  var cores = Works.cores(c)
  var reach = Works.reach(sim, c)
  var base = rand(c.at, 1) * TAU
- var taken = [[green(c.at), 0.135 if stage > 0 else 0.1]]
+ var taken = [[green(c.at), 0.1]]
  # A hearth: a ring of stones and split logs around the great fire.
  if stage == 0 and "Hearth" in c.built:
   var f = g.pose(green(c.at))
@@ -2081,7 +2083,7 @@ func town(c, out):
   return true
  # Every building keeps its own ground: a new one may touch a neighbour, like houses in a row, but not stand in it.
  var plots = {}
- var room = func(k, tr, id, keep = true):
+ var room = func(k, tr, id, keep = true, lap = 0.004):
   if not grading.hard(k): return true
   if not wades(k) and not footing(k, tr, id): return false
   var foot: Rect2 = grading.feet[k]
@@ -2094,7 +2096,7 @@ func town(c, out):
   var cell = Vector2i((at / 0.12).floor())
   for x in [-1, 0, 1]: for y in [-1, 0, 1]:
    for q in plots.get(cell + Vector2i(x, y), []):
-    if apart(at, ax, half, q[0], q[1], q[2]) < -0.004: return false
+    if apart(at, ax, half, q[0], q[1], q[2]) < -lap: return false
   if not keep: return true
   # Large works fill more than one square of the ledger.
   var r = int(ceil(half.length() / 0.12)) - 1
@@ -2103,6 +2105,48 @@ func town(c, out):
    if not plots.has(c_): plots[c_] = []
    plots[c_].append([at, ax, half])
   return true
+ # The streets come first, and everything else lines them. A camp has none: its shelters gather about the fire.
+ var wanted = int(4 + c.pop * 7.2 * (1.0 if stage < 5 else 0.88) * (1.0 + 0.1 * stage))
+ wanted = mini(wanted, [150, 220, 330, 460][g.quality])
+ # Public buildings that already stand keep their ground, and streets go round them.
+ var stood = []
+ for k in c.get("stands", {}): if k != "Palace": stood.append([c.stands[k][0], 0.05])
+ var site = func(v, id):
+  var q = w.tiles[id]
+  if q.water or q.kind in ["Mountains", "Volcano"] or q.get("wonder", "") or (q.improvement and id not in cores and (q.improvement in ["Farm", "Plantation", "Pasture"] or depth(v, id) > 0.3)) or (q.owner != c.owner and q.owner >= 0) or (id not in cores and q.bio in ["Wetland", "Marsh", "Bog", "Swamp", "Mangroves"]): return false
+  if id not in cores and cores.size() > 1 and depth(v, id) > 0.8: return false
+  for n in taken + stood: if v.distance_to(n[0]) < (n[1] - 0.004) * w.spacing: return false
+  return ground_ok(v, id, 0.012, 0.6)
+ var net = null
+ var built = reach
+ if stage > 0 and age > 1:
+  # An old town keeps the lanes it was born with: only one founded since the Middle Ages has straight streets.
+  var lanes: Dictionary = c.get_or_add("lanes", {})
+  if not lanes.has(c.at): lanes[c.at] = c.get("first_age", age) >= 5
+  if "Palace" in c.built or "Palace" in c.get("broken", []): court(c, taken, stood)
+  net = Streets.new(self, c.at, site)
+  await net.lay(cores, clampf(snappedf(0.34 + 0.034 * sqrt(wanted), 0.08), 0.4, 1.3), base, 0.06 if lanes[c.at] else 0.85, stage + int(age > 3) - 1)
+  net.parcel()
+  if net.lots:
+   var far = net.lots.slice(0, int(wanted * 0.66) + 1).map(func(e): return e[1].distance_to(net.middle))
+   far.sort()
+   built = maxf(0.2, far[int(far.size() * 0.94)] + 0.03)
+  # Nothing is built in the street itself.
+  for e in net.streets:
+   var line: PackedVector2Array = e[0]
+   for j in line.size() - 1:
+    var run = line[j].distance_to(line[j + 1])
+    if run < 1e-4: continue
+    var m = (line[j] + line[j + 1]) * 0.5
+    var cell = Vector2i((m / 0.12).floor())
+    if not plots.has(cell): plots[cell] = []
+    plots[cell].append([m, (line[j + 1] - line[j]) / run, Vector2(run * 0.5, Streets.WIDE[e[1]] - 0.002)])
+ # Where a building of that size stands on a lot, with its front to the street.
+ var fronted = func(k, lot, size, shift = 0.0):
+  var foot = grading.feet[k] if grading.hard(k) else Rect2(-0.012, -0.012, 0.024, 0.024)
+  var from: Vector2 = lot[1] + lot[3] * shift + lot[2] * (Streets.WIDE[net.streets[lot[5]][1]] + 0.004)
+  var v = net.round_(from + lot[2] * foot.end.y * size)
+  return [v, w.locate(v, c.at), yaw_to(v, net.round_(from - lot[2] * 0.1))]
  # Civic buildings take the middle of town and the squares around it.
  var civic = []
  for k in c.built:
@@ -2114,17 +2158,21 @@ func town(c, out):
  for k in c.get("broken", []):
   var model = model_for(k, c.owner)
   if not c.get("sites", {}).has(k) and model and meshes.has(model): civic.append([k, model, true])
- for k in marks(stage, age, c): civic.append([k, k])
+ for k in marks(stage, age, c) + Skyline.crowns(self, c, stage, age, civ): civic.append([k, k])
  # What stands keeps its ground however the town grows: every public building remembers where it was raised, and
  # the landmarks on the edge hand their ground on from one age to the next.
  var kept: Dictionary = c.get_or_add("stands", {})
  var edges = 0
+ var crowns = 0
  for e in civic:
   if e.size() < 3: e.append(false)
   e.append(e[0])
   if e[0].begins_with("Mark_") and e[0].ends_with("_1"):
    e[3] = "edge %d" % edges
    edges += 1
+  elif e[0].begins_with("Crown_"):
+   e[3] = "crown %d" % crowns
+   crowns += 1
  for k in kept.keys(): if civic.all(func(e): return e[3] != k): kept.erase(k)
  if "Watermill" not in c.built: for core in cores: led(core, [])
  var ring = 0
@@ -2141,11 +2189,14 @@ func town(c, out):
   if k == "Palace": size = 2.2
   elif k == "Sacred site" and c.has("holy"): size = 2.0
   if k.begins_with("Mark_"): size = 2.15 if k.ends_with("_0") else 1.6
+  elif k.begins_with("Crown_"): size = [2.35, 1.7, 1.95, 1.55, 1.65][int(e[3].right(1)) % 5]
+  elif k.begins_with("Tower_"): size = 1.4
+  var turned = ring
   var old = kept.get(e[3])
   if old and k not in ["Harbor", "Watermill"]:
    var q = w.tiles[old[1]]
    var free = not (q.improvement or q.get("wonder", "") or q.water) and w.locate(old[0], old[1]) == old[1] and not ways.near(old[0], old[1], 0.03)
-   for n in taken: if n[0].distance_to(old[0]) < n[1] * 0.8 * w.spacing: free = false
+   for n in taken: if n.size() < 3 and n[0].distance_to(old[0]) < n[1] * 0.8 * w.spacing: free = false
    if free: placed = old
   if k == "Harbor":
    placed = shore(cores)
@@ -2157,6 +2208,22 @@ func town(c, out):
     var weir = Waters.weir(self, placed[1], placed[0])
     led(placed[1], weir[1])
     put(out, "Weir", weir[0])
+  if placed == null and net:
+   # Each on a street of its own: the palace on the square, the rest spread through the quarters, the works at the edge.
+   var edge = k in ["Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] or k.begins_with("Mark_") and k.ends_with("_1")
+   var goal = 0.0 if k == "Palace" or k == "Sacred site" and c.has("holy") else built * (0.92 if edge else 0.2 + 0.5 * sqrt(turned / float(civic.size() + 1)))
+   var order = []
+   for j in net.lots.size(): order.append([absf(net.lots[j][1].distance_to(net.middle) - goal) + 0.05 * rand(net.lots[j][4], turned), j])
+   order.sort()
+   grading.hard(e[1])
+   for j in mini(order.size(), 60):
+    if slicing and Time.get_ticks_usec() > until: await rest()
+    var at_ = fronted.call(e[1], net.lots[order[j][1]], size)
+    var id = at_[1]
+    if w.tiles[id].improvement or w.tiles[id].get("wonder", "") or w.tiles[id].water or not fits.call(at_[0], id, 0.03) or not ground_ok(at_[0], id, 0.03, 0.42): continue
+    if not room.call(e[1], spot(at_[0], id, at_[2], size), id, false): continue
+    placed = at_
+    break
   if placed == null:
    var far = 0.74 if k in ["Spaceport", "Refinery", "Factory", "Foundry", "Fusion plant", "Recycling center"] or k.begins_with("Mark_") and k.ends_with("_1") else 0.0
    var best = INF
@@ -2181,11 +2248,11 @@ func town(c, out):
   ring += 1
   if placed == null: continue
   kept[e[3]] = placed
-  room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1])
+  room.call(e[1], spot(placed[0], placed[1], placed[2], size), placed[1], true, 9.0)
   var from = out.size()
   put(out, e[1], spot(placed[0], placed[1], placed[2], size))
   if e[2]: shatter(out, from, c.at)
-  taken.append([placed[0], 0.05 * size])
+  if not net: taken.append([placed[0], 0.05 * size])
   if not e[2] and k != "Harbor" and k != "Watermill": doors.append([placed, 0.05 * size])
  # What stands about a public building belongs to its age, from the hearth to the hovering car.
  for e in doors:
@@ -2212,17 +2279,12 @@ func town(c, out):
  if "Aqueduct" in c.built: aqueduct(c, out, taken)
  # Homes: one spiral over every centre tile, filled from the heart outward as people arrive.
  # An old town keeps the lanes it was born with: only quarters laid out since the Middle Ages have straight streets.
+ if net: await rows(c, out, net, fits, room, fronted, wanted, built, stage, age, style, civ, taken)
  var step = 0.055
- var wanted = int(4 + c.pop * 6.5 * (1.0 if stage < 5 else 0.85) * (1.0 + 0.1 * stage))
- var cap = [150, 220, 330, 460][g.quality]
- if c.get("planetary", false): cap = 60
- wanted = mini(wanted, cap)
  var lots = []
  var seen = {}
- var lanes: Dictionary = c.get_or_add("lanes", {})
- for core in cores:
-  if not lanes.has(core): lanes[core] = age >= 5 and (core != c.at or c.get("first_age", age) >= 5)
-  var planned = lanes[core]
+ for core in (cores if not net else []):
+  var planned = false
   var span = int(ceil((reach + 0.12) / step)) + 1
   var heart: Vector3 = w.tiles[core].p
   var turned: Basis = g.pose(heart) * Basis(Vector3.UP, base)
@@ -2265,11 +2327,10 @@ func town(c, out):
   var mid = clampf(1.0 - lot[3] / maxf(0.2, reach), 0.0, 1.0)
   # A house belongs to its lot, so it stays the same house while others are built round it.
   var lot_no = absi(lot[4] * 57 + lot[5] * 131 + lot[2]) % 9973
-  var planned = lanes[lot[2]]
   var r = rand(lot_no * 7 + c.at, 5)
   var pick = int(r * 97.0)
   var k = home(stage, age, mid, r, style, pick, civ, c)
-  var yaw = base + (PI * 0.5 * int(pick % 2) if planned else atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
+  var yaw = base + (atan2(lot[1].dot(g.pose(t.p).x), lot[1].dot(g.pose(t.p).z)) + (r - 0.5) * 0.9 + PI * int(pick % 2))
   yaw = facing(v, id, yaw, slope(v, id))
   # Toward the heart of town houses stand larger and taller, so that a city has a skyline.
   var size = 1.34 * (0.9 + 0.22 * rand(lot_no, 8)) * (0.95 + 0.17 * mid)
@@ -2294,6 +2355,124 @@ func town(c, out):
   if extra and meshes.has(extra) and ground_ok(by, id, 0.02, 0.6) and fits.call(by, id, 0.012): put(out, extra, spot(by, id, yaw + r * 3.0, big * (0.9 + 0.3 * r)), 1)
  market_day(c, out, stage, age, fits, taken)
  waterfront(cores, out, age)
+
+## The palace stands on the square and looks across it, on the side the roads leave free. Its ground is kept before any
+## street is laid.
+func court(c, taken, stood):
+ var k = model_for("Palace", c.owner)
+ if not k or not meshes.has(k) or not grading.hard(k): return
+ var foot: Rect2 = grading.feet[k]
+ var size = 2.2
+ var kept: Dictionary = c.get_or_add("stands", {})
+ var mid = green(c.at)
+ var b = g.pose(mid)
+ var half = 0.5 * maxf(foot.size.x, foot.size.y) * size
+ var old = kept.get("Palace")
+ var best = -INF
+ var from = rand(c.at, 1) * TAU
+ for j in 24:
+  if old and old.size() > 3 and not ways.near(old[0], old[1], half * 0.8): break
+  var a = from + TAU * j / 24.0
+  var q = Streets.PLAZA + 0.022 + foot.end.y * size
+  var v = (mid + (b.x * sin(a) + b.z * cos(a)) * q * g.w.spacing).normalized()
+  var id = g.w.locate(v, c.at)
+  if g.w.tiles[id].improvement or g.w.tiles[id].get("wonder", "") or g.w.tiles[id].water or not ground_ok(v, id, half + 0.01, 0.45): continue
+  if (taken.slice(1) + stood).any(func(n): return n[0].distance_to(v) < (n[1] + half) * g.w.spacing): continue
+  var score = -1.4 * slope(v, id) + 0.03 * cos(TAU * j / 24.0)
+  for r in [half * 1.15, half * 0.9, half * 0.7]: if ways.near(v, id, r): score -= 0.4
+  if score > best:
+   best = score
+   kept["Palace"] = [v, id, yaw_to(v, mid), true]
+ if best > -INF or old and old.size() > 3: taken.append([kept["Palace"][0], half * 0.94, "Palace"])
+
+## The rows of houses along the streets of a town, best lots first, and the streets themselves as far as they are lived in.
+func rows(c, out, net, fits, room, fronted, wanted, built, stage, age, style, civ, taken):
+ var w = g.w
+ var sky = Skyline.new(self, c, net, built, stage, age)
+ var done = 0
+ var used = {}
+ for lot in net.lots:
+  if done >= wanted: break
+  if slicing and Time.get_ticks_usec() > until: await rest()
+  var d = lot[1].distance_to(net.middle)
+  var mid = clampf(1.0 - d / built, 0.0, 1.0)
+  # A gap here and there leads to the yards behind, more of them toward the edge.
+  for part in 2:
+   var no = (lot[4] * 2 + part) % 9973
+   var r = rand(no * 7 + c.at, 5)
+   if rand(no, 3) < (0.03 if mid > 0.4 else 0.16): continue
+   var pick = int(r * 97.0)
+   var plan = sky.block(lot[1], mid, r, pick) if age >= 10 else []
+   var k = plan[0] if plan else home(stage, age, mid, r, style, pick, civ, c)
+   if not meshes.has(k): continue
+   var size = plan[1] if plan else 1.34 * (0.94 + 0.12 * rand(no, 8)) * (0.96 + 0.1 * mid)
+   var wide = (grading.feet[k].size.x if grading.hard(k) else 0.03) * size
+   var slots = 1 if part == 1 or wide < Streets.SLOT * 1.22 else 2
+   # Houses in the heart of town touch; at the edge each has its own ground.
+   var fill = 0.985 if mid > 0.3 else 0.86
+   var sx = clampf(slots * Streets.SLOT * fill / wide, 0.7, 1.16) if not plan or plan[2] < 1.0 else 1.0
+   var place = fronted.call(k, lot, size, Streets.SLOT * (0.0 if slots == 2 else part - 0.5))
+   var v = place[0]
+   var id = place[1]
+   if not fits.call(v, id, 0.016) or not ground_ok(v, id, 0.028, 0.6): continue
+   var tr = spot(v, id, place[2], size)
+   var tall = plan[2] if plan else (1.0 + 0.07 * stage * mid + 0.16 * rand(no, 9)) * sky.lift(lot[1])
+   tr.basis = tr.basis.scaled_local(Vector3(sx, tall, 1.0))
+   if not room.call(k, tr, id, true, 0.009): continue
+   put(out, k, tr, 0 if mid > 0.45 or no % 3 == 0 else 2)
+   done += 1
+   used[lot[5]] = maxf(used.get(lot[5], 0.0), lot[6] + 0.05)
+   if slots == 2: break
+ # As a town fills, the courts behind the rows are built over too.
+ for lot in net.lots.slice(0, int(done * 0.9)):
+  if done >= wanted: break
+  if slicing and Time.get_ticks_usec() > until: await rest()
+  var mid = clampf(1.0 - lot[1].distance_to(net.middle) / built, 0.0, 1.0)
+  var no = (lot[4] * 2 + 7) % 9973
+  if mid < 0.12 or rand(no, 3) < 0.25: continue
+  var r = rand(no * 7 + c.at, 5)
+  var plan = sky.block(lot[1] + lot[2] * 0.08, mid * 0.8, r, int(r * 97.0)) if age >= 10 else []
+  var k = plan[0] if plan else home(stage, age, mid * 0.6, r, style, int(r * 97.0), civ, c)
+  if not meshes.has(k) or not grading.hard(k): continue
+  var size = (plan[1] if plan else 1.3) * 0.94
+  var v = net.round_(lot[1] + lot[2] * (0.082 + 0.012 * r) + lot[3] * 0.03 * (r - 0.5))
+  var id = w.locate(v, c.at)
+  if not fits.call(v, id, 0.02) or not ground_ok(v, id, 0.03, 0.5): continue
+  var tr = spot(v, id, yaw_to(v, net.round_(lot[1])), size)
+  tr.basis = tr.basis.scaled_local(Vector3(1.0, plan[2] if plan else 1.0, 1.0))
+  if not room.call(k, tr, id, true, 0.006): continue
+  put(out, k, tr, 2 if no % 3 else 0)
+  done += 1
+ # Trees, beds and carts in the yards behind.
+ var extras = {"dry": "Olive", "wood": "Shade tree", "wet": "Dates", "cold": "Shade tree"}
+ var n = 0
+ for lot in net.lots.slice(0, int(done * 0.8)):
+  if slicing and Time.get_ticks_usec() > until: await rest()
+  n += 1
+  if n % 3: continue
+  var mid = clampf(1.0 - lot[1].distance_to(net.middle) / built, 0.0, 1.0)
+  var k = extras[style] if n % 2 or age >= 10 else ("Kitchen garden" if mid < 0.5 and age < 10 else ("Cart" if age >= 3 and age < 10 else "Lamp"))
+  if not meshes.has(k): continue
+  var v = net.round_(lot[1] + lot[2] * (0.066 + 0.01 * rand(lot[4], 4)))
+  var id = w.locate(v, c.at)
+  if ground_ok(v, id, 0.02, 0.6) and fits.call(v, id, 0.012): put(out, k, spot(v, id, lot[4], 0.9 + 0.3 * rand(lot[4], 6)), 1)
+ # What is lived in is paved.
+ var laid = []
+ for id in net.streets.size():
+  if net.streets[id][1] == 0 or not used.has(id) and id > 0: continue
+  var gone = 0.0
+  var line: PackedVector2Array = net.streets[id][0]
+  var run = []
+  for k in line.size():
+   if k > 0: gone += line[k - 1].distance_to(line[k])
+   var v = net.round_(line[k])
+   var barred = taken.slice(1).any(func(q): return q[0].distance_to(v) < q[1] * w.spacing)
+   if not barred: run.append(v)
+   if barred or k == line.size() - 1 or id > 0 and gone > used[id]:
+    if run.size() > 1: laid.append([run, Streets.WIDE[net.streets[id][1]]])
+    run = []
+    if id > 0 and gone > used[id]: break
+ paved_[c.at] = [laid, 0.0 if age < 5 else (1.0 if age < 9 else (4.0 if age == 11 else 3.0))]
 
 ## On a slope a building lies along the hill, its door on the downhill side or, if that is nearer, the uphill one.
 ## The gap between two rectangles, below zero where they overlap.
@@ -2323,7 +2502,7 @@ func market_day(c, out, stage, age, fits, taken):
   if meshes.has(k) and ground_ok(v, id, 0.02, 0.6): put(out, k, spot(v, id, a + PI, size), 1)
  put_by.call("Fountain" if age >= 5 else "Well", 0.0, 0.0 if age >= 5 else 0.035, 1.3)
  if age >= 10: return
- for j in clampi(stage + int("Market" in c.built) * 3, 1, 8): put_by.call("Stall_%d" % (j % 3), j * TAU / 8.0 + rand(c.at, 4), 0.082 + 0.012 * (j % 2), 1.15)
+ for j in clampi(stage + int("Market" in c.built) * 3, 1, 8): put_by.call("Stall_%d" % (j % 3), j * TAU / 8.0 + rand(c.at, 4), 0.064 + 0.01 * (j % 2), 1.05)
 
 ## Boats drawn up at the landing of any town on the water.
 func waterfront(cores, out, age):
@@ -2657,8 +2836,24 @@ func pave(i, hosts, built):
  if not hosts.has(i): for e in out: grading.lists[i][0].append([e, i, null, e[1].origin])
  for q in ways.benches(i): grading.add("road %d" % i, i, q)
 
-## Footpaths from the doors of public buildings to the nearest street.
+## The streets of each town, as [points, half width], and how they are paved.
+var paved_ = {}
+## The town's own streets, and footpaths from the doors of public buildings to the nearest road.
 func lanes(i):
+ for street in paved_.get(i, [[]])[0]: for k in street[0].size() - 1:
+  var q = [street[0][k], street[0][k + 1], street[1]]
+  var id = g.w.locate((q[0] + q[1]).normalized(), i)
+  if g.w.tiles[id].water: continue
+  var a = grading.local(q[0], id)
+  var b = grading.local(q[1], id)
+  var run = a.distance_to(b)
+  if run < 1e-4: continue
+  var ha = grading.rest(a.x, a.y, id)
+  var hb = grading.rest(b.x, b.y, id)
+  var m = (a + b) * 0.5
+  var ax = (b - a) / run
+  grading.add(i, id, [m.x, m.y, ax.x, ax.y, run * 0.5, q[2], (ha + hb) * 0.5, 0.02, 0.002, "lane", 0.0, (hb - ha) / run])
+ if paved_.has(i): return
  for row in grading.lists[i][0]:
   var q = row[2]
   if q == null or maxf(q[4], q[5]) < 0.05 or not ways.course.has(row[1]): continue
@@ -2703,6 +2898,7 @@ func lay_roads(hosts):
    if own == "" and j >= 0: own = w.tiles[j].get("road", "")
    var code = 2.0 if rail else {"Stone road": 1.0, "Road": 3.0, "Railroad": 3.0, "Highway": 4.0}.get(own, 0.0)
    road_jobs.append([i, j, code])
+  if hosts.has(i) and hosts[i].at == i and paved_.has(i): road_jobs.append([i, -2, paved_[i][1]])
  # A great reveal can uncover a thousand stretches at once. Those before the camera come first, and the old
  # roads stay until the new ones are ready.
  var look = g.shell.basis.inverse() * Vector3.BACK
@@ -2799,6 +2995,7 @@ func curve(points, beyond):
  return out
 
 func strip(i, j, code):
+ if j == -2: return ribbon(i, code)
  var w = g.w
  var tv = PackedVector3Array()
  var tn = PackedVector3Array()
@@ -2846,6 +3043,36 @@ func strip(i, j, code):
      tv.append(q[0])
    along += len
   prev = pair
+ return [tv, tn, tu, tu2]
+
+## The streets of a town as ribbons, a little under the roads they meet.
+func ribbon(i, code):
+ var tv = PackedVector3Array()
+ var tn = PackedVector3Array()
+ var tu = PackedVector2Array()
+ var tu2 = PackedVector2Array()
+ for street in paved_.get(i, [[]])[0]:
+  var line = curve(PackedVector2Array(street[0].map(func(v): return grading.local(v, i))), Vector2.ZERO)
+  var along = 0.0
+  var prev = []
+  for k in range(0, line.size(), 2):
+   var v = grading.point(i, line[k].x, line[k].y)
+   var from = grading.point(i, line[maxi(0, k - 2)].x, line[maxi(0, k - 2)].y)
+   var to = grading.point(i, line[mini(line.size() - 1, k + 2)].x, line[mini(line.size() - 1, k + 2)].y)
+   var side = (to - from).cross(v).normalized() * (street[1] + 0.003) * g.w.spacing
+   var pair = []
+   for e in [-1.0, 1.0]:
+    var u = (v + side * e).normalized()
+    pair.append(u * (g.R + maxf(level(u, g.w.locate(u, i)), 0.006) + 0.0022))
+   if prev:
+    var len = prev[0].distance_to(pair[0]) * 0.5 + prev[1].distance_to(pair[1]) * 0.5
+    for q in [[prev[0], 0.0, along], [pair[0], 0.0, along + len], [pair[1], 1.0, along + len], [prev[0], 0.0, along], [pair[1], 1.0, along + len], [prev[1], 1.0, along]]:
+     tv.append(q[0])
+     tn.append(v)
+     tu.append(Vector2(q[1], q[2] / width()))
+     tu2.append(Vector2(code, i))
+    along += len
+   prev = pair
  return [tv, tn, tu, tu2]
 
 # Drawing --------------------------------------------------------------------------------------
