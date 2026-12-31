@@ -666,6 +666,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   units = units.filter(func(u): return u.owner != f.id)
  Boons.reserve(self)
  Scenario.begin(self)
+ Climate.Epochs.dawn(self)
  Wildlife.populate(self)
  active = 0
  p = players[0]
@@ -1940,6 +1941,7 @@ func settle_why(i, who = active):
  var t = world.tiles[i]
  if world.waterway(i) and not (t.kind == "Lake" and Gifts.can(self, players[who], "lakecity") and not t.has("natural_id")): return "Water"
  if t.get("natural_id", 0) > 0: return "A natural wonder"
+ if t.has("shelf"): return "The sea will come back over this ground"
  if t.kind in ["Mountains", "Volcano"]: return "Too steep"
  if t.owner not in [-1, who] or post_at(i): return "Held by another people"
  if built_on(i): return "A city has built here"
@@ -2006,6 +2008,7 @@ func found(u):
  if u.kind not in ["Hunter-gatherer", "Settler", "Colonist"]: return "A settler is needed"
  var afloat = t.kind == "Lake" and Gifts.can(self, p, "lakecity") and not t.has("natural_id")
  if world.waterway(u.at) and not afloat: return "A settlement needs dry ground. The river is for boats"
+ if t.has("shelf"): return "This is dry sea floor. The sea comes back as the ice melts"
  if t.get("natural_id", 0) > 0: return "Nobody settles on a natural wonder. Found the town beside it"
  if t.kind in ["Mountains", "Volcano"] or t.owner not in [-1, p.id] or post_at(u.at): return "Choose habitable land that no other people holds"
  if built_on(u.at): return "A city has already built here"
@@ -2079,7 +2082,7 @@ func ground_food(t):
  return (n if t.get("ill", -1) < turn else int(n * Perils.bounty(t, turn) + 0.4)) + Perils.silt(t, turn)
 
 ## Game feeds whoever hunts there, long before anyone thinks of the herds as something to keep.
-func sound_food(t): return world.tile_food(t, t.res if t.res in Planet.ANIMALS else shown_res(t))
+func sound_food(t): return maxi(0, world.tile_food(t, t.res if t.res in Planet.ANIMALS else shown_res(t)) + Climate.Epochs.harvest(self, t))
 
 func material_tile(t, f):
  var key = shown_res(t, f)
@@ -5869,6 +5872,7 @@ func apply_state(a):
  skies.fronts = a[19] if a.size() >= 20 else []
  society.changed.clear()
  society.warming = a[20] if a.size() >= 21 else 0.0
+ Climate.Epochs.wake(self)
  history = a[21] if a.size() >= 22 else []
  beasts = a[22] if a.size() >= 23 else []
  hazards.live = a[23] if a.size() >= 24 else []

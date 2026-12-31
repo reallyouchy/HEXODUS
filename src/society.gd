@@ -12,6 +12,8 @@ const DIRTY = {"Factory": 3, "Foundry": 3, "Refinery": 4, "Electronics plant": 1
 const FINITE = ["Copper", "Iron", "Coal", "Oil", "Gold", "Silver", "Uranium"]
 
 var warming = 0.0  # degrees of global warming
+var harvest = ""  # what the climate of the day does to the fields, see epochs.gd
+var melted = 0.0  # share of the polar ice that is gone
 var emissions = 0.0  # this round's total
 var changed = []  # tiles flooded or dried since the globe was last drawn
 
@@ -81,30 +83,11 @@ func play_round(sim, rng):
    f.stock.Gold = max(0, f.stock.Gold - loss)
    if rng.randf() < 0.04: sim.log_event(f.id, "Crime spreads in %s   ·   %d gold lost" % [c.name, loss])
  warming = clamp(warming + emissions * 0.00025 - 0.004, 0.0, 6.0)
- if warming > 0.5: melt(sim, rng)
  sim.Climate.play_round(sim)
  if sim.breath.is_valid(): await pause(sim)
  await migrate(sim, rng)
  if sim.breath.is_valid(): await pause(sim)
  await sim.Loyalty.play_round(sim, rng)
-
-## Warming turns the coldest land and sea ice into tundra and open water, a few cells a round.
-func melt(sim, rng):
- var w = sim.world
- var line = 0.02 + 0.035 * warming
- for k in int(warming * 2):
-  var i = rng.randi() % w.tiles.size()
-  var t = w.tiles[i]
-  if t.heat < line:
-   if t.bio == "Sea ice":
-    t.bio = t.kind
-    sim.lane_cache.clear()
-    sim.lane_trees.clear()
-    sim.lane_ground.clear()
-    t.heat += 0.03
-   elif t.bio == "Ice":
-    t.bio = "Tundra"
-    t.heat += 0.03
 
 ## Compare food security and opportunities once per round, before any family moves.
 const FINE = 3  # what each different luxury adds

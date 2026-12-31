@@ -91,6 +91,10 @@ func setup(globe):
  for n in 3:
   meshes["Liana_%d" % n] = preload("res://src/arbor.gd").liana(41 + n)
   heights["Liana_%d" % n] = 0.0
+ var walls = Refit.walls()
+ for k in walls:
+  meshes[k] = walls[k]
+  heights[k] = walls[k].get_aabb().end.y
  add_child(paths)
  paths.material_override = road_mat
  paths.cast_shadow = 0
@@ -143,6 +147,9 @@ func reset():
  bare.clear()
  towns.clear()
  streams.clear()
+ bends.clear()
+ marshes.clear()
+ pools_seen.clear()
  if g.w:
   g.w.carve.clear()
   g.w.worn.clear()
@@ -254,6 +261,27 @@ func stream(id):
  streams[id] = out
  return out
 
+## The rivers of the tiles next door where they swing across the border, or close to it.
+var bends = {}
+func bend(id):
+ if bends.has(id): return bends[id]
+ var w = g.w
+ var out = []
+ for i in w.tiles[id].adj:
+  var t = w.tiles[i]
+  if t.river < 0 or t.river == id or t.water: continue
+  for k in 25:
+   var at: Vector3 = w.river_at(i, k / 24.0)[0]
+   if at.distance_to(w.tiles[id].p) < 0.72 * w.spacing: out.append([at, Geology.channel_width(t, w.tiles[t.river], k / 24.0)])
+ bends[id] = out
+ return out
+## The land has changed: where its water lies is looked up again.
+func dry_up():
+ for c in [streams, bends, marshes, pools_seen]: c.clear()
+
+## Whether any water lies on a tile or reaches over its border: only then does a building have to look where it stands.
+func watery(id) -> bool: return pool(id) or marshy(id) or not stream(id).is_empty() or not bend(id).is_empty()
+
 ## The pool of an oasis is water like any other: nothing is built in it.
 const POOL = 0.2
 func pool(id): return g.w.tiles[id].get("oasis", false)
@@ -262,7 +290,28 @@ func dry(v: Vector3, id: int, margin: float) -> bool:
  if pool(id) and v.distance_to(g.w.tiles[id].p) / g.w.spacing < POOL + margin: return false
  for p: Array in stream(id):
   if v.distance_to(p[0]) / g.w.spacing < p[1] + margin: return false
- return true
+ for p: Array in bend(id):
+  if v.distance_to(p[0]) / g.w.spacing < p[1] + margin: return false
+ return not marshy(id) or not soaked(v, id, margin)
+
+## Whether a tile has pools of its own, or a marsh next door whose pools reach over the border.
+var marshes = {}
+func marshy(id) -> bool:
+ if not marshes.has(id):
+  var w = g.w
+  marshes[id] = not w.tiles[id].water and ([id] + w.tiles[id].adj).any(func(i): return w.tiles[i].bio in w.WETLANDS and not w.tiles[i].water)
+ return marshes[id]
+## Whether a pool of a marsh lies under a place or within so much of it. The ground itself says where its pools are.
+var pools_seen = {}
+func soaked(v: Vector3, id: int, margin: float) -> bool:
+ var b: Basis = g.pose(v)
+ for q: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+  if q != Vector2.ZERO and margin < 0.008: break
+  var at: Vector3 = (v + (b.x * q.x + b.z * q.y) * margin * g.w.spacing).normalized()
+  var key = Vector3i((at * 70.0 / g.w.spacing).round())
+  if not pools_seen.has(key): pools_seen[key] = g.w.landscape(at, g.w.locate(at, id))[2] > 0.08
+  if pools_seen[key]: return true
+ return false
 
 ## The last spot found good to build on, whose height is wanted again a moment later.
 var sure_v = Vector3.ZERO
@@ -338,13 +387,22 @@ var highs = {}
 ## While the works of a tile are laid out this holds the letter of the owner's age, and each takes the look of that age if it has one.
 var dressing = ""
 ## Public buildings and works go with their age: huts and awnings first, then brick and copper, iron and glass, and shells of light.
-static func dress(age): return "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age >= 12 else "")))
+static func dress(age): return "_a" if age <= 3 else ("_c" if age in [8, 9] else ("_d" if age in [10, 11] else ("_e" if age == 12 else ("_f" if age > 12 else ""))))
+## Forms that are made here for ages that nobody drew them for: see refit.gd.
+const Refit = preload("res://src/refit.gd")
+var refitted = {}
+## Works of the country that take the look of their age this way, beside those that were drawn for each.
+const RENEWED = ["Fence", "Solar", "Hydro dam", "Canal garden", "Gold dredge", "Reef islet", "Pearl bank", "Mulberry grove", "Silo", "Tank", "Glasshouse", "Blocks", "Net buoys", "Haybarn", "Clay store", "Windmill", "Turbine", "Watermill", "Weir"]
+func dressed(k, look):
+ if meshes.has(k + look): return k + look
+ if look == "_f" and meshes.has(k + "_e") or k in RENEWED and look not in ["_a", ""]: return Refit.fit(self, k, look, "_d" if k in ["Solar", "Hydro dam", "Turbine", "Tank"] else "")
+ return k
 ## The name of a model without the letter of its age.
 static func plain(k):
  k = Wrecks.base(k)
- return k.left(-2) if k.length() > 2 and k[-2] == "_" and k[-1] in "acde" else k
+ return k.left(-2) if k.length() > 2 and k[-2] == "_" and k[-1] in "acdef" else k
 func put(out, k, tr, near = 0):
- if dressing and meshes.has(k + dressing): k += dressing
+ if dressing: k = dressed(k, dressing)
  var kind = plain(k)
  if kind in LARGE: tr.basis = tr.basis.scaled_local(Vector3.ONE * (1.5 if kind in TALL_WORKS else 1.3))
  if (TALLEST.has(k) or TALLEST.has(kind)) and meshes.has(k):
@@ -899,23 +957,33 @@ func compose(i, out, hosts, sprawl):
  clear_water(i, out, first_)
 
 ## Things that belong in the water or beside it, and may stand in it.
-const WET = ["Harbor", "Watermill", "Weir", "Polder", "Skiff", "Trawler", "Net", "Pier", "Dock", "Boat", "Bridge", "Dam", "Paddy", "Rice", "Jetty", "Pump", "Lock", "Levee", "Dike", "Buoy", "Reed", "Raft", "Fish", "Offshore", "Mark_", "Lotus", "Rush"]
+const WET = ["Harbor", "Watermill", "Weir", "Polder", "Skiff", "Trawler", "Net", "Pier", "Dock", "Boat", "Bridge", "Dam", "Paddy", "Rice", "Jetty", "Pump", "Lock", "Levee", "Dike", "Buoy", "Reed", "Raft", "Fish", "Offshore", "Lotus", "Rush", "Sea wall"]
 static func wades(k): return WET.any(func(q): return k.begins_with(q))
-## Whether every corner of what a thing stands on is on dry land.
+## Whether a place lies between a river and the bank or wall that holds it, where nothing is built.
+func before_wall(v: Vector3, id: int) -> bool:
+ var raised = Dykes.rank(g.w.tiles[id])
+ if raised == 0: return false
+ for p: Array in stream(id): if v.distance_to(p[0]) / g.w.spacing < p[1] + (0.075 if raised == 2 else 0.1): return true
+ return false
+## Whether all of what a thing stands on is on dry land.
 func footing(k, tr, id):
- if not (pool(id) or stream(id) or g.w.tiles[id].adj.any(func(a): return g.w.tiles[a].water)) or not meshes.has(k): return true
+ if not (watery(id) or g.w.tiles[id].adj.any(func(a): return g.w.tiles[a].water)) or not meshes.has(k): return true
  var form: AABB = meshes[k].get_aabb()
  var c = form.get_center()
- for x in [-0.46, 0.46]: for z in [-0.46, 0.46]:
-  var v = (tr * Vector3(c.x + form.size.x * x, 0.0, c.z + form.size.z * z)).normalized()
+ # A wide building is felt for along its walls and floor as well as at its corners, so that no pool lies under its middle.
+ var cells = clampi(ceili(maxf(form.size.x, form.size.z) * tr.basis.x.length() / width() / 0.07), 1, 6)
+ for j in cells + 1: for k_ in cells + 1:
+  var v = (tr * Vector3(c.x + form.size.x * (float(j) / cells - 0.5), 0.0, c.z + form.size.z * (float(k_) / cells - 0.5))).normalized()
   var at = g.w.locate(v, id)
-  if g.w.tiles[at].water or not dry(v, at, 0.004) or level(v, at) < 0.006: return false
+  if g.w.tiles[at].water or not dry(v, at, 0.012) or level(v, at) < 0.006 or before_wall(v, at): return false
  return true
 ## Whatever was laid out on a tile keeps clear of its water with all of its foot: a building moves up the bank, and a
 ## field that would lie in the pool is not sown.
 func clear_water(i, out, from):
- if g.w.tiles[i].water or not (pool(i) or stream(i)): return
+ if g.w.tiles[i].water or not watery(i): return
  var j = from
+ var tried = -1
+ var shrunk = 0
  while j < out.size():
   var e = out[j]
   if wades(e[0]) or footing(e[0], e[1], i):
@@ -928,11 +996,26 @@ func clear_water(i, out, from):
   var room = 0.5 * Vector2(form.size.x, form.size.z).length() * e[1].basis.x.length() / width()
   var was = e[1].origin.normalized()
   var v = ashore(was, i, room)
-  if g.w.locate(v, i) != i or depth(v, i) < 0.02:
-   out.remove_at(j)
-   continue
   var up = e[1].origin.length() - g.R - level(was, i)
-  out[j][1] = Transform3D(Basis(Quaternion(was, v)) * e[1].basis, v * (g.R + level(v, i) + up))
+  var set_down = func(to): return Transform3D(Basis(Quaternion(was, to)) * e[1].basis, to * (g.R + level(to, i) + up))
+  var home = v if g.w.locate(v, i) == i and depth(v, i) >= 0.02 and footing(e[0], set_down.call(v), i) else Vector3.ZERO
+  # Between the pools of a marsh the nearest firm ground may lie on any side.
+  for n in range(1, 60):
+   if home != Vector3.ZERO: break
+   var q = 0.045 * sqrt(float(n))
+   v = offset(i, local_to(i, was).x + sin(n * GOLDEN) * q, local_to(i, was).y + cos(n * GOLDEN) * q)
+   if depth(v, i) < 0.06 or not footing(e[0], set_down.call(v), i): continue
+   if range(from, j).any(func(o): return grading.hard(out[o][0]) and out[o][1].origin.normalized().distance_to(v) < room * 0.9 * g.w.spacing): continue
+   home = v
+  if home == Vector3.ZERO:
+   # Where no ground is wide enough, a smaller one of the same kind is tried before it is given up.
+   e[1].basis = e[1].basis.scaled(Vector3.ONE * 0.75)
+   shrunk = shrunk + 1 if tried == j else 1
+   tried = j
+   if shrunk > 2: out.remove_at(j)
+   else: out[j][1] = e[1]
+   continue
+  out[j][1] = set_down.call(home)
   j += 1
 
 func w_mound(i): return g.w.carve.has(i) and g.w.carve[i].kind == "Earth mound"
@@ -1313,6 +1396,16 @@ func fort_size(era):
  return wide.call("Fort_%d" % FORT) / wide.call("Fort_%d" % era)
 
 func model_for(k, owner = -1):
+ var plain_ = form_of(k, owner)
+ var look = dress(age_of(owner))
+ # Wonders are left as their builders made them. Whatever else has no form for this age is brought up to date.
+ if look in ["_a", ""] or k in g.sim.WONDERS or plain_ == "" or plain_[-2] == "_" and plain_[-1] in "acdef" and (look != "_f" or plain_[-1] == "f"): return plain_
+ return Refit.fit(self, k if plain_.trim_suffix("_e") == k else plain_, look, born(k))
+## The look of the age in which a building is first known: its plain form belongs to that one.
+func born(k):
+ var tech = g.sim.BUILD[k][0] if g.sim.BUILD.has(k) else ""
+ return dress(g.sim.lore.nodes[tech].age) if tech is String and g.sim.lore.nodes.has(tech) else ""
+func form_of(k, owner = -1):
  if k == "Palace" and owner >= 0 and owner < g.sim.players.size(): return "Palace_%d" % g.sim.root(g.sim.players[owner].civ)
  if k == "Temple" and owner >= 0 and owner < g.sim.players.size():
   var civ = g.sim.CIVS[g.sim.players[owner].civ][0]
@@ -1821,20 +1914,7 @@ func lay_works(i, t, res, out):
    put(out, "Windmill", spot(offset(i, sin(a) * 0.14, cos(a) * 0.14), i, a + PI, 1.75))
    scatter(i, "Haystack", 3, 0.2, 0.3, 1.1, out)
   "Sea wall":
-   # A stone rampart along every edge the sea can reach.
-   var ring = Array(t.adj).map(func(j): return [fposmod(yaw_to(t.p, g.w.tiles[j].p), TAU), j])
-   ring.sort_custom(func(a, b): return a[0] < b[0])
-   for n in ring.size():
-    var o = g.w.tiles[ring[n][1]]
-    if not o.water or o.kind == "Lake": continue
-    # Two sides that meet share the corner between them.
-    var ends = []
-    for e in [-1, 1]:
-     var half = fposmod(e * (ring[posmod(n + e, ring.size())][0] - ring[n][0]), TAU) * 0.5
-     ends.append(offset(i, sin(ring[n][0] + e * half) * 0.36 / cos(half), cos(ring[n][0] + e * half) * 0.36 / cos(half)))
-    var pts = []
-    for m in 8: pts.append(ends[0].lerp(ends[1], m / 7.0).normalized())
-    chain("Sea wall", joints(pts, i, false), i, out, 0, 1.0)
+   sea_line(i, out)
   "Fort":
    # A fort looks like the age of whoever holds it.
    var era = g.sim.era_of(age_of(t.owner))
@@ -2077,6 +2157,11 @@ func town(c, out):
   for j in 6:
    var v = (spot_v + (f.x * (hx + 0.025) * (1 if j % 2 else -1) + f.z * lerpf(-hz, hz, (j / 2) / 2.0)) * w.spacing).normalized()
    if ground_ok(v, core, 0.02, 0.8): put(out, ["Cypress tree", "Shade tree"][int(style != "dry")], spot(v, core, j, 1.1), 1)
+ # The sea wall of the country beside it goes on along the shore of the town.
+ for i in cores: if fenced(i):
+  var laid = out.size()
+  sea_line(i, out)
+  for n in range(laid, out.size()): taken.append([out[n][1].origin.normalized(), 0.03])
  var fits = func(v, id, r):
   if ways.near(v, id, r + 0.017): return false
   for q in taken: if v.distance_to(q[0]) < (q[1] + r) * w.spacing: return false
@@ -2354,6 +2439,9 @@ func town(c, out):
    7: extra = "Cart" if age >= 3 and age < 10 else ""
   if extra and meshes.has(extra) and ground_ok(by, id, 0.02, 0.6) and fits.call(by, id, 0.012): put(out, extra, spot(by, id, yaw + r * 3.0, big * (0.9 + 0.3 * r)), 1)
  market_day(c, out, stage, age, fits, taken)
+ # Houses and yards along a street answer to the same rule as everything else: none stands in water or before its wall.
+ for n in range(out.size() - 1, -1, -1):
+  if (out[n][0].begins_with("Home_") or out[n][0].begins_with("Yard_")) and not footing(out[n][0], out[n][1], w.locate(out[n][1].origin.normalized(), c.at)): out.remove_at(n)
  waterfront(cores, out, age)
 
 ## The palace stands on the square and looks across it, on the side the roads leave free. Its ground is kept before any
@@ -2739,6 +2827,51 @@ func chain(k, line, home, out, axis, size, near = 0, long = 0.0):
   var v = line[n][0].lerp(line[n + 1][0], 0.5).normalized()
   var yaw = yaw_to(line[n][0], line[n + 1][0]) - (PI * 0.5 if axis == 0 else 0.0)
   out.append([k, spot(v, g.w.locate(v, home), yaw, size), near, {"a": line[n], "b": line[n + 1], "axis": axis, "size": size, "long": long}])
+
+## Whether the sea wall runs along a tile: it has one, or it is the ground of a town with a sea wall right beside it.
+func fenced(i) -> bool:
+ var t = g.w.tiles[i]
+ return t.improvement == "Sea wall" or (t.has("urban") or g.sim.city_at(i) != null) and t.adj.any(func(a): return g.w.tiles[a].improvement == "Sea wall")
+func sea_line(i, out):
+ var t = g.w.tiles[i]
+ # One line of wall along every side that the sea can reach. Where the next tile has its wall too, both run to the
+ # corner that they share, so that the wall goes on without a gap.
+ var ring = Array(t.adj).map(func(j): return [fposmod(yaw_to(t.p, g.w.tiles[j].p), TAU), j])
+ ring.sort_custom(func(a, b): return a[0] < b[0])
+ var salt = func(n): return g.w.tiles[ring[posmod(n, ring.size())][1]].water and g.w.tiles[ring[posmod(n, ring.size())][1]].kind != "Lake"
+ for n in ring.size():
+  if not salt.call(n): continue
+  var pts = []
+  for e in [-1, 1]:
+   var half = fposmod(e * (ring[posmod(n + e, ring.size())][0] - ring[n][0]), TAU) * 0.5
+   var beside = g.w.tiles[ring[posmod(n + e, ring.size())][1]]
+   var to = offset(i, sin(ring[n][0] + e * half) * 0.36 / cos(half), cos(ring[n][0] + e * half) * 0.36 / cos(half))
+   if not beside.water and fenced(ring[posmod(n + e, ring.size())][1]):
+    # The corner itself, drawn a little inland the same way from both tiles.
+    var out_ = g.w.tiles[ring[n][1]].p
+    to = (t.p + beside.p + out_).normalized().lerp((t.p + beside.p).normalized(), 0.34).normalized()
+   pts.append(to)
+  var line = []
+  for m in 7: line.append(pts[0].lerp(pts[1], m / 6.0).normalized())
+  rampart("Sea wall", line, i, out)
+
+## A wall against the water in the form of its age, with a pier at every bend and at both ends. It keeps one level where the
+## ground dips, so that no length of it stands lower than the next.
+func rampart(k, line, home, out, piers = 2):
+ var look = dress(age_of(g.w.tiles[home].owner))
+ var wall = k + (look if look in ["_d", "_e", "_f"] else "")
+ var pier = k + " post" + (look if look in ["_d", "_e", "_f"] else "")
+ var row = joints(line, home, false)
+ var low: float = 0.007
+ var tops = row.map(func(q): return maxf(low, level(q[0], q[1])))
+ for pass_ in 2: for n in range(1, tops.size() - 1): tops[n] = maxf(tops[n], 0.5 * (tops[n - 1] + tops[n + 1]))
+ for n in row.size() - 1:
+  chain(wall, [row[n], row[n + 1]], home, out, 0, 1.0, 0, Refit.PIECE)
+  out[-1][3].merge({"ha": tops[n], "hb": tops[n + 1]})
+ for n in row.size():
+  if n % piers and n < row.size() - 1: continue
+  var way = yaw_to(row[maxi(0, n - 1)][0], row[mini(row.size() - 1, n + 1)][0]) - PI * 0.5
+  out.append([pier, spot(row[n][0], row[n][1], way, 1.0), 0, {"at": row[n], "h": tops[n]}])
 
 ## The arches between a town and one neighbour: place, tile, height of the channel and of the ground. The channel falls
 ## gently all the way to town. Where the ground drops away, tier stands on tier; where it rises to meet the water, there

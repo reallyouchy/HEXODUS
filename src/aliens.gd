@@ -97,7 +97,8 @@ const LIE = {"Jungle": ["leaf", "leaf2", 0.0, 0.72], "Rainforest": ["leaf", "lea
 const HOME = preload("res://src/planet.gd").PALETTE
 static func palette(w, bios):
  var out = {}
- for b in bios:
+ # The banks of its rivers through dry country and the woods that stand in its shallows are coloured by it too.
+ for b in bios + ["Oasis", "Mangroves"].filter(func(k): return k not in bios):
   if b in ["Ice", "Ice sheet", "Glacier", "Sea ice"]: out[b] = Color("e6edf2").lerp(w.air, 0.16)
   else:
    var e = LIE.get(b, ["leaf2", "sand", 0.3, 1.0])

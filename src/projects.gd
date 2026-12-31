@@ -14,8 +14,8 @@ const SPECIAL = {
 "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Components": 10}, "Star ark", true],
 "Seed vault": ["Ecology", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
 "Clean skies": ["Renewble Energy", 200, "Cools the planet by a fifth of a degree", {"Aluminium": 3}, "", false],
-"Atmospheric cooling": ["Climate Control", 220, "Draws 0.03° of warming out of the sky each turn, for good. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
-"Weather control": ["Climate Control", 200, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker, for good", {"Aluminium": 3}, "", false],
+"Atmospheric cooling": ["Climate Control", 220, "Puts the climate in your hands, for good: the world moves 0.03° a turn toward the warmth you choose in the Environment menu. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
+"Weather control": ["Climate Control", 200, "Choose the weather over your land in the Environment menu, for good: calm skies, or rain on time", {"Aluminium": 3}, "", false],
 "Coin wealth": ["Currency", 14, "Steady work. Turns industry into gold until you order something else", {}, "", false],
 "Fund research": ["Writing", 14, "Steady work. Turns industry into progress on what you research, up to half as fast again as your scholars can go", {}, "", false],
 "Patronage": ["Drama", 14, "Steady work. Turns industry into culture", {}, "", false]}

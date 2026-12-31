@@ -10,10 +10,35 @@ var mats = []
 var frames = []
 var dust
 var fine = 1.0
+var kind = ""
+## Whether the wonder is one piece on its own foot, so that all the rest near it is the old town.
+var whole = false
+## The town is laid out anew around a wonder while the game runs on. Until that is done its old houses would stand on the site.
+var held = 0.0
+const HOLD = 8.0
+func laid():
+ var scape = g.scape
+ if scape.work or scape.again: return false
+ for j in [i] + g.w.tiles[i].adj:
+  if scape.cache.has(j) and scape.cache[j][1].any(func(e): return e[0] == kind): return true
+ return false
+## True once the scene may go on. The site is measured again as soon as the new town stands.
+func ready(delta):
+ if held < 0.0: return true
+ held += delta
+ if not laid() and held < HOLD: return false
+ for c in get_children():
+  remove_child(c)
+  c.queue_free()
+ frames.clear()
+ setup(g, i, kind)
+ held = -1.0
+ return true
 
 func setup(globe, id, k):
  g = globe
  i = id
+ kind = k
  var t = g.w.tiles[i]
  var e = g.w.carve.get(i)
  var scape = g.scape
@@ -102,6 +127,9 @@ func setup(globe, id, k):
  dust.color_ramp = fade
  dust.transform = Transform3D(frame.orthonormalized(), at * (g.R + base + 0.01))
  add_child(dust)
+ whole = false
+ for j in [i] + g.w.tiles[i].adj:
+  if scape.cache.has(j): for q in scape.cache[j][1]: if q[0] == kind and q[1].origin.normalized().distance_to(at) < 0.03 * g.w.spacing: whole = true
  progress(0.0)
 
 func progress(f):
@@ -113,6 +141,7 @@ func progress(f):
  for m in mats:
   m.set_shader_parameter("raising", Vector4(foot.x, foot.y, foot.z, h if open else -1.0))
   m.set_shader_parameter("raising_up", Vector4(up.x, up.y, up.z, wide))
+  m.set_shader_parameter("clearing", Vector4(g.cam.global_position.x, g.cam.global_position.y, g.cam.global_position.z, (1.0 - smoothstep(0.86, 1.0, f)) if whole else -1.0))
  var grow = smoothstep(0.0, 0.12, f) * (1.0 - smoothstep(0.88, 1.0, f))
  visible = grow > 0.01 or f < 0.5
  for e in frames:
@@ -125,5 +154,7 @@ func progress(f):
  if is_instance_valid(dust): dust.emitting = f > 0.02 and f < 0.93
 
 func finish():
- for m in mats: m.set_shader_parameter("raising", Vector4(0, 0, 0, -1))
+ for m in mats:
+  m.set_shader_parameter("raising", Vector4(0, 0, 0, -1))
+  m.set_shader_parameter("clearing", Vector4(0, 0, 0, -1))
  queue_free()

@@ -132,7 +132,7 @@ func play_round(sim):
  var wide = clampf(w.tiles.size() / 2500.0, 0.4, 2.0)
  for kind in OFTEN:
   var fed = kind in sim.Climate.FED
-  if rng.randf() > OFTEN[kind] * wide * scale * (fury if fed else 1.0): continue
+  if rng.randf() > OFTEN[kind] * wide * scale * (fury if fed else 1.0) * sim.Climate.Epochs.odds(sim, kind): continue
   var i = place(sim, kind, rng)
   if i < 0: continue
   var f = sim.players[w.tiles[i].owner] if w.tiles[i].owner >= 0 and w.tiles[i].owner < sim.players.size() else null
@@ -142,7 +142,8 @@ func play_round(sim):
    if rng.randf() < mini(80, sim.Gifts.rule(sim, f, "ward%")) / 100.0: continue
    if kind in ["Drought", "Flood"] and (sim.Gifts.rule(sim, f, "calm") or c and "Hoover Dam" in c.built) or kind == "Drought" and sim.Boons.rule(sim, f, "rain"): continue
   if fed and w.tiles[i].get("domed", false): continue
-  var calm = fed and f and sim.Climate.running(sim, f, "shield")
+  if kind == "Drought" and f and sim.Climate.Epochs.sky(sim, f) == "rain": continue
+  var calm = fed and f and sim.Climate.running(sim, f, "shield") and sim.Climate.Epochs.sky(sim, f) != "rain"
   if calm and rng.randf() < 0.75: continue
   var sev = roll(sim, kind, rng) - int(f != null and KINDS[kind].guard in f.tech) - int(calm)
   if kind == "Tsunami" and sim.Climate.walled(sim, i): sev -= 1
@@ -155,7 +156,7 @@ func play_round(sim):
   strike(sim, kind, c, i, sev, rng)
   if kind == "Earthquake": sea_answers(sim, i, sev, rng)
  for c in sim.cities.duplicate():
-  if c.pop < 5 or c.get("plague", 0) > sim.turn - 12 or rng.randf() > contagion(sim, c) * scale: continue
+  if c.pop < 5 or c.get("plague", 0) > sim.turn - 12 or rng.randf() > contagion(sim, c) * scale * sim.Climate.Epochs.odds(sim, "Plague"): continue
   var f = sim.players[c.owner] if c.owner < sim.players.size() else null
   strike(sim, "Plague", c, c.at, maxi(0, roll(sim, "Plague", rng) - int(f != null and "Medicine" in f.tech)), rng)
  return recent

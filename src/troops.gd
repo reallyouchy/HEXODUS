@@ -65,6 +65,7 @@ func setup(globe):
  meshes["Dog"] = g.scape.meshes.get("Dog", null)
  if meshes.has("War canoe"):
   meshes["Dugout"] = preload("res://src/stoneage.gd").dugout(meshes["War canoe"])
+ meshes.merge(preload("res://src/refit.gd").waggons())
  meshes["~Elephantry"] = g.scape.meshes.get("~Elephantry", null)
 
 func clear():
@@ -76,6 +77,29 @@ const SEAFARERS = ["Kamehameha", "Kupe", "Gajah"]
 func canoe(f): return "Canoe" if g.sim.CIVS[f.civ][6] in SEAFARERS else "Dugout"
 
 func afloat(u): return g.w.tiles[u.at].water or (g.w.waterway(u.at) and g.sim.UNITS[u.kind][7] == "Sea")
+
+## People who bear no arms dress and travel as their age does: carts and pack horses give way to lorries, rovers and barges.
+const Refit = preload("res://src/refit.gd")
+const FOLK = ["Settler", "Settler woman", "Merchant", "Noble", "Priest", "Digger", "Worker", "Scout"]
+const CIVIL = ["Settler", "Colonist", "Merchant", "Archeologist", "Paleontologist", "Missionary", "Scout", "Palmer"]
+func of_age(rows, kind, age):
+ var look = g.scape.dress(age)
+ if kind not in CIVIL or look not in Refit.DRESS: return rows
+ var out = []
+ var ridden = false
+ for r in rows:
+  if r[0] in ["Handcart", "Packhorse"] and look != "_c":
+   # One waggon carries what took them a train of horses.
+   if not ridden: out.append(["Waggon" + look, 0.0, 0.0, 1.15])
+   ridden = true
+   continue
+  if r[0] in FOLK and meshes.has(r[0]):
+   if not meshes.has(r[0] + look): meshes[r[0] + look] = Refit.clothes(meshes[r[0]], look)
+   r = [r[0] + look] + r.slice(1)
+  out.append(r)
+ # Those on foot walk beside it.
+ if ridden: for n in out.size(): if out[n][0] != "Waggon" + look: out[n] = [out[n][0], (0.056 if n % 2 else -0.056), 0.05 - 0.032 * n, out[n][3]]
+ return out
 
 ## Who stands where: [model, x, z, size], x to the right and z ahead, in tile widths.
 func ranks(kind, hp, boat = "", person = ""):
@@ -293,7 +317,7 @@ func refresh():
    var age = sim.players[u.owner].age
    # Until a people knows Sailing it paddles a canoe with no sail. The great seafarers of the islands sail their double canoes from the start.
    boat = canoe(sim.players[u.owner]) if not sim.has("Sailing", sim.players[u.owner]) else "Landing craft" if u.kind == "Marines" else "Galley" if age < 8 else ("Galleon" if age < 10 else ("Ironclad" if age < 12 or not meshes.has("Landing craft") else "Landing craft"))
-  var s = assemble(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), self)
+  var s = assemble(of_age(ranks("Toolmakers" if u.kind == "Hunter-gatherer" and sim.has("Stone Tools", sim.players[u.owner]) else u.kind, u.hp, boat, u.get("person", "")), "" if boat or u.get("person", "") else u.kind, sim.players[u.owner].age), self)
   s.grow = grow(u.kind, boat != "" or sim.UNITS[u.kind][7] == "Sea")
   s.sea = boat != "" or sim.UNITS[u.kind][7] == "Sea"
   s.lift = height_of(u.kind)

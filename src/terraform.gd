@@ -228,7 +228,7 @@ static func global_check(sim, f, place, k, pick):
  if pick not in picks(sim, place, k): return "Not possible here"
  for o in sim.players: for t in tasks(sim, o, place): if t.kind == k and not t.has("tile"): return "Under way   ·   %d turns" % maxi(1, t.due - sim.turn)
  if home(sim, place):
-  if pick == "Cooler" and sim.society.warming <= 0.0 and not sim.world.tiles.any(func(t): return not t.water and t.bio not in ["Ice", "Tundra"]): return "As cold as it can be"
+  if pick == "Cooler" and sim.society.warming + sim.Climate.Epochs.tuned(sim) <= -2.0 and not sim.world.tiles.any(func(t): return not t.water and t.bio not in ["Ice", "Tundra"]): return "As cold as it can be"
   if pick == "Raise the seas" and dry_share(sim) < 0.1: return "No land is left to flood"
  else:
   var m = sim.made(f, place)
