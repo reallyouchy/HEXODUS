@@ -309,7 +309,7 @@ var badges = []
 ## none the coin steps aside.
 var ores = []
 ## Resources fade as the view pulls back, and are gone where the names of cities take over. Their lens keeps them.
-func faded(): return 1.0 if globe.lens == 3 else 1.0 - smoothstep(7.0, 11.5, globe.height())
+func faded(): return 1.0 if globe.lens == 3 else 1.0 - smoothstep(5.0, 11.5, globe.height())
 func on_ore(pos): return faded() > 0.5 and ores.any(func(o): return o[0].distance_to(pos) < BADGE + o[2] + 2.0)
 const ASIDE = [Vector2(0, 0), Vector2(0, 34), Vector2(34, 0), Vector2(-34, 0), Vector2(0, -34), Vector2(26, 26), Vector2(-26, 26), Vector2(26, -26), Vector2(-26, -26)]
 func draw_ores():
@@ -423,41 +423,50 @@ func gather(order, tiles):
   else: out.append(e)
  return out
 
+## Every icon on the map grows clear as the view pulls back, so that the land shows through. The one under the pointer and
+## those of the unit in hand stay solid.
+func veil(pos): return 1.0 if last_mouse.distance_to(pos) < BADGE + 4.0 else lerpf(1.0, 0.35, smoothstep(5.0, 12.0, globe.height()))
+
 func badge(b, idx):
  var pos = b[0]
  var u = b[1][0]
  # At war their own colours give way to red, so a foe is plain at a glance.
  var foe = u.owner != game.active and (u.owner in game.p.war or game.active in game.players[u.owner].war)
  var col = ENEMY if foe else game.hue(game.players[u.owner])
- if b[2] != null: draw_line(pos, b[2], Color(col, 0.55), 1.4, true)
+ var f = 1.0 if mover in b[1] or u.at == idx else veil(pos)
+ if b[2] != null: draw_line(pos, b[2], Color(col, 0.55 * f), 1.4, true)
  var ground = Color("5a1814") if foe else Arms.deep(game, u.owner)
+ ground = Color(ground, ground.a * f)
+ var tone = Color(col, f)
+ var pale = Color(ui.PALE, f)
+ var ink = Color(ui.INK, ui.INK.a * f)
  if u.get("fortified", false) or u.get("guard", false) or u.get("defend", false):
   # Whoever has dug in or stands guard carries a shield. Its rim is the health, from the top round by the right.
   var rim = PackedVector2Array()
   for v in SHIELD: rim.append(pos + v)
   draw_colored_polygon(rim, ground)
-  draw_polyline(rim, Color(col, 0.28), 2.6, true)
+  draw_polyline(rim, Color(col, 0.28 * f), 2.6, true)
   var part = rim.slice(0, clampi(roundi(u.hp * 0.01 * (rim.size() - 1)), 1, rim.size() - 1) + 1)
-  draw_polyline(part, col, 2.6, true)
+  draw_polyline(part, tone, 2.6, true)
  else:
   draw_circle(pos, 16, ground)
-  draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
-  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
- if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
- picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
+  draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28 * f), 2.4, true)
+  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, tone, 2.4, true)
+ if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16, f))
+ picture(game.Emblems.of(game.title(u.kind)), pos, 22, pale)
  # Two pips for a division, three for a corps and four for an army.
  if u.get("force", 1) > 1:
   var n = int(u.force)
   for j in n:
    var dot = pos + Vector2((j - (n - 1) * 0.5) * 8.0, 16)
-   draw_circle(dot, 4.2, ui.INK)
-   draw_circle(dot, 3.0, ui.GOLD)
- if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, ui.SEA, 1.6, true)
- if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], ui.PALE)
+   draw_circle(dot, 4.2, ink)
+   draw_circle(dot, 3.0, Color(ui.GOLD, f))
+ if u.has("link"): draw_arc(pos, 18.5, 0, TAU, 30, Color(ui.SEA, f), 1.6, true)
+ if u.at == idx: draw_colored_polygon([pos + Vector2(-5, 19), pos + Vector2(5, 19), pos + Vector2(0, 26)], pale)
  if b[1].size() > 1:
-  draw_circle(pos + Vector2(12, 11), 8.5, ui.INK)
-  draw_arc(pos + Vector2(12, 11), 8.5, 0, TAU, 20, col, 1.4, true)
-  draw_string(ui.BODY, pos + Vector2(3, 15.5), str(b[1].size()), HORIZONTAL_ALIGNMENT_CENTER, 18, 12, ui.PALE)
+  draw_circle(pos + Vector2(12, 11), 8.5, ink)
+  draw_arc(pos + Vector2(12, 11), 8.5, 0, TAU, 20, tone, 1.4, true)
+  draw_string(ui.BODY, pos + Vector2(3, 15.5), str(b[1].size()), HORIZONTAL_ALIGNMENT_CENTER, 18, 12, pale)
 
 ## The people a badge stands for, whoever they belong to.
 func crowd_at(pos):
@@ -738,22 +747,23 @@ func _draw():
  for b in game.beasts:
   if not show.units or b.at not in game.p.vision or not globe.laid(b.at): continue
   # Herds are for those who look closely. Raiders and their camps show from any height.
-  if not b.has("tribe") and globe.height() > 9.0: continue
+  if not b.has("tribe") and faded() < 0.05: continue
   var pos = globe.screen(b.at, 0.24)
   if pos.x < -900: continue
   var tone = ENEMY if not b.has("tribe") else Arms.RED.lightened(0.12)
   # The same round badge that people's units wear, with a paw in it and the red rim of an enemy.
   pos.y -= 26 if not b.has("tribe") else 26 + clampf(70.0 / maxf(globe.range_now, 1.0), 8.0, 40.0)
   taken.append(Rect2(pos - Vector2(14, 14), Vector2(28, 28)))
-  draw_circle(pos, 14, Color("120c0d") if b.has("tribe") else Color("2a2f1e"))
-  draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, tone, 2.4, true)
+  var f = veil(pos) if b.has("tribe") or veil(pos) == 1.0 else faded()
+  draw_circle(pos, 14, Color(Color("120c0d") if b.has("tribe") else Color("2a2f1e"), f))
+  draw_arc(pos, 13, -PI / 2, TAU * float(b.hp) / game.Wildlife.full(b) - PI / 2, 30, Color(tone, f), 2.4, true)
   if b.kind == "Barbarian camp":
-   picture(Arms.HORDES, pos, 20, Color("ffb09a"))
+   picture(Arms.HORDES, pos, 20, Color(Color("ffb09a"), f))
    var calm = b.get("paid", {}).get(game.active, -99) > game.turn
    if show.names and globe.height() < 9.0: camp_boxes[b.uid] = tag(pos - Vector2(0, 30), b.tribe + ("   ·   truce" if calm else ""), Color("8fe0c0") if calm else Color("ff5a4e"), 14, [], null if calm else Arms.RED, Color("120c0dee"), [[Arms.HORDES, Color("8fe0c0") if calm else Color("ff5a4e")]], [0.0, 0.0, 0.0])
    if camp_boxes.get(b.uid): taken.append(camp_boxes[b.uid])
-  elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color("ffb09a"))
-  else: paw(pos, tone.lightened(0.45))
+  elif b.has("tribe"): picture(game.Emblems.of(b.get("unit", "Spearmen")), pos, 20, Color(Color("ffb09a"), f))
+  else: paw(pos, Color(tone.lightened(0.45), f))
  draw_food()
  draw_units(idx)
  if market < 0 and hovered >= 0 and bare(hovered) and people_marks == null:
