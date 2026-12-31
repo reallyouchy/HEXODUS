@@ -3771,7 +3771,8 @@ func swap_with(u, id):
 func walled_off(u, id):
  return UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and UNITS[u.kind][3] <= 1 and id in world.tiles[u.at].adj and world.edge_cliff(u.at, id)
 
-func passable(u, id, origin = -1):
+## `sail` is what sailing() says of its people, for whoever asks about many tiles in a row.
+func passable(u, id, origin = -1, sail = -1):
  if origin < 0: origin = u.at
  var mode = UNITS[u.kind][7]
  if mode in ["Missile", "Air"]: return false
@@ -3789,8 +3790,8 @@ func passable(u, id, origin = -1):
  # Nobody goes down a cliff to a boat or up one from it, not even at a town.
  if tile.water != here.water and world.edge_cliff(origin, id): return false
  if tile.water and tile.kind == "Lake" and light(u.kind) and Gifts.can(self, players[u.owner], "lakecity"): return true
- if tile.water: return sailing(players[u.owner]) >= (2 if tile.kind == "Deep ocean" or not light(u.kind) else 1)
- if tile.get("navigable", false) and sailing(players[u.owner]) < 1:
+ if tile.water: return (sail if sail >= 0 else sailing(players[u.owner])) >= (2 if tile.kind == "Deep ocean" or not light(u.kind) else 1)
+ if tile.get("navigable", false) and (sail if sail >= 0 else sailing(players[u.owner])) < 1:
   var port = city_at(id)
   return port != null and port.owner == u.owner
  if tile.owner >= 0 and tile.owner < players.size() and tile.owner != u.owner and u.kind not in CIVIL and not Intrigue.hired(u):
@@ -3894,6 +3895,7 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
  var cost: int = 0
  var ground: Array = world.tiles
  var seen: Dictionary = f.seen
+ var sail: int = sailing(players[u.owner])
  while cost < buckets.size():
   var bucket: Array = buckets[cost]
   for here: int in bucket:
@@ -3913,7 +3915,7 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
     var known: int = dist.get(n, 1000000)
     if spent + 1 >= known or (explored and not seen.has(n)): continue
     if n != goal and blocked.has(n): continue
-    if not passable(u, n, here) or pal and not passable(pal, n, here): continue
+    if not passable(u, n, here, sail) or pal and not passable(pal, n, here, sail): continue
     var alt: int = spent + move_cost(u, here, n) + (3 if parked.has(n) else 0) + (1 if ground[n].kind == "Deep ocean" else 0)
     if alt >= known: continue
     dist[n] = alt

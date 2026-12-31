@@ -171,7 +171,7 @@ static func plus(text, kind, k):
 ## ---------------------------------------------------------------- what a people holds
 ## Everything lasting: [parsed line, its city or null, name, kind, only where the faith is followed].
 static var kept = {}
-static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.age, f.tech.size(), f.belief.size() if f.has("belief") else 0, str(f.get("policies", [])), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
+static func mark(sim, f): return [sim.get_instance_id(), sim.turn, f.age, f.tech.size(), f.belief.size() if f.has("belief") else 0, f.get("policies", []).duplicate(), f.get("gov", ""), f.trad.size(), f.get("heroes", []).size(), sim.wonders.size(), sim.cities.size(), f.get("skies", 0), f.get("omens", {}).size(), sim.congress.get("active", []).size() if sim.congress.get("active") is Array else 0]
 static func forget(): kept.clear()
 
 static func rows(sim, f):
@@ -313,10 +313,16 @@ static func laws(sim, f, c = null):
  if all.laws.has(at) and all.laws[at][0] == now: return all.laws[at][1]
  var out = []
  var follow = c != null and f.get("faith", "") != "" and sim.faithful(c)
- for row in all.rows:
+ # Most lines say nothing about single tiles. Those that do are picked out once for as long as the rows last.
+ if not all.has("landed"):
+  all.landed = []
+  for row in all.rows:
+   var some = row[0].sum.filter(func(r): return not (r[2] or not ORDER.has(r[0]) or r[5] == "" or r[5].trim_suffix("3") not in LAND + ["peaks"]))
+   if some: all.landed.append([row, some])
+ for pair in all.landed:
+  var row = pair[0]
   if row[4] and not follow or row[3] == "INFRA" and row[1] != c or c == null and row[1] != null: continue
-  for r in row[0].sum:
-   if r[2] or not ORDER.has(r[0]) or r[5] == "" or r[5].trim_suffix("3") not in LAND + ["peaks"]: continue
+  for r in pair[1]:
    if row[1] != null and row[1] != c and r[3] != "all": continue
    if r[3] == "cap" and (c == null or not sim.is_capital(c)) or r[4] and (c == null or not holds(sim, c, r[4])): continue
    out.append([ORDER[r[0]], r[5].trim_suffix("3"), r[1], r[5].ends_with("3"), row[2]])

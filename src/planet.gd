@@ -132,9 +132,33 @@ func rings(id, radius):
 func near(a, b):
  return tiles[a].p.distance_to(tiles[b].p) / spacing
 
+## Tiles by the small block of space they lie in, so that `nearest` need not ask them all. Made for one list of tiles, whose
+## places never change.
+var blocks = {}
+var blocks_of = null
+const BLOCK = 24.0
 func nearest(v):
  var best = -1.0
  var id = 0
+ if tiles.size() > 2000:
+  if not is_same(blocks_of, tiles) or blocks.get("n") != tiles.size():
+   blocks = {"n": tiles.size()}
+   blocks_of = tiles
+   for i in tiles.size():
+    var key = Vector3i((tiles[i].p * BLOCK).floor())
+    if not blocks.has(key): blocks[key] = PackedInt32Array()
+    blocks[key].append(i)
+  # Whoever is nearest lies in a block next to that of v, or else farther than a block is wide: then all are asked.
+  var at = Vector3i((v * BLOCK).floor())
+  id = tiles.size()
+  for x in 3: for y in 3: for z in 3: for i in blocks.get(at + Vector3i(x - 1, y - 1, z - 1), []):
+   var d = tiles[i].p.dot(v)
+   if d > best or d == best and i < id:
+    id = i
+    best = d
+  if id < tiles.size() and tiles[id].p.distance_to(v) < 0.9 / BLOCK: return id
+  best = -1.0
+  id = 0
  for i in tiles.size():
   var d = tiles[i].p.dot(v)
   if d > best:

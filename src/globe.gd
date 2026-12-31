@@ -332,6 +332,7 @@ func _ready():
  set_quality(quality)
 
 func _exit_tree():
+ help_close()
  kit.free()
 
 func pose(normal):
@@ -836,6 +837,9 @@ func show_air():
   for node in airs[i]: if is_instance_valid(node): node.visible = ready
 
 func fine_reset():
+ for k in shelf: if is_instance_valid(shelf[k][0]): shelf[k][0].queue_free()
+ shelf.clear()
+ help_cut = false
  for k in fine_tiles: if is_instance_valid(fine_tiles[k]): fine_tiles[k].queue_free()
  fine_tiles.clear()
  fine_grade.clear()
@@ -873,10 +877,115 @@ func know_middles():
    sights.append(i)
    if k not in FLAT_WONDERS: for a in w.tiles[i].adj: if w.tiles[a].get("natural_id", 0) <= 0: kin[a] = true
 
+# ---- the helper
+## While a picture is drawn the scripts stand still, and until the screen is ready for the next one there is nothing to do.
+## A second thread uses just that time to cut close-up ground and to work out plants. It holds the world only from the moment
+## drawing begins until it ends, when it stops after the point it is at: nothing else ever runs beside it, so the many tables
+## of the world need no locks. It must never call on the graphics card, which would wait for the drawing to end.
+## A browser has no second thread; there, and where nothing is drawn, all is done in `refine` as before.
+var helper: Thread = null
+var help_go = Semaphore.new()
+var help_done = Semaphore.new()
+var help_stop = false
+var help_quit = false
+var help_wanted = false
+var helping = false
+## Two globes may share tables, so only one of them has a helper at work.
+static var help_one = false
+## Whether the tile in work is finished, and how long the helper worked on the ground since the last frame, in microseconds.
+var help_cut = false
+var help_spent = 0
+static var help_able = OS.has_feature("threads") and not OS.has_feature("web") and OS.get_processor_count() > 1
+
+func _enter_tree():
+ if not help_able or RenderingServer.frame_pre_draw.is_connected(help_begin): return
+ RenderingServer.frame_pre_draw.connect(help_begin)
+ RenderingServer.frame_post_draw.connect(help_end)
+
+func help_close():
+ if not RenderingServer.frame_pre_draw.is_connected(help_begin): return
+ help_end()
+ RenderingServer.frame_pre_draw.disconnect(help_begin)
+ RenderingServer.frame_post_draw.disconnect(help_end)
+ if helper:
+  help_quit = true
+  help_go.post()
+  helper.wait_to_finish()
+  helper = null
+  help_quit = false
+
+func help_begin():
+ if not help_wanted or help_one: return
+ help_wanted = false
+ if fine_job == null and wood_job == null or not is_same(built_tiles, w.tiles): return
+ if helper == null:
+  helper = Thread.new()
+  helper.start(help)
+ help_stop = false
+ helping = true
+ help_one = true
+ help_go.post()
+
+func help_end():
+ if not helping: return
+ help_stop = true
+ help_done.wait()
+ helping = false
+ help_one = false
+
+func help():
+ while true:
+  help_go.wait()
+  if help_quit: return
+  var began = Time.get_ticks_usec()
+  if fine_job != null and not help_cut:
+   while not help_stop and not help_cut: help_cut = fine_step(fine_job, 1 << 60)
+   help_spent += Time.get_ticks_usec() - began
+  if wood_job != null and lush >= 2:
+   # What grows on the tiles that the woods in work will come to next.
+   for k in range(wood_job.at, wood_job.list.size()):
+    var i = int(wood_job.list[k].y)
+    while not help_stop and not sown(i, Time.get_ticks_usec() + 200): pass
+    if help_stop: break
+  help_done.post()
+
+## Close-up ground that the view has left, kept for a while in case it comes back: [mesh, how fine, shadows]. A tile is
+## taken off as soon as its ground changes, in `recut`, and all of them in `fine_reset`.
+var shelf = {}
+const SHELF = 60
+func shelve(i):
+ if shelf.has(i): shelf[i][0].queue_free()
+ shelf.erase(i)
+ fine_tiles[i].visible = false
+ shelf[i] = [fine_tiles[i], fine_grade[i], int(quality >= 2)]
+ if shelf.size() <= SHELF: return
+ var oldest = shelf.keys()[0]
+ shelf[oldest][0].queue_free()
+ shelf.erase(oldest)
+
+func unshelve(i, grade):
+ var had = shelf.get(i)
+ if had == null or had[1] != grade or had[2] != int(quality >= 2): return false
+ shelf.erase(i)
+ if fine_tiles.has(i): fine_tiles[i].queue_free()
+ had[0].visible = true
+ fine_tiles[i] = had[0]
+ fine_grade[i] = grade
+ if w.tiles[i].get("natural_id", 0) > 0: show_air()
+ scape.stamp_mark(i)
+ return true
+
 var fine_rest = []
 func refine(budget = 4000, only_wonders = false):
  if title or tile_mesh.is_empty() or (w.carve.is_empty() and w.naturals.is_empty() and (fineness < 1 or not horizon)): return
  var began = Time.get_ticks_usec()
+ var helped = help_spent
+ help_spent = 0
+ if help_cut:
+  help_cut = false
+  if fine_job != null:
+   fine_finish(fine_job)
+   fine_job = null
  # Work begun on far country gives way to a wonder that came into view, or its water and spray would wait for all the rest.
  if fine_job != null and not fine_job.haste and range_now < 9.0:
   know_middles()
@@ -928,6 +1037,10 @@ func refine(budget = 4000, only_wonders = false):
     close.sort_custom(by_distance)
     close = close.slice(0, FINE_CAP[fineness])
    want += close + later.map(rough_first) + later.slice(0, 16)
+  if not shelf.is_empty():
+   var back = false
+   for e in want: if fine_grade.get(e[1], 0) < e[2] and unshelve(e[1], e[2]): back = true
+   if back: scape.pad_tex.update(scape.pad_img)
   var next = -1
   for n in want.size():
    if fine_grade.get(want[n][1], 0) < want[n][2]:
@@ -945,7 +1058,7 @@ func refine(budget = 4000, only_wonders = false):
    if fine_tiles.size() >= wanted.size():
     var changed = false
     for k in fine_tiles.keys(): if not wanted.has(k):
-     fine_tiles[k].queue_free()
+     shelve(k)
      fine_tiles.erase(k)
      fine_grade.erase(k)
      scape.stamp_mark(k)
@@ -960,7 +1073,12 @@ func refine(budget = 4000, only_wonders = false):
  # wonder rough for minutes. While the view moves, smoothness comes first.
  if gliding: budget = maxi(budget, 9000) if fine_job.haste else budget
  else: budget = maxi(budget, clampi(int(frame_rest * 0.6), 12000, 40000) if fine_job.haste else mini(int(frame_rest * 0.2), 9000))
- var until = began + budget
+ help_wanted = true
+ # Where the helper gets on with it, this thread only puts the finished tiles in place.
+ if helped > 1500:
+  fine_spent = Time.get_ticks_usec() - began
+  return
+ var until = began + budget - helped
  while Time.get_ticks_usec() < until:
   if fine_step(fine_job, until):
    fine_finish(fine_job)
@@ -1077,7 +1195,7 @@ func fine_step(job, until):
  if rough and rough.much * 2 != much: rough = null
  var rough_at = fine_layouts[keep_sub * rough.much].at if rough else {}
  while job.at < points.size():
-  if job.at % 8 == 0 and Time.get_ticks_usec() > until: return false
+  if help_stop and helping or job.at % 8 == 0 and Time.get_ticks_usec() > until: return false
   var n: int = job.at
   job.at += 1
   var ij: Vector2i = points[n]
@@ -1195,7 +1313,7 @@ func fine_slopes(job, until):
  job.sum = null
  var k: int = job.face
  while k < ti.size():
-  if k % 192 == 0 and Time.get_ticks_usec() > until: break
+  if k % 192 == 0 and (help_stop and helping or Time.get_ticks_usec() > until): break
   var i0: int = ti[k]
   var i1: int = ti[k + 1]
   var i2: int = ti[k + 2]
@@ -1279,6 +1397,9 @@ func recut(i):
  w.fresh()
  scape.loosen(i)
  if fine_job and fine_job.id == i: fine_job = null
+ if shelf.has(i):
+  shelf[i][0].queue_free()
+  shelf.erase(i)
  if fine_tiles.has(i):
   fine_tiles[i].queue_free()
   fine_tiles.erase(i)
@@ -2646,6 +2767,7 @@ func stream_woods():
  var fresh = grove_band == -1
  if fresh: wood_job = null
  if wood_job:
+  help_wanted = true
   woods_step(Time.get_ticks_usec() + WOOD_BUDGET)
   return
  if grove_band == band and absf(range_now / maxf(0.1, grove_zoom) - 1.0) < 0.22 and axis.distance_squared_to(grove_region) < (0.004 if band == 0 else 0.018):
@@ -4171,6 +4293,7 @@ func tell(m, key: StringName, value):
 
 var sun_was = Vector3.ZERO
 func _process(delta):
+ help_end()
  if not w or not visible: return
  if glow_ring and glow_ring.visible: glow_ring.material_override.albedo_color.a = 0.62 + 0.38 * sin(Time.get_ticks_msec() * 0.004)
  cam.fov = 39.0 if title else Ground.view_angle(range_now)
