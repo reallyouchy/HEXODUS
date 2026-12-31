@@ -204,7 +204,7 @@ static func figures(app, c, roles, staffed):
  var n = g.next[1]
  var rate = g.births - g.deaths
  var tone = func(v): return ui.SEA if v > 0.0 else (RED if v < 0.0 else ui.TEXT)
- add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)], ["Fields in " + sim.Epochs.season_name(sim, c), "%d%%" % roundi(sim.Epochs.season_share(sim, c) * 100.0), tone.call(sim.Epochs.season_share(sim, c) - 1.0)]],
+ add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)], ["Fields in " + sim.Seasons.season_name(sim, c), "%d%%" % roundi(sim.Seasons.season_share(sim, c) * 100.0), tone.call(sim.Seasons.season_share(sim, c) - 1.0)]],
   {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
  add.call("Births", "%.1f%% a turn" % g.births, parts.call(g.born, 1.0, "%+.1f%%"))
  add.call("Deaths", "%.1f%% a turn" % g.deaths, parts.call(g.dead, -1.0, "%+.1f%%"))
