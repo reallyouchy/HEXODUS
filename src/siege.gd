@@ -184,7 +184,7 @@ static func craft(kind): return "Double damage to walls" if kind in BREAK else (
 static func batter(sim, c, damage, kind):
  var wall = sim.armor_of(c)
  if sim.UNITS.has(kind) and sim.UNITS[kind][7] == "Siege": damage = int(damage * 1.35)
- if wall <= 0 or kind in OVER: return [0, damage]
+ if wall <= 0 or kind in OVER or sim.UNITS.has(kind) and sim.UNITS[kind][7] == "Siege" and sim.Creeds.has(sim, sim.p, "bombards"): return [0, damage]
  var on_wall = ceili(damage * 0.75) * (2 if kind in BREAK else 1)
  var kept = mini(wall, on_wall)
  # What the walls could no longer hold goes on into the city.

@@ -39,8 +39,18 @@ static func show(app):
  # The bank.
  var mid = ui.panel(d, 428, 180, 392, tall, ui.BLUE, ui.LINE, 5, false)
  ui.txt(mid, "TREASURY", 16, 8, 200, 22, 13, ui.GOLD)
- ui.txt(mid, "%d gold" % p.stock.Gold, 16, 28, 200, 36, 25, ui.PALE, true)
- ui.txt(mid, "%+d a turn" % (E.income(sim, p) + int(sim.Money.flow(sim, p))), 220, 34, 156, 26, 16, ui.SEA, false, 2)
+ ui.txt(mid, "%d gold" % p.stock.Gold, 16, 24, 200, 34, 25, ui.PALE, true)
+ var bills = p.get("bills", {})
+ var costs = int(bills.values().reduce(func(n, x): return n + x, 0.0))
+ var net = E.income(sim, p) + int(sim.Money.flow(sim, p)) - costs
+ ui.txt(mid, "%+d a turn" % net, 220, 26, 156, 26, 16, ui.SEA if net >= 0 else Color("ff9783"), false, 2)
+ # Where the money goes, the largest bill first.
+ var rows = bills.keys().filter(func(k): return bills[k] >= 1.0)
+ rows.sort_custom(func(a, b): return bills[a] > bills[b])
+ var spent = ui.txt(mid, "   ".join(rows.map(func(k): return "%s %d" % [k, bills[k]])), 16, 54, 360, 18, 11, ui.MUTED)
+ ui.fit(spent, 360)
+ spent.mouse_filter = Control.MOUSE_FILTER_STOP
+ spent.tooltip_text = "%d earned, %d spent a turn\nEverything kept grows dearer with every age.\nCourt: %d%% of what you earn, more with every city.\nPatronage: %d%% of the gold above %d that lies outside a bank. It becomes culture." % [net + costs, costs, roundi(100 * sim.Life.court(sim, p)), int(100 * sim.Life.DATA.patronage), sim.Life.reserve(p)]
  ui.rule(mid, 16, 74, 360)
  # Two taxes, each with a rate for the homeland and one for the colonies: what residents pay, and what foreign merchants pay.
  var T = sim.Taxes

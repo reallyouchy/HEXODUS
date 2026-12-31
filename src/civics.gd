@@ -29,13 +29,14 @@ static func price(sim, f, k):
  # Whoever leaves for new land takes more to send every time. The band a people begins with does not count.
  if k == "Hunter-gatherer": base *= sim.CAMP.band
  if k in sim.Bands.FOUNDERS: base *= 1.0 + sim.CAMP.dearer * f.get("sent", {}).get(k, 0)
- return maxi(1, roundi(base * Gifts.cost(sim, f, k) * sim.Faiths.price(f, k) * (0.85 if sim.UNITS.has(k) and sim.UNITS[k][2] > 0 and sim.Clans.granted(sim, f, "Forge treaty") else 1.0)))
+ return maxi(1, roundi(base * Gifts.cost(sim, f, k) * sim.Creeds.price(sim, f, k) * sim.Faiths.price(f, k) * (0.85 if sim.UNITS.has(k) and sim.UNITS[k][2] > 0 and sim.Clans.granted(sim, f, "Forge treaty") else 1.0)))
 
 static func gold_rate(f): return 2.0 if f.civ == 2 else 3.0
 
 ## A new unit leaves the settlement that raised it.
 static func trained(sim, c, u):
  var f = sim.players[c.owner]
+ if sim.Creeds.has(sim, f, "bows") and Gifts.group(sim, u.kind, "shot"): sim.spawn(c.owner, u.kind, sim.Siege.berth(sim, c.owner, u.kind, c.at)).hp = 70
  if Gifts.can(sim, f, "twin") and Gifts.group(sim, u.kind, "mounted") and u.kind != "War elephant":
   var twin = sim.spawn(c.owner, u.kind, sim.Siege.berth(sim, c.owner, u.kind, c.at))
   twin.hp = 70

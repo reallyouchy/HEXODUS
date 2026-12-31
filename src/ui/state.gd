@@ -72,7 +72,8 @@ static func government(app):
    if foes: b.tooltip_text = "Takes the place of %s" % " and ".join(foes)
   elif known: b.tooltip_text = "Every slot is full" if window and p.gov else "Policies are settled for now"
  # Left: who rules, and every other way to.
- ui.txt(d, "GOVERNMENT", 28, 82, 300, 26, 14, ui.GOLD)
+ ui.txt(d, "GOVERNMENT", 28, 82, 120, 26, 14, ui.GOLD)
+ ui.txt(d, sim.Creeds.text(sim.root(p.civ)), 150, 78, 482, 34, 12, ui.PALE, false, 2, true)
  var seat = ui.panel(d, 28, 114, 604, 122, ui.BLUE, ui.SEA if p.gov else ui.LINE, 5, false)
  if p.gov:
   ui.icon(seat, sim.Emblems.of(p.gov), 18, 26, 66, ui.GOLD)
@@ -286,10 +287,8 @@ static func demands(sim, f, path):
    add.call("Peoples who share it", folk.size(), D.faith_peoples)
    add.call("Settlements in the world", n, 12)
   "Economic":
-   var total = 0
-   for x in sim.players: total += x.stock.Gold + x.bank
-   add.call("Percent of the world's wealth", int(100.0 * (f.stock.Gold + f.bank) / maxi(1, total)), int(D.economic_share * 100))
-   add.call("Gold and savings", f.stock.Gold + f.bank, D.wealth)
+   add.call("Percent of the gold the world earns", int(100.0 * sim.Life.share(sim, f)), int(D.economic_share * 100))
+   add.call("Gold and savings, 3 turns of the world's earnings", f.stock.Gold + f.bank, sim.Life.fortune(sim))
    add.call("Trade partners", f.routes.size(), 1)
   "Scientific":
    out.append(["Launch pad", 1.0 if sim.Projects.pad(sim, f) >= 0 or f.projects else 0.0, "Built" if sim.Projects.pad(sim, f) >= 0 else ("Done" if f.projects else "Not yet")])

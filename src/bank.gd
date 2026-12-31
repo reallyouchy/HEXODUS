@@ -29,10 +29,11 @@ static func beyond(f):
  return out
 static func space_here(f, place): return beyond(f).any(func(e): return e[0] == place)
 static func holds(k): return VAULTS[k][0] if VAULTS.has(k) else HOLDS[k]
-static func room(sim, f): return int(houses(sim, f).reduce(func(n, e): return n + holds(e[1]), 0) * (1.0 + 0.01 * sim.Boons.rule(sim, f, "hold%")))
+static func room(sim, f): return int(houses(sim, f).reduce(func(n, e): return n + holds(e[1]), 0) * (1.0 + 0.01 * sim.Boons.rule(sim, f, "hold%")) * twice(sim, f))
+static func twice(sim, f): return 2 if sim.Creeds.has(sim, f, "bourse") else 1
 static func full(sim, f): return f.bank > 0 and f.bank >= room(sim, f)
 ## Savings grow only as far as the vaults go.
-static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH)), 0, mini(maxi(0, room(sim, f) - f.bank), houses(sim, f).reduce(func(n, e): return n + TOP[e[1]], 0))) if f.bank > 0 else 0
+static func growth(sim, f): return clampi(maxi(1, int(f.bank * GROWTH * twice(sim, f))), 0, mini(maxi(0, room(sim, f) - f.bank), houses(sim, f).reduce(func(n, e): return n + TOP[e[1]], 0) * twice(sim, f))) if f.bank > 0 else 0
 static func here(c): return HOLDS.keys().any(func(k): return k in c.built)
 
 static func move_check(sim, f, n):

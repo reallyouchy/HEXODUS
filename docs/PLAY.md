@@ -38,6 +38,14 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.65.0
+
+- **A rule of their own.** Each of the 71 peoples plays by one rule that nobody else has. It stands first on the card of a new game, when a campaign opens, in the Field Guide and beside the word Government. Computer peoples play by theirs too.
+- **Policies pull in different directions.** Most used to add a few points of something. Now they change what a city makes by a share, and many take something in return or count only at peace, at war, in the capital, on the coast or in small cities. Computer rulers work out what each would bring them today.
+- **Gold is for spending.** Troops, buildings and wages cost more with every age, and a realm of many cities spends a share of its earnings on ruling them. Of the gold above what an age needs at hand, 8% a turn goes to patrons and becomes culture, for you as for your rivals. Gold in a bank is safe from that. The Economy window lists every cost.
+- **Rivals** buy more when they are rich, at the same rising prices as you.
+- **Economic hegemony** asks for half of the gold the whole world earns, not of what lies in chests, savings worth 3 turns of the world's earnings, and one trade partner.
+
 ## New in 0.64.0
 
 - **Ages keep step with the calendar.** Discoveries take longer, most of all from the Iron Age to the Late Middle Ages, and ask for more science. In a game of 480 turns the Bronze Age opens about turn 126, Early Modern about 314, Industrial about 348 and Information about 386. A shorter or longer game keeps the same shares.

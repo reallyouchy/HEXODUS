@@ -1,3 +1,15 @@
+# 0.65.0
+
+| Check | Result |
+| --- | --- |
+| `compile`, `v65` (new) | Pass: 71 rules, each its own and shown first with the leader's bonuses, seven of them tried one by one, no two policies alike, gold that drains and courts that cost, and all 71 peoples played by script for 40 turns |
+| Tests that touch what changed | `v64`, `v62`, `v55`, `smoke`, `bank`, `reforms`, `realms_law`, `suzerain`, `clan_ways`, `reigns`, `religion` and `knowledge` pass. `gifts` fails on the same 4 missing lines as before. `campaign` plays to the end of a game and was stopped at 115 seconds, as was 0.64.0 |
+| Whole games played by script, the same three worlds on 0.64.0 and now | Gold of the player's seat at turn 250: 59,032 and 63,930 before, 4,566 and 2,451 now, against 643 to 26,896 for living rivals. When the game was won: 317,780 and 94,714 before, 31,766 and 12,893 now, with rivals up to 72,546. Two of the three still end in an economic win, by whoever earns more than half of the world's gold |
+| A start in the Planetary Age, turn 510 | 3,193 gold for the player's seat and 2,861 to 11,725 for rivals, with up to 18,000 more in banks. Measured before the last change, which drains idle gold faster |
+| Stills | Looked at: the card of a new game, the leader page, Government, Economy, the Encyclopedia |
+
+Not checked: most of the 71 rules one by one beyond playing without a fault, how even the 71 peoples are against each other, opening an old save, multiplayer, and a real graphics card.
+
 # 0.64.0
 
 | Check | Result |

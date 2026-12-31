@@ -58,12 +58,18 @@ static func spend(sim, f):
   if sim.obsolete(u.kind) and sim.successor(u.kind)[1] and f.stock.Gold - sim.upgrade_price(u) >= keep and sim.upgrade_check(u) == "": sim.upgrade(u)
  var bought = 0
  for c in sim.towns(f.id):
-  if bought >= maxi(1, wits(sim)): return
+  if bought >= maxi(1, wits(sim)) + int(f.stock.Gold / (keep * 12.0)): return
   var k = c.job
   if not k or "@" in k or k in sim.WONDERS or sim.Projects.ROWS.has(k) or sim.Instead.for_hire(sim, k): continue
   var price = sim.gold_cost(k, c)
-  if f.stock.Gold - price < keep or sim.lacking(c, k) and not sim.paid(c, k) or not sim.allowed(k, c): continue
+  if f.stock.Gold - price < keep or not sim.allowed(k, c): continue
   f.stock.Gold -= price
+  sim.Creeds.spent(sim, f, price)
+  sim.Market.bought(sim, f, k)
+  # Gold brings the thing ready made, for rivals as for players.
+  if not sim.paid(c, k):
+   if not c.has("paid"): c.paid = {}
+   c.paid[k] = 1
   sim.complete_item(c, k)
   if c.job == k:
    c.job = ""
@@ -158,6 +164,8 @@ static func intent(sim, f): return PLANS[plan(sim, f)]
 static func towns(sim, f):
  var kind = sim.Temperament.kind(f)
  var want = 2 + int(1.15 * f.age) + intent(sim, f).towns + level(sim).towns + int(kind in ["Conqueror", "Merchant", "Builder"]) - int(kind == "Isolationist")
+ if sim.Creeds.has(sim, f, "agoge"): return mini(want, 4)
+ want += 3 * int(sim.Creeds.has(sim, f, "satrapy")) + int(sim.Creeds.has(sim, f, "homestead"))
  return clampi(want, 1, sim.reach_of_rule(f) + int(kind == "Conqueror"))
 
 ## How many companies it keeps: enough for its towns, more for those who mean to use them.

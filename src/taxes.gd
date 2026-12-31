@@ -41,7 +41,7 @@ static func colonial(sim, f): return sim.Colonies.held(sim, f).reduce(func(s, c)
 static func mood_at(v): return roundi(6.0 - 60.0 * v)
 static func births_at(v): return snappedf((USUAL - v) * (15.0 if v < USUAL else 11.0), 0.1)
 static func crime_at(v): return maxi(0, roundi((v - USUAL) * 30.0))
-static func mood(sim, c): return mood_at(here(sim, c))
+static func mood(sim, c): return maxi(0, mood_at(here(sim, c))) if sim.Creeds.has(sim, sim.players[c.owner], "bell") else mood_at(here(sim, c))
 static func births(sim, c): return births_at(here(sim, c))
 static func crime(sim, c): return crime_at(here(sim, c))
 

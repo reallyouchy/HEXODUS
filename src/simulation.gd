@@ -40,6 +40,7 @@ const Siege = preload("res://src/siege.gd")
 const Governors = preload("res://src/governors.gd")
 const Boons = preload("res://src/boons.gd")
 const Gifts = preload("res://src/gifts.gd")
+const Creeds = preload("res://src/creeds.gd")
 const Stewards = preload("res://src/stewards.gd")
 const Standing = preload("res://src/standing.gd")
 const Highways = preload("res://src/highways.gd")
@@ -404,6 +405,7 @@ func bill(k):
 ## What the stockpile still lacks for an order.
 ## What an order takes from the stores of this city. Mending something broken takes half.
 func bill_here(c, k):
+ if c.owner < players.size() and Creeds.spared(self, players[c.owner], k): return {}
  var need = bill(k)
  if not Instead.repairs(self, c, k): return need
  need = need.duplicate()
@@ -1211,6 +1213,7 @@ func come_of_age():
  p.age=max(p.age,lore.age_of(self,p))
  retire_policies(p)
  if p.age > was: Strata.new_age(self, p, was)
+ if p.age > was: Creeds.aged(self, p)
  for i in p.age - was: Gifts.event(self, p, "age")
  if policy_slots(p)>before:p.policy_free=turn+1
 
@@ -1292,7 +1295,7 @@ func moves(i, k):
 
 ## Movement for one unit, training included.
 ## In boats the land's own troops go twice as far.
-func pace(u): return (moves(u.owner, u.kind) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")) * afloat(u, u.at)
+func pace(u): return (moves(u.owner, u.kind) * (2 if UNITS[u.kind][7] == "Land" and not players[u.owner].war.is_empty() and Creeds.has(self, players[u.owner], "marches") else 1) + (Boons.rule(self, players[u.owner], "march") if UNITS[u.kind][7] == "Land" and world.tiles[u.at].owner == u.owner else 0) + Gifts.trained(u, "step")) * afloat(u, u.at)
 func afloat(u, at): return 2 if UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and not u.has("trade") and world.waterway(at) and city_at(at) == null else 1
 
 ## The figures that set the pace of the first camps and of every party that leaves for new land:
@@ -1360,8 +1363,8 @@ func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-
 ## Camps do not count, since nobody governs a camp.
 const STRETCH_GROWTH = 0.08
 const STRETCH_LOYALTY = 0.5
-func reach_of_rule(f): return 4 + int(1.25 * f.age) + int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 2.0)
-func governed(f): return towns(f.id).filter(func(c): return stage(c) > 0 and not Siege.puppet(c)).size()
+func reach_of_rule(f): return 999 if Creeds.has(self, f, "satrapy") else 4 + int(1.25 * f.age) + int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 2.0)
+func governed(f): return towns(f.id).filter(func(c): return stage(c) > 0 and not Siege.puppet(c) and not Creeds.light(self, f, c)).size()
 ## Settlements held beyond that.
 func stretch(f): return maxi(0, governed(f) - reach_of_rule(f))
 
@@ -1540,7 +1543,7 @@ func grow_border(c, amount):
 func land_worth(c): return 1.0 + 0.16 * players[c.owner].age if c.owner < players.size() else 1.0
 func land_price(c, id):
  var t = world.tiles[id]
- return Money.dear(players[c.owner], roundi(land_worth(c) * raw_land(c, id, t)))
+ return Money.dear(players[c.owner], roundi((1.0 / 3.0 if Creeds.has(self, players[c.owner], "oxhide") else 1.0) * land_worth(c) * raw_land(c, id, t)))
 func raw_land(c, id, t):
  return int((6 + 2 * maxi(0, c.land.size() - 7)) * reach_toll(c, id)) + int(world.near(c.at, id) * 4) + 4 * int(shown_res(t) != "") + 10 * int(t.has("natural_id"))
 
@@ -1594,7 +1597,7 @@ func swap_tile(c, id):
  return ""
 
 func gold_cost(k, c = null):
- return Money.dear(p, int(Market.surge(self, p, k) * Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
+ return Money.dear(p, int(Market.surge(self, p, k) * Creeds.gold(self, p, k, c) * Civics.gold_rate(p) * item_cost(k) * (1.5 if Instead.for_hire(self, k) else (0.5 if c and Instead.repairs(self, c, k) else 1.0))))
 
 ## What an order costs in this city, with whatever its governor saves.
 func city_cost(c, k):
@@ -1639,7 +1642,9 @@ func buy_check(c, k):
 ## Gold buys the thing ready made, so its materials are not asked for. What was already paid in for an order stays with it.
 func buy(c, k):
  if buy_check(c, k): return false
- p.stock.Gold -= gold_cost(k, c)
+ var cost = gold_cost(k, c)
+ p.stock.Gold -= cost
+ Creeds.spent(self, p, cost)
  Market.bought(self, p, k)
  if not paid(c, k):
   if not c.has("paid"): c.paid = {}
@@ -1999,6 +2004,7 @@ func found(u):
  if afloat: raise_bed(u.at)
  c.land = share_land(u.at, p.id)
  cities.append(c)
+ Creeds.founded(self, p, c)
  claim_land()
  u.mp = 0
  # The band that founds a camp settles down and becomes its first residents.
@@ -2496,6 +2502,12 @@ func earn(c, worked = null):
  sc = run_by[2]
  gold = run_by[3]
  cult = run_by[4]
+ var creed = Creeds.yields(self, c, worked, [food, prod, sc, gold, cult])
+ food = creed[0]
+ prod = creed[1]
+ sc = creed[2]
+ gold = creed[3]
+ cult = creed[4]
  if cut: gold = gold / 2
  if Siege.puppet(c):
   # A puppet keeps half of what it makes.
@@ -2663,7 +2675,7 @@ func produce(c):
  var short = {}
  if not paid(c, k):
   short = lacking(c, k)
-  if short and p.id >= humans and import_missing(c, k): short = {}
+  if short and (p.id >= humans or p.get("autopilot", false)) and import_missing(c, k): short = {}
   if not short: pay_order(c, k)
  if short:
   # Labor waits for materials without piling up forever. A computer people ships or buys what it lacks.
@@ -2720,7 +2732,7 @@ func complete_item(c, k):
    # The next one of its kind takes more work: see Civics.price.
    if not p.has("sent"): p.sent = {}
    p.sent[k] = p.sent.get(k, 0) + 1
-  if k in Bands.FOUNDERS and c.pop >= 2:
+  if k in Bands.FOUNDERS and c.pop >= 2 and not (k != "Hunter-gatherer" and Creeds.has(self, p, "homestead")):
    # The count of its people (Life.demographics) follows the residents.
    c.pop -= 1
    shifts.clear()
@@ -2758,6 +2770,7 @@ func complete_item(c, k):
   raise_work(c, k)
   act("raise " + Instead.WORKS.get(k, k))
   Gifts.event(self, p, "build", c)
+  Creeds.built(self, p, c, k)
   if k in WONDERS:
    wonders[k] = p.id
    act("wonder")
@@ -2778,6 +2791,7 @@ func airfield(c): return territory(c).any(func(i): return world.tiles[i].improve
 func improve_check(c, k, id):
  var rule = Works.INFRA[k]
  if not has(rule.tech): return "Requires " + rule.tech
+ if k == "Mine" and Creeds.has(self, p, "forest") or k == "Farm" and Creeds.has(self, p, "herds"): return "Your people never build this"
  if obsolete(k) and not mendable(k, id) and not paid(c, "%s@%d" % [k, id]): return "Newer methods have replaced it"
  if Clans.teacher(k) >= 0 and not Clans.granted(self, p, k): return "Only the suzerain of %s builds this" % Clans.STATES[Clans.teacher(k)][0]
  if Highways.link(k): return Highways.check(self, c, k, id)
@@ -2839,6 +2853,7 @@ func tick_city(c):
  Works.cellar(self, c)
  var worked = work(c)
  var v = income(c, worked)
+ Creeds.lend(self, c, v)
  # A people with more settlements than it can govern feeds them all badly.
  var thin = stretch(p)
  if thin and v[0] > 0: v[0] = int(v[0] * maxf(0.3, 1.0 - STRETCH_GROWTH * thin))
@@ -3222,6 +3237,7 @@ func weigh(f, choice):
   "Vassalage":
    if might(f.id) > might(them) * 0.45: return "They would rather fight on"
   "Make peace":
+   if Creeds.has(self, p, "honor"): return ""
    var since = f.get("war_since", {}).get(them, turn)
    var weaker = might(f.id) < might(them) * 0.8
    if turn - since < 6 and not weaker: return "They want to press the war a while longer"
@@ -3239,6 +3255,7 @@ func remember(f, who, amount, note):
 func provoke(id):
  if id == p.id or id in p.war: return
  diplomacy(id, "Declare war")
+ if Creeds.has(self, p, "dharma"): return
  if id not in p.war: p.war.append(id)
  if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
 
@@ -3290,6 +3307,7 @@ func diplomacy(id, choice, approved = false):
    if f and p.id not in f.allies: f.allies.append(p.id)
    p.opinion[id] += 15
   "Declare war":
+   if Creeds.has(self, p, "dharma"): return "He has renounced war for good"
    var tier = Intrigue.cause(self, p, f) if f else 2
    if statecraft.active(self, "Collective security") and f and p.id not in f.war:
     shake(p, 6.0)
@@ -3351,6 +3369,7 @@ func diplomacy(id, choice, approved = false):
    if f:
     Gifts.event(self, p, "peace")
     Gifts.event(self, f, "peace")
+    Creeds.peace(self, p, f)
   "Embassy", "Open borders", "Research pact", "Defensive pact", "Non-aggression", "Migration accord":
    if choice == "Embassy":
     if p.stock.Gold < 5: return "An embassy costs 5 gold"
@@ -3505,6 +3524,7 @@ func accord_turn():
 func great_people():
  Boons.turn(self, p)
  Gifts.turn(self, p)
+ Creeds.turn(self, p)
  Greats.turn(self, p)
  Treasures.pilgrimage(self, p)
 
@@ -3772,6 +3792,7 @@ func move_cost(u, a, b):
   if has("Steam Engine", players[u.owner]): return 1
   return 2 if world.current(world.tiles[a].p).dot((world.tiles[b].p - world.tiles[a].p).normalized()) < -0.55 else 1
  if UNITS[u.kind][7] not in ["Land", "Armor", "Siege"]: return 1
+ if Creeds.has(self, players[u.owner], "andes"): return 1
  var t = world.tiles[b]
  var origin = world.tiles[a]
  var crossing = (origin.river == b or t.river == a) and not world.waterway(a) and not world.waterway(b)
@@ -4000,6 +4021,7 @@ func bury():
  for u in units.duplicate():
   if u.hp > 0: continue
   units.erase(u)
+  Creeds.fallen(self, u)
   var why = "without supply" if not fed(u) else "to the elements"
   log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why], u.at)
 
@@ -4071,6 +4093,10 @@ func combat_mods(u, target, is_city):
  dfn *= gift[1]
  notes.append_array(gift[2])
  held.append_array(gift[2].filter(func(k): return k.begins_with("their defense")))
+ var creed = Creeds.battle(self, u, target, is_city)
+ if creed[1]:
+  att *= creed[0]
+  notes.append(creed[1])
  var fit = Warfare.matchup(self, u, target, is_city)
  att *= fit[0]
  dfn *= fit[1]
@@ -4225,14 +4251,15 @@ func pillage(u):
  var loot = []
  var need = bill(what)
  for m in need:
-  var n = maxi(1, int(need[m] / 2.0))
+  var n = maxi(1, int(need[m] / (1.0 if Creeds.has(self, p, "plunder") else 2.0)))
   gain(p, m, n, nearest(p, u.at))
   loot.append("+%d %s" % [n, m.to_lower()])
  if has("Currency"):
-  p.stock.Gold += 4 + 2 * p.age
-  loot.append("+%d gold" % (4 + 2 * p.age))
+  var prize_gold = (4 + 2 * p.age) * (2 if Creeds.has(self, p, "plunder") else 1)
+  p.stock.Gold += prize_gold
+  loot.append("+%d gold" % prize_gold)
  u.hp = mini(100, u.hp + 15)
- u.mp = 0
+ if not Creeds.has(self, p, "plunder"): u.mp = 0
  work_cache.clear()
  shifts.clear()
  remember(players[loser], p.id, 2.0, label(p.id) + " pillaged our land")
@@ -4345,7 +4372,7 @@ func attack(u, target, is_city):
   last_combat = []
   act("battle")
   return Clans.assault(self, u, post)
- u.mp = 0
+ u.mp = int(Creeds.again(self, u))
  if not is_city and civilian(target) and UNITS[target.kind][2] == 0 and dist < 1.5 and mode in ["Land", "Armor", "Siege", "Sea"]:
   var ground = u.at
   var robbed = target.has("trade")
@@ -4385,6 +4412,7 @@ func attack(u, target, is_city):
  if target.hp <= 0:
   p.victories += 1
   Gifts.event(self, p, "win", null, u)
+  Creeds.won(self, p, u)
   Faiths.victory(self, u)
   u.xp += 3
   u.morale = min(100.0, u.get("morale", 70.0) + 12.0)
@@ -4415,8 +4443,12 @@ func attack(u, target, is_city):
    seat()
    log_event(p.id, "Captured " + target.name)
    Gifts.event(self, p, "sack", target, u)
+   Creeds.taken(self, p, target)
    for v in units.duplicate(): if v.at == target.at and v.owner != p.id and v.owner in p.war and civilian(v): seize(u, v)
    if u.hp > 0 and dist < 1.5: enter(u, target.at)
+  elif Creeds.prize(self, u, target):
+   target.hp = 40
+   seize(u, target)
   elif civilian(target) and dist < 1.5 and mode in ["Land", "Armor", "Siege", "Sea"]:
    # Beaten hand to hand, a band is led away like anyone else without a sword.
    target.hp = 30
@@ -4425,11 +4457,13 @@ func attack(u, target, is_city):
   else:
    if target.has("trade"): Trade.pillage(self, u, target)
    units.erase(target)
+   Creeds.fallen(self, target)
    log_event(target.owner, "%s was destroyed by %s" % [unit_name(target), label(p.id)], target.at)
    # Whoever fights hand to hand takes the ground. Archers and guns stay where they shot from.
    if u.hp > 0 and dist < 1.5 and UNITS[u.kind][3] == 1 and mode in ["Land", "Armor", "Sea"] and unit_at(target.at) == null and city_at(target.at) == null and post_at(target.at) == null and beast_at(target.at) == null and passable(u, target.at): u.at = target.at
  if u.hp <= 0 and mode not in ["Air", "Missile"]: log_event(p.id, "%s was lost in the attack" % unit_name(u), u.at)
  if u.hp <= 0 or mode == "Missile": units.erase(u)
+ if u.hp <= 0: Creeds.fallen(self, u)
  Intrigue.incident(self, victim, "attack")
  return ""
 
@@ -4460,10 +4494,10 @@ func gov_end(k):return GOV_ENDS[GOVS[k][5]] if GOVS.has(k) else ""
 func policy_slots(f,k=""):
  if not k:k=f.gov
  if not GOVS.has(k):return 0
- return Boons.rule(self,f,"policy")+GOVS[k][1]
+ return Boons.rule(self,f,"policy")+GOVS[k][1]+(int(wonders.values().count(f.id)/3.0) if Creeds.has(self,f,"codex") else 0)
 
 func gov_is_free(k):
- return not p.gov or turn>=p.lock or gov_past(p.gov) or (k in p.get("gov_offer",[]) and turn<=p.get("gov_free",0))
+ return not p.gov or turn>=p.lock or Creeds.has(self,p,"ballot") or gov_past(p.gov) or (k in p.get("gov_offer",[]) and turn<=p.get("gov_free",0))
 
 func gov_price():return 20+10*p.age
 func policy_price():return 8+4*p.age
@@ -4491,6 +4525,9 @@ func change_gov(k):
   elif towns(p.id).size() > 1: p.choose_capital = true
   elif not p.gov: crown(best)
  p.gov = k
+ if Creeds.has(self,p,"ballot") and k not in p.get("ruled",[]):
+  p.ruled=p.get("ruled",[])+[k]
+  honor(p,20*(1+p.age))
  p.lock=turn+TENURE
  p.gov_offer=[]
  p.policies=p.policies.slice(0,policy_slots(p))
@@ -4501,7 +4538,7 @@ func change_gov(k):
 func keep_gov():
  p.gov_offer=[]
 
-func policy_window():return turn<=p.get("policy_free",0)
+func policy_window():return turn<=p.get("policy_free",0) or Creeds.has(self,p,"edicts")
 
 ## Rewrite policies early: all slots open for the rest of the turn, at a price.
 func open_policies():
@@ -4520,7 +4557,7 @@ func open_policies():
 func policy_past(k, f = null): return era_of((f if f else p).age) >= era_of(address(POLICIES[k][0])[0]) + 2
 func policy_open(k, f = null): return has(POLICIES[k][0], f if f else p) and not policy_past(k, f)
 func retire_policies(f):
- var gone = f.get("policies", []).filter(func(k): return not POLICIES.has(k) or policy_past(k, f))
+ var gone = f.get("policies", []).filter(func(k): return not POLICIES.has(k) or policy_past(k, f) and not Creeds.has(self, f, "stele"))
  if gone.is_empty(): return
  f.policies = f.policies.filter(func(k): return k not in gone)
  f.policy_free = maxi(f.get("policy_free", 0), turn + 1)
@@ -4532,10 +4569,12 @@ func policy(k):
  if policy_past(k) and k not in p.policies:return "%s belongs to another age"%k
  if not policy_window():return "Policies are settled until a new one is learned"
  if k in p.policies:
+  if Creeds.has(self,p,"stele"):return "Laws in stone can never be dropped"
   p.policies.erase(k)
   return ""
  # What contradicts the new policy makes way for it.
  var foes=policy_foes(k).filter(func(q):return q in p.policies)
+ if foes and Creeds.has(self,p,"stele"):return "%s is set in stone and forbids it"%foes[0]
  if p.policies.size()-foes.size()>=policy_slots(p):return "Every slot is in use. Remove a policy first."
  for q in foes:
   p.policies.erase(q)
@@ -4544,18 +4583,37 @@ func policy(k):
  return ""
 func policy_foes(k):return POLICY_FOES.filter(func(r):return k in r).map(func(r):return r[1] if r[0]==k else r[0])
 
-## A rival takes the newest policies it knows, but only those that suit it: colonial law with colonies to rule, and gates
-## shut only by those who would rather be left alone.
+## A computer people weighs what every policy it knows would bring its cities today, and takes the best: colonial law only
+## with colonies to rule, and gates shut only by those who would rather be left alone.
+const AIMS={"Scientific":"sci","Cultural":"cult","Economic":"gold","Domination":"prod","Religious":"cult"}
 func ai_policies():
  var far=Colonies.held(self,p).size()
  var fits={"Mercantilism":far>=2,"Colonial charters":far>=1}
  for k in OPEN_GATES:fits[k]=false
  for k in SHUT_GATES:fits[k]=Temperament.kind(p)=="Isolationist"
- var known=POLICIES.keys().filter(func(k):return policy_open(k) and fits.get(k,true))
- known.reverse()
- var out=[]
- for k in known.filter(func(k):return fits.has(k))+known.filter(func(k):return not fits.has(k)):
-  if out.size()<policy_slots(p) and not out.any(func(q):return q in policy_foes(k)):out.append(k)
+ var home=towns(p.id)
+ var made=home.map(func(c):return income(c))
+ var aim=AIMS.get(Rival.plan(self,p),"")
+ var worth={}
+ for k in POLICIES:
+  if not policy_open(k) or not fits.get(k,true):continue
+  # What its second line adds grows with the age it comes from.
+  var n=(2.0+address(POLICIES[k][0])[0])*home.size()+500.0*int(fits.has(k))
+  for key in POLICIES[k][2]:
+   var much=POLICIES[k][2][key]
+   if "%" in key:
+    var i=Creeds.KEYS.find(key.get_slice("%",0))
+    var when=key.get_slice("%",1)
+    for j in home.size():
+     if Gifts.holds(self,home[j],when):n+=much*0.01*maxf(0.0,made[j][i]+(home[j].pop*2 if i==0 else 0))*(1.6 if key.begins_with(aim) and aim else 1.0)
+   else:n+=much*home.size()*{"pow":1.5 if p.war else 0.4,"health":0.3,"loyal":2.0,"supply":1.0}.get(key,1.0)
+  worth[k]=n
+ var known=worth.keys()
+ known.sort_custom(func(a,b):return worth[a]>worth[b])
+ # What is set in stone stays where it is.
+ var out=p.policies.duplicate() if Creeds.has(self,p,"stele") else []
+ for k in known:
+  if k not in out and out.size()<policy_slots(p) and not out.any(func(q):return q in policy_foes(k)):out.append(k)
  return out
 
 ## Send a mission to a body in the star system. Launch windows add a wait before departure.
@@ -4889,10 +4947,9 @@ func standings(f):
  var holds = holy_cities(f.id).any(func(c): return c.owner == f.id)
  var rel = clamp(0.8 * faith_share / Life.DATA.faith_share + 0.2 * minf(1.0, float(faith_civs.size()) / Life.DATA.faith_peoples), 0.0, 1.0) if f.faith else 0.0
  var wealth = f.stock.Gold + f.bank
- var total = 0
- for x in players: total += x.stock.Gold + x.bank
- var wealth_share = float(wealth) / max(1, total)
- var eco = clamp(0.4 * wealth_share / Life.DATA.economic_share + 0.3 * min(1.0, float(wealth) / Life.DATA.wealth) + 0.3 * min(1, f.routes.size()), 0.0, 1.0)
+ var goal = Life.fortune(self)
+ var wealth_share = Life.share(self, f)
+ var eco = clamp(0.4 * wealth_share / Life.DATA.economic_share + 0.3 * min(1.0, float(wealth) / goal) + 0.3 * min(1, f.routes.size()), 0.0, 1.0)
  var launched = Projects.ROAD.filter(func(k): return k in f.projects).size()
  var sci = clamp(0.8 * launched / 6.0 + 0.2 * f.tech.size() / float(lore.order.size()), 0.0, 1.0)
  var backing = statecraft.support(self, f)
@@ -4901,7 +4958,7 @@ func standings(f):
   ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals" % [int(pop_share * 100), held, crowns], mine.size() >= 4 and held >= crowns, "Dominion"],
   ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= WORLD_AGE and everyone.size() >= 12 and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
   ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   take a holy city of your faith"]) if f.faith else "Found a faith with a great prophet", f.age >= WORLD_AGE and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= 12, "Faith of the world"],
-  ["Economic", eco, "%d%% of world wealth   ·   %d gold   ·   %d routes" % [int(wealth_share * 100), wealth, f.routes.size()], f.age >= WORLD_AGE and wealth_share >= Life.DATA.economic_share and wealth >= Life.DATA.wealth and f.routes.size() >= 1, "Economic hegemony"],
+  ["Economic", eco, "earns %d%% of the world's gold   ·   %d of %d gold saved   ·   %d routes" % [int(wealth_share * 100), wealth, goal, f.routes.size()], f.age >= WORLD_AGE and wealth_share >= Life.DATA.economic_share and wealth >= goal and f.routes.size() >= 1, "Economic hegemony"],
   ["Scientific", sci, "%d of 6 space projects   ·   %d technologies" % [launched, f.tech.size()], "Exodus" in f.projects, "Galactic exodus"],
   ["Diplomatic", dip, "%d%% of council votes lean your way   ·   win a world election with more than half" % int(backing * 100), f.get("elected", false), "League of nations"]]
 
@@ -5436,8 +5493,11 @@ func finish_player():
  Economy.turn(self, p)
  Ledger.turn(self, p)
  Stocks.turn(self, p)
+ var before = p.stock.Gold
  for c in towns(p.id): tick_city(c)
  var purse = Money.flow(self, p)
+ # What a people earns is remembered as the average of its last turns.
+ p.takings = lerpf(p.get("takings", 0.0), maxf(0.0, p.stock.Gold - before + purse), 0.2)
  p.stock.Gold = maxi(0, p.stock.Gold + purse)
  act("earn", maxi(0, int(purse)))
  act("science", science())

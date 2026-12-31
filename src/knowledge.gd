@@ -279,7 +279,7 @@ func done(f, name): return clampf(f.get("study", {}).get(name, 0.0) / price(name
 func begun(f, name): return f.get("study", {}).has(name)
 func turns(sim, f, name): return maxi(1, ceili((1.0 - done(f, name)) * price(name) / pace(sim, f, name) - 0.001))
 ## The science that can go into it in one turn.
-func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name))
+func pace(sim, f, name): return minf(output(sim, f), price(name) / least(sim, name)) * sim.Creeds.learns(sim, f, name)
 
 ## Open the books on a discovery. What has been learned of it is kept, however often the goal changes.
 func begin(_sim, f, name):
@@ -343,7 +343,7 @@ func advance(sim, f):
  # What scholars cannot use at once goes over to the next turn, up to a turn's worth.
  var pool = output(sim, f) + f.get("knowledge", 0.0)
  var used = minf(pool, price(goal) / least(sim, goal))
- f.study[goal] += used
+ f.study[goal] += used * sim.Creeds.learns(sim, f, goal)
  helped(sim, f, goal)
  f.knowledge = minf(output(sim, f), pool - used)
  if done(f, goal) >= 0.999:

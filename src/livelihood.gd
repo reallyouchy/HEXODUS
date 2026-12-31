@@ -14,9 +14,9 @@ const DATA = {
  "travel": {"Sea": 1, "River": 2, "Road": 5, "Land": 20}, "freight_scale": 0.018,
  "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
- "reserve_gold": 195, "patronage": 0.32, "culture_cost": 12,
+ "reserve_gold": 200, "reserve_age": 100, "patronage": 0.08, "culture_cost": 12, "court": 18.0, "dearer": 0.6, "fortune": 3,
  "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
- "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.42, "first_claim": 148,
+ "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.5, "first_claim": 148,
  "wear": 0.8, "recover": 2.0, "advantage": 1.4, "invasion": 15.0, "bonus": 0.09
 }
 
@@ -99,7 +99,7 @@ static func rates(sim, c, net): return parts(facts(sim, c, net)).map(total)
 ## The people of a rival grow faster the harder the game, whenever births outrun deaths.
 static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
 ## The people born less those who die in a turn.
-static func gain(sim, c, v): return c.pop * (v[0] - v[1]) * spur(sim, c, v[0] - v[1]) / 100.0
+static func gain(sim, c, v): return c.pop * (v[0] - v[1]) * spur(sim, c, v[0] - v[1]) / 100.0 * (2.0 if v[0] > v[1] and c.owner < sim.players.size() and sim.Creeds.has(sim, sim.players[c.owner], "barays") else 1.0)
 ## The residents of a place with the share of the next one, after whatever came or went since the last count.
 static func folk(c): return c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
 static func count(c, people):
@@ -197,25 +197,43 @@ static func pay(sim):
  var f = sim.p
  f.weariness = clampf(f.get("weariness", 0.0) + (DATA.wear if f.war.any(func(w): return w < sim.players.size()) else -DATA.recover * (1 + sim.Boons.rule(sim, f, "rest"))), 0.0, DATA.exhaustion)
  if not sim.has("Currency"): return
- var cost = DATA.unit * sim.troops(f.id).size()
- for c in sim.towns(f.id):
+ # Everything a people keeps grows dearer with every age it reaches.
+ var dear = 1.0 + DATA.dearer * f.age
+ var bills = {"Troops": 0.0, "Buildings": 0.0, "Wages": 0.0, "Court": 0.0, "Freight": 0.0, "Patronage": 0.0}
+ for u in sim.troops(f.id): if not (sim.Creeds.has(sim, f, "saddle") and sim.Gifts.group(sim, u.kind, "mounted")): bills.Troops += DATA.unit * dear
+ var home = sim.towns(f.id)
+ for c in home:
   var staff = mini(c.built.size(), int(c.pop / 3.0))
-  c.wages = DATA.wage * staff
-  c.maintenance = DATA.building * c.built.size()
-  cost += c.maintenance + c.wages
+  c.wages = DATA.wage * staff * dear
+  c.maintenance = DATA.building * c.built.size() * dear
+  bills.Buildings += c.maintenance
+  bills.Wages += c.wages
+ bills.Court = court(sim, f) * f.get("takings", 0.0)
  f.freight = 0.0
  for l in f.lanes:
   if not l.raided:
    l.cost = freight(sim, l.path) * 0.5
    f.freight += l.cost * DATA.freight_scale
- f.expenses = roundi(cost + f.freight)
+ bills.Freight = f.freight
+ f.expenses = roundi(bills.values().reduce(func(a, b): return a + b, 0.0))
  f.stock.Gold = maxi(0, f.stock.Gold - f.expenses)
+ # Gold that lies idle finds its way to painters, builders and cousins of the ruler. What is kept in a bank does not.
+ var grants = floori(idle(f) * DATA.patronage / DATA.culture_cost)
+ bills.Patronage = grants * DATA.culture_cost
+ f.stock.Gold -= grants * DATA.culture_cost
+ sim.honor(f, int(sqrt(grants) * 2.0))
+ f.bills = bills
 
-
- if f.id >= sim.humans:
-  var grants = floori(maxi(0, f.stock.Gold - DATA.reserve_gold) * DATA.patronage / DATA.culture_cost)
-  f.stock.Gold -= grants * DATA.culture_cost
-  sim.honor(f, grants)
+## Gold a treasury holds beyond what a people of its age needs at hand.
+static func reserve(f): return DATA.reserve_gold + DATA.reserve_age * f.age
+static func idle(f): return maxi(0, f.stock.Gold - reserve(f))
+## The share of its earnings a people spends on ruling its cities. Every further city adds to it.
+static func court(sim, f):
+ var n = maxi(0, sim.towns(f.id).size() - 1)
+ return n / (n + DATA.court)
+## A people's share of all the gold the world earns, and the savings that would make it the richest there is.
+static func share(sim, f): return f.get("takings", 0.0) / maxf(1.0, sim.players.reduce(func(n, x): return n + x.get("takings", 0.0), 0.0))
+static func fortune(sim): return maxi(DATA.wealth, int(DATA.fortune * sim.players.reduce(func(n, x): return n + x.get("takings", 0.0), 0.0)))
 
 static func loss(sim, u):
  var t = sim.world.tiles[u.at]

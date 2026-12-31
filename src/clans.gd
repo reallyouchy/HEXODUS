@@ -412,7 +412,7 @@ static func choices(sim, f, post):
  return out
 
 ## Relations a city state asks for before it swears.
-static func bar(sim, f): return 25 if Gifts.can(sim, f, "sworn") else 45
+static func bar(sim, f): return 20 if sim.Creeds.has(sim, f, "satraps") else (25 if Gifts.can(sim, f, "sworn") else 45)
 static func id_of(f): return f.id
 static func court_price(f): return 25 + 10 * f.age
 

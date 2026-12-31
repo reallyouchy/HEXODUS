@@ -737,9 +737,10 @@ func setup_civilization(d):
  ui.txt(portrait, row[1], 23, 117, 270, 32, 22, Color.WHITE)
  ui.block(card, 2, 178, 584, 2, accent)
  ui.txt(card, sim.Civics.TITLES[index].to_upper(), 22, 185, 545, 24, 14, ui.GOLD)
- ui.txt(card, sim.Civics.STYLES[index], 22, 206, 544, 24, 16, ui.TEXT)
- var all = ui.txt(card, row[3], 22, 229, 544, 36, 11, ui.MUTED, false, 0, true)
- all.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ # The rule nobody else plays by comes first. What it adds to that is told in small print, and in full on hover.
+ var creed = ui.txt(card, sim.Creeds.text(index), 22, 206, 544, 38, 14, ui.TEXT, false, 0, true)
+ creed.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+ var all = ui.txt(card, sim.Gifts.words("CIVS", index), 22, 246, 544, 18, 11, ui.MUTED)
  all.clip_text = true
  all.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
  all.tooltip_text = row[3].replace(". ", "\n")
@@ -7384,14 +7385,15 @@ func leader_sheet(d, row, lift = 0):
  ui.txt(d, row[0] + "   ·   " + row[2], 68, h - 286 - lift, 900, 28, 18, ui.GOLD, false, 0)
  var u = sim.UNITS.get(row[4], [])
  var b = sim.BUILD.get(row[5], [])
- var cards = [["CIVILIZATION BONUS", row[3]], ["UNIQUE UNIT   ·   " + row[4], ("Power %d   ·   Moves %d   ·   Unlocked by %s" % [u[2], u[4], u[0]]) if u.size() > 3 else ""], ["UNIQUE STRUCTURE   ·   " + row[5], ("%s   ·   Unlocked by %s" % [b[2], b[0]]) if b.size() > 2 else ""]]
+ var cards = [["THEIR OWN RULE", row[3]], ["UNIQUE UNIT   ·   " + row[4], ("Power %d   ·   Moves %d   ·   Unlocked by %s" % [u[2], u[4], u[0]]) if u.size() > 3 else ""], ["UNIQUE STRUCTURE   ·   " + row[5], ("%s   ·   Unlocked by %s" % [b[2], b[0]]) if b.size() > 2 else ""]]
  for i in 3:
   var card = ui.panel(d, 68 + i * 440, h - 236 - lift, 420, 150, Color("12383bd8"), ui.LINE)
   ui.block(card, 0, 0, 420, 4, Color(row[7]))
   if i == 0:
-   ui.txt(card, cards[i][0], 18, 16, 390, 24, 14, ui.GOLD)
-   ui.txt(card, sim.Civics.STYLES[who], 18, 36, 390, 24, 15, ui.PALE)
-   ui.txt(card, cards[i][1], 18, 60, 390, 86, 11, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+   ui.txt(card, cards[i][0], 18, 12, 390, 22, 13, ui.GOLD)
+   ui.txt(card, sim.Creeds.ROWS[who][1], 18, 32, 390, 34, 20, ui.PALE, true)
+   ui.txt(card, sim.Creeds.ROWS[who][2], 18, 66, 390, 44, 14, ui.TEXT, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
+   ui.txt(card, sim.Gifts.words("CIVS", who), 18, 110, 390, 36, 11, ui.MUTED, false, 0, true).vertical_alignment = VERTICAL_ALIGNMENT_TOP
    continue
   signature(card, row, i - 1, 10, 13, 128)
   var label = cards[i][0].split("   ·   ")
