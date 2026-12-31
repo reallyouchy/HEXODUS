@@ -38,6 +38,21 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.66.0
+
+- **Every age lasts as long as the others.** 40 turns in an ordinary game, 20, 30 or 60 if you choose so. A game can begin in any age and be won in any age. The usual one runs from the Stone Age to the Planetary Age: its paths to victory open on turn 510, and the last turn is 540.
+- **A slower start.** Life is hard before better tools ease it, so towns and peoples stay small for longer. Half of the people of a camp that breaks up reach your other settlements, the others are lost. How many towns a ruler can hold together grows with what the people know.
+- **Loyalty and happiness are harder to keep.** What binds a city to you is slow to build and what turns it against you works fast.
+- **Free cities** that nobody wins over for 24 turns become city states.
+- **Stone Age camps** stay longer for every structure they raise, also the same one twice, and for their projects.
+- **Seasons.** Winter in mild and cold countries and the dry season in the tropics give much less food, the autumn more. Stores, wells and cold rooms make good a part of it.
+- **Trade tours.** Half as many routes, but one merchant trades with the cities along the way as well.
+- **An ice age at the start.** The Stone Age opens under ice, with a low sea and land bridges. It ends as the peoples come to the New Stone Age. Every later age has one spell of weather, industry warms the world and melts the caps, and from the Planetary Age whoever finishes Atmospheric cooling sets the climate. The Environment menu shows all of it.
+- **Dry feet.** Buildings keep out of rivers, lakes, wetlands and oases. Floodwalls join up, and sea walls are modern concrete. Buildings, people and carts change their look with the ages.
+- **Alien water** has banks in the colors of its world.
+- **New icons, clearer panels.** Point at a figure in the top bar to see where it comes from. The + button leaves the production list open.
+- **Borders** show both colors of a people, the first inside and the second outside. Governed cities, colonies, puppets, vassals and city states under a suzerain have dotted borders. The map options can turn all borders off.
+
 ## New in 0.65.0
 
 - **Hunter-gatherers fight.** They have 150 health and three moves, can attack enemy units and raiders in the open, and share a tile with a merchant, another civilian or soldiers. They still storm no settlement. A band that is beaten is gone, even the last one.
@@ -519,7 +534,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 
 ## How to win
 
-In a game of 480 turns no path decides the game before turn 432, when the calendar reaches the Stellar Age, unless you chose another age in the game setup. Culture, religion, economy and diplomacy also ask that your people live on another world. Only a people left alone in the world wins sooner.
+In an ordinary game no path decides the game before turn 510, when three quarters of the Planetary Age are over, unless you chose another age in the game setup. From the Planetary Age on, culture, religion, economy and diplomacy also ask that your people live beyond the home world. Only a people left alone in the world wins sooner.
 
 - **Galactic exodus** — build a launch pad, then complete the Satellite, Spacewalk, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.

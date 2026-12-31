@@ -56,6 +56,8 @@ static func mean_age(sim) -> float:
  return sum / maxi(1, n)
 
 static func spell(sim) -> Array: return SPELLS.get(int(book(sim).get("spell", [-1])[0]), [])
+## A game of longer or shorter ages has longer or shorter spells, so that each stays within its age.
+static func lasts(sim, a) -> int: return maxi(3, roundi(SPELLS[a][3] * sim.breadth()))
 static func spell_left(sim) -> int: return maxi(0, int(book(sim).get("spell", [0, 0])[1]) - sim.turn)
 static func icy(sim) -> bool: return book(sim).nature < -0.75
 static func natural(sim) -> float: return book(sim).nature + (spell(sim)[2] if spell(sim) else 0.0)
@@ -123,7 +125,7 @@ static func wake(sim):
 static func play_round(sim):
  var b = book(sim)
  var was = b.nature
- b.nature = move_toward(b.nature, goal(sim), 0.22)
+ b.nature = move_toward(b.nature, goal(sim), 0.22 / maxf(0.2, sim.breadth()))
  if was < -0.75 and b.nature >= -0.75: tell(sim, "The glacial period is over   ·   the ice draws back to the poles, new country lies open, and the sea closes over the land bridges")
  elif was <= GLACIAL + 0.1 and b.nature > GLACIAL + 0.1: tell(sim, "The world grows warmer   ·   the great ice has begun to melt")
  if b.has("spell") and sim.turn >= b.spell[1]:
@@ -138,10 +140,10 @@ static func play_round(sim):
     b.since = sim.turn
    # An age is some turns old before its weather turns, and one that went by unseen keeps its weather to itself.
    for a in SPELLS:
-    if a != at or a in b.done or sim.turn < b.since + SETTLE: continue
+    if a != at or a in b.done or sim.turn < b.since + SETTLE * sim.breadth(): continue
     b.done.append(a)
-    b.spell = [a, sim.turn + SPELLS[a][3]]
-    tell(sim, "%s   ·   %s, for %d turns" % [SPELLS[a][0], SPELLS[a][1], SPELLS[a][3]])
+    b.spell = [a, sim.turn + lasts(sim, a)]
+    tell(sim, "%s   ·   %s, for %d turns" % [SPELLS[a][0], SPELLS[a][1], lasts(sim, a)])
     break
  else: b.erase("spell")
  wake(sim)

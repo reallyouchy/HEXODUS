@@ -37,9 +37,13 @@ static func season_share(sim, c):
  var t = sim.world.tiles[c.at]
  var v = YEAR[zone(t)][sim.Almanac.season(sim.turn, t.p.y)]
  return v if v >= 1.0 or c.owner >= sim.players.size() else 1.0 - (1.0 - v) * (1.0 - larder(sim, sim.players[c.owner], c))
-static func season_food(sim, c, fields):
+## `taken` is what a cold or dry spell of the climate has already cost these fields (see epochs.gd). Winter in a cold spell and the
+## dry season in a dry one are the same want twice over, so only the greater of the two is felt.
+static func season_food(sim, c, fields, taken = 0):
  if fields <= 0 or t_domed(sim, c): return 0
- return roundi(fields * (season_share(sim, c) - 1.0))
+ var lean = season_share(sim, c) - 1.0
+ if lean < 0.0 and taken < 0 and sim.society.harvest == ("dry" if zone(sim.world.tiles[c.at]) == "tropic" else "cold"): return mini(0, roundi((fields - taken) * lean) - taken)
+ return roundi(fields * lean)
 static func t_domed(sim, c): return sim.world.tiles[c.at].get("domed", false)
 static func season_name(sim, c):
  var t = sim.world.tiles[c.at]

@@ -670,7 +670,9 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
   units = units.filter(func(u): return u.owner != f.id)
  Boons.reserve(self)
  Scenario.begin(self)
- Climate.Epochs.dawn(self)
+ # A campaign that begins in a later age finds its peoples settled before the climate of that age is laid over the land.
+ var late = int(options.begin) > 0 or int(options.outset) > 0
+ if not late: Climate.Epochs.dawn(self)
  Wildlife.populate(self)
  # On a small island there is nowhere to run, so no beast of prey waits beside the first fire of a people that begins on one.
  for f in players:
@@ -678,6 +680,7 @@ func setup(s, civ, human_count, pace = 1, opts = {}):
  active = 0
  p = players[0]
  Outset.begin(self)
+ if late: Climate.Epochs.dawn(self)
 
 ## With true-time starts a people enters history when it did in ours. The game opens in the first
 ## player's own era; those who come later arrive with what the world already knows.
@@ -2434,11 +2437,14 @@ func earn(c, worked = null):
  # A besieged city cannot reach its fields.
  var cut = Siege.besieged(self, c)
  var fields = 0
+ var taken = 0
  for i in worked:
   var extra = Works.yields(self, world.tiles[i], f)
   if not cut or i == c.at:
    food += food_yield(world.tiles[i]) + extra[0]
-   if not world.tiles[i].water: fields += food_yield(world.tiles[i]) + extra[0]
+   if not world.tiles[i].water:
+    fields += food_yield(world.tiles[i]) + extra[0]
+    if society.harvest: taken += mini(0, Climate.Epochs.harvest(self, world.tiles[i]))
   prod += extra[1]
   gold += extra[2]
   sc += extra[3]
@@ -2455,7 +2461,7 @@ func earn(c, worked = null):
    sc += by[3] * more
    cult += by[4] * more
  # The year is felt in the fields and on the hunt: plenty at the harvest, little in winter and in the dry months.
- food += Seasons.season_food(self, c, fields)
+ food += Seasons.season_food(self, c, fields, taken)
  var center = c.get("urban", []).size()
  prod += 4 * center + 6 * c.get("merged", []).size()
  gold += 4 * center + 6 * c.get("merged", []).size()
