@@ -40,7 +40,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in 0.65.0: the opening, the dates and space
 
-- **A people's last band is never wiped out by beasts or raiders.** It scatters, comes together again nearby with 25 health, and whatever fell on it leaves people alone for six turns. This holds for you and for every rival, as long as there is no settlement and no other band.
+- **Hunter-gatherers fight.** They have 150 health and three moves, can attack enemy units and raiders in the open, and share a tile with a merchant, another civilian or soldiers. They still storm no settlement. A band that is beaten is gone, even the last one.
+- **A camp that breaks up leaves no unit.** Send its people out as hunter-gatherers before that. The game warns you when a camp is your last hope.
+- **Wild animals see two tiles, not five.** Once you are farther away they leave you alone.
 - **Rivals find their feet.** Their bands keep away from predators, go into camp before it is too late, and never walk to the same ground twice over.
 - **Ahead of its time.** A technology of an age that the calendar has not come to takes longer, the more so the further off that age is. Up to ten turns ahead cost nothing. One that others hand over whole waits until its time is near, and a great scientist gives half of it. The research list shows such technologies in gold, and their tips say how much longer they take and until when.
 - **Choose when wins open.** The Game tab of a new game has a row for it: from the Planetary Age (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). In the Planetary Age it is enough to take over the home world. From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. A saved game from before opens with Planetary.
@@ -114,7 +116,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **New games.** Rivals are drawn at random unless you name them.
 - **Knowledge tree.** No discovery asks for something its other requirement already needs, and every branch before the future ages leads on. Construction runs through masonry, geometry, engineering, architecture and steel to megastructures.
-- **Camps** turn back into a band of hunter-gatherers when they break up. Hunter-gatherers cost 8.
+- **Camps** turned back into a band of hunter-gatherers when they broke up. That ended in 0.65.0. Hunter-gatherers cost 8.
 - **At sea.** Embarked units move twice as far. Before Sailing they paddle a single canoe; the peoples of the Pacific sail double canoes from the start.
 - **Leaders** no longer replay their entrance each time you press a button. Each stands, talks, agrees and disagrees in a way of their own for war, hostility, neutrality and friendship. After a first meeting the game goes on by itself.
 - **Patrol and Explore.** Combat units can patrol the territory they stand in and fight whoever enters it. Scouts can explore on their own.

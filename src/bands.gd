@@ -31,27 +31,11 @@ static func bury(sim):
   f.war.clear()
   f.allies.clear()
 
-# ---- the last band of a people, and how the computer leads its own
-## The last founders of a people without a hearth are never wiped out by beasts or raiders. They scatter with a few wounds and
-## come together again a little way off, and whoever fell on them has had enough for some turns.
-const REST = 6
-static func last_hope(sim, u): return founder(u) and sim.towns(u.owner).is_empty() and sim.troops(u.owner).filter(founder).size() < 2
-static func scatter(sim, u, b):
- u.hp = 25
- b.sated = sim.turn + REST
- var ways = sim.world.patch(u.at, 3).filter(func(i): return sim.world.near(i, b.at) > 1.6 and sim.Wildlife.open(sim, i) and sim.world.tiles[i].owner in [-1, u.owner])
- if ways:
-  # Good hunting first, and not beside the next pack.
-  var worth = func(i): return sim.food_yield(sim.world.tiles[i]) + 3.0 * minf(2.0, danger(sim, u, i))
-  u.at = ways.reduce(func(x, y): return y if worth.call(y) > worth.call(x) else x)
-  u.erase("path")
-  sim.see_unit(sim.players[u.owner], u)
- sim.log_event(u.owner, "%s scattered your last band   ·   the survivors come together again nearby" % sim.Wildlife.cap(sim.Wildlife.named(b)), u.at)
-
+# ---- how the computer leads its bands
 ## How far the nearest predator or raider is that this people can see.
 static func danger(sim, u, at):
  var d = 9.0
- for b in sim.beasts: if b.kind != sim.Hordes.CAMP and sim.Wildlife.KINDS[b.kind][5] in ["hunt", "raid"] and b.get("sated", -1) <= sim.turn and (b.at in sim.players[u.owner].vision or sim.world.near(b.at, u.at) < 2.5): d = minf(d, sim.world.near(b.at, at))
+ for b in sim.beasts: if b.kind != sim.Hordes.CAMP and sim.Wildlife.KINDS[b.kind][5] in ["hunt", "raid"] and (b.at in sim.players[u.owner].vision or sim.world.near(b.at, u.at) < 2.5): d = minf(d, sim.world.near(b.at, at))
  return d
 
 ## Ground that another band of the same people is already on its way to.
@@ -73,9 +57,16 @@ static func lead(sim, f, u):
  elif sim.has("Fire"):
   if not u.has("set_out"): u.set_out = sim.turn
   if (sim.turn - u.set_out >= SEARCH or near < 2.6) and fair(sim, u.at) and sim.found(u) == "": return
+ # A lone merchant, or a hurt company at war with us, is worth a blow.
+ if u.hp > 80:
+  for j in W.tiles[u.at].adj:
+   var foe = sim.prey(u, j)
+   if foe == null: continue
+   var cast = sim.Warfare.forecast(sim, u, foe, false)
+   if (sim.civilian(foe) or cast[0] >= cast[1] or cast[0] >= foe.hp) and sim.attack(u, foe, false) == "": return
  if near < 2.6 and (u.hp < 90 or not sim.has("Stone Tools")):
   retreat(sim, f, u)
-  if u in sim.units and u.mp > 0 and u.hp < 100: sim.harvest(u)
+  if u in sim.units and u.mp > 0 and u.hp < sim.full_hp(u): sim.harvest(u)
   return
  var game = W.tiles[u.at].adj.map(func(i): return sim.beast_at(i)).filter(func(b): return b != null and (sim.Wildlife.KINDS[b.kind][5] == "flee" or u.hp > 80))
  if game and u.hp > 55 and mine:
@@ -153,17 +144,17 @@ static func words(out): return ", ".join(out.keys().map(func(k): return "+%d %s"
 static func plan(sim, u):
  var t = sim.world.tiles[u.at]
  if sim.gathered(u.at): return ["Already gathered here", false, "This ground needs time to recover. Move on to fresh ground."]
- var heal = mini(100 - u.hp, sim.forage_heal(t))
+ var heal = mini(sim.full_hp(u) - u.hp, sim.forage_heal(t))
  if heal > 0: return ["Hunt and gather to heal", true, "Heals %d HP from %d food on this tile. Takes the rest of the turn." % [heal, sim.food_yield(t)]]
  var c = city_of(sim, u)
- if c == null: return ["Hunt and gather", false, "The band is in full health. In your own territory it can gather for a city instead."] if u.hp >= 100 else ["Nothing to gather here", false, "No food on this tile."]
+ if c == null: return ["Hunt and gather", false, "The band is in full health. In your own territory it can gather for a city instead."] if u.hp >= sim.full_hp(u) else ["Nothing to gather here", false, "No food on this tile."]
  var got = spoils(sim, u)
  if got.is_empty(): return ["Nothing to gather here", false, "This ground yields nothing."]
  return ["Gather for " + c.name, true, "Brings %s to %s. Takes the rest of the turn." % [words(got), c.name]]
 
 static func gather(sim, u):
  var c = city_of(sim, u)
- if c == null: return "The band is in full health" if u.hp >= 100 else "Nothing to gather here"
+ if c == null: return "The band is in full health" if u.hp >= sim.full_hp(u) else "Nothing to gather here"
  var got = spoils(sim, u)
  if got.is_empty(): return "Nothing to gather here"
  var f = sim.players[u.owner]
@@ -208,7 +199,7 @@ static func card(sim, group, mover):
  var title = sim.unit_name(u)
  if title != u.kind and not title.begins_with(u.kind): rows.append(["Unit", sim.title(u.kind), null])
  rows.append(["Owner", "Yours" if mine else sim.label(u.owner) + ("  ·  at war with you" if u.owner in sim.p.war else ""), sim.tone(u.owner).lightened(0.35)])
- rows.append(["Health", "%d of 100" % u.hp, null])
+ rows.append(["Health", "%d of %d" % [u.hp, sim.full_hp(u)], null])
  if sim.UNITS[u.kind][2] > 0: rows.append(["Strength", str(roundi(sim.Warfare.strength(sim, u))) + ("  ·  range %d" % sim.Warfare.reach(sim, u) if sim.Warfare.reach(sim, u) > 1 else ""), null])
  if mine: rows.append(["Moves", "%d of %d" % [u.mp, sim.pace(u)], null])
  rows.append(["Status", "  ·  ".join(state(sim, u)), null])

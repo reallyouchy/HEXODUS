@@ -1,5 +1,5 @@
 extends SceneTree
-## The opening and the pace of 0.65: a people's last band is never wiped out, nobody outruns their time by much, and the
+## The opening and the pace of 0.65: hunter-gatherers fight and can be lost, nobody outruns their time by much, and the
 ## home world alone no longer wins a game.
 var bad = 0
 func _init(): call_deferred("run")
@@ -13,20 +13,52 @@ func game(limit = 480, pace = 1):
 	return s
 func run():
 	var s = game()
-	# A predator that would kill the only band scatters it instead, and leaves it alone for a while.
+	# A last band can fall, and a camp that breaks up leaves nobody behind.
 	var u = s.troops(0).filter(s.Bands.founder)[0]
 	u.hp = 1
 	var spot = s.world.tiles[u.at].adj.filter(func(i): return s.Wildlife.open(s, i))[0]
-	var b = s.Wildlife.add(s, "Bear", spot)
-	var rng = RandomNumberGenerator.new()
-	s.Wildlife.maul(s, b, u, rng)
-	check(u in s.units and u.hp == 25 and not s.eliminated(s.players[0]), "the last band lives")
-	check(b.sated > s.turn and s.world.near(u.at, b.at) > 1.5, "and gets away")
-	# With a second band out there, one can be lost.
-	s.spawn(0, "Hunter-gatherer", u.at)
-	u.hp = 1
-	s.Wildlife.maul(s, b, u, rng)
-	check(u not in s.units, "a band that is not the last can fall")
+	s.Wildlife.maul(s, s.Wildlife.add(s, "Bear", spot), u, RandomNumberGenerator.new())
+	check(u not in s.units, "a last band can fall")
+	# Predators see two tiles and no farther.
+	var q = game()
+	var o = q.troops(0).filter(q.Bands.founder)[0]
+	q.units = [o]
+	q.turn = 9
+	for far in [2, 4]:
+		var spots = range(q.world.tiles.size()).filter(func(i): return absf(q.world.near(i, o.at) - far) < 0.35 and q.Wildlife.open(q, i))
+		var nearer = 0
+		for n in 12:
+			q.beasts = []
+			var b = q.Wildlife.add(q, "Dire wolves", spots[n % spots.size()])
+			var was = q.world.near(b.at, o.at)
+			q.turn += 1
+			q.Wildlife.play_round(q)
+			nearer += int(q.world.near(b.at, o.at) < was - 0.3)
+		print("from %d tiles: nearer %d of 12" % [far, nearer])
+		check(nearer >= 6 if far == 2 else nearer <= 4, "sight at %d tiles" % far)
+	var e = game()
+	e.p.tech.append("Fire")
+	check(e.found(e.troops(0).filter(e.Bands.founder)[0]) == "", "a camp")
+	e.turn += 40
+	e.break_camps()
+	check(e.towns(0).is_empty() and e.troops(0).is_empty(), "no band after a camp")
+	# Hunter-gatherers: hardier, quicker, able to fight units and to walk with a merchant.
+	var g = game()
+	var h = g.troops(0).filter(g.Bands.founder)[0]
+	check(h.hp == 150 and g.moves(0, "Hunter-gatherer") == 3, "hardier and quicker")
+	var m = g.spawn(0, "Merchant", h.at)
+	check(g.Siege.mate(g, h, h.at) == null and g.unit_at(h.at) == h, "one tile holds a band and a merchant")
+	var next = g.world.tiles[h.at].adj.filter(func(i): return g.can_move(h, i))[0]
+	var foe = g.spawn(1, "Hunter-gatherer", next)
+	foe.hp = 5
+	g.players[0].war = [1]
+	g.players[1].war = [0]
+	g.refresh_vision(g.p)
+	check(g.prey(h, next) == foe and g.step(h, next) == "" and foe not in g.units, "a beaten band is gone, not led away")
+	var trader = g.spawn(1, "Merchant", g.world.tiles[h.at].adj.filter(func(i): return g.can_move(h, i))[0])
+	h.mp = 3
+	g.refresh_vision(g.p)
+	check(g.step(h, trader.at) == "" and trader.owner == 0, "and it takes a merchant")
 	# A discovery ahead of its time takes longer, and less so as its age comes nearer.
 	var L = s.lore
 	s.turn = 200
@@ -58,6 +90,6 @@ func run():
 		check(s.age_at(s.claim_turn()) == k and s.reaches(f, "Cultural") == (k == 12), "wins open in age %d" % k)
 	s.options.erase("win_age")
 	check(s.claim_turn() == turns[0], "an old save opens with Planetary")
-	print(turns)
+
 	print("PASS openings" if bad == 0 else "ERROR: %d failed" % bad)
 	quit(int(bad > 0))

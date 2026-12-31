@@ -15,7 +15,8 @@ const REVOLT = 3
 static func slot(sim, u):
  if u.has("trade") or u.get("aboard", -1) >= 0 or sim.UNITS[u.kind][7] in FAR: return ""
  if sim.UNITS[u.kind][7] == "Air": return "air"
- return "civil" if sim.civilian(u) else "combat"
+ # Hunter-gatherers walk with a civilian or with soldiers, though never with both at once.
+ return "band" if u.kind == "Hunter-gatherer" else ("civil" if sim.civilian(u) else "combat")
 
 const SIZES = ["", "division", "corps", "army"]
 ## The same three steps at sea, in the air and between the worlds.
@@ -34,7 +35,7 @@ static func size_word(u): return sizes(u.kind)[clampi(int(u.get("force", 1)) - 1
 const DRILL = "Hierarchy"
 static func drilled(sim, u): return u.owner >= sim.players.size() or sim.has(DRILL, sim.players[u.owner])
 static func fits_with(sim, u, v):
- return drilled(sim, u) and v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
+ return drilled(sim, u) and v != u and v.owner == u.owner and v.kind == u.kind and v.force == u.force and u.force < 4 and sim.UNITS[u.kind][2] > 0 and u.kind not in sim.CIVIL and slot(sim, u) in ["combat", "air"] and slot(sim, v) == slot(sim, u) and v.has("mercenary") == u.has("mercenary") and not v.has("name") and not u.has("name")
 
 ## Another group of the same kind and size on this tile or beside it, for u to join with.
 static func twin(sim, u):
@@ -85,7 +86,9 @@ static func sort_out(sim):
 static func mate(sim, u, id):
  var mine = slot(sim, u)
  if not mine: return null
+ var there = sim.units.filter(func(v): return v.at == id and v != u and v.owner == u.owner and slot(sim, v) in ["civil", "band", "combat"])
  for v in sim.units: if v.at == id and v != u and v.owner == u.owner and slot(sim, v) == mine: return v
+ if there.size() > 1 and mine != "air" and (mine == "band" or there.any(func(v): return slot(sim, v) == "band")): return there[0]
  return null
 
 ## The nearest tile where a new unit finds room, starting with the city itself.
@@ -131,7 +134,7 @@ static func link(sim, u):
  return ""
 
 ## ---------------------------------------------------------------- control of the ground
-static func grips(sim, u): return sim.Warfare.fights(sim, u) and not sim.civilian(u) and sim.UNITS[u.kind][7] not in FAR and u.get("aboard", -1) < 0
+static func grips(sim, u): return sim.Warfare.fights(sim, u) and u.kind not in sim.CIVIL and sim.UNITS[u.kind][7] not in FAR and u.get("aboard", -1) < 0
 
 ## Whether enemies of a people control a tile. Its own soldiers standing there break that hold.
 static func gripped(sim, f, id, foes = null):

@@ -575,7 +575,7 @@ static func ground(sim, u, foe, is_city, spot, key):
   "field": return not is_city
   "wounded": return foe != null and foe.hp < 70
   "hurt": return u != null and u.hp < 80
-  "fresh": return u != null and u.hp >= 100
+  "fresh": return u != null and u.hp >= sim.full_hp(u)
   "home": return u != null and t.owner == u.owner
   "away": return u != null and t.owner != u.owner
   "beside", "massed", "alone":
@@ -680,7 +680,7 @@ static func give(sim, f, c, g):
   "food": c.food += n
   "honor": sim.honor(f, n)
   "xp": for u in sim.troops(f.id): if sim.Warfare.fights(sim, u): u.xp += n
-  "heal": for u in sim.troops(f.id): u.hp = mini(100, u.hp + n)
+  "heal": for u in sim.troops(f.id): u.hp = mini(sim.full_hp(u), u.hp + n)
   "faith": if f.get("faith", ""): sim.spread(c, "faith", f.id, n)
   "envoy": for q in sim.posts: if q.type == "Envoy" and q.id < f.opinion.size() and sim.Clans.found(sim, f, q): f.opinion[q.id] += n
   "love": for o in sim.players: if o.id != f.id and o.id < f.opinion.size(): f.opinion[o.id] += n

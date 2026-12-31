@@ -22,7 +22,7 @@ static func show(app):
   actions.append(["Ability", ("Found a religion" if not sim.p.faith else "Add a belief") if sim.Faiths.prophetic(sim, u) and not sim.Faiths.closed(sim, sim.p) else "Use ability", app.person_act if not why else Callable(), 1, why if why else sim.Greats.gives(sim, u.person)])
  elif u.kind == "Hunter-gatherer":
   var day = sim.Bands.plan(sim, u)
-  hint = day[0] if sim.gathered(u.at) else "Hunt and gather heals the band by the food of its tile." if u.hp < 100 else app.Controls.word() + " a destination to move or hunt."
+  hint = day[0] if sim.gathered(u.at) else "Hunt and gather heals the band by the food of its tile." if u.hp < app.sim.full_hp(u) else app.Controls.word() + " a destination to move or hunt."
   actions.append(["Gather", day[0], app.harvest if u.mp > 0 and day[1] else Callable(), 3 if day[1] else 0, day[2]])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
@@ -158,7 +158,7 @@ static func show(app):
  var supply_label = ui.txt(d, status, 85, 48, 157, 23, 14, ui.SEA if sim.supplied(u) else Color("ecac78"), false, 2)
  supply_label.mouse_filter = Control.MOUSE_FILTER_STOP
  supply_label.tooltip_text = ("" if civil else "Away from supply it lives on its stores, %d turn%s when full. Knowing Pottery, the Wheel, Steam Engine and Automation adds one each.\n" % [sim.larder_room(u), "" if sim.larder_room(u) == 1 else "s"]) + "Winter and spring mud increase losses. War weariness %.0f%%" % sim.p.get("weariness", 0.0)
- ui.meter(d, 16, 76, 226, u.hp * 0.01, Color("93c487"))
+ ui.meter(d, 16, 76, 226, float(u.hp) / app.sim.full_hp(u), Color("93c487"))
  ui.txt(d, "Moves  %d / %d" % [u.mp, sim.pace(u)], 16, 88, 136, 25, 15)
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)
  ui.meter(d, 16, 120, 226, float(u.mp) / sim.pace(u), ui.GOLD)

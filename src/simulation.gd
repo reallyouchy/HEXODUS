@@ -1155,7 +1155,7 @@ func unit_at(id, owner = -1):
  for u in units:
   if u.at != id or owner >= 0 and owner != u.owner: continue
   if UNITS[u.kind][2] > 0 and u.kind not in CIVIL: return u
-  if found_one == null: found_one = u
+  if found_one == null or civilian(found_one): found_one = u
  return found_one
 
 func post_at(id):
@@ -1375,19 +1375,18 @@ func break_camps():
   take_root(c)
   var left = camp_left(c)
   if left < 0: continue
-  if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns%s" % [c.name, " unless it starts a farm" if has("Agriculture") else ""])
+  if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns%s" % [c.name, (" unless it starts a farm" if has("Agriculture") else "") + ("   ·   send out hunter-gatherers, or your people are lost" if towns(p.id).size() == 1 and not founders(p.id) else "")])
   if left > 0: continue
   gone = true
   for j in world.tiles.size(): if world.tiles[j].owner == p.id and j in land_of(c): world.tiles[j].owner = -1
   carry_off(c)
   cities.erase(c)
   Strata.town_fell(self, c, "left when the game moved on")
-  # Its people take up their packs and are hunter-gatherers again.
-  spawn(p.id, "Hunter-gatherer", c.at).hp = 100
+  # Its people drift apart. Whoever is to go on has to leave as hunter-gatherers before that.
   gain(p, "Wood", 1 + c.built.filter(func(k): return k != "Palace").size())
   p.works.append_array(c.works)
   honor(p, 2)
-  log_event(p.id, "%s breaks up and its people are hunter-gatherers again   ·   +2 culture, +1 wood" % c.name, c.at)
+  log_event(p.id, "%s breaks up and its people drift apart   ·   +2 culture, +1 wood" % c.name, c.at)
  if not gone: return
  seat()
  reset_routes()
@@ -1430,6 +1429,7 @@ func spawn(i, k, at):
  uid += 1
  var u = {"owner": i, "kind": k, "at": at, "hp": 100, "mp": moves(i, k), "xp": 0, "rank": 0, "force": 1, "supply": -1, "defend": false, "uid": uid, "road": false}
  units.append(u)
+ u.hp = full_hp(u)
  return u
 
 
@@ -2028,7 +2028,7 @@ func harvest(u):
  if u.owner != active or u.kind != "Hunter-gatherer": return "A hunter-gatherer is needed"
  if u.mp <= 0: return "No movement left"
  if gathered(u.at): return "Already gathered here"
- var healed = mini(100 - u.hp, forage_heal(world.tiles[u.at]))
+ var healed = mini(full_hp(u) - u.hp, forage_heal(world.tiles[u.at]))
  if healed <= 0: return Bands.gather(self, u)
  u.hp += healed
  u.mp = 0
@@ -3786,6 +3786,7 @@ func fights_at(u, id):
  if id in p.vision and beast_at(id): return true
  if civilian(u): return false
  if prey(u, id): return true
+ if u.kind in CIVIL: return id in p.vision and city_at(id) == null and units.any(func(v): return v.at == id and Intrigue.fair(self, u, v))
  var town = city_at(id)
  var post = post_at(id)
  if town and town.owner in p.war or post and post.id in p.war: return true
@@ -3800,7 +3801,7 @@ func within(u):
  for other in units: if other.owner != u.owner and other.at in p.vision: blocked[other.at] = true
  for town in cities: if town.owner != u.owner: blocked[town.at] = true
  # People without weapons walk into a free town as guests.
- for q in posts: if not q.get("fallen", false) and not civilian(u): blocked[q.at] = true
+ for q in posts: if not q.get("fallen", false) and u.kind not in CIVIL: blocked[q.at] = true
  for b in beasts: if b.at in p.vision: blocked[b.at] = true
  var full = moves(u.owner, u.kind)
  # Moves left on arrival, kept apart for units that have had their one free ride on the rails.
@@ -3846,7 +3847,7 @@ func find_path(u, goal, f = null, explored = true, limit = 1000000):
  for b in beasts:
   if b.at in f.vision: blocked[b.at] = true
  # The same rules step() goes by: armed units do not march through free towns, and an escort comes along.
- if not civilian(u):
+ if u.kind not in CIVIL:
   for q in posts: if not q.get("fallen", false): blocked[q.at] = true
  var pal = Siege.partner(self, u)
  # Own units that have spent their moves cannot make room this turn. Go round them where that is not far.
@@ -3952,7 +3953,7 @@ func step(u, id):
  if mark: return attack(u, mark, mark.has("pop"))
  if id not in p.vision and id not in world.tiles[u.at].adj: return "Target outside your field of view"
  var free = post_at(id)
- if free and UNITS[u.kind][2] > 0 and civilian(u) == false and free.id not in p.war: return "Declare war on %s first" % free.label
+ if free and UNITS[u.kind][2] > 0 and u.kind not in CIVIL and free.id not in p.war: return "Declare war on %s first" % free.label
  if target and target.owner != p.id and not (c and c.owner == target.owner): return attack(u, target, false)
  if c and c.owner != p.id: return attack(u, c, true)
  var wild = beast_at(id)
@@ -4147,8 +4148,12 @@ func wake_guards():
   log_event(p.id, "%s on guard: %s in sight" % [unit_name(u), (unit_name(foe) if foe.has("uid") and UNITS.has(foe.kind) else foe.kind).to_lower()], u.at)
 
 ## People who carry no weapons are taken, not fought.
-## Hunter-gatherers carry spears against beasts and defend themselves, so they have to be beaten first.
-func civilian(u): return u.kind in CIVIL
+## Hunter-gatherers carry spears. They hunt, fight other units, guard a merchant or settlers on their tile and die if they are beaten,
+## but they storm no settlement and never join into divisions.
+func civilian(u): return u.kind in CIVIL and u.kind != "Hunter-gatherer"
+## What a unit has when it is whole. Hunter-gatherers are hardier than any single company.
+const HARDY = {"Hunter-gatherer": 150}
+func full_hp(u): return HARDY.get(u.kind, 100)
 
 func seize(u, target):
  var loser = target.owner
@@ -4169,7 +4174,7 @@ func seize(u, target):
 
 ## Burn what stands on enemy ground, or sack a building of a broken city next door.
 func pillage_check(u):
- if civilian(u) or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
+ if u.kind in CIVIL or UNITS[u.kind][7] in ["Air", "Missile", "Space"]: return "Only fighting units pillage"
  if u.mp <= 0: return "Movement spent"
  var t = world.tiles[u.at]
  if t.owner >= 0 and Intrigue.open_to(self, u, t.owner):
@@ -4250,14 +4255,14 @@ func prey(u, id):
  var c = city_at(id)
  # Whoever stands in a settlement of others fights as part of it: the blow falls on the settlement.
  var soft = null
- if c and c.owner != u.owner: return c if c.owner in p.war else null
+ if c and c.owner != u.owner: return c if c.owner in p.war and u.kind not in CIVIL else null
  for v in units:
   if v.at != id or not Intrigue.fair(self, u, v) or Strike.flies(self, v): continue
   if not civilian(v): return v
   soft = v
  if soft: return soft
  var q = post_at(id)
- if q and q.id in p.war: return q
+ if q and q.id in p.war and u.kind not in CIVIL: return q
  return null
 
 ## Aircraft and missiles do not walk. They fly between friendly cities up to twice their striking range away.
@@ -4323,6 +4328,7 @@ var dooms = []
 var flying = false
 func attack(u, target, is_city):
  if civilian(u): return "They are no soldiers. They hunt animals, but attack nobody"
+ if u.kind in CIVIL and (is_city or target.has("label") or city_at(target.at)): return "Hunter-gatherers fight units in the open, not settlements"
  if not is_city and not target.has("label"):
   # A unit in a settlement strengthens its defence. What is attacked is the settlement.
   var shelter = city_at(target.at)
@@ -5028,7 +5034,7 @@ func approach(u, goal):
 ## A worn band looks for the ground beside it that bears the most food, and rests there.
 func ai_forage(u):
  var ways = world.tiles[u.at].adj.filter(func(i): return can_move(u, i) and not unit_at(i) and not city_at(i) and not beast_at(i))
- if u.hp < 100:
+ if u.hp < full_hp(u):
   var worth = func(i): return -1 if gathered(i) else food_yield(world.tiles[i])
   ways.sort_custom(func(a, b): return worth.call(a) > worth.call(b))
   if ways and worth.call(ways[0]) > worth.call(u.at): step(u, ways[0])
@@ -5168,8 +5174,8 @@ func ai():
      c.job = c.queue.pop_back()
     continue
   if c.job: continue
-  # The last camp of a people sends out a fresh band before it breaks up, however many are lost among the beasts already.
-  if nomadic(c) and camp_left(c) <= 4 and towns(p.id).size() == 1 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() < 2:
+  # Nobody is left of a camp that breaks up, so its people go out as bands in good time, the last camp's first of all.
+  if nomadic(c) and camp_left(c) <= 5 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() < (2 if towns(p.id).size() == 1 else 1 + int(c.pop >= 3)):
    c.job = "Hunter-gatherer"
    continue
   # New settlements come before anything but the fields, one party for every three that are missing.
@@ -5437,7 +5443,7 @@ func finish_player():
   var adrift = in_deep(u)
   if supplied(u):
    u.larder = larder_room(u)
-   if not adrift: u.hp = min(100, u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
+   if not adrift: u.hp = min(full_hp(u), u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
    u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
   elif larder(u) > 0: u.larder = larder(u) - 1
   else:

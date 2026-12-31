@@ -420,12 +420,12 @@ func badge(b, idx):
   for v in SHIELD: rim.append(pos + v)
   draw_colored_polygon(rim, ground)
   draw_polyline(rim, Color(col, 0.28), 2.6, true)
-  var part = rim.slice(0, clampi(roundi(u.hp * 0.01 * (rim.size() - 1)), 1, rim.size() - 1) + 1)
+  var part = rim.slice(0, clampi(roundi(float(u.hp) / game.full_hp(u) * (rim.size() - 1)), 1, rim.size() - 1) + 1)
   draw_polyline(part, col, 2.6, true)
  else:
   draw_circle(pos, 16, ground)
   draw_arc(pos, 15, 0, TAU, 30, Color(col, 0.28), 2.4, true)
-  draw_arc(pos, 15, -PI / 2, TAU * u.hp * 0.01 - PI / 2, 30, col, 2.4, true)
+  draw_arc(pos, 15, -PI / 2, TAU * u.hp / game.full_hp(u) - PI / 2, 30, col, 2.4, true)
  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16))
  picture(game.Emblems.of(game.title(u.kind)), pos, 22, ui.PALE)
  # Two pips for a division, three for a corps and four for an army.

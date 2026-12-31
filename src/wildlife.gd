@@ -142,9 +142,6 @@ static func strike(sim, u, b):
   u.hp -= hurt
   sim.log_event(u.owner, "%s struck %s for %d%s" % [u.get("person", u.kind), named(b), damage, "   ·   %d damage taken" % hurt if hurt else ""])
   if u.hp <= 0:
-   if sim.Bands.last_hope(sim, u):
-    sim.Bands.scatter(sim, u, b)
-    return ""
    sim.units.erase(u)
    sim.log_event(u.owner, "%s fell to %s" % [u.get("person", u.kind), named(b)], u.at)
   return ""
@@ -160,7 +157,7 @@ static func strike(sim, u, b):
  var f = sim.players[u.owner]
  var food = k[2] + int(f.civ == 3) * 3
  sim.gain(f, "Food", food, sim.nearest(f, b.at))
- u.hp = mini(100, u.hp + (10 if tracker else 4) * k[2])
+ u.hp = mini(sim.full_hp(u), u.hp + (10 if tracker else 4) * k[2])
  u.xp += 2 if k[0] > 10 else 1
  u.at = b.at if sim.can_move(u, b.at) and spec[3] == 1 else u.at
  var extra = ""
@@ -204,6 +201,8 @@ static func flee(sim, b, danger, rng):
   b.at = ways[0]
 
 ## One round of animal life. Runs once after all peoples have moved.
+## How many tiles off a predator notices people. Whoever gets farther away than this is left alone.
+const SIGHT = 2
 static func play_round(sim):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([sim.world.world_seed, sim.turn, "herds"])
@@ -213,7 +212,7 @@ static func play_round(sim):
  fade(sim, rng, era)
  for u in sim.units:
   # Beasts do not go in among the houses, and meet the armed before those they guard.
-  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.city_at(u.at) == null and not (people.has(u.at) and sim.civilian(u)): people[u.at] = u
+  if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.city_at(u.at) == null and not (people.has(u.at) and (sim.civilian(u) or u.kind in sim.CIVIL and not sim.civilian(people[u.at]))): people[u.at] = u
  for b in sim.beasts.duplicate():
   if b not in sim.beasts or Hordes.ours(b): continue
   var k = KINDS[b.kind]
@@ -224,16 +223,12 @@ static func play_round(sim):
    if close and rng.randf() < 0.6: flee(sim, b, close[0], rng)
    elif rng.randf() < 0.5: wander(sim, b, rng)
    continue
-  # Whoever has just fed leaves people alone.
-  if b.get("sated", -1) > sim.turn:
-   if rng.randf() < 0.5: wander(sim, b, rng)
-   continue
   var bold = (0.18 if era < 4 else 0.0) + (0.42 if k[5] == "hunt" else 0.1) + 0.3 * int(b.get("scared", -9) >= sim.turn - 1)
   if close and rng.randf() < bold and sim.turn > 4:
    maul(sim, b, people[close[rng.randi() % close.size()]], rng)
    continue
   if k[5] == "hunt":
-   # Predators follow game, then people, then the smell of a camp.
+   # Predators take game, then raid a camp beside them, then stalk people, but only while they see them.
    var prey = w.tiles[b.at].adj.map(func(j): return at(sim, j)).filter(func(x): return x != null and x.kind in PREY)
    if prey and rng.randf() < 0.5:
     prey[0].hp -= 18
@@ -249,7 +244,7 @@ static func play_round(sim):
     sim.log_event(town.owner, "%s raided the herds at %s   ·   a harvest lost" % [k[8].capitalize(), town.name])
     continue
    var goal = -1
-   var best = 5.0 if era < 4 else 3.6
+   var best = SIGHT + 0.5
    for i in people:
     if people[i] in sim.units and w.near(i, b.at) < best and people[i].kind in sim.CIVIL + ["Scout"]:
      best = w.near(i, b.at)
@@ -283,10 +278,6 @@ static func maul(sim, b, u, rng):
  var hurt = maxi(3, int(might(b) * rng.randf_range(1.1, 1.8)) - int(sim.power(u) * 0.3) * int(sim.UNITS[u.kind][2] > 0))
  u.hp -= hurt
  var who = u.get("person", u.kind)
- if u.hp <= 0 and sim.Bands.last_hope(sim, u):
-  sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s attacked your %s for %d" % [cap(named(b)), who, hurt])
-  sim.Bands.scatter(sim, u, b)
-  return
  sim.clashed(u.owner, b.at, u.at, -1, b.get("unit", ""), "%s %s your %s%s" % [cap(named(b)), "killed" if u.hp <= 0 else "attacked", who, "" if u.hp <= 0 else " for %d" % hurt])
  if u.hp <= 0:
   sim.units.erase(u)

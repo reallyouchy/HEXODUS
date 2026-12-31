@@ -171,7 +171,7 @@ static func common(sim, f, c, k):
    var land = sim.territory(c)
    for u in sim.troops(f.id):
     if u.at not in land or not sim.Warfare.fights(sim, u): continue
-    u.hp = mini(100, u.hp + 40)
+    u.hp = mini(sim.full_hp(u), u.hp + 40)
     u.xp += n
   "Diplomacy": for o in sim.players: if o.id != f.id and sim.met(f, o): sim.shift(f, o.id, n)
   "Tourism":

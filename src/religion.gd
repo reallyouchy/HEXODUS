@@ -353,11 +353,11 @@ static func mend(sim, f):
  var healers = troops.filter(func(u): return u.kind in ["Hospitaller", "Druid"])
  if not extra and not healers and f.get("holy", "") != "Nihang": return
  for u in troops:
-  if u.hp <= 0 or u.hp >= 100: continue
+  if u.hp <= 0 or u.hp >= sim.full_hp(u): continue
   var n = extra + 15 * int(u.kind == "Nihang")
   for h in healers:
    if sim.world.near(h.at, u.at) < 1.6: n += 12 if h.kind == "Hospitaller" else 6
-  u.hp = mini(100, u.hp + n)
+  u.hp = mini(sim.full_hp(u), u.hp + n)
 
 ## What a preacher does on reaching a settlement. Returns whether the unit is spent.
 static func convert(sim, u, target):

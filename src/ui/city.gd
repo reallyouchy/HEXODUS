@@ -44,7 +44,7 @@ static func show(app):
  if left >= 0:
   var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. When one breaks up its people set out again as hunter-gatherers. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.") + "\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
+  note.tooltip_text = "Camps follow the herds. When one breaks up its people drift apart, so send out hunter-gatherers before that. " + ("Build a farm on its land to make it a village that stays for good." if sim.has("Agriculture") else "Learn Agriculture and build a farm to stay for good.") + "\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
  elif sim.Colonies.young(c):
   # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
@@ -65,7 +65,7 @@ static func show(app):
   ui.txt(d, "Holy city", 200, 36, 100, 24, 14, ui.GOLD, false, 2)
  if c.owner == sim.active and sim.bombard_targets(c): ui.glyph(d, "Bomb", 262, 4, 35, 33, app.aim_for.bind("bombard"), "Bombard enemy troops within %d tiles, once a turn" % sim.town_range(c), 5, 21)
  ui.glyph(d, "Close", 302, 4, 33, 35, app.select.bind(-1), "Deselect", 2, 18)
- if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people set out again as a band of hunter-gatherers.", 5 if app.confirming == -10 - c.at else 2, 18)
+ if sim.stage(c) == 0: ui.glyph(d, "Delete", 266, 4, 33, 35, app.strike_camp, "Disband this camp. Its people drift apart, and no unit comes back.", 5 if app.confirming == -10 - c.at else 2, 18)
  ui.rule(d, 1, 66, 338)
  var minted = sim.has("Currency")
  ui.txt(d, "Food %+d   Industry +%d   " % [v[0], v[1]] + ("Gold +%d   " % v[3] if minted else "") + "Influence %d" % roundi(sim.city_influence(c, v)), 4, 72, 332, 24, 13, ui.TEXT, false, 1)
