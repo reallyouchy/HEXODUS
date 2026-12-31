@@ -40,7 +40,7 @@ static func factors(sim, c):
  var far = sim.Colonies.drift(sim, c)
  if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
  var thin = sim.stretch(f)
- if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(9.0, sim.STRETCH_LOYALTY * thin)])
+ if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(12.0, sim.STRETCH_LOYALTY * thin) * grip(sim, f, c)])
  if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
  if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
  var levy = sim.Taxes.grudge(sim, c)
@@ -50,7 +50,7 @@ static func factors(sim, c):
  var chief = sim.Governors.sum(sim, c, "loyal")
  # The more a city has been given, the less one gift more is worth to it.
  if chief: out.append(["Governor, laws and customs", float(chief) if chief <= 2 else 2.0 + (chief - 2) * 0.35])
- if not sim.is_capital(c): out.append(["Wish for a say of its own", -(0.05 * c.pop + 0.01 * f.tech.size())])
+ if not sim.is_capital(c): out.append(["Wish for a say of its own", -(0.05 * c.pop + 0.01 * f.tech.size() + 0.12 * maxi(0, sim.governed(f) - 5))])
  if sim.Siege.besieged(sim, c): out.append(["Under siege", -3.0])
  if c.get("agitated", 0) > sim.turn: out.append(["Foreign agents", -5.0])
  # A grievance that a scenario gives a city, for as long as those it is held against rule there.
@@ -65,6 +65,16 @@ static func factors(sim, c):
  out = out.filter(func(r): return absf(r[1]) >= 0.05)
  out.sort_custom(func(a, b): return absf(a[1]) > absf(b[1]))
  return out
+
+## A ruler who holds too much loses the far edge of the realm first: towns near the capital feel little of it.
+static func grip(sim, f, c):
+ var seat = sim.capital(f.id)
+ if not seat: return 1.0
+ var p = sim.world.tiles[c.at].p
+ var home = sim.world.tiles[seat.at].p
+ var d = p.dot(home)
+ var nearer = sim.towns(f.id).filter(func(o): return sim.world.tiles[o.at].p.dot(home) > d).size()
+ return 1.0 if nearer >= sim.reach_of_rule(f) else 0.3
 
 static func change(sim, c): return clampf(factors(sim, c).reduce(func(s, r): return s + r[1], 0.0), -8.0, 6.0)
 
@@ -244,7 +254,7 @@ static func pull(sim, f, q):
  if q.id in f.routes: v += 0.8
  v += clampf(f.opinion[q.id] / 40.0, -1.0, 1.5) + q.get("gift", {}).get(f.id, 0.0)
  # A people that already holds more than it can govern has little to offer.
- if sim.stretch(f): v *= 0.5
+ v *= maxf(0.0, 1.0 - 0.3 * sim.stretch(f))
  if q.from == f.id: v *= 0.5 if sim.turn - q.since < 12 else 0.85
  return maxf(0.0, v)
 

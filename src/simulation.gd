@@ -1405,11 +1405,11 @@ func camp_left(c):
 ## The bands and camps of a people that still live off wild country.
 func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() + towns(f.id).filter(func(c): return nomadic(c)).size()
 
-## How many settlements a people can govern well: more with writing, roads and whatever else carries orders (see epochs.gd), and one more for every three courthouses.
+## How many settlements a people can govern well: more with writing, roads and whatever else carries orders (see epochs.gd), and one more for every four courthouses, up to a third of that.
 ## Camps do not count, since nobody governs a camp.
 const STRETCH_GROWTH = 0.08
-const STRETCH_LOYALTY = 0.9
-func reach_of_rule(f): return 999 if Creeds.has(self, f, "satrapy") else Epochs.rule(f) + int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 3.0)
+const STRETCH_LOYALTY = 1.6
+func reach_of_rule(f): return 999 if Creeds.has(self, f, "satrapy") else Epochs.rule(f) + mini(int(Epochs.rule(f) / 3.0), int(towns(f.id).filter(func(c): return "Courthouse" in c.built).size() / 4.0))
 func governed(f): return towns(f.id).filter(func(c): return stage(c) > 0 and not Siege.puppet(c) and not Creeds.light(self, f, c)).size()
 ## Settlements held beyond that.
 func stretch(f): return maxi(0, governed(f) - reach_of_rule(f))
@@ -2064,7 +2064,7 @@ func found(u):
  see_town(p, c)
  seat()
  log_event(p.id, name + " founded")
- if stretch(p): log_event(p.id, "You hold %d settlements and can govern %d   ·   every one grows more slowly, and loyalty falls" % [governed(p), reach_of_rule(p)])
+ if stretch(p): log_event(p.id, "You hold %d settlements and can govern %d   ·   every one grows more slowly, and the farthest turn from you first" % [governed(p), reach_of_rule(p)])
  if venture: Colonies.start(self, c)
  return ""
 
@@ -3321,7 +3321,9 @@ func provoke(id):
  diplomacy(id, "Declare war")
  if Creeds.has(self, p, "dharma"): return
  if id not in p.war: p.war.append(id)
- if id < players.size() and p.id not in players[id].war: players[id].war.append(p.id)
+ if id < players.size() and p.id not in players[id].war:
+  players[id].war.append(p.id)
+  mark_war(p, players[id])
 
 ## Why no gift can go to this people, clan or city state now: each takes one a turn.
 func gift_bar(id, f = p): return "They had your gift this turn. The next can go out next turn" if f.get("gifted", {}).get(id, -1) == turn else ("You are at war with them" if id < players.size() and id in f.war else "")
@@ -3386,6 +3388,7 @@ func diplomacy(id, choice, approved = false):
     if f and other.id != p.id and other.id != id and "Defensive pact" in accords(other).get(id, []) and p.id not in other.war:
      other.war.append(p.id)
      if other.id not in p.war: p.war.append(other.id)
+     mark_war(p, other)
      herald(p, other.id)
      log_event(other.id, "Your defensive pact with %s drew you into war with %s" % [label(id), label(p.id)])
      herald(other, p.id)
@@ -3505,6 +3508,10 @@ func truce(a, b):
   if q.get("overlord", -1) == b.id: a.war.erase(q.id)
   if q.get("overlord", -1) == a.id: b.war.erase(q.id)
 
+## When a war began, kept by both sides, so that either can tell when it has gone on long enough.
+func mark_war(a, b):
+ for pair in [[a, b], [b, a]]: pair[0].get_or_add("war_since", {})[pair[1].id] = turn
+
 ## A declaration of war waits here until the player it was made on has seen it delivered.
 func herald(f, id):
  if id >= humans: return
@@ -3583,7 +3590,9 @@ func accord_turn():
   p.stock.Gold -= pay
   if has("Currency", players[lord]): players[lord].stock.Gold += pay
   for enemy in players[lord].war:
-   if enemy < players.size() and enemy != p.id and enemy not in p.war: p.war.append(enemy)
+   if enemy < players.size() and enemy != p.id and enemy not in p.war:
+    p.war.append(enemy)
+    mark_war(p, players[enemy])
 
 func great_people():
  Boons.turn(self, p)
@@ -5305,13 +5314,14 @@ func ai():
      break
    if done: break
  for enemy in p.war.duplicate():
+  if enemy < players.size() and enemy not in p.get("war_since", {}): mark_war(p, players[enemy])
   var since = p.get("war_since", {}).get(enemy, turn)
   if Rival.presses(self, p, enemy): continue
   if enemy < players.size() and turn - since >= 10:
    for kind in ["Vassalage", "Peace with reparations"]:
     if accord_gate(enemy, kind) == "" and diplomacy(enemy, kind) == "": break
    if enemy not in p.war: continue
-  if turn - since >= 12 and (might(p.id) < might(enemy) * 1.1 or p.get("weariness", 0.0) > 16.0) and (not has("Currency") or p.stock.Gold >= 12):
+  if turn - since >= 12 and (might(p.id) < might(enemy) * 1.1 or p.get("weariness", 0.0) > 16.0 or stretch(p) > 2) and (not has("Currency") or p.stock.Gold >= 12):
    diplomacy(enemy, "Make peace")
  if turn > 8 and turn % 9 == p.id % 9 and has("Trade") and towns(p.id):
   for id in p.routes:
