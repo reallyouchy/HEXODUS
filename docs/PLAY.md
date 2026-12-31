@@ -45,6 +45,10 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - Stations grow with their people, at 4 and at 10 residents. Voyages are flown before your eyes.
 - Two in five living worlds have every kind of country, each in colors of its own.
 - A station or star you settle runs itself. Make it a holding once you have a government and a route, gate or relay reaches it.
+- **Loyalty** is a share of the people, no bar that runs dry. It decides whether a city is loyal, neutral, unloyal, unrestful or rebellious. A city moves one step at a time, after 4 turns, and one that stays rebellious for 6 turns breaks away.
+- **Colonies** with a trade route home can win their people's trust in time again. In 0.66.0 almost none could.
+- A **camp** connected to a settlement with a farm does not break up. Its time stands still for as long.
+- Glass domes and sky domes that meet share one wall or one sheet of air.
 - One button leads through craft and stations that wait for orders. A craft with its orders is let go. Fleets can hunt the enemy by themselves.
 
 ## New in 0.66.0

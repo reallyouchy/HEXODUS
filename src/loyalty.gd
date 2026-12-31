@@ -1,9 +1,20 @@
 extends RefCounted
-## Loyalty: how far a city's people stand by their rulers. Culture, faith, happiness, health, crime, buildings,
-## garrisons and foreign agents all push it up or down each turn. An unloyal city may raise rebels. One whose
-## loyalty is spent breaks away as a free city, and stays free until some people's influence wins it over.
-const UNREST = 40.0
-const REVOLT = 12.0
+## Loyalty: the share of a city's people who stand by their rulers. It is no store that runs dry: culture, faith, happiness,
+## health, crime, buildings, garrisons and foreign agents make it what it is at any moment. The share decides where the city
+## stands, from loyal to rebellious, and a city moves one step at a time, only after the share has pointed that way for some
+## turns. An unrestful city may raise rebels. One that stays rebellious breaks away as a free city, and stays free until some
+## people's influence wins it over.
+const STAGES = ["Rebellious", "Unrestful", "Unloyal", "Neutral", "Loyal"]
+const MARKS = [0.0, 15.0, 30.0, 45.0, 65.0]
+const UNREST = 30.0
+const REVOLT = 15.0
+## How many turns the share must point another way before a city takes a step, and how long a rebellious one can still be won back.
+const STEP = 4
+const LAST_WORD = 6
+## What the reasons add up to, as a share of the people.
+const SHARE = 14.0
+## A single deed is forgotten little by little.
+const FADE = 0.9
 const THRESHOLD = 4.0
 const BINDS = 0.65
 const TURNS = 1.3
@@ -11,7 +22,7 @@ const TURNS = 1.3
 const ALONE = 24
 const STEADY = {"Palace": 3.0, "Courthouse": 2.0, "Monument": 0.5, "City walls": 0.5, "Barracks": 0.5, "Amphitheater": 0.5, "Broadcast tower": 1.0, "Sacred site": 0.5}
 
-## Everything that moves loyalty this turn: [[what, how much]], strongest first.
+## Everything loyalty rests on: [[what, how much]], strongest first. One is worth SHARE percent.
 static func factors(sim, c):
  var f = sim.players[c.owner]
  var pop = maxf(1.0, c.pop)
@@ -41,8 +52,8 @@ static func factors(sim, c):
  if far: out.append(["Too far from the capital" if far > 2.0 else "Distance from the capital", -far])
  var thin = sim.stretch(f)
  if thin and not sim.is_capital(c): out.append(["More settlements than you can govern", -minf(12.0, sim.STRETCH_LOYALTY * thin) * grip(sim, f, c)])
- if sim.Colonies.young(c): out.append(["Hardship of a new land", -5.0])
- if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 2.0])
+ if sim.Colonies.young(c): out.append(["Hardship of a new land", -2.6])
+ if sim.Colonies.young(c) and sim.Colonies.supplied(sim, c): out.append(["Route home", 3.0])
  var levy = sim.Taxes.grudge(sim, c)
  if levy: out.append(["Colonial tax" if levy < 0.0 else "Lightly taxed", levy])
  var law = sim.rule_bonus(f, "loyal")
@@ -78,7 +89,43 @@ static func grip(sim, f, c):
 
 static func change(sim, c): return clampf(factors(sim, c).reduce(func(s, r): return s + r[1], 0.0), -8.0, 6.0)
 
-static func mood(l): return "Devoted" if l >= 80 else ("Loyal" if l >= 60 else ("Restless" if l >= UNREST else ("Unloyal" if l >= REVOLT else "On the edge of revolt")))
+static func rank(l):
+ var n = 0
+ for k in MARKS.size(): if l >= MARKS[k]: n = k
+ return n
+static func mood(l): return STAGES[rank(l)]
+## The share that the reasons alone would give.
+static func rests(sum): return clampf(50.0 + SHARE * sum, 0.0, 100.0)
+
+## A turn for one place. `st` remembers where it stands: {who, rank, wait, since, base, last}. Whatever else moved the share since
+## then (a festival, foreign agents, a hard decision) stays as a shock that fades. Returns [the share now, the step taken].
+static func weigh(st, who, now, sum, turn):
+ var base = rests(sum)
+ if st.get("who", -1) != who:
+  st.clear()
+  st.merge({"who": who, "rank": rank(now), "wait": 0, "since": turn, "shock": now - base, "last": now})
+ st.shock = (st.shock + now - st.last) * FADE
+ if absf(st.shock) < 0.5: st.shock = 0.0
+ var l = clampf(base + st.shock, 0.0, 100.0)
+ st.last = l
+ var way = signi(rank(l) - st.rank)
+ st.wait = 0 if way == 0 else (st.wait + way if signi(st.wait) != -way else way)
+ if absi(st.wait) < STEP: return [l, 0]
+ st.rank += way
+ st.wait = 0
+ st.since = turn
+ return [l, way]
+
+## Where a city stands, 0 for rebellious to 4 for loyal.
+static func standing(c): return c.stand.rank if c.has("stand") and c.stand.who == c.owner else rank(c.get("loyalty", 100.0))
+## Where it stands in words, and what comes next.
+static func words(st, now, turn):
+ var n = st.rank if st.has("rank") else rank(now)
+ var way = signi(rank(now) - n)
+ if way: return [STAGES[n], "%s to %s in %d turn%s" % ["Rises" if way > 0 else "Falls", STAGES[n + way].to_lower(), STEP - (absi(st.get("wait", 0)) if signi(st.get("wait", 0)) == way else 0), "" if STEP - (absi(st.get("wait", 0)) if signi(st.get("wait", 0)) == way else 0) == 1 else "s"]]
+ if n == 0: return [STAGES[n], "Breaks away in %d turns unless it calms" % maxi(1, LAST_WORD - (turn - st.get("since", turn)))]
+ return [STAGES[n], "Steady"]
+static func outlook(sim, c): return words(c.stand if c.has("stand") and c.stand.who == c.owner else {}, c.get("loyalty", 100.0), sim.turn)
 
 static func rebels(sim, c):
  for q in sim.posts: if q.get("rebel", -1) == c.at and not q.get("fallen", false): return q
@@ -93,17 +140,19 @@ static func play_round(sim, rng):
   if (sim.turn < c.get("born", 0) + 10 or c.pop < 2) and not sim.Colonies.young(c):
    c.loyalty = was
    continue
-  var l = clampf(was + change(sim, c), 0.0, 100.0)
-  c.loyalty = l
+  if not c.has("stand"): c.stand = {}
+  var got = weigh(c.stand, c.owner, was, change(sim, c), sim.turn)
+  c.loyalty = got[0]
   # A colony that turns against home is simply left when its time is up.
   if sim.Colonies.young(c): continue
-  if was >= UNREST and l < UNREST: sim.log_event(c.owner, "%s is growing disloyal   ·   rebels may rise" % c.name)
-  if was >= REVOLT and l < REVOLT: sim.log_event(c.owner, "%s is on the edge of revolt" % c.name)
+  var n = c.stand.rank
+  if got[1] < 0 and n < 3: sim.log_event(c.owner, "%s is %s now%s" % [c.name, STAGES[n].to_lower(), ["   ·   it breaks away in %d turns unless loyalty rises" % LAST_WORD, "   ·   rebels may rise", ""][n]], c.at)
+  elif got[1] > 0: sim.log_event(c.owner, "%s is %s again" % [c.name, STAGES[n].to_lower()], c.at)
   var last = sim.towns(c.owner).size() < 2
-  if l < UNREST and c.pop >= 3 and rebels(sim, c) == null and rng.randf() < 0.05 + (UNREST - l) * 0.004: rise(sim, c, rng)
+  if n <= 1 and c.pop >= 3 and rebels(sim, c) == null and rng.randf() < [0.16, 0.07][n]: rise(sim, c, rng)
   var gang = rebels(sim, c)
   var held = sim.troops(c.owner).any(func(u): return u.at == c.at and sim.UNITS[u.kind][2] > 0 and u.kind not in sim.CIVIL)
-  if (l <= 0.0 or gang and not held and l < REVOLT and rng.randf() < 0.2) and not last and not sim.is_capital(c): secede(sim, c)
+  if n == 0 and (sim.turn - c.stand.since >= LAST_WORD or gang and not held and rng.randf() < 0.2) and not last and not sim.is_capital(c): secede(sim, c)
  for q in sim.posts.duplicate():
   if q.type == "Free" and not q.get("fallen", false): free_turn(sim, q)
   elif q.has("rebel") and not q.get("fallen", false): rebel_turn(sim, q, rng)
@@ -142,7 +191,7 @@ static func rise(sim, c, rng):
 
 static func rebel_turn(sim, q, rng):
  var c = sim.city_at(q.rebel)
- if c == null or sim.turn > q.until or c.get("loyalty", 100.0) > 65.0:
+ if c == null or sim.turn > q.until or standing(c) >= 3:
   if c: sim.log_event(c.owner, "The %s laid down their arms" % q.label.to_lower().replace("rebels", "rebels"))
   end(sim, q)
   return
@@ -180,7 +229,7 @@ static func grounds(sim, c):
  for k in c.culture: if k != c.owner: others += c.culture[k]
  return [["Most of its people follow another culture", others > own],
   ["You annexed it, took it or won it over", c.get("roots", c.get("bound", c.owner)) != c.owner or c.get("taken", -1) > 0],
-  ["Its loyalty is below %d" % UNREST, c.get("loyalty", 100.0) < UNREST]]
+  ["Its people are unloyal or worse", standing(c) <= 2]]
 
 ## Why a settlement cannot be set free now, or "".
 static func bars(sim, c):
@@ -209,7 +258,7 @@ static func secede(sim, c, freed = false):
  if gang: end(sim, gang)
  sim.cities.erase(c)
  for g in f.get("governors", []): if g.city == c.at: g.city = -1
- for k in ["puppet", "razing", "fell", "revolt", "colony"]: c.erase(k)
+ for k in ["puppet", "razing", "fell", "revolt", "colony", "stand"]: c.erase(k)
  for u in sim.units:
   if u.supply == c.at: u.supply = -1
   if u.has("trade") and u.trade.get("from", -1) == c.at: sim.Trade.cancel(sim, u, "the city broke away")

@@ -69,9 +69,11 @@ static func duty_words(v):
  return "%s   ·   %s" % ["Foreign merchants pay nothing" if v == 0.0 else "%d gold of every 100 they earn here" % roundi(v * 100.0), "%+d relations a visit" % welcome_at(v) if welcome_at(v) else "visits win no goodwill"]
 
 ## The same in a few words, for a slider that has only half the room.
+## What a point of grudge is worth in loyalty, as in loyalty.gd.
+const WEIGHT = 14.0
 static func brief(v, colony = false):
  var out = ["%+d happiness" % mood_at(v)] if mood_at(v) else []
- if colony: out.append("%+.1f loyalty" % grudge_at(v))
+ if colony: out.append("%+.0f%% loyalty" % (grudge_at(v) * WEIGHT * (1.3 if grudge_at(v) < 0.0 else 0.65)))
  elif births_at(v): out.append("%s births" % ("more" if births_at(v) > 0 else "fewer"))
  return "   ·   ".join(out) if out else "Nobody minds"
 static func duty_brief(v): return "%+d relations a visit" % welcome_at(v) if welcome_at(v) else "No goodwill won or lost"

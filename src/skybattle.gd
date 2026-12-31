@@ -233,7 +233,6 @@ func move(e):
  if e.has("town"):
   n.basis = Basis.from_euler(Vector3(0.32, 0.5 + t * 0.12, 0.1)).scaled(Vector3.ONE * size)
   return
- var stretch = 1.0
  if e.swift and t > CLASH - 0.2:
   var ahead = where(e, t + 0.04) - p
   if ahead.length() > 0.004: way = ahead.normalized()
@@ -242,9 +241,8 @@ func move(e):
  elif t > CLASH: way = way.rotated(Vector3.UP, (0.42 if e.side == 0 else -0.42) * smoothstep(CLASH, CLASH + 1.6, t) * (0.0 if e.role == "Siege" else 1.0))
  if absf(way.dot(up)) > 0.98: up = Vector3.BACK
  # Ships of the stellar age drop out of the lane between the stars, and those of the galactic age step through a rift.
- if row.scale == "stellar": stretch = 1.0 + 9.0 * pow(clampf(1.0 - t / (CLASH * 0.62), 0.0, 1.0), 2.0)
  if row.scale == "galactic": n.visible = t > 0.35 + 0.05 * absf(e.spot.z)
- n.basis = Basis.looking_at(way, up) * Basis.from_scale(Vector3(size, size, size * stretch))
+ n.basis = Basis.looking_at(way, up) * Basis.from_scale(Vector3.ONE * size)
 
 # What flies ------------------------------------------------------------------------------------
 

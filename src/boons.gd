@@ -52,7 +52,7 @@ const DATA = {
 "Mount Athos": {"text": "One slot for writing. Twenty libraries on one mountain: the Codex Athous Lavrensis, and +3 science for each belief you hold", "once": [["own", "Codex Athous Lavrensis"]], "per": [["beliefs", "sci", 3, 9]]},
 "Ellora Caves": {"text": "Three faiths side by side: +4 science and +4 influence for each faith followed in this city", "per": [["faiths", "sci", 4, 16], ["faiths", "cult", 4, 16]]},
 "Taputapuātea": {"text": "The canoes set out: every coast within sight of a coastal city is charted, ships move 1 farther, and a great explorer joins you", "rule": {"sea": 1}, "once": [["chart", 7], ["great", "Explorer"]]},
-"Christ the Redeemer": {"text": "Open arms: +5 loyalty and +5 happiness in every city, and twice the spread of your faith", "all": {"loyal": 5, "happy": 5, "faith": 2}},
+"Christ the Redeemer": {"text": "Open arms: +28% loyalty and +5 happiness in every city, and twice the spread of your faith", "all": {"loyal": 5, "happy": 5, "faith": 2}},
 "Angkor Thom": {"text": "The faces watch every road: 25 less crime here and 10 less everywhere, and one more agent", "city": {"crime": 15}, "all": {"crime": 10}, "rule": {"agents": 1}},
 "Burj Khalifa": {"text": "+25% gold here, +6 tourism, and buildings cost 15% less in every city", "city": {"gold%": 25, "tour": 6}, "all": {"build%": 15}},
 "Pantheon": {"text": "One slot each for a relic and an artwork. Every god has a niche: +3 influence for each belief you hold and 20 culture", "per": [["beliefs", "cult", 3, 9]], "once": [["honor", 20]]},

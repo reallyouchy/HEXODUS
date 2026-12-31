@@ -93,7 +93,7 @@ static func works(sim, f, place, key):
 
 ## Everything a place adds beyond what its residents make by hand: food, prod, sch, gold or cult (steps of 10% influence).
 static func makes(sim, f, place, key):
- if f.realm.raid.has(place) or loyal(f, place) < sim.Loyalty.REVOLT: return 0
+ if f.realm.raid.has(place) or standing(sim, f, place) == 0: return 0
  var as_city = "sci" if key == "sch" else key
  return rule(sim, f, key, place) + works(sim, f, place, as_city) + sim.Governors.at(sim, f, place, as_city) + (houses(sim, f, place, "cult") if key == "cult" else 0)
 
@@ -169,6 +169,7 @@ static func chart(sim, f, n):
 # ---- loyalty, by the same measure as in a city
 
 static func loyal(f, place): return f.get("sky", {}).get("loyal", {}).get(place, START)
+static func standing(sim, f, place): return f.get("sky", {}).get("stand", {}).get(place, {}).get("rank", sim.Loyalty.rank(loyal(f, place)))
 ## The people whose sphere a place lies in, unless you have an understanding with them.
 static func shadow(sim, f, place):
  var i = sim.galaxy.find(place)
@@ -198,6 +199,7 @@ static func change(sim, f, place): return clampf(factors(sim, f, place).reduce(f
 
 static func rebel(sim, f, place):
  state(f).loyal[place] = 10.0
+ state(f).get("stand", {}).erase(place)
  if scale_of(sim, place) != "stellar" or sim.statecraft.active(sim, "Colonial rights"): return
  state(f).loyal.erase(place)
  f.stars.colonies.erase(place)
@@ -279,12 +281,15 @@ static func turn(sim, f):
  var here = places(sim, f)
  for k in here:
   var was = loyal(f, k)
-  s.loyal[k] = clampf(was + change(sim, f, k), 0.0, 100.0)
-  if was >= sim.Loyalty.UNREST and s.loyal[k] < sim.Loyalty.UNREST: sim.log_event(f.id, "%s is growing disloyal" % k)
-  if was >= sim.Loyalty.REVOLT and s.loyal[k] < sim.Loyalty.REVOLT: sim.log_event(f.id, "%s is on the edge of revolt   ·   nobody works there" % k)
-  if s.loyal[k] <= 0.0: rebel(sim, f, k)
+  if not s.has("stand"): s.stand = {}
+  if not s.stand.has(k): s.stand[k] = {}
+  var got = sim.Loyalty.weigh(s.stand[k], f.id, was, change(sim, f, k), sim.turn)
+  s.loyal[k] = got[0]
+  var n = s.stand[k].rank
+  if got[1] < 0 and n < 3: sim.log_event(f.id, "%s is %s now%s" % [k, sim.Loyalty.STAGES[n].to_lower(), "   ·   nobody works there" if n == 0 else ""])
+  if n == 0 and sim.turn - s.stand[k].since >= sim.Loyalty.LAST_WORD: rebel(sim, f, k)
   if sim.has("Aviation", f): f.tourism += drawn(sim, f, k)[3]
- for t in [s.loyal, s.souls]: for k in t.keys(): if k not in here: t.erase(k)
+ for t in [s.loyal, s.souls, s.get("stand", {})]: for k in t.keys(): if k not in here: t.erase(k)
  if f.faith: preach(sim, f)
  if sim.has("Language", f): for n in sim.ties.contacts(f): s.sway[n] = clampf(s.sway.get(n, 0.0) + pull(sim, f, n), 0.0, 100.0)
  # What hung in a place that is lost comes back to storage, to wait for another home.

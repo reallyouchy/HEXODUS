@@ -40,15 +40,7 @@ static func wake(sc, ship, scale, tone):
   m.rotation.x = PI / 2
   m.position = e[0] + Vector3(0, 0, 0.6 + e[1] * 0.5)
  if scale == "stellar":
-  # The bubble, and starlight drawn out into threads as it goes by.
-  var b = MeshInstance3D.new()
-  var s = SphereMesh.new()
-  s.radius = 0.62
-  s.height = 1.24
-  b.mesh = s
-  b.scale = Vector3(0.8, 0.65, 1.7)
-  b.material_override = sc.HullWork.sheen(Color(light, 1.0))
-  ship.add_child(b)
+  # Starlight drawn out into threads as it goes by. The ship itself keeps its shape.
   for k in 9:
    var a = k * 2.4
    var m = Skirmish.rod(ship, 0.009, 2.0 + 0.7 * (k % 3), Color("cfeaff"), 0.8)
@@ -88,9 +80,7 @@ static func flight(sc, kind, tone, a, b, size, scale, done):
  var bow = Vector3(0, way.length() * 0.06, 0)
  var go = func(f):
   ship.position = a.lerp(b, f) + bow * 4.0 * f * (1.0 - f)
-  # Drawn out while it is fastest.
-  var pull = 1.0 + (0.8 if scale != "planetary" else 0.25) * sin(f * PI)
-  ship.basis = face * Basis.from_scale(Vector3(size, size, size * pull))
+  ship.basis = face * Basis.from_scale(Vector3.ONE * size)
  go.call(0.0)
  leave(sc, a, size, scale)
  var tw = ship.create_tween()

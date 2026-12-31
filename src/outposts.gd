@@ -124,7 +124,25 @@ static func afloat(town, age):
   add(town, drum(0.004, 0.008, 0.22, 8), Vector3(cos(a) * 0.12, -0.17, sin(a) * 0.12), hull)
 
 ## Where nobody can breathe, a town keeps under a roof: hides on poles, then glass in ribs, and in the end only light.
-static func roof(town, wide, age):
+## A shell of glass at its full size, with whatever would reach past a shared wall drawn back onto that wall.
+static func trim(mesh, turned, cuts):
+ var a = mesh.get_mesh_arrays()
+ var at = a[Mesh.ARRAY_VERTEX]
+ for i in at.size():
+  var v = turned * at[i]
+  for e in cuts:
+   var far = v.dot(e[0])
+   if far > e[1] * 0.996: v *= e[1] * 0.996 / far
+  at[i] = v
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for v in at: st.add_vertex(v)
+ for i in a[Mesh.ARRAY_INDEX]: st.add_index(i)
+ st.generate_normals()
+ return st.commit()
+
+## `cuts` are the walls it shares with the domes beside it, [which way, how far as a length], seen from its own middle.
+static func roof(town, wide, age, cuts = []):
  age = clampi(age, 0, 14)
  var shell = SphereMesh.new()
  shell.radius = 1.0
@@ -136,11 +154,12 @@ static func roof(town, wide, age):
  pane.roughness = 0.08
  pane.rim_enabled = true
  pane.rim = 1.0
- var dome = add(town, shell, Vector3.ZERO, pane)
+ if cuts:
+  shell.radial_segments = 144
+  shell.rings = 40
+ var dome = add(town, trim(shell, Basis.from_scale(Vector3.ONE * wide), cuts), Vector3.ZERO, pane)
  dome.cast_shadow = 0
- dome.scale = Vector3.ONE * wide
  var ribs = [6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 2, 1, 0][age]
  for k in ribs:
-  var m = add(town, hoop(1.0, 0.012 if age < 9 else 0.006), Vector3.ZERO, paint(AGES[age][0], 0.0, 0.3 if age >= 6 else 0.0) if age < 12 else paint(AGES[age][2], 1.2))
-  m.basis = (Basis(Vector3.UP, PI * k / ribs) * Basis(Vector3.RIGHT, PI / 2)).scaled(Vector3(wide, wide, wide) * Vector3(1, 1, 1))
-  m.scale = Vector3.ONE * wide * 1.002
+  var turned = (Basis(Vector3.UP, PI * k / ribs) * Basis(Vector3.RIGHT, PI / 2)).scaled(Vector3.ONE * wide * 1.002)
+  add(town, trim(hoop(1.0, 0.012 if age < 9 else 0.006), turned, cuts), Vector3.ZERO, paint(AGES[age][0], 0.0, 0.3 if age >= 6 else 0.0) if age < 12 else paint(AGES[age][2], 1.2))

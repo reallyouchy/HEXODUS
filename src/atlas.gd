@@ -252,7 +252,7 @@ func draw_ground():
    if ground[i].size() < 4 or ground[i][3] < 0.05 or ground[i][0] == "best": continue
    var at = globe.screen(i)
    if at.x < -40 or at.x > 1480 or at.y < 90 or at.y > 850: continue
-   var says = "−%.1f" % ground[i][3]
+   var says = "−%d%%" % roundi(ground[i][3] * sim_share())
    var where = at + Vector2(-30, 30 if globe.range_now < 6.0 else 20)
    draw_string_outline(ui.BODY, where, says, HORIZONTAL_ALIGNMENT_CENTER, 60, size, 6, ui.INK)
    draw_string(ui.BODY, where, says, HORIZONTAL_ALIGNMENT_CENTER, 60, size, Color.WHITE if ground[i][3] < 2.0 else Color("ffd0b8"))
@@ -1467,3 +1467,6 @@ static func colour(mat, globe, shown, world = null):
   if tiles[i].river >= 0 and not tiles[i].water: streams.set_pixel(i % 64, int(i / 64), Color(tiles[i].river + 1.0, 1.0 if tiles[i].get("navigable", false) else clampf(log(maxf(1.0, tiles[i].get("flow", 1.0))) / 5.0, 0.0, 0.8), 0))
  mat.set_shader_parameter("streams", ImageTexture.create_from_image(streams))
  mat.set_shader_parameter("tints", ImageTexture.create_from_image(tints))
+
+## What a point of distance takes from the loyalty of a settlement, in percent.
+func sim_share(): return 14.0 * 1.3

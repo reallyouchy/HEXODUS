@@ -42,9 +42,10 @@ static func show(app):
  ui.txt(d, ("Colony" if sim.Stewards.colony(sim, c) else sim.CITIES[sim.stage(c)]) + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") and not sim.Colonies.young(c) else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
-  var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
+  var host = sim.fed_by(c)
+  var note = ui.txt(d, "Paused   ·   %d turn%s left" % [left, "" if left == 1 else "s"] if host else "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, ui.SEA if host else (Color("ff9783") if left < 4 else ui.GOLD), false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = "Camps follow the herds. When one breaks up half of its people reach your other settlements. From your last camp one band sets out again.\nOnce your people learn Agriculture every camp becomes a village and stays for good.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
+  note.tooltip_text = ("The fields of %s feed this camp, so it does not break up while the two stay connected.\n" % host.name if host else "Connect it to a settlement with a farm, by a path, a trade route or touching borders, and the time stands still.\n") + "Camps follow the herds. When one breaks up half of its people reach your other settlements. From your last camp one band sets out again.\nOnce your people learn Agriculture every camp becomes a village and stays for good.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
  elif sim.Colonies.young(c):
   # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
@@ -216,7 +217,11 @@ static func figures(app, c, roles, staffed):
  var level = func(name, v, rows, good = true, word = ""):
   var fine = v / 100.0 if good else 1.0 - v / 100.0
   add.call(name, word if word else "%d" % v, rows, {"meter": v / 100.0, "tone": Color("5fcf74") if fine >= 0.6 else (Color("f0cd4a") if fine >= 0.35 else Color("e2574c"))})
- level.call("Loyalty", loyal, [["Change each turn", "%+.1f" % sim.Loyalty.change(sim, c), ui.PALE]] + parts.call(sim.Loyalty.factors(sim, c), 1.0, "%+.1f"), true, "%d   ·   %s" % [loyal, sim.Loyalty.mood(loyal)])
+ # No store that empties: the share the reasons add up to, and the step it leads to.
+ var stands = sim.Loyalty.outlook(sim, c)
+ var tint = Color(["e2574c", "ee8a4a", "f0cd4a", "d9e0c4", "5fcf74"][sim.Loyalty.standing(c)])
+ var shock = c.get("stand", {}).get("shock", 0.0)
+ add.call("Loyalty", "%d%%   ·   %s" % [loyal, stands[0]], [[stands[1], "", ui.PALE], ["What people start from", "50%", ui.TEXT]] + parts.call(sim.Loyalty.factors(sim, c).map(func(r): return [r[0], r[1] * sim.Loyalty.SHARE]), 1.0, "%+.0f%%") + ([["Lately, fading", "%+.0f%%" % shock, ui.SEA if shock > 0.0 else RED]] if absf(shock) >= 0.5 else []), {"tint": tint})
  level.call("Happiness", soc.happiness(sim, c), parts.call(Reasons.happiness(sim, c)))
  level.call("Health", sim.health(c), parts.call(Reasons.health(sim, c)))
  level.call("Crime", soc.crime(sim, c), parts.call(Reasons.crime(sim, c), -1.0), false)
@@ -257,7 +262,7 @@ static func figure(app, a, e, y):
  ui.txt(b, "▴" if open else "▾", 2, 0, 16, 24, 14, ui.GOLD)
  ui.txt(b, e.name, 20, 0, 130, 24, 13, ui.PALE if open else ui.MUTED)
  var from = 24 + ceilf(ui.BODY.get_string_size(e.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 6
- ui.fit(ui.txt(b, e.value, from, 0, 304 - from, 24, 13, ui.TEXT, false, 2), 304 - from)
+ ui.fit(ui.txt(b, e.value, from, 0, 304 - from, 24, 13, e.get("tint", ui.TEXT), false, 2), 304 - from)
  y += 24
  if e.has("meter"):
   ui.meter(a, 6, y, 302, e.meter, e.tone)

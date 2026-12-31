@@ -87,7 +87,7 @@ static func show(app):
     put.call(v)
     app.sfx("gavel")
     app.rebuild()
-   var tip = "What residents of your colonies pay. Above 10% they lose loyalty every turn, below it they gain some" if home and far else ("What merchants of other peoples pay in your colonies" if far else ("What residents pay. High rates cost happiness, births and order" if home else "What merchants of other peoples pay in your cities. High rates cost goodwill and keep them away. A trade pact holds it to 10%"))
+   var tip = "What residents of your colonies pay. Above 10% they are less loyal, below it more" if home and far else ("What merchants of other peoples pay in your colonies" if far else ("What residents pay. High rates cost happiness, births and order" if home else "What merchants of other peoples pay in your cities. High rates cost goodwill and keep them away. A trade pact holds it to 10%"))
    ui.slider(mid, x, ty + 28, wide, 0.0, T.MOST, 0.01, share, live, done, tip).name = ("Tax%d" % j) + ("Colony" if far else "")
  ui.rule(mid, 16, 230, 360)
  y = 238

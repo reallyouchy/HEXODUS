@@ -1407,6 +1407,29 @@ func linger(c, k):
 func camp_left(c):
  return maxi(int(band_due(c)), camp_span(c) - (turn - c.get("born", turn))) if nomadic(c) else -1
 
+## The settlement that feeds a camp: one with a farm, of its own people or of any it is at peace with, joined to the camp by
+## paths, by a trade route or because their lands touch. While there is one the camp does not break up. Null for none.
+func fed_by(c):
+ if not nomadic(c): return null
+ var farms = cities.filter(func(o): return o != c and stage(o) > 0 and (o.owner == c.owner or o.owner not in players[c.owner].war) and territory(o).any(func(i): return world.tiles[i].improvement == "Farm"))
+ if farms.is_empty(): return null
+ var mine = territory(c)
+ for o in farms:
+  if units.any(func(u): return u.has("trade") and not u.trade.held and c.at in [u.trade.from, u.trade.to] and o.at in [u.trade.from, u.trade.to]): return o
+  var land = territory(o)
+  if mine.any(func(i): return i in land or world.tiles[i].adj.any(func(j): return j in land)): return o
+ var seen = {c.at: true}
+ var todo = [c.at]
+ while todo:
+  for j in world.tiles[todo.pop_back()].adj:
+   if seen.has(j): continue
+   var hit = farms.filter(func(o): return o.at == j)
+   if hit: return hit[0]
+   if Highways.ranked(world.tiles[j], "Path") == 0: continue
+   seen[j] = true
+   todo.append(j)
+ return null
+
 ## The bands and camps of a people that still live off wild country.
 func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() + towns(f.id).filter(func(c): return nomadic(c)).size()
 
@@ -1427,6 +1450,10 @@ func break_camps():
  for c in towns(p.id):
   var left = camp_left(c)
   if left < 0: continue
+  # Bread from a neighbor's fields holds a camp together: its time stands still.
+  if fed_by(c) != null:
+   c.stay = int(c.get("stay", 0)) + 1
+   continue
   if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns%s" % [c.name, "" if towns(p.id).size() == 1 else "   ·   its people will move to your other settlements"])
   if left > 0: continue
   gone = true

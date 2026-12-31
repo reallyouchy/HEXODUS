@@ -10,6 +10,9 @@ static func shader():
   air = Shader.new()
   air.code = """shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
+uniform vec3 me;
+uniform vec3 others[12];
+uniform int near = 0;
 uniform vec3 tone : source_color = vec3(.62, .84, 1.);
 varying vec3 at;
 varying float rim;
@@ -22,6 +25,9 @@ float noise(vec3 x) {
 }
 void vertex() { at = VERTEX; rim = UV.x; }
 void fragment() {
+ // Where two domes meet each keeps its own side, so their air is one sheet and never lies twice over the same ground.
+ vec3 way = normalize(at);
+ for (int k = 0; k < near; k++) if (dot(way, others[k]) > dot(way, me)) discard;
  float side = 1. - abs(dot(normalize(NORMAL), normalize(VIEW)));
  vec3 q = at * 5.5 + vec3(TIME * .035, 0., TIME * .02);
  float puff = noise(q) * .6 + noise(q * 2.3 + 7.) * .28 + noise(q * 4.9) * .12;
@@ -72,6 +78,12 @@ func lay(globe, domes):
   var mat = ShaderMaterial.new()
   mat.shader = shader()
   mat.render_priority = 3
+  var close = domes.keys().filter(func(j): return j != i and j < globe.w.tiles.size() and globe.w.tiles[j].p.angle_to(v) < 2.0 * globe.w.spacing * (REACH + 0.75)).map(func(j): return globe.w.tiles[j].p)
+  close.sort_custom(func(a, b): return a.dot(v) > b.dot(v))
+  close = close.slice(0, 12)
+  mat.set_shader_parameter("me", v)
+  mat.set_shader_parameter("near", close.size())
+  mat.set_shader_parameter("others", PackedVector3Array(close))
   m.material_override = mat
   add_child(m)
   # A town on the same tile is the building itself.

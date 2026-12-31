@@ -27,7 +27,7 @@ const LINES = {
 "Arts": ["masks", [["Patron", "+20% influence", {"cult": 2}], ["Curator", "+4 tourism and +10% influence", {"tour": 4, "cult": 1}], ["Muse", "+60% influence", {"cult": 6}]]],
 "Defense": ["walls", [["Castellan", "+30 city armor", {"armor": 30}], ["Garrison drill", "+12 city strength", {"guard": 12}], ["Unbroken", "The city mends 8 a turn even under siege", {"mend": 8, "armor": 30}]]],
 "Command": ["barracks", [["Drill sergeant", "New troops start with 4 XP", {"xp": 4}], ["Armorer", "Troops cost 20% less here", {"army%": 20}], ["War college", "New troops start with 10 more XP", {"xp": 10}]]],
-"Order": ["court", [["Magistrate", "-12 crime and steadier loyalty", {"crime": 12, "loyal": 3}], ["Conciliator", "+10 happiness", {"happy": 10}], ["Beloved", "+8 loyalty a turn and +8 happiness", {"loyal": 8, "happy": 8}]]],
+"Order": ["court", [["Magistrate", "-12 crime and steadier loyalty", {"crime": 12, "loyal": 3}], ["Conciliator", "+10 happiness", {"happy": 10}], ["Beloved", "+37% loyalty and +8 happiness", {"loyal": 8, "happy": 8}]]],
 "Welfare": ["hospital", [["Clean wells", "+10 health", {"health": 10}], ["Tenements", "+12 health", {"health": 12}], ["Garden city", "+15 health, +5 happiness and half the pollution", {"health": 15, "happy": 5, "clean": 50}]]],
 "Faith": ["temple", [["Chaplain", "Faith spreads 2 further", {"faith": 2}], ["Almoner", "+3 gold and +3 food in a faithful city", {"gold": 3, "food": 3}], ["Saintly", "+30% influence and faith spreads 3 further", {"cult": 3, "faith": 3}]]],
 "Trade": ["harbor", [["Harbor master", "+3 gold and +2 food", {"gold": 3, "food": 2}], ["Broker", "+15% gold and +2 industry", {"gold%": 15, "prod": 2}], ["Emporium", "+8 gold and +4 influence steps", {"gold": 8, "cult": 4}]]]}

@@ -96,6 +96,57 @@ func run():
 		await shot("raid2", 14)
 		await rest(45)
 		await shot("raid3", 3)
+	if "domes" in want:
+		var rust = sim.system.bodies[3].name
+		p.space.probed[rust] = true
+		app.open_solar()
+		app.open_surface(rust)
+		await rest(3)
+		var tiles = app.surface.w.tiles
+		var dry = range(tiles.size()).filter(func(i): return not tiles[i].water and tiles[i].kind == "Plains")[60]
+		app.close_surface()
+		sim.worlds(p)[rust] = {"habitats": [dry, tiles[dry].adj[0], tiles[dry].adj[1]]}
+		sim.Townships.folk(p)[rust] = {"n": 24.0}
+		app.open_surface(rust)
+		await rest(2)
+		app.surface.focus(dry, true)
+		app.surface.distance = 2.4
+		await shot("domes", 24)
+	if "city" in want:
+		app.leave_solar() if app.has_method("leave_solar") else app.open_ground()
+		town.roving = false
+		town.stand = {"who": 0, "rank": 2, "wait": -2, "since": sim.turn, "shock": -15.0, "last": 27.0}
+		town.loyalty = 27.0
+		town.culture = {0: 8, 1: 6}
+		p.war = [1]
+		app.focus_city(town)
+		app.city_tab = "Population"
+		app.folk_open = {"Loyalty": true, "Population growth": false}
+		app.rebuild()
+		root.disable_3d = true
+		await rest(40)
+		root.disable_3d = false
+		await shot("city", 2)
+		p.tech.erase("Agriculture")
+		town.roving = true
+		town.pop = 2
+		town.born = sim.turn - 2
+		var near_ = sim.world.patch(town.at, 2).filter(func(i): return not sim.world.tiles[i].water)
+		var other = town.duplicate(true)
+		p.war = []
+		other.merge({"owner": 0, "at": near_[-1], "name": "Gordion", "pop": 6, "roving": false, "land": [near_[-1], sim.world.tiles[near_[-1]].adj[0]]}, true)
+		sim.cities.append(other)
+		for i in other.land: sim.world.tiles[i].owner = 0
+		sim.world.tiles[other.land[1]].improvement = "Farm"
+		sim.territory_cache.clear()
+		p.war = []
+		foe.war = []
+		print("FED ", sim.fed_by(town) != null)
+		app.rebuild()
+		root.disable_3d = true
+		await rest(40)
+		root.disable_3d = false
+		await shot("camp", 2)
 	if "flow" in want:
 		# Orders one after another: a click, and on to the next.
 		p.war.clear()

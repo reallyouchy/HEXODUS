@@ -47,7 +47,7 @@ const STATES = [
  ["Hong Kong", "Exchange city", "+5 gold each turn", {"gold": 5}, "Galley", "Ticker tape", "bonus", "+8% gold in every settlement"],
  ["Timbuktu", "Book city", "+3 science and +1 gold each turn", {"lore": 3, "gold": 1}, "Camel archer", "Desert libraries", "bonus", "+2 science for each place of learning"],
  ["Mogadishu", "Weaver city", "+3 gold each turn and +2 food in your capital", {"gold": 3, "food": 2}, "Archers", "Merchant hosts", "bonus", "+2 gold for each people at peace with you"],
- ["Novgorod", "Assembly city", "+2 culture each turn and +3 industry in your capital", {"culture": 2, "industry": 3}, "Spearmen", "Town assembly", "bonus", "+4 loyalty and +1 happiness in every settlement"],
+ ["Novgorod", "Assembly city", "+2 culture each turn and +3 industry in your capital", {"culture": 2, "industry": 3}, "Spearmen", "Town assembly", "bonus", "+25% loyalty and +1 happiness in every settlement"],
  ["Riga", "Amber city", "+3 gold and +1 science each turn", {"gold": 3, "lore": 1}, "Spearmen", "Hanse privileges", "bonus", "+1 gold for each market, bank or harbor and 1 more trade route"],
  ["Vilnius", "Tolerant city", "+2 culture and +2 science each turn", {"culture": 2, "lore": 2}, "Horsemen", "Statute of the realm", "bonus", "+1 science and +1 happiness for each faith followed here"],
  ["Monaco", "Casino city", "+4 gold and +1 culture each turn", {"gold": 4, "culture": 1}, "Galley", "House odds", "bonus", "+2 gold and +2 tourism in every coastal settlement"],

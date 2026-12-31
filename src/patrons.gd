@@ -4,7 +4,7 @@ extends RefCounted
 ## What each kind gives for as long as they have not acted: [bonus as in the policies, words].
 const PASSIVE = {
 "Scientist": [{"sch": 1}, "+1 science in every settlement"], "Artist": [{"cult": 1}, "+10% influence in every settlement"], "Engineer": [{"prod": 1}, "+1 industry in every settlement"],
-"Merchant": [{"gold": 1}, "+1 gold in every settlement"], "Prophet": [{"cult": 1}, "+10% influence in every settlement"], "Statesman": [{"loyal": 1}, "+1 loyalty a turn in every settlement"],
+"Merchant": [{"gold": 1}, "+1 gold in every settlement"], "Prophet": [{"cult": 1}, "+10% influence in every settlement"], "Statesman": [{"loyal": 1}, "+9% loyalty in every settlement"],
 "General": [{"pow": 3}, "+3 power for every combat unit"], "Admiral": [{"pow": 2}, "+2 power for every combat unit"], "Explorer": [{"food": 1}, "+1 food in every settlement"], "Astronaut": [{"sch": 2}, "+2 science in every settlement"]}
 
 const PLACES = {

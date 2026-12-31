@@ -494,12 +494,12 @@ static func spot(app, a, scale, place, facts, y, brief = false):
  if T.lived(sim, sim.p, scale, place) and not brief:
   var glad = T.mood(sim, sim.p, scale, place)
   var trust = sim.Heavens.loyal(sim.p, place)
-  var shift = sim.Heavens.change(sim, sim.p, place)
-  for e in [["Contentment", glad / 100.0, "%d" % glad], ["Loyalty", trust / 100.0, "%s   ·   %+.1f" % [sim.Loyalty.mood(trust), shift]], ["Room", T.people(sim, sim.p, scale, place) / maxf(1.0, T.room(sim, sim.p, scale, place)), "%d of %d" % [T.people(sim, sim.p, scale, place), T.room(sim, sim.p, scale, place)]]]:
+  var stands = sim.Loyalty.words(sim.Heavens.state(sim.p).get("stand", {}).get(place, {}), trust, sim.turn)
+  for e in [["Contentment", glad / 100.0, "%d" % glad], ["Loyalty", -1.0, "%d%%   ·   %s" % [trust, stands[0] if stands[1] == "Steady" else stands[1]]], ["Room", T.people(sim, sim.p, scale, place) / maxf(1.0, T.room(sim, sim.p, scale, place)), "%d of %d" % [T.people(sim, sim.p, scale, place), T.room(sim, sim.p, scale, place)]]]:
    ui.txt(a, e[0], 6, y, 110, 22, 13, ui.MUTED)
    ui.txt(a, e[2], 102, y, 206, 22, 13, ui.TEXT, false, 2)
-   ui.meter(a, 6, y + 22, 302, minf(1.0, e[1]), Color("5fcf74") if e[1] > 0.5 else Color("f0cd4a"))
-   y += 32
+   if e[1] >= 0.0: ui.meter(a, 6, y + 22, 302, minf(1.0, e[1]), Color("5fcf74") if e[1] > 0.5 else Color("f0cd4a"))
+   y += 32 if e[1] >= 0.0 else 26
   ui.txt(a, "Defense", 6, y, 96, 22, 13, ui.MUTED)
   ui.txt(a, "People %d   ·   Guns %d" % [T.people(sim, sim.p, scale, place) * 9 + 30, sim.Armada.shield(sim, sim.p, place)], 102, y, 206, 22, 13, ui.TEXT, false, 2)
   y += 28
