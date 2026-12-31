@@ -593,6 +593,7 @@ static func found(sim, f, s):
  else: galaxies(f)[s.at] = sim.turn
  sim.Townships.folk(f)[s.at] = {"n": {"Settler": 2.0, "Interstellar settler": 4.0, "Intergalactic settler": 8.0}[s.unit.kind], "focus": "Balanced"}
  f.realm.fleet.erase(s)
+ if f.id < sim.humans and not f.realm.get("kept", {}).has(s.at): sim.Stewards.far_new(f, s.at)
  sim.honor(f, 10)
  sim.log_event(f.id, "Your people settled " + s.at)
  return ""

@@ -6,7 +6,7 @@ var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
 func _initialize():
 	call_deferred("run")
-	create_timer(175.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+	create_timer(280.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
 func rest(n): for k in n: await process_frame
 # Frames that nobody looks at are not drawn. Run with --fixed-fps 60, as they are then very short.
 func shot(name, n = 3):
@@ -277,7 +277,7 @@ func feats(sim):
 func run():
 	seed(7)
 	# WIDE=1 for pictures that are to be shown to someone.
-	root.size = Vector2i(1920, 1080) if OS.get_environment("WIDE") else Vector2i(1200, 675)
+	root.size = Vector2i(1920, 1080) if OS.get_environment("WIDE") else Vector2i(960, 540)
 	RenderingServer.render_loop_enabled = false
 	if "life" in want: await gallery()
 	if "kin" in want: await kindred()
@@ -303,7 +303,7 @@ func run():
 	var alive = []
 	for row in sim.galaxy.systems:
 		if row.habitable < 1 or sim.galaxy.find(row.name) == sim.galaxy.home: continue
-		for b in sim.sky(row.name).bodies: if b.get("living", false): alive.append([row.name, b.name])
+		for b in sim.sky(row.name).bodies: if b.get("living", false) and (OS.get_environment("CLIME") == "" or OS.get_environment("CLIME") in b.nature.climes): alive.append([row.name, b.name])
 	print("living worlds ", alive.size())
 	if "skies" in want: lanes(sim)
 	if "suns" in want: await skies(sim)

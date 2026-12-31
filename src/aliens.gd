@@ -82,7 +82,30 @@ static func wild(sim, name):
  out.dust = other[5].lerp(other[6], 0.35) if two else out.sand
  out.bloom2 = other[2] if two else out.bloom.lerp(out.leaf2, 0.4)
  out.stage = stage(sim, name, e)
+ rich(sim, name, out, pick)
  return out
+
+## A world with every kind of country has colours for each of them, as Earth does: its wet lands, its cold lands and its
+## grass are of other families than its woods, chosen as far from one another as the painter's schemes allow.
+static func rich(sim, name, out, pick):
+ var n = sim.nature_of(sim.p, name)
+ out.whole = "Garden" in n.get("climes", [])
+ var r = rng(sim, name, "rich")
+ var used = [out.leaf.h]
+ var far = func(c): return used.reduce(func(m, h): return minf(m, absf(angle_difference(c.h * TAU, h * TAU))), 9.0) * (0.35 + c.s)
+ var take = func(k):
+  var best = null
+  for j in 7:
+   var c = Color(SCHEMES[(pick + 1 + r.randi() % (SCHEMES.size() - 1)) % SCHEMES.size()][k])
+   if best == null or far.call(c) > far.call(best): best = c
+  used.append(best.h)
+  return best
+ out.grass = take.call(1) if out.whole else out.open
+ out.fen = take.call(0) if out.whole else out.leaf
+ out.cold = take.call(1).lerp(out.air, 0.25) if out.whole else out.open
+ if out.whole:
+  out.open = out.grass
+  out.dust = Color(SCHEMES[(pick + 3 + r.randi() % 20) % SCHEMES.size()][5]).lerp(take.call(1), 0.3)
 
 ## How far life has come here, 0 to 4, as Kindred.AGES tells it. It moves on by itself, one age in some two hundred turns.
 static func stage(sim, name, r):
@@ -94,6 +117,9 @@ static func stage(sim, name, r):
 const LIE = {"Jungle": ["leaf", "leaf2", 0.0, 0.72], "Rainforest": ["leaf", "leaf2", 0.1, 0.68], "Forest": ["leaf", "leaf2", 0.22, 0.86], "Grassland": ["leaf", "open", 0.72, 1.0], "Savannah": ["open", "dust", 0.42, 1.0],
  "Desert": ["dust", "open", 0.1, 1.0], "Taiga": ["leaf", "rock", 0.35, 0.78], "Tundra": ["open", "rock", 0.55, 1.05], "Swamp": ["leaf", "bark", 0.42, 0.8], "Marsh": ["leaf2", "bark", 0.34, 0.85], "Bog": ["leaf", "bark", 0.58, 0.85],
  "Wetland": ["leaf2", "sea", 0.3, 0.9], "Mangroves": ["leaf", "sea", 0.25, 0.85], "Mountains": ["rock", "sand", 0.16, 1.0], "Volcano": ["rock", "bark", 0.65, 0.65], "Beach": ["sand", "sand", 0.0, 1.06], "Oasis": ["leaf", "leaf2", 0.4, 1.1]}
+## The same on a world that has every kind of country.
+const WHOLE = {"Jungle": ["leaf", "leaf", 0.0, 0.8], "Rainforest": ["leaf", "fen", 0.3, 0.74], "Forest": ["leaf2", "leaf", 0.4, 0.95], "Grassland": ["grass", "leaf2", 0.2, 1.05], "Savannah": ["dust", "grass", 0.45, 1.05],
+ "Desert": ["dust", "sand", 0.3, 1.05], "Taiga": ["cold", "leaf", 0.3, 0.85], "Tundra": ["cold", "sand", 0.3, 1.1], "Swamp": ["fen", "bark", 0.25, 0.85], "Marsh": ["fen", "grass", 0.35, 0.95], "Bog": ["fen", "cold", 0.4, 0.85], "Wetland": ["fen", "sea", 0.25, 0.95]}
 const HOME = preload("res://src/planet.gd").PALETTE
 static func palette(w, bios):
  var out = {}
@@ -101,14 +127,14 @@ static func palette(w, bios):
  for b in bios + ["Oasis", "Mangroves"].filter(func(k): return k not in bios):
   if b in ["Ice", "Ice sheet", "Glacier", "Sea ice"]: out[b] = Color("e6edf2").lerp(w.air, 0.16)
   else:
-   var e = LIE.get(b, ["leaf2", "sand", 0.3, 1.0])
+   var e = WHOLE[b] if w.get("whole", false) and WHOLE.has(b) else LIE.get(b, ["leaf2", "sand", 0.3, 1.0])
    var c = w[e[0]].lerp(w[e[1]], e[2])
    # As light or dark as that country is at home, so that the same sun falls on it in the same way.
    var home = Color(HOME.get(b, "8a8a66")).srgb_to_linear().get_luminance()
    var lin = c.srgb_to_linear()
    lin *= lerpf(home, lin.get_luminance(), 0.25) * e[3] / maxf(0.01, lin.get_luminance())
    c = Color(minf(lin.r, 1.0), minf(lin.g, 1.0), minf(lin.b, 1.0)).linear_to_srgb()
-   out[b] = Color.from_hsv(c.h, minf(c.s, 0.5), c.v)
+   out[b] = Color.from_hsv(c.h, clampf(c.s * 1.3, 0.34 if b != "Tundra" else 0.2, 0.68) if w.get("whole", false) else minf(c.s * 1.12, 0.58), c.v)
  for b in ["Coral reef", "Reef"]: out[b] = w.bloom
  out.Sea = Color.from_hsv(w.sea.h, clampf(w.sea.s, 0.4, 0.7), w.sea.v * 0.95)
  # Shallows are the same water with light in it, with a little of the sand below.
@@ -121,7 +147,7 @@ static func palette(w, bios):
  out.Haze = AIRS[w.sky][2]
  out.Tint = AIRS[w.sky][3]
  # What the ground shader mixes into every country, beside the colour of the country itself.
- out.Tones = [w.leaf, w.open, w.bloom2, w.rock.lerp(w.bark, 0.3)].map(func(c): return Color.from_hsv(c.h, minf(c.s, 0.5), c.v))
+ out.Tones = [w.leaf, w.open, w.bloom2, w.rock.lerp(w.bark, 0.3)].map(func(c): return Color.from_hsv(c.h, minf(c.s * (1.2 if w.get("whole", false) else 1.0), 0.6 if w.get("whole", false) else 0.5), c.v))
  return out
 
 ## The goods of the living worlds around a star, by their own names.
@@ -257,7 +283,7 @@ static func apart(c, soil):
  if absf(v - soil.v) < 0.16 and absf(angle_difference(c.h * TAU, soil.h * TAU)) < 0.7: v = 0.95 if soil.v < 0.7 else 0.55
  return Color.from_hsv(c.h, clampf(c.s * 1.1, 0.3, 0.8), v)
 ## What the ground of each of the LANDS is coloured like.
-static func soil(w, k): return [w.leaf, w.leaf, w.open, w.dust, w.leaf2][k]
+static func soil(w, k): return [w.leaf, w.leaf2 if w.get("whole", false) else w.leaf, w.open, w.dust, w.leaf2][k]
 
 ## A tuft of the small things that grow between the great ones: fronds, bulbs and cups of several sorts, close together.
 static func tuft(w, k, n):

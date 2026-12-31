@@ -96,6 +96,47 @@ func run():
 		await shot("raid2", 14)
 		await rest(45)
 		await shot("raid3", 3)
+	if "flow" in want:
+		# Orders one after another: a click, and on to the next.
+		p.war.clear()
+		foe.war.clear()
+		var S = sim.Stewards
+		var near = sim.system.bodies.filter(func(b): return b.kind == "Terrestrial" and not b.home)[0].name
+		p.space.probed[near] = true
+		app.open_solar()
+		var st = raise.call(p, "Orbital station", near, "planetary")
+		sim.Realms.establish(sim, p, st)
+		print("SELF ", S.far_self(sim, p, near), "  bar: ", S.hold_bar(sim, p, near))
+		sim.Realms.put(sim, p, near, "Components", 60)
+		sim.Realms.put(sim, p, near, "Steel", 60)
+		S.oversee(sim, p)
+		print("COLONISTS ", sim.Realms.lane(p, near, false), sim.Realms.lane(p, near, true))
+		var a = raise.call(p, "Rail destroyer", home, "planetary")
+		var b2 = raise.call(p, "Orbital fleet", home, "planetary")
+		app.redraw_realm()
+		app.rebuild()
+		print("TODO ", app.space_todo()[0], " idle ", app.idle_fleets().size())
+		app.pick_place(near)
+		await shot("flow0", 4)
+		app.space_next()
+		print("HAND ", app.fleet_now().unit.kind)
+		app.fleet_guard()
+		print("AFTER ", app.fleet_sel, " idle ", app.idle_fleets().size())
+		app.space_next()
+		app.send_fleet_to(near)
+		print("SENT ", b2.to, " ", app.fleet_sel, " todo ", app.space_todo().slice(0, 2))
+		S.far_hold(sim, p, near, true)
+		p.gov = p.gov if p.gov else sim.GOVS.keys()[0]
+		sim.Realms.stands(p, near)
+		p.realm.built[near] = ["Regional capital"]
+		print("HOLD ", S.far_hold(sim, p, near, true), S.far_self(sim, p, near))
+		sim.Armada.wage(sim, p, foe, "a test")
+		var x = raise.call(foe, "Orbital interceptor", home, "planetary")
+		x.unit.hp = 20
+		a.guard = false
+		a.hunt = true
+		S.hunt(sim, p)
+		print("HUNT foe hp ", x.unit.hp, " fleets ", foe.realm.fleet.size())
 	if "fight" in want:
 		var place = sim.system.bodies[3].name
 		app.open_solar()
@@ -156,5 +197,47 @@ func run():
 			s.path = []
 			app.redraw_realm()
 			await shot(e[0] + "3", 9)
+	if "alien" in want:
+		print("PEOPLES ", sim.galaxy.systems.filter(func(q): return sim.Aliens.of(sim, q.name) != null).size(), " of ", sim.galaxy.systems.size(), "  starfolk ", sim.Starfolk.all(sim).size(), "  living ", sim.galaxy.systems.filter(func(q): return q.get("habitable", 0) > 0).size())
+		# Living worlds of other stars: the whole of one, and the country close by.
+		var gx = sim.galaxy
+		var seen = 0
+		var skip = int(OS.get_environment("WORLD"))
+		var tally = {}
+		for q in gx.systems:
+			if q.name == gx.systems[gx.home].name or q.get("habitable", 0) < 1: continue
+			var sys = sim.sky(q.name)
+			for b in sys.bodies:
+				if not b.get("living", false): continue
+				var n = sim.nature_of(p, b.name)
+				tally[n.climes.size()] = tally.get(n.climes.size(), 0) + 1
+				if seen > skip or OS.get_environment("CLIME") and OS.get_environment("CLIME") not in n.climes or OS.get_environment("FULL") and n.climes.size() < int(OS.get_environment("FULL")): continue
+				seen += 1
+				if seen <= skip: continue
+				p.space.probed[b.name] = true
+				p.stars.probed[q.name] = true
+				app.enter_system(q.name)
+				app.open_surface(b.name)
+				var kinds = {}
+				for t in app.surface.w.tiles: if not t.water: kinds[t.bio] = kinds.get(t.bio, 0) + 1
+				print("WORLD ", b.name, " ", n.climes, " ", kinds)
+				app.hud.visible = false
+				var land = app.surface.w.tiles.filter(func(t): return not t.water and absf(t.p.y) < 0.5)
+				# Where most kinds of country meet.
+				var mix = func(t):
+					var k = {}
+					for i in t.adj:
+						for q2 in app.surface.w.tiles[i].adj: k[app.surface.w.tiles[q2].bio] = true
+					return k.size()
+				var best = land.reduce(func(a, c): return a if mix.call(a) >= mix.call(c) else c)
+				app.surface.focus(app.surface.w.tiles.find(best))
+				app.surface.distance = 6.0
+				RenderingServer.render_loop_enabled = false
+				await rest(60)
+				RenderingServer.render_loop_enabled = true
+				await shot("alien%d_near" % skip, 2)
+				break
+			if seen > skip: break
+		print("CLIMES ", tally)
 	print("DONE")
 	quit()

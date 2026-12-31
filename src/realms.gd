@@ -483,6 +483,7 @@ static func establish(sim, f, s):
  var why = establish_check(sim, f, s)
  if why: return why
  stations(f)[s.at] = sim.turn
+ if f.id < sim.humans and not f.realm.get("kept", {}).has(s.at): sim.Stewards.far_new(f, s.at)
  state(f).fleet.erase(s)
  sim.log_event(f.id, "%s established at %s" % [station_name(sim, s.scale, s.at), s.at])
  return ""

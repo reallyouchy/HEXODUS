@@ -2276,7 +2276,12 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
    return
   if not modal and mode in ["solar", "galaxy", "cosmos"] and asked == "next":
-   space_turn()
+   if e.shift_pressed: space_turn()
+   else: space_next()
+   get_viewport().set_input_as_handled()
+   return
+  if not modal and mode in ["solar", "galaxy", "cosmos"] and asked == "cycle":
+   next_fleet()
    get_viewport().set_input_as_handled()
    return
   if not modal and mode == "surface":
@@ -2632,6 +2637,7 @@ func fleet_raid():
  if s == null: return
  var out = sim.Descent.raid(sim, sim.p, s)
  if out.why: return realm_done(out.why, "")
+ fleet_free()
  if quick_fight or calm or DisplayServer.get_name() == "headless" or not sim.surface_open(sim.p, out.place): return realm_done("", out.words, "impact")
  open_surface(out.place)
  surface.focus(out.at)
@@ -5813,14 +5819,19 @@ func send_fleet_to(k):
  # Sent at an enemy, it opens fire if its guns carry that far, and otherwise goes there to fight.
  var enemy = A.warship(sim, s) and not A.foes(sim, sim.p, s, k).is_empty()
  if enemy and A.in_guns(sim, s, k): return fleet_strike(k)
- realm_done(A.send(sim, sim.p, s, k, enemy), ("Bound for the enemy at " if enemy else "Course set for ") + k, "whoosh")
+ var why = A.send(sim, sim.p, s, k, enemy)
+ if why == "": fleet_free()
+ realm_done(why, ("Bound for the enemy at " if enemy else "Course set for ") + k, "whoosh")
 func fleet_halt():
  var s = fleet_now()
  if s: sim.Armada.halt(s)
  realm_done("", "It will stop at " + s.to if s else "", "tap")
 func fleet_guard():
  var s = fleet_now()
- if s: s.guard = not s.get("guard", false)
+ if s:
+  s.guard = not s.get("guard", false)
+  s.hunt = false
+  if s.guard: fleet_free()
  realm_done("", "On guard" if s and s.guard else "Guard stands down", "tap")
 func fleet_combine():
  var s = fleet_now()
@@ -5937,6 +5948,7 @@ func fleet_strike(at = ""):
  var why = sim.Armada.strike(sim, sim.p, s, at)
  if why == "" and row and not quick_fight:
   Skybattle.close(sim, sim.p, row)
+  fleet_free()
   redraw_realm()
   rebuild()
   return sky_battle(row, func(): toast(row.words))
@@ -6091,6 +6103,55 @@ func fleet_land():
  focus_unit(s.unit)
 
 ## A turn can pass without leaving the stars. What happens on the ground is told in passing.
+## What waits for the player on the maps beyond the planet: craft without orders, then places without work.
+func idle_fleets(): return sim.Realms.state(sim.p).fleet.filter(func(s): return not s.to and not s.has("route") and not s.get("guard", false) and not s.get("hunt", false) and s.get("spent", -1) != sim.turn and s.get("skip", -1) != sim.turn and s.get("berth", -1) != sim.turn and not (sim.Realms.trader(s) and sim.Realms.markets(sim, sim.p, s).is_empty()))
+func space_todo():
+ var key = "%d:%d:yard:" % [sim.turn, sim.active]
+ var idle = idle_fleets()
+ if idle: return ["Craft needs orders", "", next_fleet]
+ var R = sim.Realms
+ for place in R.stations(sim.p):
+  if seen_todo.has(key + place) or sim.Stewards.far_self(sim, sim.p, place) or sim.Stewards.far_chief(sim, sim.p, place) or not R.lane(sim.p, place, false).is_empty(): continue
+  return ["Choose production", key + place, func():
+   fly_to(sim.Heavens.scale_of(sim, place), place)
+   city_tab = "Production"
+   place_shut = false
+   rebuild()]
+ return []
+func next_fleet():
+ var idle = idle_fleets()
+ if idle: pick_fleet(idle[(idle.find(fleet_now()) + 1) % idle.size()].unit.uid)
+func space_next():
+ var todo = space_todo()
+ if not todo: return await space_turn()
+ if todo[1]: seen_todo[todo[1]] = true
+ todo[2].call()
+func space_skip():
+ var todo = space_todo()
+ if todo and todo[1]: seen_todo[todo[1]] = true
+ elif todo:
+  var s = fleet_now() if fleet_now() in idle_fleets() else idle_fleets()[0]
+  s.skip = sim.turn
+  fleet_free()
+ sfx("tap")
+ rebuild()
+## A craft that has its orders is let go, so that the next one can be taken in hand.
+func fleet_free():
+ fleet_sel = -1
+ fleet_aim = false
+ for v in [orrery, starmap, webmap]:
+  v.held = -1
+  v.chase = false
+func fleet_hunt():
+ var s = fleet_now()
+ if s == null: return
+ s.hunt = not s.get("hunt", false)
+ s.guard = false
+ if s.hunt:
+  sim.Stewards.hunt(sim, sim.p)
+  fleet_free()
+ realm_done("", "It hunts the enemy by itself" if s.hunt else "Back under your orders", "tap")
+
 func space_turn():
  if sim.p.has("dormant"): return
  var view = mode

@@ -355,7 +355,47 @@ static func far_keep(sim, f, place, on):
  if on: f.realm.kept[place] = true
  else: f.realm.kept.erase(place)
 
+## A colony beyond the home world runs itself from its first day, as one across the sea does. The player can take it into
+## their own hands once there is a government to rule it and a way for orders to reach it.
+static func far_self(sim, f, place): return f.has("realm") and f.realm.get("selfrun", {}).has(place) and not sim.Realms.home(sim, place) and far_chief(sim, f, place) == null and not f.realm.get("kept", {}).has(place)
+static func far_new(f, place):
+ if not f.realm.has("selfrun"): f.realm.selfrun = {}
+ f.realm.selfrun[place] = {"focus": "Balanced"}
+static func far_joined(sim, f, place):
+ var R = sim.Realms
+ if R.state(f).fleet.any(func(s): return s.has("route") and place in [s.route.a, s.route.b]): return true
+ return R.stands(f, place).any(func(k): return "gate" in k.to_lower() or "relay" in k.to_lower() or k == "Regional capital")
+static func hold_bar(sim, f, place): return "Needs a government first" if not f.gov else ("" if far_joined(sim, f, place) else "Needs a trade route, a gate or a relay that joins it to the rest of your realm")
+static func far_hold(sim, f, place, mine):
+ if mine and hold_bar(sim, f, place): return hold_bar(sim, f, place)
+ if not mine and not f.realm.get("selfrun", {}).has(place): far_new(f, place)
+ far_keep(sim, f, place, mine)
+ return ""
+
+## Fleets sent hunting look for the enemy by themselves, fight where the odds are good, and draw back to mend.
+static func hunt(sim, f):
+ if not f.has("realm"): return
+ var A = sim.Armada
+ for s in f.realm.fleet.duplicate():
+  if not s.get("hunt", false) or s not in f.realm.fleet or s.to or s.get("spent", -1) == sim.turn or not A.warship(sim, s): continue
+  var here = A.hostile(sim, f, s)
+  if s.unit.hp < 45:
+   var yards = A.places(sim, s.scale, s.at).filter(func(k): return k != s.at and A.YARD[s.scale] in sim.Realms.stands(f, k))
+   if A.YARD[s.scale] not in sim.Realms.stands(f, s.at) and yards and A.send_check(sim, f, s, yards[0]) == "": A.send(sim, f, s, yards[0])
+   continue
+  var close = here.filter(func(k): return A.strike_check(sim, f, s, k) == "")
+  if close:
+   A.strike(sim, f, s, close[0])
+   continue
+  here.sort_custom(func(a, b): return A.where(sim, s.scale, a).distance_to(A.where(sim, s.scale, s.at)) < A.where(sim, s.scale, b).distance_to(A.where(sim, s.scale, s.at)))
+  for k in here.slice(0, 4): if A.send_check(sim, f, s, k) == "":
+   A.send(sim, f, s, k, true)
+   break
+
 static func oversee(sim, f):
+ hunt(sim, f)
+ if f.id < sim.humans and f.has("realm") and f.has("space"): for place in f.realm.get("selfrun", {}).keys():
+  if far_self(sim, f, place) and sim.Realms.footing(sim, f, sim.Heavens.scale_of(sim, place), place) == "": govern(sim, f, f.realm.selfrun[place], place)
  if not f.has("realm") or not f.has("space") or not f.get("governors", []).any(func(g): return g.has("place") and not worldly(sim, g)): return
  var all = sim.Realms.stations(f).keys()
  for k in sim.Heavens.places(sim, f): if k not in all: all.append(k)

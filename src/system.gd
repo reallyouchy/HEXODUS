@@ -21,15 +21,17 @@ const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 ## The worlds around another star, the same each time its name is asked. Warmth decides what can form where.
 ## What a living world is like: how its land lies, one or two climates, and its size. Any land goes with any climate.
 const LAY = [["Ocean world", 0.07, {"arcs": 2.0}], ["Island world", 0.15, {"arcs": 3.0, "fray": 1.3}], ["Archipelago", 0.26, {"fray": 1.5, "rifts": 1.3}], ["Earth-like", 0.36, {}], ["Continents", 0.44, {}], ["Inland seas", 0.5, {"rifts": 2.0, "basins": 2.4}], ["Pangaea", 0.56, {}], ["Dry land", 0.82, {"basins": 1.6}]]
-const CLIMES = {"Temperate": [0.0, 0.0], "Desert": [0.16, -0.4], "Ice": [-0.5, 0.0], "Swamp": [0.08, 0.4], "Volcanic": [0.12, -0.1], "Forest": [-0.03, 0.26], "Jungle": [0.2, 0.36], "Savannah": [0.12, -0.12], "Tundra": [-0.3, 0.05]}
+const CLIMES = {"Garden": [0.13, 0.12], "Temperate": [0.1, 0.05], "Desert": [0.34, -0.4], "Ice": [-0.5, 0.0], "Swamp": [0.28, 0.4], "Volcanic": [0.3, -0.1], "Forest": [0.16, 0.26], "Jungle": [0.4, 0.36], "Savannah": [0.3, -0.12], "Tundra": [-0.3, 0.05]}
 static func nature(rng):
  var lay = LAY[rng.randi() % LAY.size()]
- var names = CLIMES.keys()
+ var names = CLIMES.keys().filter(func(k): return k != "Garden")
  var a = names[rng.randi() % names.size()]
  var climes = [a]
  if rng.randf() < 0.45:
   var b = names[rng.randi() % names.size()]
   if b != a: climes.append(b)
+ # Two in five are whole worlds like our own, with every kind of country from pole to pole.
+ if hash([rng.seed, a, lay[0]]) % 5 < 2: climes = ["Garden"]
  return {"lay": lay[0], "land": lay[1], "opts": lay[2], "climes": climes, "size": rng.randf(),
   "words": (" and ".join(climes).to_lower().capitalize().replace(" And ", " and ") + ", " + lay[0].to_lower())}
 

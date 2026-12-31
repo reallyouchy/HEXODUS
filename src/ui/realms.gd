@@ -21,7 +21,10 @@ static func top(app, scale):
  if goal: ui.btn(app.hud, "Travel to %s   ›" % goal, 580, 100, 280, 42, app.travel, 1, app.travel_words(), 17, true)
  # The same row of rulers as on the ground.
  app.leader_row()
- ui.btn(app.hud, "End turn", 1186, 722, 236, 70, app.space_turn, 1, "Space or Enter", 24, true)
+ # One button leads through everything that waits, as on the ground, and then ends the turn.
+ var todo = app.space_todo()
+ ui.btn(app.hud, todo[0] if todo else "End turn", 1186, 722, 196 if todo else 236, 70, app.space_next, 1, "Space or Enter", 17 if todo else 24, true)
+ if todo: ui.glyph(app.hud, "Skip", 1386, 722, 36, 70, app.space_skip, "Not this turn", 0, 18)
  corner(app)
  if not app.debug_on: preload("res://src/ui/notes.gd").show(app)
  fleet(app, scale)
@@ -324,7 +327,16 @@ static func governed(app, d, place, y):
  var f = sim.p
  if sim.Realms.home(sim, place): return 0
  var g = sim.Governors.over(sim, f, place)
- if g == null: return 0
+ if g == null:
+  if sim.Realms.footing(sim, f, app.scale_now(), place): return 0
+  var alone = sim.Stewards.far_self(sim, f, place)
+  ui.fit(ui.txt(d, "The colonists run this" if alone else "You run this", 14, y + 2, 170, 24, 14, ui.SEA if alone else ui.MUTED), 168)
+  var bar = sim.Stewards.hold_bar(sim, f, place) if alone else ""
+  ui.btn(d, "Make it a holding" if alone else "Let it run itself", 184, y, 142, 26, func():
+   app.toast(sim.Stewards.far_hold(sim, f, place, alone) if bar else ("You rule %s in person now" % place if alone else "%s looks after itself" % place))
+   if bar == "": sim.Stewards.far_hold(sim, f, place, alone)
+   app.rebuild(), 0, bar if bar else ("Rule it in person, as you rule your own cities" if alone else "Its people choose their own work, trade and guard. What you order there still comes first"), 13)
+  return 32
  var name_ = "Governor " + g.name
  if not sim.Governors.seated(sim, g):
   ui.txt(d, "%s arrives in %s" % [name_, turns(g.ready - sim.turn)], 14, y, 312, 24, 14, ui.SEA)
@@ -835,6 +847,7 @@ static func fleet(app, scale):
   if A.strike_check(sim, f, s, here): here = s.at
   var no = A.strike_check(sim, f, s, here)
   acts.append(["Bomb", "Attack" + (" at " + here if no == "" else ""), app.fleet_strike.bind(here) if no == "" else Callable(), 5 if no == "" else 0, no if no else A.odds(sim, f, s, here)])
+  if A.warship(sim, s): acts.append(["Target", "Hunting" if s.get("hunt", false) else "Hunt the enemy", app.fleet_hunt, 3 if s.get("hunt", false) else 0, "Looks for the enemy by itself every turn, fights them, and goes back to a shipyard to mend. Press again to take it back."])
   if A.warship(sim, s): acts.append(["Guard", "On guard" if s.get("guard", false) else "Guard", app.fleet_guard if not s.to else Callable(), 3 if s.get("guard", false) else 0, "+30% strength in defense until it moves or attacks."])
   var below = R.marks(sim, f, s)
   if below:
