@@ -15,7 +15,7 @@ const DATA = {
  "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 200, "reserve_age": 100, "patronage": 0.08, "culture_cost": 12, "court": 18.0, "dearer": 0.6, "fortune": 3,
- "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 5, "mud": 3,
+ "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 9, "mud": 3,
  "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.5, "first_claim": 148,
  "wear": 0.8, "recover": 2.0, "advantage": 1.4, "invasion": 15.0, "bonus": 0.09
 }
@@ -45,6 +45,13 @@ const LEARNING = {"Writing": 0.05, "Literature": 0.05, "Philosophy": 0.05, "Pape
 const SCHOOLS = {"Library": 0.1, "School": 0.15, "University": 0.2, "Observatory": 0.05, "Laboratory": 0.15, "Research lab": 0.15, "Quantum lab": 0.1}
 const FACTORIES = {"Factory": 0.2, "Foundry": 0.15, "Refinery": 0.1, "Electronics plant": 0.1}
 const CARE = {"Engineering": 0.15, "Medicine": 0.2, "Machines": 0.1, "Anatomy": 0.2, "Botany": 0.1, "Chemistry": 0.25, "Biology": 0.2, "Mechanization": 0.2, "Pharmacology": 0.35, "Genetic Engineering": 0.15, "Regenerative Medicine": 0.2}
+## The first ages are hard: few children live to grow up. What each discovery of those ages takes off that toll.
+const HARD = 2.4
+## Before pipes and medicine a big town buries more than a small one. This is what keeps early cities small.
+const CROWDED = 0.2
+const DRAINS = {"Aqueduct": 0.25, "Bathhouse": 0.1, "Hospital": 0.3}
+const HYGIENE = {"Medicine": 0.08, "Machines": 0.05, "Architecture": 0.1, "Anatomy": 0.07, "Chemistry": 0.12, "Biology": 0.08, "Pharmacology": 0.15}
+const EASE = {"Shelter": 0.2, "Fishing": 0.1, "Domestication": 0.1, "Pottery": 0.2, "Agriculture": 0.25, "Herblism": 0.2, "Wheel": 0.1, "Masonry": 0.25, "Writing": 0.1, "Iron": 0.3, "Engineering": 0.25, "Medicine": 0.15, "Machines": 0.2}
 const CLEAN = {"Aqueduct": 0.25, "Bathhouse": 0.1, "Hospital": 0.3}
 ## Any other building that makes science counts a little. One that stands for a common one is counted as that.
 static func schooling(sim, k):
@@ -52,12 +59,12 @@ static func schooling(sim, k):
  return 0.05 if sim.BUILD.has(k) and k not in sim.WONDERS and not sim.Instead.WORKS.has(k) and "science" in sim.BUILD[k][2] else 0.0
 static func sum_of(table, held): return table.keys().reduce(func(n, k): return n + (table[k] if k in held else 0.0), 0.0)
 ## What a city's own buildings do to births and deaths.
-static func works(sim, c): return {"schools": c.built.reduce(func(n, k): return n + schooling(sim, k), 0.0), "factories": sum_of(FACTORIES, c.built), "clean": sum_of(CLEAN, c.built)}
-static func learning(held): return {"learned": sum_of(LEARNING, held), "care": sum_of(CARE, held)}
+static func works(sim, c): return {"schools": c.built.reduce(func(n, k): return n + schooling(sim, k), 0.0), "factories": sum_of(FACTORIES, c.built), "clean": sum_of(CLEAN, c.built), "drains": sum_of(DRAINS, c.built)}
+static func learning(held): return {"learned": sum_of(LEARNING, held), "care": sum_of(CARE, held), "hard": maxf(0.0, HARD - sum_of(EASE, held)), "hygiene": sum_of(HYGIENE, held)}
 static func effect(sim, k):
  var out = []
  var fewer = LEARNING.get(k, 0.0) + schooling(sim, k) + FACTORIES.get(k, 0.0)
- var saved = CARE.get(k, 0.0) + CLEAN.get(k, 0.0)
+ var saved = CARE.get(k, 0.0) + EASE.get(k, 0.0) + CLEAN.get(k, 0.0)
  if fewer > 0.0: out.append("births fall by %.2f%% a turn" % fewer)
  if saved > 0.0: out.append("deaths fall by %.2f%% a turn" % saved)
  return " and ".join(out)
@@ -83,8 +90,8 @@ static func parts(q):
   ["Happiness" if q.happy >= 50 else "Unhappiness", (q.happy - 50) * LIFE.glad], ["No work", -LIFE.idle * q.idle / maxf(1.0, q.pop)], ["City life", -LIFE.city * minf(1.0, q.pop / float(q.room))],
   ["Factory work", -q.factories], ["Learning technologies", -q.learned * worldly], ["Libraries, schools and labs", -q.schools], ["War weariness", -LIFE.weary * q.weary], ["Taxes", q.taxes * 0.1]]
  floor_at(born, LIFE.least_births)
- var dead = [["Usual deaths", LIFE.death], ["Hunger" if q.net < 0 else "Little food to spare", (1.0 - plenty) * LIFE.want + hunger * LIFE.hunger], ["Health", -q.health * 0.01 * LIFE.health],
-  ["Medicine and better farming", -q.care], ["Clean water and hospitals", -q.clean], ["Fresh water", -LIFE.clean * int(q.water)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]
+ var dead = [["Usual deaths", LIFE.death], ["A hard life without better tools", q.hard], ["Hunger" if q.net < 0 else "Little food to spare", (1.0 - plenty) * LIFE.want + hunger * LIFE.hunger], ["Health", -q.health * 0.01 * LIFE.health],
+  ["Medicine and better farming", -q.care], ["Clean water and hospitals", -q.clean], ["Fresh water", -LIFE.clean * int(q.water)], ["Crowded streets", CROWDED * maxf(0.0, q.pop - 5.0) * maxf(0.04, 1.0 - q.drains - q.hygiene)], ["Plague", LIFE.plague * int(q.plague)], ["Siege", LIFE.siege * int(q.siege)]]
  floor_at(dead, LIFE.least_deaths)
  # Where few are born the people grow old.
  dead.append(["An ageing people", LIFE.old * maxf(0.0, LIFE.young - total(born))])
@@ -243,7 +250,7 @@ static func loss(sim, u):
 
 static func war_plan(sim):
  var f = sim.p
- if f.war or f.has("design") or sim.Scenario.calm(sim) or sim.turn < DATA.mobilize or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
+ if f.war or f.has("design") or sim.Scenario.calm(sim) or sim.turn < DATA.mobilize or not sim.Seasons.warlike(sim, f) or sim.turn % DATA.war_interval != f.id % int(DATA.war_interval) or f.get("weariness", 0.0) > DATA.rest: return
  var strength = sim.might(f.id)
  # Whoever means to win by the sword is readier to draw it.
  var war = minf(1.0, sim.Temperament.part(f, "war") + 0.3 * int(sim.Rival.plan(sim, f) == "Domination"))
@@ -255,6 +262,7 @@ static func war_plan(sim):
  var best = 0.0
  for other in sim.players:
   if other == f or other.id in f.allies or other.get("overlord", -1) == f.id or sim.has_accord(f.id, other.id, "Non-aggression"): continue
+  if sim.Seasons.standoff(sim, f, other): continue
   if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > (45.0 + 25.0 * full) * war - 14.0 + 8.0 * full: continue
   var ratio = strength / float(maxi(DATA.garrison, sim.might(other.id)))
   if ratio < edge: continue

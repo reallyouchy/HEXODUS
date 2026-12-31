@@ -7,13 +7,14 @@ extends RefCounted
 
 static func running(sim, f): return sim.troops(f.id).filter(func(u): return u.has("trade"))
 
-## One route per settlement, and more with roads, banks, railways and trading halls.
+## One route for every two settlements, and more with roads, banks, railways and trading halls. One merchant now does the
+## rounds of several cities, see tour.
 static func capacity(sim, f):
  var n = sim.towns(f.id).size() + sim.Boons.rule(sim, f, "routes")
  for k in ["Engineering", "Banking", "Steam Engine"]: n += int(sim.has(k, f))
  n += 2 * int(sim.Clans.granted(sim, f, "Ragusan charter"))
  for c in sim.towns(f.id): n += c.built.filter(func(b): return b in ["Caravanserai", "Feitoria", "Cothon", "Colossus", "Stock exchange"]).size()
- return n
+ return maxi(1, ceili(n / 2.0)) if n > 0 else 0
 
 ## A tile of open water counts as half a tile toward the range of a route, so ships reach twice as far as carts.
 ## Sailing opens the coasts; the compass leads ships across open ocean.
@@ -50,6 +51,70 @@ static func pack(sim, c):
 ## Cities on the way buy a little too: for each one a merchant passes through, an eighth of the route's price, and a few coins
 ## to whoever lives there. The far market still pays best, so the long road stays worth its while.
 const CALL = 0.125
+## On a round of several cities the stops that were chosen buy more than those that merely lie on the road.
+const ROUND = 0.3
+
+## One merchant does the rounds: on the way to the far market it calls at other cities that lie not too far off the road, trades
+## a little in each and links them all. How many depends on how well a people knows the roads. The way back is the same.
+static func stops(sim, f): return 1 + int(sim.has("Wheel", f)) + int(sim.has("Currency", f)) + int(sim.has("Compass", f)) + int(sim.has("Steam Engine", f))
+const DETOUR = 1.45
+static func tour(sim, f, from, d, plain, far):
+ if plain.size() < 3: return plain
+ var W = sim.world
+ var straight = W.near(from.at, d.at)
+ var near_ = []
+ for at in sim.cities.map(func(c): return c.at) + sim.posts.filter(func(q): return q.at >= 0 and q.type in ["Envoy", "Free"]).map(func(q): return q.at):
+  if at in [from.at, d.at] or not at in f.seen: continue
+  if W.near(from.at, at) + W.near(at, d.at) > straight * DETOUR + 1.0: continue
+  var e = stop(sim, at)
+  if e == null or closed(sim, f.id, e.owner) or barred(sim, f, from, e.owner, e.city): continue
+  near_.append([W.near(from.at, at), e])
+ near_.sort_custom(func(a, b): return a[0] < b[0])
+ var path = plain
+ var on = [from, d]
+ for e in near_:
+  if on.size() - 2 >= stops(sim, f): break
+  if e[1].at in path:
+   if e[1].at in plain: on.insert(on.size() - 1, e[1])
+   continue
+  # The new stop goes between the last one and the far market.
+  var tries = on.slice(0, -1) + [e[1], d]
+  var way = [from.at]
+  for k in tries.size() - 1:
+   var leg = sim.lane_path(tries[k], tries[k + 1], far)
+   if leg.size() < 2:
+    way = []
+    break
+   way += leg.slice(1)
+  if way.is_empty() or way.size() > plain.size() * 1.6 + 2 or span(sim, way) > far * 1.5: continue
+  # Nobody walks the same road twice on one journey.
+  var once = {}
+  for i in way: once[i] = true
+  if once.size() < way.size(): continue
+  path = way
+  on = tries
+ return path
+static func called(tr): return tr.get("calls", [])
+static func set_path(sim, f, u, path):
+ u.trade.path = path
+ u.trade.calls = calls_at(sim, f, path).map(func(e): return e.at)
+
+## A few goods change hands at a stop: whatever the place is short of, for as much of what the next market can use.
+static func swap(sim, u, d, goal):
+ if d.city == null or d.city.owner >= sim.players.size() or goal == null: return
+ var n = 0
+ for k in u.trade.cargo.keys():
+  if n >= 2: break
+  if k == "Food" or u.trade.cargo[k] < 1 or sim.at_hand(d.city, k) >= 4: continue
+  u.trade.cargo[k] -= 1
+  sim.gain(sim.players[d.city.owner], k, 1, d.city)
+  n += 1
+ for k in u.trade.cargo.keys(): if u.trade.cargo[k] < 1: u.trade.cargo.erase(k)
+ if n < 1: return
+ var load = sim.Market.load(sim, d.city, goal.city, n)
+ for k in load:
+  sim.spend(sim.players[d.city.owner], k, load[k], d.city)
+  u.trade.cargo[k] = u.trade.cargo.get(k, 0) + load[k]
 static func calls_at(sim, f, path):
  var out = []
  for i in path.slice(1, -1):
@@ -63,8 +128,10 @@ static func call_in(sim, f, u, d):
  if d.owner != f.id and d.owner < sim.players.size():
   f.opinion[d.owner] += 1
   sim.players[d.owner].opinion[f.id] += 1
+ swap(sim, u, d, goal if tr.out else stop(sim, tr.from))
+ if d.city and sim.has("Language", f): sim.spread(d.city, "culture", f.id, 1)
  if not sim.has("Currency", f) or from == null or goal == null: return
- var got = maxi(1, roundi(value(sim, f, from, goal, tr.path) * CALL))
+ var got = maxi(1, roundi(value(sim, f, from, goal, tr.path) * (ROUND if d.at in called(tr) else CALL)))
  tr.purse += got
  if d.owner < sim.players.size() and sim.has("Currency", sim.players[d.owner]) and d.owner != f.id: sim.players[d.owner].stock.Gold += maxi(1, int(got / 3.0))
 
@@ -148,7 +215,7 @@ static func preview(sim, u, d):
  var packs = pack(sim, from) if gold else {}
  for k in packs: out.notes.append("%s of %s add %d gold for its %s" % [k, from.name, packs[k], "desert" if k == "Camels" else "hills"])
  var midway = calls_at(sim, f, d.path)
- if midway: out.notes.append("Sells a little in %s on the way" % ", ".join(midway.map(func(e): return e.name)))
+ if midway: out.notes.append("One round trip also trades in %s" % ", ".join(midway.map(func(e): return e.name)))
  if d.owner != f.id and not out.fetch: out.notes.append("You have nothing to barter, so no goods come back" if not out.send else "They have nothing to spare for you")
  if d.owner == f.id: out.notes.append("Between your own cities: food and stores even out, %s. Families move along it more easily" % ("three times the gold from a colony" if CLOSED_SEA in f.policies and (sim.Colonies.overseas(from) or d.city and sim.Colonies.overseas(d.city)) else "half the gold"))
  elif d.owner < sim.players.size():
@@ -226,7 +293,7 @@ static func targets(sim, u):
   if d.owner != f.id and (closed(sim, f.id, d.owner) or barred(sim, f, from, d.owner, d.city)): continue
   var path = sim.lane_path(from, d, far)
   if path.size() < 2 or span(sim, path) > far: continue
-  d.path = path
+  d.path = tour(sim, f, from, d, path, far) if f.id < sim.humans else path
   d.value = net(sim, f, d, value(sim, f, from, d, path))
   out.append(d)
  out.sort_custom(func(a, b): return a.value > b.value)
@@ -273,13 +340,16 @@ static func establish(sim, u, at):
  var pal = sim.Siege.partner(sim, u)
  var from = home_of(sim, u)
  if from == null: return "Bring the merchant into one of your settlements first"
- if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return "You can keep %d trade routes. More cities, banks and roads allow more" % capacity(sim, f)
+ if not u.has("trade") and running(sim, f).size() >= capacity(sim, f): return "You can keep %d trade routes, one for every two settlements. Banks and roads allow more" % capacity(sim, f)
  var goal = stop(sim, at)
  if goal and barred(sim, f, from, goal.owner, goal.city): return barred(sim, f, from, goal.owner, goal.city)
  var found = targets(sim, u).filter(func(d): return d.at == at)
  if not found: return "No open way to there within %d tiles by land or %d by sea" % [reach(sim, f), reach(sim, f) * 2 if sim.has("Sailing", f) else 0]
  var d = found[0]
  u.trade = {"from": from.at, "to": at, "owner": d.owner, "a": from.name, "b": d.name, "path": d.path, "leg": d.path.duplicate(), "step": 0, "out": true, "cargo": {}, "purse": 0, "trips": 0, "held": false}
+ if f.id >= sim.humans: d.path = tour(sim, f, from, d, d.path, reach(sim, f))
+ set_path(sim, f, u, d.path)
+ u.trade.leg = d.path.duplicate()
  u.erase("path")
  # Whoever travelled with it before goes along as its guard.
  if pal:
@@ -466,9 +536,8 @@ static func arrive(sim, f, u, from, d):
     sim.Taxes.note(host, sim.Taxes.toll(sim, host, f.id, worth, d.city))
   tr.word = mingle(sim, f, from, d)
   tr.out = false
-  var back = sim.lane_path(d, from, reach(sim, f))
-  tr.leg = back if back else tr.path.duplicate()
-  if not back: tr.leg.reverse()
+  tr.leg = tr.path.duplicate()
+  tr.leg.reverse()
   sim.log_event(f.id, "A merchant from %s reached %s" % [tr.a, tr.b])
   if d.owner < sim.players.size() and d.owner != f.id: sim.log_event(d.owner, "Merchants of %s traded in %s" % [sim.label(f.id), d.name])
  else:
@@ -485,8 +554,8 @@ static func arrive(sim, f, u, from, d):
   tr.out = true
   var path = sim.lane_path(from, d, reach(sim, f))
   if path:
-   tr.path = path
-   tr.leg = path.duplicate()
+   set_path(sim, f, u, tour(sim, f, from, d, path, reach(sim, f)))
+   tr.leg = tr.path.duplicate()
   else: tr.leg.reverse()
   load_cargo(sim, f, u, from, d.city)
   tr.sent = tr.cargo.duplicate()
@@ -540,6 +609,12 @@ static func sync(sim, who = -1):
    if tr.owner != f.id and not closed(sim, f.id, tr.owner):
     if tr.owner not in f.routes: f.routes.append(tr.owner)
     if tr.owner < sim.players.size() and f.id not in sim.players[tr.owner].routes: sim.players[tr.owner].routes.append(f.id)
+   # Everyone it calls on along the way is a partner too.
+   for at in called(tr):
+    var e = stop(sim, at)
+    if e == null or e.owner == f.id or closed(sim, f.id, e.owner): continue
+    if e.owner not in f.routes: f.routes.append(e.owner)
+    if e.owner < sim.players.size() and f.id not in sim.players[e.owner].routes: sim.players[e.owner].routes.append(f.id)
    if who >= 0 and who != f.id: continue
    var from = sim.city_at(tr.from)
    var d = stop(sim, tr.to)
@@ -556,7 +631,9 @@ static func fineries(sim, c):
   web.roads[-1] = []
   for u in sim.units:
    if not u.has("trade") or u.trade.held or closed(sim, u.owner, u.trade.owner): continue
-   for pair in [[u.trade.from, u.trade.to], [u.trade.to, u.trade.from]]:
+   var ends = []
+   for at in called(u.trade): ends += [[u.trade.from, at], [at, u.trade.from]]
+   for pair in [[u.trade.from, u.trade.to], [u.trade.to, u.trade.from]] + ends:
     if not web.roads.has(pair[0]): web.roads[pair[0]] = []
     web.roads[pair[0]].append(pair[1])
  var out = sim.luxuries(c)

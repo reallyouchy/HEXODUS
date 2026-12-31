@@ -58,7 +58,7 @@ static func card(app, k, sums, yields):
    var mine = sim.statecraft.benches(sim).filter(func(b): return b.voice == p.id)
    rows = [["Your votes", "%d of %d in the %s" % [sums[5], sums[6], sim.statecraft.title(sim).to_lower()], null]]
    rows += top(mine.map(func(b): return [b.name, float(b.votes)]), "Cast by", 5, false)
-   rows.append(["Victory", "More than half in a world election", app.ui.GOLD])
+   rows.append(["Victory", "Become suzerain of enough city states" if sim.win_age() < sim.Statecraft.COUNCIL_AGE and not sim.Scenario.on(sim) else "More than half in a world election", app.ui.GOLD])
   "Military":
    var kinds = {}
    var troops = sim.troops(p.id)

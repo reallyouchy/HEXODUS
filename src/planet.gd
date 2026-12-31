@@ -338,7 +338,23 @@ func wild_country(claimed):
    out[j] = f
  return out
 
-func start_score(features, civ): return suits(features, START_BIASES[civ][1])
+func start_score(features, civ): return suits(features, START_BIASES[civ][1]) + (ISLE * features.get("isle", 0.0) if civ in ISLANDERS else 0.0)
+## Peoples who lived on islands look for one first: a land of its own with room for a few towns, but no continent.
+const ISLANDERS = [6, 9, 16, 26, 28, 40, 65]
+const ISLE = 7.0
+func mark_isles(sites):
+ var seen = {}
+ for i in tiles.size():
+  if tiles[i].water or seen.has(i): continue
+  var land = [i]
+  seen[i] = true
+  for j in land:
+   for a in tiles[j].adj:
+    if tiles[a].water or seen.has(a): continue
+    seen[a] = true
+    land.append(a)
+  if land.size() < 10 or land.size() > maxi(60, int(tiles.size() / 22.0)): continue
+  for j in land: if sites.has(j): sites[j].isle = 1.0
 
 func suits(features, weights):
  var result = 0.0
@@ -886,6 +902,14 @@ func generate(s, settings = {}):
  var wild = wild_country(claimed) if lands.size() > opts.get("states", lands.size()) and not opts.has("homes") else {}
  if civs and not opts.has("homes"):
   for i in spots: sites[i] = start_features(i)
+  # A small island has fewer inland tiles than the usual start asks for, so its shores count as well.
+  if civs.any(func(k): return k in ISLANDERS):
+   for i in n:
+    var t = tiles[i]
+    if sites.has(i) or t.kind != "Plains" or t.water or t.heat < 0.3 or t.bio in WETLANDS or claimed.has(i) or t.adj.filter(func(a): return not tiles[a].water).size() < 3: continue
+    sites[i] = start_features(i)
+    sites[i].shore = true
+   mark_isles(sites)
  var seats = opts.get("seats", 4)
  # Closer packing on small, crowded worlds.
  var apart = clampf(sqrt(n / float(seats + 4)) * 0.45, 3.2, 7.0)
@@ -935,7 +959,8 @@ func generate(s, settings = {}):
     if score > best:
      best = score
      id = i
-  for i in spots if clan < 0 else []:
+  var islander = k < seats and k < civs.size() and civs[k] in ISLANDERS and not sites.is_empty()
+  for i in (spots + sites.keys().filter(func(j): return sites[j].has("shore") and sites[j].has("isle")) if islander else spots) if clan < 0 else []:
    var t = tiles[i]
    var score = rand.randf() + (1.28 if t.river >= 0 else 0) + (0.74 if t.bio in ["Grassland", "Savannah", "Forest"] else 0) + (0.97 if t.adj.any(func(a): return tiles[a].water) else 0)
    if k < seats and k < civs.size() and sites.has(i):

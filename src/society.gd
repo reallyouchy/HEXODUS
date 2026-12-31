@@ -107,20 +107,30 @@ func melt(sim, rng):
     t.heat += 0.03
 
 ## Compare food security and opportunities once per round, before any family moves.
-const FINE = 3  # what each different luxury adds
+const FINE = 2  # what each different luxury adds
+const BASE = 24
+## Governors, laws and gifts please people too, but each one more a little less.
+func treats(sim, c):
+ var n = sim.Governors.sum(sim, c, "happy")
+ return n if n <= 5 else 5 + roundi((n - 5) * 0.4)
+## What luxuries add. A few mines and vineyards can please a few towns; among many the same goods are spread thin.
+const SHARED = 7.0
+func finery(sim, c): return roundi(FINE * mini(10, sim.Trade.fineries(sim, c).size()) * minf(1.0, SHARED / maxf(1.0, sim.towns(c.owner).size())))
+## People come to expect more the more they know of, and in every larger town: better goods, games and gardens.
+func wants(sim, c): return roundi(0.24 * sim.players[c.owner].tech.size() + 0.9 * maxi(0, c.pop - 3)) if c.owner < sim.players.size() else 0
 func happiness(sim, c):
  var f = sim.players[c.owner]
- var content = 34 + int(sim.health(c) * 0.42)
+ var content = BASE + int(sim.health(c) * 0.38) - wants(sim, c)
  for b in DELIGHTS: if b in c.built: content += DELIGHTS[b]
- content += FINE * mini(10, sim.Trade.fineries(sim, c).size())
+ content += finery(sim, c) - 2 * mini(8, sim.stretch(f))
  content += sim.Faiths.local(sim, c, "content") + 4 * int(sim.follows(c)) + 4 * int(sim.faithful(c)) + 2 * mini(4, c.works.size())
  # Goods from other worlds are like nothing at home.
  if f.has("stars"): content += mini(10, sim.Aliens.exotics(sim, f).size())
  content -= unemployed(sim, c) * 4 + int(c.get("pollution", 0.0) * 0.4)
  content -= 15 * int(sim.turmoil(f)) + 6 * int(sim.strained(f))
- content -= int(f.get("weariness", 0.0)) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
+ content -= int(f.get("weariness", 0.0) * 0.6) + crime(sim, c) / 2 + 6 * f.war.filter(func(w): return w < sim.players.size()).size() + int(maxi(0, 100 - c.hp) * 0.25)
  if c.has("cheer") and c.cheer[1] > sim.turn: content += c.cheer[0]
- content += sim.Governors.sum(sim, c, "happy") + sim.Taxes.mood(sim, c)
+ content += treats(sim, c) + sim.Taxes.mood(sim, c)
  content -= 20 * int(sim.Siege.besieged(sim, c)) + 25 * int(sim.Siege.revolting(sim, c)) + 8 * int(c.get("uneasy", 0) > sim.turn)
  return clampi(content, 0, 100)
 
@@ -138,6 +148,8 @@ func draws(sim, c):
  out.append(["Crime", -crime(sim, c) / 3.0])
  out.append(["Crowding", -minf(26.0, c.pop * 0.6)])
  if c.pop <= 4 and food >= 0: out.append(["Land for the taking", 12.0 - 2.0 * c.pop])
+ var mills = sim.Life.FACTORIES.keys().filter(func(k): return k in c.built).size()
+ if mills: out.append(["Factory wages", 9.0 * mills])
  if f.age >= 10: out.append(["City lights", minf(16.0, c.built.size() * 1.2)])
  if c.get("shock_end", 0) > sim.turn: out.append(["Fear after the " + str(c.get("shock", "disaster")).to_lower(), -10.0 * (c.shock_end - sim.turn)])
  if c.get("drought", 0) > 0: out.append(["Drought", -14.0])
@@ -310,9 +322,10 @@ func beckon(sim, c):
  return true
 
 ## One resident of a camp that is no more comes to live here and brings their culture and faith along.
-func arrive(sim, from, c):
- from.pop -= 1
- c.pop += 1
+func arrive(sim, from, c, whole = true):
+ if whole:
+  from.pop -= 1
+  c.pop += 1
  for k in ["culture", "faith"]: transfer(from, c, k)
  c.migration = c.get("migration", 0) + 1
  if from.owner != c.owner:

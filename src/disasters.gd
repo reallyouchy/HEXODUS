@@ -197,7 +197,18 @@ func nearest(sim, i):
  return best if sim.world.tiles[i].owner >= 0 else null
 
 ## Sickness breeds where people crowd without clean water and care. How it goes from there to the next town is in Perils.
-func contagion(sim, c): return 0.002 + 0.00025 * c.pop + 0.0004 * maxf(0.0, 55.0 - sim.health(c))
+## Sickness breaks out where many live close together without drains or doctors, and where merchants from far away come and go.
+func contagion(sim, c):
+ var f = sim.players[c.owner] if c.owner < sim.players.size() else null
+ var close = maxf(0.0, c.pop - 5.0) * maxf(0.05, 1.0 - sim.Life.sum_of(sim.Life.DRAINS, c.built) - (sim.Life.sum_of(sim.Life.HYGIENE, f.tech) if f else 0.0))
+ return 0.001 + 0.0007 * close + 0.0004 * maxf(0.0, 55.0 - sim.health(c)) + 0.0012 * callers(sim).get(c.at, 0)
+## How many merchants call at each town. Counted once a turn.
+var ports = {}
+func callers(sim):
+ if ports.get("turn", -1) == sim.turn: return ports
+ ports = {"turn": sim.turn}
+ for u in sim.units: if u.has("trade") and not u.trade.held: for at in [u.trade.from, u.trade.to] + u.trade.get("calls", []): ports[at] = ports.get(at, 0) + 1
+ return ports
 
 ## A quake on the coast may push up the sea.
 func sea_answers(sim, i, sev, rng):

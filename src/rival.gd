@@ -163,7 +163,10 @@ static func intent(sim, f): return PLANS[plan(sim, f)]
 ## How many settlements a people wants today. It grows with every age and never passes what it can govern.
 static func towns(sim, f):
  var kind = sim.Temperament.kind(f)
- var want = 2 + int(1.15 * f.age) + intent(sim, f).towns + level(sim).towns + int(kind in ["Conqueror", "Merchant", "Builder"]) - int(kind == "Isolationist")
+ # As many as it can govern, less one or two for those who like it small and more for those who do not.
+ var most = sim.Seasons.rule(f)
+ var want = maxi(2, roundi(most * 0.7)) + level(sim).towns
+ if most > 5: want += intent(sim, f).towns + int(kind in ["Conqueror", "Merchant", "Builder"]) - int(kind == "Isolationist")
  if sim.Creeds.has(sim, f, "agoge"): return mini(want, 4)
  want += 3 * int(sim.Creeds.has(sim, f, "satrapy")) + int(sim.Creeds.has(sim, f, "homestead"))
  return clampi(want, 1, sim.reach_of_rule(f) + int(kind == "Conqueror"))
@@ -178,7 +181,7 @@ static func army(sim, f):
 static func presses(sim, f, id):
  if id >= sim.players.size() or not sim.towns(id): return false
  var war = sim.Temperament.part(f, "war") + 0.3 * int(plan(sim, f) == "Domination")
- if war < 0.3 or f.get("weariness", 0.0) > 30.0 + 26.0 * war: return false
+ if war < 0.3 or f.get("weariness", 0.0) > 12.0 + 16.0 * war: return false
  return sim.might(f.id) > sim.might(id) * (1.45 - 0.35 * war)
 
 ## The one city a people marches on: the nearest to its own land, and the worst hurt of those. Its troops go there together,

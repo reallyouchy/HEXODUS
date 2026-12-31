@@ -7,13 +7,18 @@ const HOME_WORKS = {"planetary": ["Orbital shipyard", "Solar collector"], "stell
 
 static func begin(sim):
  var far = int(sim.options.get("outset", 0))
- if far <= 0: return
+ var from = int(sim.options.get("begin", 0))
+ if far <= 0 and from > 11: far = from - 11
+ if far <= 0:
+  if from > 0 and not sim.Scenario.on(sim): ground(sim, from)
+  return
  var age = 11 + far
  sim.turn = 1
  while sim.age_at(sim.turn) < age and sim.turn < 4000: sim.turn += 1
- # The limit counts from where the campaign begins.
- sim.options.span = sim.options.turn_limit
- if sim.options.turn_limit > 0: sim.options.turn_limit += sim.turn
+ # The limit counts from where the campaign begins, unless it is the end of an age.
+ if not sim.options.has("span"):
+  sim.options.span = sim.options.turn_limit
+  if sim.options.turn_limit > 0: sim.options.turn_limit += sim.turn
  sim.options.outset_turn = sim.turn
  var was = sim.p
  for f in sim.players:
@@ -25,6 +30,84 @@ static func begin(sim):
  sim.Starfolk.muster(sim)
  spread(sim, far)
  for f in sim.players: sim.refresh_vision(f)
+
+## A campaign that begins in one of the ages on the ground: everybody knows what the ages before it knew, and has the towns,
+## buildings, troops and stores of a people that has come this far.
+const TOWNS = [1, 1, 1, 1, 2, 3, 3, 4, 4, 5, 6, 7]
+static func ground(sim, age):
+ sim.turn = 1
+ while sim.age_at(sim.turn) < age and sim.turn < 4000: sim.turn += 1
+ sim.options.outset_turn = sim.turn
+ var was = sim.p
+ for f in sim.players:
+  if f.has("dormant"): continue
+  for name in sim.lore.order: if sim.lore.nodes[name].age < age and name not in f.tech: f.tech.append(name)
+  f.target = ""
+  f.age = age
+ for f in sim.players:
+  if f.has("dormant"): continue
+  sim.p = f
+  sim.active = f.id
+  dwell(sim, f, age)
+ sim.p = was
+ sim.active = was.id
+ for f in sim.players:
+  f.target = sim.lore.suggest(sim, f)
+  sim.refresh_vision(f)
+ sim.redraw_borders()
+static func dwell(sim, f, age):
+ for j in sim.world.patch(f.home, 5 + age): f.seen[j] = true
+ var farm = sim.has("Agriculture", f)
+ for u in sim.troops(f.id): if u.kind in ["Hunter-gatherer", "Settler"] and sim.towns(f.id).is_empty():
+  if farm: u.kind = "Settler"
+  # The nearest ground that will take a town, if the band stands where none can be.
+  for j in sim.world.rings(u.at, 6):
+   if sim.towns(f.id) or sim.world.tiles[j].water: continue
+   var was = u.at
+   u.at = j
+   u.mp = 2
+   if sim.found(u) == "": break
+   u.at = was
+ var seat = sim.capital(f.id)
+ if seat == null and sim.towns(f.id): seat = sim.towns(f.id)[0]
+ for n in TOWNS[age] - 1:
+  if seat == null: break
+  var u = sim.spawn(f.id, "Settler", seat.at)
+  u.mp = 2
+  var site = sim.settle_site(u)
+  if site < 0:
+   sim.units.erase(u)
+   break
+  u.at = site
+  if sim.found(u) != "": sim.units.erase(u)
+ var many = sim.towns(f.id)
+ for k in many.size():
+  var c = many[k]
+  var first = c == seat
+  c.pop = 1 + age if first else maxi(2, 1 + int(age * 0.6))
+  if age < 3: c.pop = 2 + int(age == 2)
+  c.people = float(c.pop)
+  c.census = c.pop
+  c.born = sim.turn if age < 3 else sim.turn - 12
+  if sim.has("Language", f): c.culture = {f.id: c.pop}
+  c.loyalty = 85.0
+  for r in sim.Clans.RAISED:
+   if r[1] < age - int(not first) and sim.BUILD.has(r[0]) and sim.has(sim.BUILD[r[0]][0], f) and r[0] not in c.built and not sim.Works.building_check(sim, c, r[0]):
+    c.built.append(r[0])
+    sim.raise_work(c, r[0])
+  if "City walls" in c.built: c.wall = sim.era_of(age)
+  for k_ in [["Wood", 4 + 2 * age], ["Stone", 3 + 2 * age], ["Copper", 2 * int(age >= 4)], ["Bronze", 2 * int(age >= 5)], ["Iron", 3 * int(age >= 6)], ["Coal", 4 * int(age >= 11)], ["Steel", 4 * int(age >= 11)], ["Oil", 4 * int(age >= 11)]]:
+   if k_[1] > 0: sim.gain(f, k_[0], k_[1], c)
+ if sim.has("Currency", f): f.stock.Gold = 20 + 25 * age
+ if age >= 3:
+  var guard_ = sim.Hordes.best(sim, "Melee")
+  for n in 1 + int(age >= 5) + int(age >= 9): sim.spawn(f.id, guard_ if guard_ else "Stone warrior", sim.Siege.berth(sim, f.id, "Stone warrior", f.home))
+ if sim.has("Trade", f) and age >= 3: sim.spawn(f.id, "Merchant", sim.Siege.berth(sim, f.id, "Merchant", f.home))
+ if sim.has("Construction", f): sim.spawn(f.id, "Settler", sim.Siege.berth(sim, f.id, "Settler", f.home))
+ # The first government and its policies are chosen freely.
+ f.gov_offer = sim.GOVS.keys().filter(func(k): return sim.has(sim.GOVS[k][0], f) and not sim.gov_past(k, f))
+ f.gov_free = sim.turn + 3
+ f.policy_free = sim.turn + 3
 
 static func people(sim, f, far, age):
  f.erase("dormant")

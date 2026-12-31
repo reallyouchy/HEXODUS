@@ -11,40 +11,48 @@ static func people(sim, id):
  for c in sim.towns(id): n += c.pop
  return n
 
-## Where the people of a camp go when it ends. The other settlements take them in, the nearest first and each its share.
-## From a people's last settlement one band sets out, and whoever is left over goes to live among other peoples.
+## Where the people of a camp go when it ends. Half of them, to the last share of a household, find their way to the other
+## settlements, the nearest first and each its part. The others are lost to the wild: some die on the road, some walk off for good.
+## From a people's last settlement one band sets out first, and half of whoever is left goes to live among other peoples.
 ## Call it once the camp is off the map. Returns what became of them, in words.
+const ARRIVE = 0.5
 static func part(sim, c):
  var f = sim.players[c.owner]
- var left = c.pop
+ var folk = maxf(0.0, sim.Life.folk(c))
  var said = []
  var homes = sim.towns(f.id).filter(func(o): return o != c)
  if homes.is_empty():
   sim.spawn(f.id, "Hunter-gatherer", sim.Siege.berth(sim, f.id, "Hunter-gatherer", c.at))
-  left -= 1
+  folk = maxf(0.0, folk - 1.0)
   said.append("a band of hunter-gatherers sets out")
   homes = sim.cities.filter(func(o): return o != c and o.owner != f.id and o.owner < sim.players.size() and not o.get("planetary", false) and o.owner not in f.war)
  var got = {}
- for n in left:
+ var going = folk * ARRIVE
+ while going > 0.05 and homes:
+  var n = minf(1.0, going)
   var to = null
   var best = INF
   for o in homes:
-   var way = sim.world.near(o.at, c.at) + 4.0 * got.get(o.at, 0)
+   var way = sim.world.near(o.at, c.at) + 4.0 * got.get(o.at, 0.0)
    if way < best:
     best = way
     to = o
-  if to == null: break
-  got[to.at] = got.get(to.at, 0) + 1
-  sim.society.arrive(sim, c, to)
+  got[to.at] = got.get(to.at, 0.0) + n
+  going -= n
+  var was = to.pop
+  sim.Life.count(to, sim.Life.folk(to) + n)
+  if to.pop > was: sim.society.arrive(sim, c, to, false)
  for at in got:
   var o = sim.city_at(at)
   var strange = o.owner != f.id and not f.seen.has(at)
-  said.append("%d moved to %s" % [got[at], "a people far away" if strange else o.name + ("" if o.owner == f.id else " of " + sim.label(o.owner))])
-  if o.owner != f.id: sim.log_event(o.owner, "%d newcomer%s from %s   ·   their camp is no more" % [got[at], "" if got[at] == 1 else "s", sim.label(f.id)], at)
- if left > 0 and got.is_empty(): said.append("the others scattered")
+  said.append("%s moved to %s" % [amount(got[at]), "a people far away" if strange else o.name + ("" if o.owner == f.id else " of " + sim.label(o.owner))])
+  if o.owner != f.id: sim.log_event(o.owner, "Newcomers from %s   ·   their camp is no more" % sim.label(f.id), at)
+ var lost = folk - got.values().reduce(func(a, b): return a + b, 0.0)
+ if lost > 0.05: said.append("%s did not make it" % amount(lost) if got else "the others scattered")
  sim.work_cache.clear()
  sim.shifts.clear()
  return ", ".join(said)
+static func amount(n): return ("%d" % roundi(n)) if absf(n - roundf(n)) < 0.05 else "%.1f" % n
 
 ## Whether a people can still go on: a settlement, here or on another world, or somebody who can found one.
 static func alive(sim, f):

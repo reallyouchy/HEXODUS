@@ -619,7 +619,7 @@ static func prosper(sim, post):
  # Births and deaths as everywhere. What its land and its age can feed decides how much food there is to spare.
  var Life = sim.Life
  var has = func(k): return int(k in c.built)
- var held = (Life.LEARNING.keys() + Life.CARE.keys()).filter(func(k): return sim.lore.nodes[k].age < age)
+ var held = (Life.LEARNING.keys() + Life.CARE.keys() + Life.EASE.keys()).filter(func(k): return sim.lore.nodes[k].age < age)
  var q = {"pop": c.pop, "net": clampf((top - c.people) * 0.5, -2.0 * c.pop, 2.0 * c.pop), "health": clampf(58 + 10 * int(Life.fresh(sim, c)) + 12 * has.call("Aqueduct") + 10 * has.call("Bathhouse") + 15 * has.call("Hospital") - 1.2 * maxi(0, c.pop - 6), 5, 100),
   "water": Life.fresh(sim, c), "happy": 55, "idle": 0, "room": 16 + 6 * has.call("Aqueduct"), "weary": 0.0, "taxes": 0.0, "plague": c.get("plague", 0) > sim.turn, "siege": false}.merged(Life.works(sim, c)).merged(Life.learning(held))
  var v = Life.parts(q).map(Life.total)
