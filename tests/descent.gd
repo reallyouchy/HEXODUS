@@ -1,0 +1,75 @@
+extends SceneTree
+## Warships over the ground: coming down, what fires on them, what they do there, the shield that keeps them out, the way up.
+var bad = []
+func want(ok, what): if not ok: bad.append(what)
+func _initialize():
+	var sim = load("res://src/simulation.gd").new()
+	sim.setup(78, 0, 2, 1, {})
+	var D = sim.Descent
+	var R = sim.Realms
+	var p = sim.p
+	var foe = sim.players[1]
+	for f in [p, foe]:
+		f.tech = sim.lore.order.duplicate()
+		f.projects.append_array(["Satellite", "Moon landing", "Orbital station"])
+		R.state(f)
+	sim.Armada.wage(sim, p, foe, "a test")
+	var home = sim.system.bodies[2].name
+	for i in sim.world.tiles.size(): p.seen[i] = true
+	var raise = func(k):
+		R.raise(sim, p, {"kind": k, "place": home, "scale": "planetary"})
+		return p.realm.fleet.back()
+	var ground = -1
+	for i in sim.world.tiles.size():
+		var t = sim.world.tiles[i]
+		if not t.water and t.adj.all(func(j): return not sim.world.tiles[j].water and sim.units.all(func(u): return u.at != j)) and sim.cities.all(func(c): return sim.world.near(c.at, i) > 4.0): ground = i; break
+	want(ground >= 0, "ground")
+	var put = func(k, at):
+		sim.uid += 1
+		sim.units.append({"owner": foe.id, "kind": k, "at": at, "hp": 100, "mp": 3, "xp": 0, "rank": 0, "uid": sim.uid, "supply": 9, "morale": 70.0, "job": ""})
+		return sim.units.back()
+	var s = raise.call("Star cruiser")
+	want(D.check(sim, p, s, ground) == "", "may come down: " + D.check(sim, p, s, ground))
+	var got = D.drop(sim, p, s, ground)
+	want(got.why == "" and got.fire.is_empty() and s.unit.hp == 100 and s.unit in sim.units, "quiet landing")
+	var adj = sim.world.tiles[ground].adj
+	var a = put.call("Mech infantry" if sim.UNITS.has("Mech infantry") else "Riflemen", adj[0])
+	var b = put.call(a.kind, adj[1] if sim.world.near(adj[0], adj[1]) < 1.45 else adj[5 % adj.size()])
+	var why = sim.attack(s.unit, a, false)
+	want(why == "" and a.hp < 60, "hits hard %s %d" % [why, a.hp])
+	want(b.hp < 100, "blast reaches the next one")
+	# A company that can shoot back, and one of the space ages.
+	var marine = put.call("Star marines", adj[2])
+	sim.active = 1
+	var was = s.unit.hp
+	why = sim.attack(marine, s.unit, false)
+	want(why == "" and s.unit.hp < was - 10, "marines hurt it %s %d" % [why, s.unit.hp])
+	sim.active = 0
+	# Air defense fires on whoever comes, once a turn, and pays for it.
+	foe.stock.Steel = 5
+	for c in sim.towns(1): c.stock.Steel = 5
+	var gun = put.call("Mobile air defense", adj[3])
+	want(D.warning(sim, p, s.unit, ground) != "", "warning")
+	was = s.unit.hp
+	D.watch(sim, p)
+	want(s.unit.hp < was, "watch")
+	was = s.unit.hp
+	D.watch(sim, p)
+	want(s.unit.hp == was, "one round a turn")
+	sim.turn += 1
+	s.unit.hp = 100
+	s.unit.mp = 1
+	why = R.orbit(sim, p, s.unit)
+	want(why == "" and s.unit.hp < 100 and p.realm.fleet.any(func(x): return x.unit == s.unit), "leaves under fire %s %d" % [why, s.unit.hp])
+	# The shield.
+	var c = sim.towns(1)[0] if sim.towns(1) else null
+	if c:
+		foe.realm.built[home] = [sim.Tempests.SHIELDS.planetary]
+		var e = R.grid(sim, foe)
+		var near = sim.world.tiles[c.at].adj.filter(func(j): return sim.units.all(func(u): return u.at != j))[0]
+		var w = D.check(sim, p, p.realm.fleet.back(), near)
+		p.realm.fleet.back().erase("spent")
+		print("grid ", e, "  ", w)
+		if e[0] >= e[1]: want(w.begins_with("The shield"), "shield " + w)
+	print("OK descent" if bad.is_empty() else "ERROR " + str(bad))
+	quit(int(bad.size() > 0))

@@ -2134,6 +2134,11 @@ func drag_lists(e):
  return false
 
 func _input(e):
+ if is_instance_valid(skyfight):
+  if e is InputEventMouseMotion: return
+  get_viewport().set_input_as_handled()
+  if (e is InputEventKey and not e.echo or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch) and e.pressed: skyfight.finish()
+  return
  if catch_key(e) or off_turn: return
  if mode not in ["loading", "intro", "zoom"] and not cine and (drag_order(e) or drag_lists(e)): return
  if mode == "loading":
@@ -2242,6 +2247,9 @@ func _unhandled_input(e):
   return
  if e is InputEventKey and e.pressed and not e.echo:
   if mode == "maker" and e.keycode == KEY_ESCAPE and modal == "": return leave_maker()
+  if e.keycode == KEY_ESCAPE and dropping:
+   dropping = null
+   return toast("It stays in orbit")
   if e.keycode == KEY_ESCAPE and modal not in ["Pass", "Victory"]:
    if aiming:
     aiming = ""
@@ -2362,6 +2370,10 @@ func _unhandled_input(e):
      if aiming and (actor or settle):
       var goal_at = g.pick(e.position)
       if goal_at >= 0: aim_at(goal_at)
+      return
+     if dropping:
+      var spot_ = g.pick(e.position)
+      if spot_ >= 0: drop_at(spot_)
       return
      var mine = atlas.badge_at(e.position)
      if mine and mine.owner == sim.active:
@@ -2606,6 +2618,39 @@ func roundabout(i):
  if sim.unit_at(i) or sim.city_at(i) or sim.beast_at(i) or sim.post_at(i): return false
  return not sim.can_move(actor, i) or actor.mp < mini(sim.moves(actor.owner, actor.kind), sim.move_cost(actor, actor.at, i))
 
+## A warship in orbit that waits to be told where to come down. A click on the ground sends it there.
+var dropping = null
+var drop_sure = -1
+func fleet_descend():
+ var s = fleet_now()
+ if s == null: return
+ var why = sim.Descent.check(sim, sim.p, s)
+ if why: return realm_done(why, "")
+ leave_solar()
+ actor = null
+ dropping = s
+ toast("Click where %s should come down" % sim.unit_name(s.unit))
+ update_map(true)
+func drop_at(i):
+ var s = dropping
+ var why = sim.Descent.check(sim, sim.p, s, i)
+ if why: return toast(why)
+ var risk = sim.Descent.warning(sim, sim.p, s.unit, i)
+ if risk and drop_sure != i:
+  drop_sure = i
+  return toast(risk + "   ·   click again to come down")
+ dropping = null
+ drop_sure = -1
+ fleet_sel = -1
+ var got = sim.Descent.drop(sim, sim.p, s, i)
+ sim.refresh_vision(sim.p)
+ update_map()
+ g.focus(i)
+ sfx("whoosh")
+ if g.motion and not g.quick_fight: sim.Descent.arrive(g, s.unit, i, got.fire)
+ if s.unit in sim.units: focus_unit(s.unit)
+ toast(str(sim.p.events[0]))
+
 func order(i):
  if actor.has("trade"):
   toast("On a trade route. Cancel it to give other orders")
@@ -2670,7 +2715,8 @@ func order(i):
   var notes = sim.last_combat.slice(0, 3)
   if wild: notes = []
   var ranged = actor and sim.UNITS[actor.kind][3] > 1
-  if ranged:
+  if ranged and sim.Descent.ship(sim, actor): sim.Descent.lances(g, actor, origin, i, atlas.battle.bind(i))
+  elif ranged:
    g.troops.fight(actor.uid, origin, i, actor.kind)
    volley(origin, i, actor.kind)
   elif actor: g.clash.fight(actor.uid, origin, i, actor.kind, atlas.battle.bind(i))
@@ -2725,6 +2771,7 @@ func next_turn():
  sim.natural_finds.clear()
  sim.strikes.clear()
  sim.clashes.clear()
+ sim.sky_fights.clear()
  var began = Time.get_ticks_msec()
  var staged_ = stages_turns()
  if staged_: off_turn = Turnbar.start(self)
@@ -2794,6 +2841,10 @@ func next_turn():
  queue.append_array(natural_scenes())
  if sim.humans == 1 and sim.p.id == who_before:
   for e in sim.Realms.wonders(sim.p): if e not in space_before: queue.append(["megawork", e[1], e[0], "", "", ""])
+  # Attacks beyond the planet, the ones that cost a ship first.
+  var fights = sim.sky_fights.filter(func(e): return e[0] == sim.p.id).map(func(e): return e[1])
+  fights.sort_custom(func(a, b): return mini(a.ours.now, a.theirs.now) < mini(b.ours.now, b.theirs.now))
+  if not quick_turns and not quick_fight: for e in fights.slice(0, 2): queue.push_front(["skybattle", e])
  if sim.p.events.size() and "Council   ·" in str(sim.p.events[0]): sfx("gavel")
  if sim.humans == 1 and sim.p.id == who_before:
   if sim.era_of(sim.p.age) > sim.era_of(age_before) and sim.winner < 0:
@@ -2949,6 +3000,7 @@ func play_scenes(queue):
  elif s0[0] == "skyfall": sky_scene(s0[1])
  elif s0[0] == "doom": doom_show(s0[1])
  elif s0[0] == "megawork": megawork_scene(s0[1], s0[2])
+ elif s0[0] == "skybattle": return sky_show(s0[1], func(): play_scenes(queue))
  else: scene(s0[0], s0[1], s0[2], s0[3], s0[4], s0[5])
  if queue.is_empty():
   return
@@ -3857,7 +3909,10 @@ func orbit_unit():
  sfx("whoosh")
  select(-1, false)
  update_map(true)
- toast(sim.unit_name(u) + " is in orbit")
+ if u.hp <= 0:
+  atlas.battle(u.at)
+  return toast(str(sim.p.events[0]))
+ toast(sim.unit_name(u) + " is in orbit" + ("   ·   " + str(sim.p.events[1]) if sim.p.events.size() > 1 and "lifted off" in str(sim.p.events[1]) else ""))
  open_solar()
 
 func supply():
@@ -5837,11 +5892,44 @@ func weigh_course(v, k):
  if enemy and why == "": words = "Attack   ·   " + A.odds(sim, sim.p, s, k)
  v.chart([s.at] + path.map(func(e): return e[0]), path.map(func(e): return e[1]), Color("ffb27a") if why else (Color("ff6a50") if enemy else Color("7deedb")), words)
 
+## A battle on the map that is open. What follows it waits until it has played or been passed over.
+const Skybattle = preload("res://src/skybattle.gd")
+var skyfight = null
+func sky_battle(row, after):
+ if row == null or quick_fight or DisplayServer.get_name() == "headless": return after.call()
+ skyfight = Skybattle.new()
+ row.sound = sfx
+ if not skyfight.setup(space_view(), row):
+  skyfight.free()
+  skyfight = null
+  return after.call()
+ hud.visible = false
+ sfx("whoosh")
+ skyfight.then = func():
+  skyfight = null
+  hud.visible = true
+  after.call()
+## One that befell the player while the others moved: there, and back again.
+func sky_show(row, after):
+ if DisplayServer.get_name() == "headless" or mode not in ["play", "solar", "galaxy", "cosmos", "surface"]: return after.call()
+ var from = [mode, system_in, body_sel, modal, starmap.gal]
+ if mode == "surface": surface.visible = false
+ modal = ""
+ fly_to(row.scale, row.place)
+ sky_battle(row, func():
+  megawork_from = from
+  megawork_back()
+  after.call())
+
 func fleet_strike(at = ""):
  var s = fleet_now()
  if s == null: return
  if at == "": at = s.at
+ var row = Skybattle.brief(sim, sim.p, s, at)
  var why = sim.Armada.strike(sim, sim.p, s, at)
+ if why == "" and row and not quick_fight:
+  Skybattle.close(sim, sim.p, row)
+  return sky_battle(row, func(): realm_done("", row.words, "impact"))
  if why == "":
   space_view().arms = sim.Armada.role(s.unit.kind)
   space_view().strike(at)

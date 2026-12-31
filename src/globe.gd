@@ -4154,8 +4154,7 @@ func refresh_units():
   if u.at in done or (u.owner != sim.active and u.at not in sim.p.vision): continue
   done[u.at] = true
   if sim.UNITS[u.kind][7] != "Space": continue
-  var m = actor(sim.UNITS[u.kind][6], u.at, 0.2)
-  m.position += w.tiles[u.at].p * 0.38
+  sim.Descent.hull(self, u, sim.hue(sim.players[u.owner]) if u.owner < sim.players.size() else Color("c05a3a"))
 
 func mark(id):
  current = id

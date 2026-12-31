@@ -31,6 +31,7 @@ const Treasures = preload("res://src/treasures.gd")
 const Strata = preload("res://src/strata.gd")
 const Perils = preload("res://src/perils.gd")
 const Strike = preload("res://src/strike.gd")
+const Descent = preload("res://src/descent.gd")
 const Doom = preload("res://src/doom.gd")
 const Armada = preload("res://src/armada.gd")
 const Townships = preload("res://src/townships.gd")
@@ -4432,6 +4433,8 @@ func shot(owner, from, to, kind, victim):
 var strikes = []
 ## Attacks on a human player while the others moved, for the screen to go through one by one.
 var clashes = []
+## Battles beyond the planet in which a person was attacked: [who, row for skybattle.gd]. Shown when their turn comes, never saved.
+var sky_fights = []
 func clashed(victim, from, to, uid, kind, text):
  if victim >= 0 and victim < humans and (active >= humans or uid < 0): clashes.append({"victim": victim, "from": from, "to": to, "uid": uid, "kind": kind, "text": text})
 
@@ -4552,6 +4555,7 @@ func attack(u, target, is_city):
    log_event(target.owner, "%s was destroyed by %s" % [unit_name(target), label(p.id)], target.at)
    # Whoever fights hand to hand takes the ground. Archers and guns stay where they shot from.
    if u.hp > 0 and dist < 1.5 and UNITS[u.kind][3] == 1 and mode in ["Land", "Armor", "Sea"] and unit_at(target.at) == null and city_at(target.at) == null and post_at(target.at) == null and beast_at(target.at) == null and passable(u, target.at): u.at = target.at
+ Descent.splash(self, p, u, target.at, damage)
  if u.hp <= 0 and mode not in ["Air", "Missile"]: log_event(p.id, "%s was lost in the attack" % unit_name(u), u.at)
  if u.hp <= 0 or mode == "Missile": units.erase(u)
  if u.hp <= 0: Creeds.fallen(self, u)

@@ -957,6 +957,8 @@ static func orbit(sim, f, u):
  if why: return why
  if sim.UNITS[u.kind][7] != "Space" and not has(f, "Space elevator"): sim.spend(f, "Components", 1)
  sim.units.erase(u)
+ sim.Descent.leave(sim, f, u)
+ if u.hp <= 0: return ""
  state(f).fleet.append({"unit": u, "at": sim.system.bodies[2].name, "to": "", "since": sim.turn, "due": sim.turn, "scale": "planetary"})
  sim.log_event(f.id, "%s reached orbit" % sim.unit_name(u))
  return ""
@@ -1160,6 +1162,7 @@ static func turn(sim, f):
   r.storm = sim.turn
   sim.log_event(f.id, "A solar storm struck   ·   no energy for 3 turns")
  raids(sim, f, r, rng)
+ sim.Descent.watch(sim, f)
  hush(sim, f, r, rng)
 
 ## Raiders hold a claimed system until a fleet or a bastion throws them out. Nothing there works meanwhile.

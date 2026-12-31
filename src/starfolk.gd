@@ -523,14 +523,25 @@ static func assail(sim, name, e, x, f):
  here.sort_custom(func(a, b): return sim.Armada.stand(sim, f, a) > sim.Armada.stand(sim, f, b))
  var theirs = guard + (sim.Armada.stand(sim, f, here[0]) * (1.3 if here[0].get("guard", false) else 1.0) if here else 0.0)
  var mine = power(sim, x)
+ var B = sim.Armada.Skybattle
+ var seen = null
+ if f.id < sim.humans:
+  var work = here.is_empty() and sim.Realms.stands(f, x.at)
+  seen = {"place": x.at, "scale": x.scale, "seed": sim.turn * 97, "theirs": other_side(sim, B, name, x), "ours": B.one(sim, f, here[0].unit) if here else {"name": x.at, "tone": sim.hue(f), "kind": sim.Realms.stands(f, x.at)[0] if work else "Orbital station", "role": "Heavy", "was": 100, "now": 100, "town": true}}
  if here:
   here[0].unit.hp -= clampi(int(34.0 * mine / maxf(5.0, theirs) * sim.Armada.edge(x.unit.kind, here[0].unit.kind)), 4, 80)
   here[0].flash = sim.turn
   if here[0].unit.hp <= 0: R.lost(sim, f, here[0], "to the " + name)
  x.unit.hp -= clampi(int(38.0 * theirs / mine), 5, 100)
  sim.log_event(f.id, "The %s attacked you at %s%s" % [name, x.at, "   ·   their ship was destroyed" if x.unit.hp <= 0 else ""])
+ if seen:
+  if here: seen.ours.now = clampi(here[0].unit.hp, 0, seen.ours.was)
+  seen.theirs.now = clampi(x.unit.hp, 0, seen.theirs.was)
+  seen.words = "The attack is beaten off" if x.unit.hp <= 0 else ("%s is lost" % seen.ours.name if seen.ours.now <= 0 else "You lost %d, they lost %d" % [seen.ours.was - seen.ours.now, seen.theirs.was - seen.theirs.now])
+  sim.sky_fights.append([f.id, seen])
  if x.unit.hp <= 0: e.fleet.erase(x)
  return true
+static func other_side(sim, B, name, x): return B.other(sim, name, x.unit)
 
 static func marks(sim, f, scale, from):
  var out = []

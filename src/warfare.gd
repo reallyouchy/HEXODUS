@@ -214,6 +214,7 @@ static func matchup(sim, u, target, is_city):
  if mine == "Heavy naval" and is_city:
   att *= 1.3
   notes.append("shore bombardment +30%")
+ att *= sim.Descent.odds(sim, u, target, is_city, notes)
  return [att, dfn, notes, held]
 
 ## Expected result of an attack without fighting it: [damage dealt, damage taken, notes].

@@ -457,10 +457,15 @@ static func odds(sim, f, s, place):
  return "Lays siege to the people of %s   ·   %d strength left" % [sim.label(g.id), town_guard(sim, g, s.scale, place)]
 
 ## A fight out there. Both sides bleed by the ratio of their strength, and a battery fights for whoever built it.
+const Skybattle = preload("res://src/skybattle.gd")
 static func strike(sim, f, s, place):
  var why = strike_check(sim, f, s, place)
  if why: return why
+ # A person who is attacked sees it when their turn comes.
+ var all = foes(sim, f, s, place) if f.id >= sim.humans else []
+ var seen = Skybattle.brief(sim, f, s, place) if all and all[0].get("who", -1) >= 0 and all[0].who < sim.humans else null
  var out = blow(sim, f, s, place)
+ if seen: sim.sky_fights.append([all[0].who, Skybattle.close(sim, f, seen, true)])
  if role(s.unit.kind) == "Ballistic": sim.Realms.state(f).fleet.erase(s)
  return out
 static var aimed = -1

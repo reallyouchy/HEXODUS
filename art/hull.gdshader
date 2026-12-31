@@ -10,6 +10,12 @@ uniform float warm = 1.;
 varying flat vec4 kind;
 varying vec3 at;
 varying vec3 face;
+#ifdef SHARD
+// One of the pieces a broken ship comes apart into: whatever lies nearest its own seed, with an edge that is still molten.
+uniform int piece = 0;
+uniform vec3 seeds[7];
+uniform float cool = 0.;
+#endif
 
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec3 p){
@@ -45,6 +51,13 @@ vec2 plates(vec2 p){
 	return vec2((1.-smoothstep(.5,1.4,min(e.x,e.y)))*fade,mix(.5,id,fade));
 }
 void fragment(){
+#ifdef SHARD
+	float near1=1e6,near2=1e6;int who=0;
+	vec3 rough_=at+(vec3(noise(at*17.),noise(at*17.+9.),noise(at*17.+21.))-.5)*.075;
+	for(int k=0;k<7;k++){float d_=distance(rough_,seeds[k]);if(d_<near1){near2=near1;near1=d_;who=k;}else if(d_<near2)near2=d_;}
+	if(who!=piece)discard;
+	float torn=near2-near1;
+#endif
 	if(dot(NORMAL,VIEW)<0.)NORMAL=-NORMAL;
 	int code=int(kind.x+.5);
 	vec3 base=coded?pow(COLOR.rgb,vec3(2.2)):paint.rgb;
@@ -131,4 +144,9 @@ void fragment(){
 	}
 	if(code<4||code==7)lit+=base*vec3(.05,.06,.08);
 	ALBEDO=base;METALLIC=met;ROUGHNESS=clamp(rough,.05,1.);EMISSION=lit;
+#ifdef SHARD
+	EMISSION*=max(0.,1.-cool*2.5);
+	EMISSION+=mix(vec3(1.,.16,.03),vec3(1.,.72,.3),smoothstep(.022,.0,torn))*smoothstep(.05,.0,torn)*4.*(1.-cool);
+	ALBEDO*=mix(.35,1.,smoothstep(.0,.16,torn));
+#endif
 }

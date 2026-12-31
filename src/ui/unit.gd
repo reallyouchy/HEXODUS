@@ -106,7 +106,7 @@ static func show(app):
   actions.push_front(["Religion", "Spread %s" % sim.p.faith, app.preach if u.mp and town else Callable(), 1, "%s   ·   %d use%s left, then the unit is spent" % ["Converts %d residents of %s" % [sim.Faiths.strength(sim, u, sim.p), town.name] if town else "Stand on or beside a settlement", n, "" if n == 1 else "s"]])
  if sim.Projects.spacefaring(sim.p):
   var no = sim.Realms.orbit_check(sim, sim.p, u)
-  actions.append(["Space", "Send to orbit", app.orbit_unit if not no else Callable(), 1 if not no else 0, no if no else "Leaves the planet and circles it in the solar system view. From there it can travel to other worlds."])
+  actions.append(["Space", "Send to orbit", app.orbit_unit if not no else Callable(), 1 if not no else 0, no if no else (sim.Descent.warning(sim, sim.p, u, u.at) + ". " if sim.Descent.warning(sim, sim.p, u, u.at) else "") + "Leaves the planet and circles it in the solar system view. From there it can travel to other worlds."])
  var c = sim.city_at(u.at)
  if c and c.owner == u.owner: actions.append(["Home", "Open " + c.name, app.focus_city.bind(c), 0, "Manage this settlement"])
  if not u.mp and not u.has("trade") and not app.aiming and not app.can_route(): hint = "Movement spent. End the turn to refresh."

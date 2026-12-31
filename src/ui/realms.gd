@@ -864,6 +864,9 @@ static func fleet(app, scale):
   for j in mini(8, doors.size()): ui.fit(ui.btn(g, doors[j] + ("   ·   " + sim.galaxy.place_of(doors[j]) if scale == "stellar" and sim.galaxy.place_of(doors[j]) != sim.galaxy.place_of(s.at) else ""), 6, 6 + 38 * j, 278, 34, app.gate_to.bind(doors[j]), 0, "", 13), 278)
  var consort = sim.Bands.consort(sim, f, s) if app.mode != "surface" else null
  if consort: acts.append(["Combine", "Combine into " + sim.Siege.grown(s.unit), app.fleet_combine, 1, "Joins the other %s here. Strength %d%% of one ship." % [sim.unit_name(consort.unit).to_lower(), roundi(sim.Siege.WEIGHT[int(s.unit.get("force", 1))] * 100)]])
+ if app.mode != "surface" and scale == "planetary" and sim.Descent.ship(sim, s.unit) and R.kind(sim, "planetary", s.at) == "Home":
+  var no = sim.Descent.check(sim, f, s)
+  acts.append(["Target", "Go down to the surface", app.fleet_descend if no == "" else Callable(), 1, no if no else "Choose any ground you have seen. It can attack at once and hits very hard, but whatever stands below can shoot back, and air defenses, batteries and space age troops fire on it as it comes down."])
  if app.mode != "surface" and scale == "planetary" and sim.UNITS.has(s.unit.kind):
   var no = R.land_check(sim, f, s) if not s.has("route") else "Close its trade route first"
   acts.append(["Skip" if folk else "Home", "Return to the planet", app.fleet_land if no == "" else Callable(), 0, no if no else "Lands beside one of your cities."])

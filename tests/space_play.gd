@@ -1,0 +1,130 @@
+extends SceneTree
+## The space ages through the real screens. SHOTS picks from: drop, fight, solar, galaxy, cosmos, world. OUT=/tmp/shots
+var app
+var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
+var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["drop", "fight"]
+func _initialize():
+	call_deferred("run")
+	create_timer(200.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+func rest(n): for k in n: await process_frame
+func shot(name, n = 4):
+	await rest(n)
+	if DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg(out.path_join(name + ".jpg"), 0.88)
+	print("SHOT ", name)
+func run():
+	root.size = Vector2i(1280, 720) if OS.get_environment("BIG") else Vector2i(960, 540)
+	app = load("res://Main.tscn").instantiate()
+	root.add_child(app)
+	await process_frame
+	app.show_title()
+	app.unpicked = false
+	app.landscape_quality = 0
+	app.open("Setup")
+	app.launch()
+	for n in 1500:
+		await process_frame
+		if app.sim and app.g.w == app.sim.world and app.mode != "title": break
+	app.arrive()
+	app.dbg_rich()
+	var sim = app.sim
+	var p = sim.p
+	p.tech = sim.lore.order.duplicate()
+	if sim.towns(0).is_empty(): sim.found(sim.units.filter(func(u): return u.owner == 0)[0])
+	var town = sim.towns(0)[0]
+	p.age = 13
+	for k in sim.Projects.ROAD: if k not in p.projects: p.projects.append(k)
+	p.tech = sim.lore.order.duplicate()
+	town.pop = 14
+	var foe = sim.players[1]
+	foe.tech = sim.lore.order.duplicate()
+	sim.Realms.state(p)
+	sim.Realms.state(foe)
+	sim.Armada.wage(sim, p, foe, "a test")
+	for i in sim.world.tiles.size(): p.seen[i] = true
+	sim.refresh_vision(p)
+	print("SETUP ", town.name, " ", app.mode)
+	var home = sim.system.bodies[2].name
+	var raise = func(f, k, at, scale):
+		sim.Realms.raise(sim, f, {"kind": k, "place": at, "scale": scale})
+		return f.realm.fleet.back()
+	app.open_solar()
+	if "drop" in want:
+		var s = raise.call(p, "Star cruiser", home, "planetary")
+		var spots = sim.world.patch(town.at, 4).filter(func(i): return sim.world.near(i, town.at) > 1.9 and not sim.world.tiles[i].water and sim.units.all(func(u): return u.at != i) and sim.city_at(i) == null)
+		var at = spots[0]
+		var row = sim.world.tiles[at].adj.filter(func(i): return i in spots)
+		for k in mini(3, row.size()):
+			sim.uid += 1
+			sim.units.append({"owner": 1, "kind": ["Star marines", "Mobile air defense", "Fusion walker"][k], "at": row[k], "hp": 100, "mp": 2, "xp": 0, "rank": 0, "uid": sim.uid, "supply": 9, "morale": 70.0, "job": ""})
+		sim.gain(foe, "Steel", 9) if sim.has_method("gain") and sim.towns(1) else foe.stock.set("Steel", 9)
+		sim.refresh_vision(p)
+		app.pick_fleet(s.unit.uid)
+		await shot("drop0", 6)
+		app.fleet_descend()
+		app.g.focus(at, true)
+		app.g.distance = 3.6
+		await rest(10)
+		app.drop_at(at)
+		app.drop_at(at)
+		await shot("drop1", 12)
+		await rest(24)
+		app.focus_unit(s.unit)
+		s.unit.mp = 1
+		app.g.distance = 3.4
+		await shot("drop2", 10)
+		app.order(row[0])
+		await shot("drop3", 7)
+		print("HP ", s.unit.hp, " ", sim.p.events.slice(0, 3))
+	if "fight" in want:
+		var place = sim.system.bodies[3].name
+		app.open_solar()
+		var s = raise.call(p, "Rail destroyer", place, "planetary")
+		var x = raise.call(foe, "Orbital fleet", place, "planetary")
+		x.unit.hp = 30
+		app.redraw_realm()
+		app.pick_fleet(s.unit.uid)
+		await shot("fight0", 8)
+		app.fleet_strike(place)
+		while is_instance_valid(app.skyfight) and app.skyfight.t < 4.2: await process_frame
+		await shot("fight1", 1)
+		while is_instance_valid(app.skyfight): await process_frame
+		await shot("fight2", 6)
+	if "solar" in want or "galaxy" in want or "cosmos" in want:
+		app.quick_fight = true
+		var R = sim.Realms
+		for e in [["solar", "planetary", [sim.system.bodies[3].name, sim.system.bodies[1].name], ["Rail destroyer", "Orbital fleet", "Merchant", "Settler", "Orbital station"]], ["galaxy", "stellar", [sim.galaxy.systems[1].name, sim.galaxy.systems[2].name], ["Star cruiser", "Warp frigate", "Interstellar merchant", "Interstellar settler", "Interstellar station"]], ["cosmos", "galactic", [sim.cosmos.galaxies[2].name, sim.cosmos.galaxies[4].name], ["Heavy line ship", "Void dreadnought", "Intergalactic merchant", "Intergalactic settler", "Intergalactic station"]]]:
+			if e[0] not in want: continue
+			match e[1]:
+				"planetary": app.open_solar()
+				"stellar": app.open_galaxy()
+				_: app.open_cosmos()
+			var v = app.space_view()
+			var a = {"planetary": home, "stellar": sim.galaxy.systems[sim.galaxy.home].name, "galactic": "Home galaxy"}[e[1]]
+			var b = e[2][0]
+			for k in e[2]:
+				p.space.probed[k] = true
+				p.stars.probed[k] = true
+				p.stars.get_or_add("charted", {})[k] = true
+			R.state(p).built[b] = R.STRUCTURES.keys().filter(func(k): return R.STRUCTURES[k][0] == e[1]).slice(0, 5)
+			var st = raise.call(p, e[3][4], b, e[1])
+			print("EST ", R.establish(sim, p, st))
+			for k in e[3].slice(1, 4): raise.call(p, k, b, e[1])
+			var s = raise.call(p, e[3][0], a, e[1])
+			app.redraw_realm()
+			app.pick_place(b)
+			await rest(4)
+			v.distance = v.size_of(b) * 5.0 if v.has_method("size_of") else 9.0
+			v.eased = v.distance
+			await shot(e[0] + "0", 6)
+			app.pick_fleet(s.unit.uid)
+			s.tank = 9
+			app.send_fleet_to(b)
+			print("SENT ", s.to, " ", p.events[0] if p.events else "")
+			await shot(e[0] + "1", 5)
+			sim.turn += 1
+			app.redraw_realm()
+			await shot(e[0] + "2", 10)
+	print("DONE")
+	quit()
