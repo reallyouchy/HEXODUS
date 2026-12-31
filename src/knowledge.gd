@@ -249,15 +249,21 @@ func requirement_met(sim, f, ctx, name):
 func cost_text(name): return "%d science" % price(name)
 
 ## What a discovery costs in science, and nothing else. A capable people spends most of an age's years on that age.
-const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5}
-const STEP = [7, 15, 27, 48, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000]
+const EARLY = {"Hunting & Gathering": 3, "Stone Tools": 6, "Fire": 8}
+const STEP = [12, 26, 60, 130, 230, 1400, 3200, 5700, 7200, 8000, 8500, 10000, 13000, 21000, 30000]
 ## However rich in schools a people is, a discovery of each age takes at least this many turns.
-const LEAST = [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]
-func least(sim, name): return maxf(1.0, LEAST[clampi(nodes[name].age, 0, LEAST.size() - 1)] / float(sim.speed)) if not EARLY.has(name) else 1.0
+const LEAST = [3, 5, 8, 9, 7, 15, 18, 22, 18, 12, 7, 6, 5, 7, 8]
+## The stories of the scenarios keep a quicker pace of their own, so that their quests can be met in their time.
+const STORY = {"early": {"Hunting & Gathering": 3, "Stone Tools": 4, "Fire": 5},
+ "step": [7, 15, 27, 48, 130, 330, 700, 1100, 1500, 2400, 3600, 6000, 9000, 14000, 24000], "least": [2, 3, 4, 4, 4, 5, 5, 6, 5, 5, 4, 4, 4, 5, 6]}
+## The numbers are for a game of 480 turns. A shorter or longer one keeps the same share of its turns for every age.
+func least(sim, name): return maxf(1.0, (STORY.least if sim.told() else LEAST)[clampi(nodes[name].age, 0, LEAST.size() - 1)] * sim.breadth() / float(sim.speed)) if not EARLY.has(name) else 1.0
 func price(name):
- if EARLY.has(name): return EARLY[name]
+ var sim = keeper.get_ref() if keeper else null
+ var told = sim != null and sim.told()
+ if EARLY.has(name): return (STORY.early if told else EARLY)[name]
  var n = nodes[name]
- return roundi(STEP[clampi(n.age, 0, STEP.size() - 1)] * (1.0 + 0.06 * maxi(0, n.needs.size() - 1)))
+ return roundi((STORY.step if told else STEP)[clampi(n.age, 0, STEP.size() - 1)] * (1.0 + 0.06 * maxi(0, n.needs.size() - 1)))
 
 ## Science a people makes each turn: one for every resident, and more from schools, specialists, gifts and trade.
 func output(sim, f):
@@ -280,6 +286,16 @@ func begin(_sim, f, name):
  if begun(f, name): return
  if not f.has("study"): f.study = {}
  f.study[name] = 0.0
+
+## Projects, preachers and hard lessons help the scholars along, counted in the six parts of a technology. The help waits its
+## turn: it speeds a technology up by half at most, however many cities send it.
+const HELP = 6.0
+func help(f, n): f.aid = minf(HELP, f.get("aid", 0.0) + n)
+func helped(sim, f, name):
+ var n = minf(f.get("aid", 0.0), 3.0 / least(sim, name))
+ if n <= 0.0: return
+ f.aid -= n
+ f.progress[name] = minf(6.0, f.progress.get(name, 0.0) + n)
 
 ## How near the word of its discovery is, from peoples who know it already, from 0 to 1.
 func contact(f, name): return 0.0 if Sparks.made(f, name) else clampf(f.get("contact", {}).get(name, 0.0) / Sparks.FULL, 0.0, 1.0)
@@ -328,6 +344,7 @@ func advance(sim, f):
  var pool = output(sim, f) + f.get("knowledge", 0.0)
  var used = minf(pool, price(goal) / least(sim, goal))
  f.study[goal] += used
+ helped(sim, f, goal)
  f.knowledge = minf(output(sim, f), pool - used)
  if done(f, goal) >= 0.999:
   grant(f, goal)

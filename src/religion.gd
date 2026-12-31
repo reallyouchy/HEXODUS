@@ -372,7 +372,7 @@ static func convert(sim, u, target):
   for o in sim.cities:
    if o != target and o.owner not in f.war and sim.world.near(o.at, target.at) < 5.5: sim.spread(o, "faith", f.id, 2)
  match u.kind:
-  "Jesuit": if f.target and f.target not in f.tech: f.progress[f.target] = f.progress.get(f.target, 0.0) + 2.0
+  "Jesuit": sim.lore.help(f, 2.0)
   "Magus": sim.honor(f, 12)
   "Palmer":
    if sim.has("Currency", f): f.stock.Gold += 25

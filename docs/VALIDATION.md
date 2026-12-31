@@ -1,3 +1,13 @@
+# 0.64.0
+
+| Check | Result |
+| --- | --- |
+| `compile`, `v64` (new) | Pass: the dates of the calendar, the first turn on which a game can be won, short and accelerated games, the vote for a world leader, playing on after a loss |
+| Tests that touch what changed | `campaign`, `pacing`, `scenarios`, `smoke`, `v55`, `v62`, `knowledge`, `sparks` and `unlocks` pass. `frontier` had to learn that a galactic start now begins on turn 471. `statecraft` fails, on 0.62.0 too |
+| Whole games played by script, three worlds | The third people of six enters most ages within 20 turns of the calendar in two worlds and up to 38 turns late in the third. Leaders run up to 64 turns early in the Middle Ages and Early Modern. The leader reaches Information about turn 337 to 367 (212 in 0.63.0). First wins on turns 389, 389 and 453 (about 220 before) |
+
+Not checked: the "Keep playing" button in a window, opening an old save, multiplayer, and a real graphics card.
+
 # 0.63.0
 
 | Check | Result |

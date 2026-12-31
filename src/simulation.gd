@@ -841,10 +841,14 @@ func rise_in(f, c):
  for o in players: if not o.has("dormant"): log_event(o.id, "%s rises for %s%s, and a new people has entered history" % [c.name, CIVS[f.civ][0], " against %s" % label(old) if old >= 0 and old != f.id else ""], c.at)
 
 ## The calendar runs from the last ice age to the stars, slowing as history quickens.
-const CALENDAR = [[0.0, -12000], [0.10, -8000], [0.18, -5000], [0.26, -3000], [0.34, -1200], [0.42, 1], [0.50, 600], [0.57, 1100], [0.64, 1450], [0.71, 1700], [0.78, 1850], [0.85, 1960], [0.91, 2060], [0.96, 2300], [1.0, 3000]]
+const CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6542, 1500], [0.725, 1760], [0.8042, 1970], [0.875, 2060], [0.9375, 2300], [0.9792, 2700], [1.0, 3000]]
 func span():
  var limit = options.get("span", options.get("turn_limit", 320))
  return float(limit if limit > 0 else options.get("years", 320))
+## Whether this is a story, with a pace and a calendar of its own.
+func told(): return Scenario.on(self) and not Scenario.flows(options.scenario)
+## How long this game is against an ordinary one of 480 turns.
+func breadth(): return 1.0 if Scenario.on(self) else span() / 480.0
 func year(at = -1):
  if Scenario.on(self): return Scenario.date_at(options.scenario, turn if at < 0 else at).year
  var f = clampf((turn if at < 0 else at) / span(), 0.0, 4.0)
@@ -4848,6 +4852,13 @@ func space_bonus(f, key):
 ## Six paths to victory: [path, progress 0-1, what it measures, won, ending name].
 ## Culture, faith and coin win the world only once there is one world to win: from the Information age. Before it the wars of the peoples still decide who is left.
 const WORLD_AGE = 11
+## The first turn on which a path can be held. No path decides the game before the calendar itself comes to that age,
+## however far ahead of it a people has run.
+func claim_turn():
+ var first = int(Life.DATA.first_claim) + int(options.get("outset_turn", 0))
+ return first if Scenario.on(self) else maxi(first, ceili(CALENDAR[WORLD_AGE][0] * span() / float(speed)))
+## Whoever is the last people left need not wait for it.
+func alone(f): return players.size() > 1 and turn >= Life.DATA.first_claim and players.all(func(o): return o.id == f.id or not o.has("dormant") and eliminated(o))
 ## Half of all rival capitals make a conqueror of the world: 2 of 2, 3 of 5, 6 of 11, 12 of 23.
 func crowns_needed(): return maxi(1, mini(players.size() - 1, maxi(2, ceili((players.size() - 1) * 0.5))))
 func standings(f):
@@ -5473,8 +5484,9 @@ func finish_player():
  if winner < 0 and not sandbox and not players[0].has("dormant") and turn >= options.get("entered", -99) + 40:
 		# A path wins only when its conditions hold for three of the people's turns in a row.
   if not p.has("streak"): p.streak = {}
+  var claim = claim_turn()
   for row in standings(p):
-   var held = turn >= Life.DATA.first_claim + options.get("outset_turn", 0) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
+   var held = (turn >= claim or row[0] == "Domination" and alone(p)) and row[3] and row[0] in options.get("victories", DEFAULTS.victories)
    p.streak[row[0]] = p.streak.get(row[0], 0) + 1 if held else 0
    if held and p.streak[row[0]] == 1: log_event(p.id, "%s victory within reach   ·   hold it for three turns" % row[0])
    if p.streak[row[0]] >= 3:
@@ -5552,12 +5564,25 @@ func next_turn():
  brisk = false
  shifts.clear()
 
+## Whoever won, the world goes on without an ending. A round that stopped at a rival's victory is played to its end first,
+## so that it is the player's turn again.
+func play_on():
+ sandbox = true
+ winner = -1
+ ending = ""
+ if active < maxi(1, humans): return
+ resumed = true
+ await next_turn()
+
+## Set for a round taken up again where a victory broke it off: whoever won has had their turn already.
+var resumed = false
 func play_round():
  if approaches.size() > 256: approaches.clear()
  # Whoever is under way goes on as the turn ends, so that everyone stands ready with all their moves when the next begins.
  if active < maxi(1, humans) and not p.has("dormant"): march()
  while true:
-  await finish_player()
+  if resumed: resumed = false
+  else: await finish_player()
   if winner >= 0: return
   active = (active + 1) % players.size()
   if active == 0:

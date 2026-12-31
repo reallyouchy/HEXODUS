@@ -320,7 +320,7 @@ static func paths(app):
  ui.icon(d, what[0], 494, 92, 60)
  ui.txt(d, r[0] + " victory", 572, 86, 600, 40, 28, ui.PALE, true)
  ui.txt(d, what[1], 572, 126, 600, 26, 15, ui.TEXT)
- ui.txt(d, "Hold it for 3 turns, from turn %d on   ·   the ending is called \"%s\"" % [sim.Life.DATA.first_claim, r[4]], 572, 150, 600, 24, 13, ui.MUTED)
+ ui.txt(d, "Hold it for 3 turns, from turn %d on   ·   the ending is called \"%s\"" % [sim.claim_turn(), r[4]], 572, 150, 600, 24, 13, ui.MUTED)
  ui.rule(d, 494, 184, 680)
  ui.txt(d, "WHAT IT ASKS", 494, 192, 300, 24, 14, ui.GOLD)
  var y = 220

@@ -17,7 +17,7 @@ const SPECIAL = {
 "Atmospheric cooling": ["Climate Control", 220, "Draws 0.03° of warming out of the sky each turn, for good. Twice that with Planetary Engineering", {"Aluminium": 3}, "", false],
 "Weather control": ["Climate Control", 200, "Storms, floods, fires and droughts strike your cities a quarter as often and a grade weaker, for good", {"Aluminium": 3}, "", false],
 "Coin wealth": ["Currency", 14, "Steady work. Turns industry into gold until you order something else", {}, "", false],
-"Fund research": ["Writing", 14, "Steady work. Turns industry into progress on what you research", {}, "", false],
+"Fund research": ["Writing", 14, "Steady work. Turns industry into progress on what you research, up to half as fast again as your scholars can go", {}, "", false],
 "Patronage": ["Drama", 14, "Steady work. Turns industry into culture", {}, "", false]}
 
 ## The common projects. Each part of a people's life has one for every age, from the age in which it begins: the discovery
@@ -55,7 +55,7 @@ static func says(kind, age):
  var n = worth(kind, age)
  match kind:
   "Culture": return "+%d culture" % n
-  "Science": return "A fifth of the technology you research"
+  "Science": return "A fifth of a technology, worked into your research over a few turns"
   "Food": return "+%d food for this city" % n
   "Happiness": return "+%d happiness here for %d turns" % [n, LASTS]
   "Health": return "+%d health here for %d turns, and the sick recover" % [n, LASTS]
@@ -144,7 +144,7 @@ static func finish(sim, f, c, k):
   "Satellite": sim.refresh_vision(f)
   "Orbital station": sim.Realms.stations(f)[sim.system.home_body()] = sim.turn
   "Coin wealth": f.stock.Gold += 7
-  "Fund research": if f.target: f.progress[f.target] = f.progress.get(f.target, 0.0) + 0.4
+  "Fund research": sim.lore.help(f, 0.4)
   "Patronage": sim.honor(f, 2)
   "Clean skies": sim.society.warming = maxf(0.0, sim.society.warming - 0.2)
  sim.act("project")
@@ -155,7 +155,7 @@ static func common(sim, f, c, k):
  var n = worth(kind, COMMON[k][2])
  match kind:
   "Culture": sim.honor(f, n)
-  "Science": if f.target: f.progress[f.target] = f.progress.get(f.target, 0.0) + 1.2
+  "Science": sim.lore.help(f, 1.2)
   "Food": sim.gain(f, "Food", n, c)
   "Happiness": c.cheer = [n, sim.turn + LASTS]
   "Health":

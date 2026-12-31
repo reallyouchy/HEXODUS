@@ -355,6 +355,7 @@ func open_list(sim, f):
 func election_check(sim):
  var c = state(sim)
  if "Diplomatic" not in sim.options.get("victories", ["Diplomatic"]): return "Diplomatic victory is off in this game"
+ if not sim.Scenario.on(sim) and sim.turn < sim.claim_turn() - 6: return "The world is not ready to choose one leader before turn %d" % sim.claim_turn()
  if c.election: return "An election is already set for turn %d" % c.next
  if sim.turn < c.get("calm", 0): return "The council will hear no new call for one before turn %d" % c.calm
  return ""

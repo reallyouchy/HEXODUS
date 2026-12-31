@@ -7711,7 +7711,7 @@ The great weapons are units, from space lasers and orbital strikes to those that
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
  ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Click for the next one, or press Escape, Space or Enter to pass over the rest."],
- ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns from turn 148. At the turn limit the highest standing wins."],
+ ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns, from the calendar's Information age on (turn 386 of 480). Only the last people left wins sooner. At the turn limit the highest standing wins."],
  ["Saving", "Every game has an autosave of its own, written at the end of each turn, and a new game never replaces the saves of another. Save as often as you like from the game menu or with F5: each save is kept. Load game lists them all, the newest first. F9 goes back to the newest save of the game you are in. Load an earlier save and the turns played after it are kept too. A victory or defeat never overwrites the autosave: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 
@@ -8051,7 +8051,11 @@ func victory():
  legend_row(side, 16, 420, 590)
  ui.btn(d, "Return to title", 24, 688, 300, 40, show_title, 0, "", 18, true)
  if won: ui.btn(d, "Keep playing", 976, 688, 300, 40, keep_playing, 1, "Continue the campaign as a sandbox", 18, true)
- else: ui.btn(d, "Replay the last turn", 976, 688, 300, 40, load_campaign, 1, "Go back to the start of the turn before the end", 18, true)
+ else:
+  # One player alone may see their own people through to the last age, whoever won.
+  var on = sim.winner >= sim.humans and sim.humans == 1 and not net.active() and sim.win_path != "Story" and not sim.eliminated(sim.players[0])
+  if on: ui.btn(d, "Keep playing", 976, 688, 300, 40, keep_playing, 1, "Continue the campaign as a sandbox", 18, true)
+  ui.btn(d, "Replay the last turn", 652 if on else 976, 688, 300, 40, load_campaign, 0 if on else 1, "Go back to the start of the turn before the end", 18, true)
 
 func legend_row(d, x, y, w):
  var each = 190
@@ -8119,11 +8123,10 @@ func graph(d, x, y, w, h):
     chart.draw_string(ui.BODY, Vector2(left + 110, 35 + n * 17), big(roundi(read.call(k, rows[n]))), HORIZONTAL_ALIGNMENT_RIGHT, 52, 12, ui.PALE))
 
 func keep_playing():
- sim.sandbox = true
- sim.winner = -1
- sim.ending = ""
+ await sim.play_on()
  modal = ""
  sim.save_game()
+ update_map(true)
  rebuild()
 
 func ready_turn():

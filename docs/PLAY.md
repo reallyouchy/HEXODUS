@@ -38,6 +38,15 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.64.0
+
+- **Ages keep step with the calendar.** Discoveries take longer, most of all from the Iron Age to the Late Middle Ages, and ask for more science. In a game of 480 turns the Bronze Age opens about turn 126, Early Modern about 314, Industrial about 348 and Information about 386. A shorter or longer game keeps the same shares.
+- **Truer dates.** Copper opens in 5000 BCE, Bronze in 3300 BCE, Iron in 1200 BCE, the Middle Ages in 500, Early Modern in 1500 and Industrial in 1760. A game begun in an older version shows another year from now on.
+- **Research projects** still help, by up to half as fast again as scholars alone, and what is left over waits for the next turns.
+- **No early wins.** No path decides a game before the calendar reaches the Information Age, turn 386 of 480. Only a people that is left alone in the world wins sooner. The council elects no leader of the world before then.
+- **Keep playing after a loss.** When a rival wins, you can still see your own people through to the last age.
+- Stories keep the pace they had.
+
 ## New in 0.63.0
 
 - **Farms in the desert** need water on the tile or beside it. Desert away from water waits for Genetic Engineering.
@@ -486,6 +495,8 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 - **Military** units recover inside your territory. Beyond it, open a supply route from the unit bar: 1 wood a turn and up to 6 tiles before Currency, 1 gold and up to 12 tiles after. The unit bar also names, skips and disbands units, and a camp can be disbanded from its panel. Three XP gives a promotion. After Mechanization, merge adjacent troops of the same kind. Aircraft strike from their base or defend against incoming attacks. Missiles are single use. A nuclear strike also damages nearby friendly forces.
 
 ## How to win
+
+In a game of 480 turns no path decides the game before turn 386, when the calendar reaches the Information Age. Only a people left alone in the world wins sooner.
 
 - **Galactic exodus** — build a launch pad, then complete the Satellite, Spacewalk, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.

@@ -209,7 +209,7 @@ func sea_answers(sim, i, sev, rng):
   return
 
 func study(sim, f, much):
- if f.get("target", "") and f.has("progress"): f.progress[f.target] = f.progress.get(f.target, 0.0) + much
+ sim.lore.help(f, much)
 
 
 ## Ore or stone laid bare on a tile that had nothing of the kind.
