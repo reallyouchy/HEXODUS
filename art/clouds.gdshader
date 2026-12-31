@@ -89,7 +89,7 @@ void fragment(){
 		vec3 ball=normalize(across*uv.x+upward*uv.y+toward*sqrt(max(0.,1.-d)));
 		float lit=vapour_light(ball*.6+swell*.55,across,upward,f,sun_dir);
 		float high=smoothstep(-.2,.7,level+uv.y*.25);
-		vec3 col=vapour_tone_of(lit*(.46+.5*high)+.05+(1.-dens)*.2,dark,golden)*vapor_tone;
+		vec3 col=vapour_tone_of(lit*(.55+.5*high)+.16+(1.-dens)*.2,dark,golden)*vapor_tone;
 		col=vapour_night(col,night,moonlit);
 		col+=vec3(.75,.82,1.)*flash*dark*smoothstep(.45,.75,f.x+.2*sin(TIME*40.+seed*9.));
 		ALBEDO=col;

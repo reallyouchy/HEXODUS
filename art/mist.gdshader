@@ -24,6 +24,6 @@ void fragment(){
 	float a=smoothstep(.09,.45,bulk+ragged*max(0.,.45-bulk)*1.2);
 	if(a<.004)discard;
 	vec3 s=normalize((inverse(MODEL_MATRIX)*vec4(sun_dir,0.)).xyz);
-	ALBEDO=vapour(p,f,s);
+	ALBEDO=blanket(p,s,(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz);
 	ALPHA=a;
 }

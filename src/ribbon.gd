@@ -70,9 +70,8 @@ func _process(delta):
  fence_age += delta if g.motion else 9.0
  grow()
 
-## Territory: a low, steady curtain in each people's colour. It is woven anew only when land changes hands.
+## Territory: one thin line in each people's colour with a soft tint inside it. It is woven anew only when land changes hands.
 var realms = {}
-var still = null
 var laid = null
 func borders(areas):
  for k in realms.keys():
@@ -103,43 +102,25 @@ func borders(areas):
  if late.is_empty(): return
  fresh()
  var at = curve(edges)
- if not still:
-  still = Shader.new()
-  still.code = preload("res://art/reach.gdshader").code.replace("//STILL", "climb=0.;ring=0.;shimmer=1.;foot=exp(-y*3.6)*.4;fade=min(1.,fade*1.3);").replace("(1.+glow*.9)", "1.16").replace("*step(y,1.)*ghost", "*.86*step(y,1.)*ghost").replace("clamp(foot*.4+ring*.15,0.,1.)", "clamp(foot*.2,0.,1.)").replace("min(reach,", "mix(.15,1.,COLOR.r)*min(reach,").replace("*ghost*", "*ghost*COLOR.a*")
+ if not laid:
   laid = Shader.new()
   laid.code = preload("res://art/border.gdshader").code
  for e in late:
   var k = e[0]
   if realms.has(k): realms[k][1].queue_free()
-  # The line itself, the line beside it and what they light: other worlds and maps may give one colour for all three.
-  var inner = areas[k][4] if areas[k].size() > 4 else areas[k][1]
-  var lit = areas[k][5] if areas[k].size() > 5 else areas[k][1]
-  var node = Node3D.new()
-  var made = realm_mesh(edges[k], at)
-  for j in 2:
-   var part = MeshInstance3D.new()
-   part.mesh = made[j]
-   part.cast_shadow = 0
-   var m = ShaderMaterial.new()
-   m.shader = [laid, still][j]
-   m.render_priority = 2 + j
-   m.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
-   m.set_shader_parameter("second", inner)
-   m.set_shader_parameter("glow", lit)
-   m.set_shader_parameter("born", 1.0)
-   m.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
-   m.set_shader_parameter("core", CORE * g.w.spacing * g.R)
-   m.next_pass = ShaderMaterial.new()
-   m.next_pass.shader = faint(m.shader)
-   m.next_pass.render_priority = 2 + j
-   m.next_pass.set_shader_parameter("tint", areas[k][1] if j == 0 else lit)
-   m.next_pass.set_shader_parameter("second", inner)
-   m.next_pass.set_shader_parameter("glow", lit)
-   m.next_pass.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
-   m.next_pass.set_shader_parameter("core", CORE * g.w.spacing * g.R)
-   m.next_pass.set_shader_parameter("born", 1.0)
-   part.material_override = m
-   node.add_child(part)
+  var node = MeshInstance3D.new()
+  node.mesh = realm_mesh(edges[k], at)
+  node.cast_shadow = 0
+  var m = ShaderMaterial.new()
+  m.shader = laid
+  m.next_pass = ShaderMaterial.new()
+  m.next_pass.shader = faint(laid)
+  for l in [m, m.next_pass]:
+   l.render_priority = 2
+   l.set_shader_parameter("tint", areas[k][1])
+   l.set_shader_parameter("reach", CLEAR * g.w.spacing * g.R)
+   l.set_shader_parameter("core", CORE * g.w.spacing * g.R)
+  node.material_override = m
   add_child(node)
   realms[k] = [e[1], node]
 
@@ -148,7 +129,7 @@ func faint(from):
  if not faints.has(from):
   var f = Shader.new()
   # The trace that shows through hills and woods must not show through the clouds over unknown country.
-  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.3" if from == laid else "ghost=.2").replace("*COLOR.a", "*COLOR.a*COLOR.r")
+  f.code = from.code.replace("depth_draw_never", "depth_draw_never, depth_test_disabled").replace("ghost=1.", "ghost=.2").replace("*COLOR.a", "*COLOR.a*COLOR.r")
   faints[from] = f
  return faints[from]
 
@@ -168,8 +149,10 @@ func openness(a, b):
 const FINE = 6
 ## How far before the land a border is drawn, in tiles: past turf, rocks and trees, short of hills and units further on.
 const CLEAR = 0.65
-## How wide the bright core of a border is, in tiles.
-const CORE = 0.05
+## How wide the line of a border is, in tiles.
+const CORE = 0.028
+## How far inland its soft tint reaches, in tiles.
+const WASH = 0.38
 ## One smooth line through every border at once: {point: where it comes to lie}. Peoples who meet read the same points,
 ## so their lines run side by side and never cross, also where three countries touch.
 func curve(edges):
@@ -211,13 +194,11 @@ func point_key(at, v):
  for d in [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0), Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]: if at.has(key + d): return key + d
  return key
 
-## The land of one people outlined: a band of light laid on the ground and a low curtain standing on it.
+## The land of one people outlined: a thin line laid on the ground and the tint that fades inland from it.
 func realm_mesh(rim, at):
  var size = g.cell_scale()
  var ground = SurfaceTool.new()
- var up = SurfaceTool.new()
  ground.begin(Mesh.PRIMITIVE_TRIANGLES)
- up.begin(Mesh.PRIMITIVE_TRIANGLES)
  var from = {}
  for e in rim:
   var key = point_key(at, e[0])
@@ -252,25 +233,19 @@ func realm_mesh(rim, at):
    var along = loop[(j + 1) % n][0] - loop[j - 1][0]
    var side = v.cross(along).normalized() * turn
    var row = []
-   for o in [0.0, CORE, 0.26, 0.018]:
+   for o in [0.0, CORE, WASH]:
     var q = (v + side * o * g.w.spacing).normalized()
-    # Line and curtain keep the height of the shared point itself, so that both peoples' lines lie in one plane and
+    # The line keeps the height of the shared point itself, so that both peoples' lines lie in one plane and
     # neither can stand before the other. Only the wash follows its own ground.
     if o < 0.1: row.append([q, row[0][1] if row else maxf(crest(q, loop[j][1]), crest(q, loop[j][2]))])
     else: row.append([q, crest(q, loop[j][1])])
-   rows.append([row, null, null, side])
+   rows.append([row, side])
   # The line bends gently over broken ground. It need not clear every bump: the shader draws it before whatever stands
   # within a short reach of it, so neither turf, rock nor tree cuts in.
-  for c in 4:
+  for c in 3:
    var tops = range(n).map(func(j): return rows[j][0][c][1])
    for pass_ in 4: tops = range(n).map(func(j): return (tops[j - 1] + tops[j] * 2.0 + tops[(j + 1) % n]) * 0.25)
    for j in n: rows[j][0][c] = rows[j][0][c][0] * (g.R + tops[j] + 0.012 * size)
-  # Between two peoples there is no curtain: it would stand before the other line and hide it.
-  var rise = loop.map(func(q): return q[3])
-  for pass_ in 6: rise = range(n).map(func(j): return (rise[j - 1] + rise[j] * 2.0 + rise[(j + 1) % n]) * 0.25)
-  for j in n:
-   rows[j][1] = rows[j][0][3]
-   rows[j][2] = rows[j][1] + rows[j][1].normalized() * 0.2 * size * rise[j]
   for j in n:
    if open[j] <= 0.0: continue
    var a = rows[j]
@@ -280,13 +255,9 @@ func realm_mesh(rim, at):
     for q in [[a, c], [a, c + 1], [b, c + 1], [a, c], [b, c + 1], [b, c]]:
      ground.set_color(ends[int(is_same(q[0], b))])
      ground.set_uv(Vector2(0.0, q[1] * 0.5))
-     ground.set_normal(q[0][3])
+     ground.set_normal(q[0][1])
      ground.add_vertex(q[0][0][q[1]])
-   for q in [[a, 0], [a, 1], [b, 1], [a, 0], [b, 1], [b, 0]]:
-    up.set_color(ends[int(is_same(q[0], b))])
-    up.set_uv(Vector2(0.0, q[1]))
-    up.add_vertex(q[0][1 + q[1]])
- return [ground.commit(), up.commit()]
+ return ground.commit()
 
 ## The chosen tile: the same rounded outline in glowing gold.
 var chosen = null
