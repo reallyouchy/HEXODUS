@@ -526,6 +526,8 @@ void fragment(){
 	float metal=0.;
 	vec3 glow=vec3(0.);
 	col*=.9+.2*blotch;
+	// No two houses of a street are washed and tiled quite alike.
+	if(person<-.5&&other<.5&&code>.5&&code<16.)col*=code==2.||code==12.?mix(vec3(.74,1.08,1.16),vec3(1.34,1.2,1.),fract(seed*7.3+.21))*(1.+.5*(1.-smoothstep(.12,.42,dot(col,vec3(.3,.59,.11))))):(code==1.||code==4.||code==15.?mix(vec3(.88,.93,.98),vec3(1.1,1.04,.95),fract(seed*4.7+.6)):vec3(1.));
 	if(code==1.){
 		vec2 b=q*vec2(62.,130.);
 		b.x+=.5*mod(floor(b.y),2.);
@@ -636,6 +638,8 @@ void fragment(){
 		vec3 lamp=mix(col,col.gbr,.35)/max(.12,max(col.r,max(col.g,col.b)));
 		glow+=lamp*night*(.5*spot+.22*net+.2*edge)*(.7+.3*sin(TIME*1.3+seed*40.));
 	}
+	// The far side of a roof still has the whole sky over it.
+	if(person<-.5&&other<.5&&code>.5&&(code<5.||code==12.||code==15.))glow+=col*(.05+.13*smoothstep(-.1,.8,local_n.y))*(1.-night);
 	if(max(other,hide)>.5){
 		float edge=1.-clamp(dot(NORMAL,VIEW),0.,1.);
 		edge*=edge;
