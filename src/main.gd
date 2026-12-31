@@ -729,7 +729,7 @@ func setup_civilization(d):
  grad.fill_from = Vector2(0.0, 0.0)
  grad.fill_to = Vector2(0.52, 0.0)
  grad.gradient = Gradient.new()
- grad.gradient.colors = PackedColorArray([Color("23282dd8"), Color("23282d00")])
+ grad.gradient.colors = PackedColorArray([Color("124a4ee6"), Color("124a4e00")])
  var veil = ui.put(portrait, TextureRect.new(), 0, 0, 584, 176)
  veil.texture = grad
  ui.badge(portrait, "../civilizations/" + row[6], accent, Color(hues_of(index)[1]), 22, 14, 56)
@@ -3355,7 +3355,7 @@ func top_bar():
  var bar = ui.panel(hud, 0, 0, 1440, 54, ui.INK, ui.LINE, 0)
  ui.arms(bar, "../civilizations/" + sim.CIVS[p.civ][6], Arms.main(sim, p.id), Arms.second(sim, p.id), 6, 4, 48, 46, open.bind("Self"), "%s   ·   %s Age   ·   your leader and civilization" % [sim.label(p.id), sim.AGES[p.age]])
  ui.fit(ui.txt(bar, sim.CIVS[p.civ][1], 62, 5, 142, 24, 17, ui.PALE, true), 142)
- ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, ui.apart(sim.hue(p), Color("1e2226"))), 142)
+ ui.fit(ui.txt(bar, sim.CIVS[p.civ][0], 62, 28, 142, 20, 13, ui.apart(sim.hue(p), Color("124a4e"))), 142)
  ui.block(bar, 212, 11, 1, 32, Color(ui.LINE, 0.8))
  var shown = SYSTEMS.filter(unlocked)
  if mode in ["solar", "galaxy", "cosmos", "surface"] and "Space" not in shown: shown.append("Space")

@@ -71,7 +71,7 @@ static func show(app):
  var grad = GradientTexture2D.new()
  grad.fill_to = Vector2(0.62, 0.0)
  grad.gradient = Gradient.new()
- grad.gradient.colors = PackedColorArray([Color("23282de6"), Color("23282d00")])
+ grad.gradient.colors = PackedColorArray([Color("123f43e6"), Color("123f4300")])
  var veil = ui.put(portrait, TextureRect.new(), 0, 0, 758, 206)
  veil.texture = grad
  ui.txt(portrait, S.say(s, s.get("start", {})).to_upper(), 22, 20, 400, 24, 15, ui.GOLD, true)

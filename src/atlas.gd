@@ -171,7 +171,7 @@ func hunger(c):
  # Short by more than a quarter of a meal for each resident is famine.
  return [1.0, HUNGER[3 if -spare > maxf(1.0, c.pop * 0.25) else 2]]
 func people_ring(hub, c, tone = null):
- draw_circle(hub, 15, Color("191c20e8"))
+ draw_circle(hub, 15, Color("0a282de8"))
  draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
  if c.get("owner", -1) == game.active and tone == null:
   var state = book(c, 0, func(): return hunger(c))
@@ -493,7 +493,7 @@ func coin(pos, k, r = 16.0, f = 1.0):
   var path = "res://art/icons/res/%s.svg" % k
   coins[k] = load(path) if ResourceLoader.exists(path) else null
  draw_circle(pos + Vector2(0, 2), r + 1.5, Color(0, 0, 0, 0.35 * f))
- draw_circle(pos, r, Color(Color("23282d"), 0.85 * f))
+ draw_circle(pos, r, Color(Color("145054"), 0.85 * f))
  draw_arc(pos, r, 0, TAU, 40, Color(rim(k), f), 2.6, true)
  if coins[k]: draw_texture_rect(coins[k], Rect2(pos - Vector2.ONE * r * 0.76, Vector2.ONE * r * 1.52), false, Color(1, 1, 1, f))
  else: draw_string(ui.BODY, pos + Vector2(-r, 5), k.left(2), HORIZONTAL_ALIGNMENT_CENTER, r * 2, 14, Color(ui.TEXT, f))
@@ -519,7 +519,7 @@ func city_bars(c, pos):
  if f < 1.0 or full > 0: bar(Rect2(pos.x - w / 2, y, w, 7), f, Color("e2574c").lerp(Color("79c86a"), smoothstep(0.25, 0.8, f)))
 
 func bar(rect, f, col):
- draw_rect(rect.grow(1), Color("2b3036d0"))
+ draw_rect(rect.grow(1), Color("1c6468d0"))
  draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(f, 0.0, 1.0), rect.size.y)), col)
 
 ## The cities in the order they get their names on a crowded map: your own, then capitals, then the largest.
@@ -531,7 +531,7 @@ func by_weight():
 ## Stands for a city whose name has no room until the view comes closer.
 func speck(pos, tone):
  if covered(Rect2(pos, Vector2.ZERO)) or taken.any(func(r): return r.has_point(pos)): return
- draw_circle(pos, 6.0, Color("191c20e8"))
+ draw_circle(pos, 6.0, Color("0a282de8"))
  draw_circle(pos, 4.2, tone.lightened(0.2))
 
 # ---- food on the ground
@@ -676,7 +676,7 @@ func _draw():
    # Left of its people, the turns a camp has left stand in a ring that empties.
    var hub = Vector2(box.position.x - 53, box.get_center().y)
    var share = left / float(maxi(1, game.Colonies.LIFE if game.Colonies.young(c) else game.camp_span(c)))
-   draw_circle(hub, 15, Color("191c20e8"))
+   draw_circle(hub, 15, Color("0a282de8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 4.0, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * share, 40, Arms.fading(share), 4.0, true)
    draw_string(ui.BODY, hub + Vector2(-13, 5), str(left), HORIZONTAL_ALIGNMENT_CENTER, 26, 13, Arms.fading(share))
@@ -686,7 +686,7 @@ func _draw():
    var page = book(c, 1, func(): return [float(maxi(1, game.city_cost(c, c.job))), maxi(1, game.income(c)[1])])
    var cost = page[0]
    var rate = page[1]
-   draw_circle(hub, 15, Color("191c20e8"))
+   draw_circle(hub, 15, Color("0a282de8"))
    draw_arc(hub, 13, 0, TAU, 40, Color(0, 0, 0, 0.5), 3.5, true)
    draw_arc(hub, 13, -PI / 2, -PI / 2 + TAU * clampf(game.progress(c) / cost, 0.0, 1.0), 40, ui.SEA, 3.5, true)
    picture(game.Emblems.of(game.title(game.order_name(c.job))), hub, 17, ui.PALE)

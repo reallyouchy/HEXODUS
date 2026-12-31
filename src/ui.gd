@@ -1,16 +1,16 @@
 extends RefCounted
 const GOLD = Color("ecc889")
 const PALE = Color("ffe9b6")
-const TEXT = Color("ecf2f2")
-const MUTED = Color("bec6cc")
+const TEXT = Color("f8fcfb")
+const MUTED = Color("c9e2df")
 const SEA = Color("7deedb")
-## One look everywhere: dark neutral panels with a thin gold rim, carved gold titles, solid gold for the main action, and
-## teal for nothing but what is chosen or running.
-const INK = Color("1e2226dc")
+## One look everywhere: deep teal panels with a thin gold rim, carved gold titles, solid gold for the main action, and
+## bright teal for what is chosen or running.
+const INK = Color("0f3d42ec")
 const ACTIVE = Color("2a8f87e6")
 const DARK = Color("142133")
 const LINE = Color("b99b6299")
-const BLUE = Color("2c3137c0")
+const BLUE = Color("1d6266d8")
 const CLEAR = Color(0, 0, 0, 0)
 const ROMAN = preload("res://art/Cinzel.ttf")
 const BODY = preload("res://art/Lato.ttf")
@@ -19,7 +19,7 @@ var sound: Callable
 var icons = {}
 
 ## Each menu of the top row has a colour of its own: three quiet stops of its glass, from the lit corner down.
-## Knowledge wears the neutral of everything else, in a lighter steel.
+## Knowledge keeps the teal of everything else.
 const TONES = {
  "Culture": ["705d81e0", "58486de6", "3f3453ee"],
  "Religion": ["f8f7f4f4", "efede8f4", "e0e1e4f4"],
@@ -29,9 +29,9 @@ const TONES = {
  "Defeat": ["6c6f73ea", "505357ee", "35373af2"],
  "Diplomacy": ["1e5a48ea", "0c4434f0", "05291ff4"],
  "Economy": ["85743ee4", "75653aea", "615331f0"],
- "Knowledge": ["4a525be4", "343b43ea", "20252bf2"],
+ "Knowledge": ["1f6d70f0", "124a4ef4", "092d33f8"],
  "Government": ["7c506de0", "683d5be6", "4d2b43ee"],
- "Legends": ["4a6488e4", "3a4f70ec", "2a3a56f2"],
+ "Legends": ["467a88e4", "376272ec", "2a4a59f2"],
 }
 ## Menus reached from one of those wear the same colour.
 const KIN = {"Currency": "Economy", "World coin": "Economy", "Stock market": "Economy", "Warlord": "Diplomacy", "Chronicle": "Victory", "Intelligence": "Diplomacy", "Congress": "Diplomacy", "Museum": "Legends", "Person": "Legends"}
@@ -53,16 +53,14 @@ func ink(field):
  for k in ["font_color", "caret_color"]: field.add_theme_color_override(k, word(TEXT))
  field.add_theme_color_override("font_placeholder_color", Color(word(MUTED), 0.6))
 
-## The dark teals that single screens still name for their grounds, in the neutral of the panels.
+## The dark teals that single screens name for their grounds, a shade deeper, so that words stand out on them.
 static func dusk(c):
- if c.a == 0.0 or c.s < 0.35 or c.h < 0.43 or c.h > 0.57 or c.v > (0.62 if c.a < 0.45 else 0.5): return c
- return Color.from_hsv(0.58, 0.14, c.v * 0.62 + 0.03, c.a)
+ if c.a < 0.45 or c.s < 0.35 or c.h < 0.43 or c.h > 0.57 or c.v > 0.5: return c
+ return Color(c.darkened(0.2), c.a)
 
 ## A teal from the common kit, in the colour of the open menu.
 func tint(c):
  if tone == "": return dusk(c)
- # In the neutral of the knowledge tree teal still tells what is within reach.
- if tone == "Knowledge" and c.v > 0.55 and c.a > 0.5: return c
  if c == INK or c == BLUE: c = Color(Color("174e52"), c.a)
  if tone == "" or c.a == 0.0 or c.s < 0.35 or c.h < 0.43 or c.h > 0.57: return c
  if pale(): return Color.from_hsv(0.6 if tone == "Religion" else 0.125, 0.05 if tone == "Religion" else 0.24, lerpf(0.84, 0.99, minf(c.v * 1.6, 1.0)), maxf(c.a, 0.6))
@@ -127,13 +125,13 @@ func panel(parent, x, y, w, h, bg = INK, border = LINE, r = 3, mouse = true):
 static var washes = {}
 static func teal(c): return c.a > 0.3 and c.v < 0.5 and c.g > c.r * 1.45 and c.b > c.r * 1.45
 
-## Panels are dark glass: a neutral grey that deepens from the top corner down, with a little of the world showing through.
+## Panels are dark glass: a deep teal that deepens from the top corner down, with a little of the world showing through.
 func wash(p, big):
  var key = [tone, big]
  if not washes.has(key):
   var g = Gradient.new()
   g.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
-  g.colors = PackedColorArray([Color("363c43e0"), Color("23282de8"), Color("15181cf0")] if big else [Color("363c43cc"), Color("262b31d4"), Color("1a1e22dc")])
+  g.colors = PackedColorArray([Color("1f6d70ec"), Color("124a4ef2"), Color("082a30f7")] if big else [Color("1d6669e0"), Color("124a4ee8"), Color("0b343af0")])
   if tone: g.colors = PackedColorArray(TONES[tone].map(func(c): return Color(c) if big else Color(Color(c), Color(c).a * (0.98 if pale() else 0.86))))
   var t = GradientTexture2D.new()
   t.gradient = g
@@ -244,23 +242,25 @@ func btn(parent, s, x, y, w, h, action, mode = 0, tip = "", size = 17, roman = f
  b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
  b.add_theme_font_override("font", ROMAN if roman else BODY)
  b.add_theme_font_size_override("font_size", legible(s, ROMAN if roman else BODY, size, w - 12, h))
- # Gold is for the main action alone. A chosen tab, option or row turns teal.
+ # Gold is for the main action alone. A chosen tab or option turns bright teal with dark words. Rows that carry their
+ # own light labels take a middle teal and a bright edge.
  var gold = mode == 1
  var on = mode == 3
- var c = [BLUE, Color("dfbc7e"), CLEAR, ACTIVE, Color("262b3190"), Color("5a2733c8")][mode]
- var border = [Color("8f825880"), Color("fff1ce99"), CLEAR, Color("8ff0e0c0"), Color("6a6f7680"), Color("d0716f99")][mode]
+ var lit = on and s != ""
+ var c = [BLUE, Color("dfbc7e"), CLEAR, Color("62dccb") if lit else ACTIVE, Color("12444a90"), Color("5a2733c8")][mode]
+ var border = [Color("b9a56ea0"), Color("fff1ce99"), CLEAR, Color("c4fff5"), Color("5f8a8490"), Color("d0716f99")][mode]
  var normal = box(c, border)
  if on and not pale():
   normal.bg_color = c
   normal.border_color = border
  b.add_theme_stylebox_override("normal", normal)
- b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else (Color("36a399ee") if on else Color("434a52e0")), GOLD)))
- b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else Color("37a39cee"), PALE), PALE, true))
- b.add_theme_stylebox_override("disabled", box(Color("16191ce0"), Color("6a6f7660")))
- b.add_theme_color_override("font_color", DARK if gold else word(GOLD if roman else TEXT))
- b.add_theme_color_override("font_hover_color", DARK if gold else word(PALE))
- b.add_theme_color_override("font_pressed_color", DARK if gold else word(PALE))
- b.add_theme_color_override("font_disabled_color", word(Color("9aa3aa")))
+ b.add_theme_stylebox_override("hover", accent(box(Color("f9dba3") if gold else (Color("86ecde") if lit else Color("36a399ee")), GOLD)))
+ b.add_theme_stylebox_override("pressed", accent(box(Color("c9a565") if gold else (Color("4fc4b4") if lit else Color("37a39cee")), PALE), PALE, true))
+ b.add_theme_stylebox_override("disabled", box(Color("0a262be0"), Color("4b7c7870")))
+ b.add_theme_color_override("font_color", DARK if gold or lit else word(GOLD if roman else TEXT))
+ b.add_theme_color_override("font_hover_color", DARK if gold or lit else word(PALE))
+ b.add_theme_color_override("font_pressed_color", DARK if gold or lit else word(PALE))
+ b.add_theme_color_override("font_disabled_color", word(Color("9dbdb9")))
  if action is Callable and action.is_valid():
   b.pressed.connect(func():
    if trace.is_valid(): trace.call(s if s else tip)
@@ -347,7 +347,7 @@ func ring(parent, x, y, r, ratio, col = SEA, wide = 4.0, more = 0.0):
  var f = clampf(ratio, 0.0, 1.0)
  d.draw.connect(func():
   var c = Vector2.ONE * (r + 4)
-  d.draw_arc(c, r, 0, TAU, 64, Color("0e1114d8"), wide + 1.5, true)
+  d.draw_arc(c, r, 0, TAU, 64, Color("061c20d8"), wide + 1.5, true)
   if f > 0.0: d.draw_arc(c, r, -PI / 2, -PI / 2 + TAU * f, maxi(6, int(64 * f)), col, wide, true)
   if more > 0.0: d.draw_arc(c, r + wide * 0.5 + 1.5, -PI / 2, -PI / 2 + TAU * minf(1.0, more), 48, GOLD, 1.6, true))
  return d
