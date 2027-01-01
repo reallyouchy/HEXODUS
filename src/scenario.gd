@@ -81,7 +81,13 @@ static func open(path):
   if under == null: return null
   s = lay(under, s)
   s.erase("world")
+ modern(s)
  return s
+
+## Scenarios people made before a unit was renamed or dropped name it still. It comes as what took its place.
+static func modern(x):
+ if x is Dictionary and x.get("unit") is String: x.unit = preload("res://src/lines.gd").GONE.get(x.unit, x.unit)
+ if x is Dictionary or x is Array: for v in (x.values() if x is Dictionary else x): modern(v)
 
 ## The list for the menu: [path, name, leader key, year, about], the oldest moment first.
 static func shelf(dir):

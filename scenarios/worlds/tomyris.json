@@ -265,7 +265,7 @@
      "at": "Samarkand"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Pasargadae",
      "count": 2
     }
@@ -350,7 +350,7 @@
      "at": "Thebes"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Memphis",
      "count": 3
     }
@@ -525,7 +525,7 @@
      "at": "Athens"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Athens",
      "count": 2
     },
@@ -806,7 +806,7 @@
      "at": "Marib"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Marib"
     }
    ],
@@ -904,7 +904,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Carthage",
      "count": 3
     },
@@ -979,7 +979,7 @@
      "at": "Cyrene"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Cyrene"
     }
    ],

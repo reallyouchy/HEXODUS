@@ -30,10 +30,10 @@ ISLES = [[float(a), float(b), int(c)] for a, b, c in (q.split("/") for q in "34.
 TOWNS, WORLDS, STORIES, BLOCKS = {}, {}, {}, {}
 UNIQUE = {r[6]: r[4] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
 LEADER = {r[6]: r[1] for r in (re.findall(r'"([^"]*)"', l) for l in (ROOT / "src/rules.gd").read_text().split("const RULERS")[1].split("\n]")[0].split("\n")) if len(r) > 7}
-SEA = {"Wa'a", "Longship", "Jong", "Trireme", "Sangara", "Caravel", "Watergeus", "Ship of the line"}
+SEA = {"Wa'a", "Longship", "Jong", "Paralos", "Sangara", "Caravela redonda", "Watergeus", "Ship of the line"}
 FOOT = {0: ["Stone warrior"], 1: ["Stone warrior", "Spear thrower"], 2: ["Spear thrower", "Stone warrior"], 3: ["Archers", "Spearmen"], 4: ["Spearmen", "Archers", "Chariot"], 5: ["Swordsmen", "Horsemen", "Archers", "Spearmen"], 6: ["Swordsmen", "Knights", "Archers", "Spearmen"],
-        7: ["Knights", "Crossbowmen", "Halberdiers", "Trebuchet"], 8: ["Pike and shot", "Musketeers", "Cannon", "Knights"], 9: ["Musketeers", "Line infantry", "Cannon", "Dragoons"], 10: ["Riflemen", "Riflemen", "Cannon", "Dragoons"]}
-SHIP = ["Galley"] * 5 + ["War galley", "War galley", "Carrack", "Galleon", "Frigate", "Ironclad"]
+        7: ["Knights", "Crossbowmen", "Swordsmen", "Trebuchet"], 8: ["Pike and shot", "Musketeers", "Cannon", "Knights"], 9: ["Musketeers", "Line infantry", "Cannon", "Dragoons"], 10: ["Riflemen", "Riflemen", "Cannon", "Dragoons"]}
+SHIP = ["Galley"] * 5 + ["Trireme", "Trireme", "Carrack", "Galleon", "Frigate", "Ironclad"]
 KINDS = {"hold": ["cities"], "survive": [], "population": ["amount"], "towns": ["amount"], "technology": ["tech"], "gold": ["amount"], "ally": ["who"], "peace": ["who"], "destroy": ["who"], "wonder": ["wonder"]}
 WHEN = {"date": ["date"], "city": ["city", "who"], "war": ["who", "with"], "peace": ["who", "with"], "allied": ["who", "with"], "destroyed": ["who"], "opinion": ["who", "with", "amount"], "loyalty": ["city", "amount"], "goal": ["goal"], "event": ["event", "turns"], "chance": ["amount"]}
 THEN = {"war": ["who", "with"], "peace": ["who", "with"], "offer": ["who"], "ally": ["who", "with"], "opinion": ["who", "with", "amount"], "arrive": ["who"], "army": ["who", "unit", "count", "at"], "revolt": ["city", "who"], "loyalty": ["city", "amount"], "gold": ["who", "amount"], "tech": ["who", "tech"], "disaster": ["disaster", "at"]}

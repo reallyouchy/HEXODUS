@@ -29,10 +29,10 @@ func _initialize():
 		var kinds = A.roster(sim, p, map)
 		var by = {}
 		for k in kinds: by[A.role(k)] = by.get(A.role(k), []) + [k]
-		for c in ["Light", "Heavy", "Scout", "Siege", "Mercenary", "Ballistic"]: want(by.has(c), map + " has no " + c)
+		for c in ["Light", "Medium", "Heavy", "Siege", "Raider", "Ballistic"]: want(by.has(c), map + " has no " + c)
 		if bad: break
-		# A light craft strikes and takes nothing back; a heavy one bleeds for it.
-		for c in ["Light", "Heavy", "Ballistic"]:
+		# A medium craft strikes and takes nothing back; a heavy one bleeds for it.
+		for c in ["Medium", "Heavy", "Ballistic"]:
 			clear.call()
 			var mine = raise.call(p, by[c][0], map)
 			var theirs = raise.call(foe, by.Heavy[0], map)
@@ -47,7 +47,7 @@ func _initialize():
 		want(by.Siege.any(func(k): return A.gun(sim, raise.call(p, k, map)) > 0.0), map + " siege reaches no other place")
 		# A hired ship costs gold, draws pay every turn and leaves without it.
 		clear.call()
-		var hired = by.Mercenary[0]
+		var hired = by.Raider.filter(func(k): return A.HIRE.has(k))[0]
 		want(R.bill(sim, hired) == {"Gold": A.HIRE[hired][0]}, hired + " price")
 		raise.call(p, hired, map)
 		p.stock.Gold = 5000

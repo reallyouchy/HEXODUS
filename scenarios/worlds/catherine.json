@@ -1556,7 +1556,7 @@
      "at": "Lisbon"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Lisbon",
      "count": 2
     },
@@ -1926,7 +1926,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Muscat",
      "count": 2
     },
@@ -2060,7 +2060,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Marrakesh",
      "count": 2
     },
@@ -2122,7 +2122,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Tunis"
     },
     {
@@ -2359,11 +2359,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kano"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Sokoto"
     },
     {
@@ -2420,7 +2420,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ngazargamu",
      "count": 2
     },
@@ -2598,11 +2598,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Segu"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Timbuktu"
     },
     {
@@ -3201,7 +3201,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Turgai",
      "count": 2
     },
@@ -3911,7 +3911,7 @@
      "at": "Quito"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Lima"
     }
    ],

@@ -590,7 +590,7 @@
      "at": "Gyeongju"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Gyeongju"
     }
    ],
@@ -694,7 +694,7 @@
      "at": "Thessalonica"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 5
     }
@@ -831,7 +831,7 @@
      "at": "Barcino"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Toledo"
     }
    ],
@@ -1280,7 +1280,7 @@
      "at": "Ray"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ctesiphon"
     }
    ],
@@ -1499,7 +1499,7 @@
      "at": "Aksum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Aksum",
      "count": 2
     }
@@ -1640,7 +1640,7 @@
      "at": "Ji"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Chang'an",
      "count": 2
     }
@@ -1783,7 +1783,7 @@
      "at": "Nara"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Nara"
     }
    ],
@@ -2031,7 +2031,7 @@
      "at": "Kanchipuram"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kanchipuram"
     }
    ],

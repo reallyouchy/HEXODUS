@@ -114,8 +114,8 @@ def lore(name, at, year, extra=()):
     return age, [k for k in sorted(known, key=lambda k: TREE[k]) if TREE[k] >= age] + ["-" + k for k in TREE if TREE[k] < age and k not in known], here
 
 UNITS = dict(re.findall(r'"([^"]+)": \["([^"]*)", \d+, \d+', (ROOT / "src/rules.gd").read_text().split("const UNITS = {")[1].split("\n}")[0]))
-STEP = {"Riflemen": "Line infantry", "Line infantry": "Musketeers", "Artillery": "Cannon", "Dragoons": "Horsemen", "Musketeers": "Swordsmen", "Pike and shot": "Halberdiers", "Halberdiers": "Swordsmen", "Knights": "Horsemen", "Horsemen": "Swordsmen", "Horse Archer": "Archers", "Chariot": "Spearmen",
-    "Swordsmen": "Spearmen", "Spearmen": "Axemen", "Axemen": "Stone warrior", "Cannon": "Trebuchet", "Trebuchet": "Catapult", "Catapult": "Archers", "Longbowmen": "Archers", "Crossbowmen": "Archers", "Archers": "Spear thrower", "Ironclad": "Frigate", "Frigate": "Galley", "Galleon": "Galley", "Carrack": "War galley", "War galley": "Galley"}
+STEP = {"Riflemen": "Line infantry", "Line infantry": "Musketeers", "Artillery": "Cannon", "Dragoons": "Horsemen", "Musketeers": "Swordsmen", "Pike and shot": "Pikemen", "Greatswordsmen": "Swordsmen", "Knights": "Horsemen", "Horsemen": "Swordsmen", "Horse Archer": "Archers", "Chariot": "Spearmen",
+    "Swordsmen": "Spearmen", "Spearmen": "Axemen", "Axemen": "Stone warrior", "Cannon": "Trebuchet", "Trebuchet": "Catapult", "Catapult": "Archers", "Composite bowmen": "Archers", "Crossbowmen": "Archers", "Archers": "Spear thrower", "Ironclad": "Frigate", "Frigate": "Galley", "Galleon": "Galley", "Carrack": "Trireme", "Trireme": "Galley"}
 def arm(kind, known):
     """The soldier a people without the knowledge for this one would send."""
     while UNITS.get(kind) and UNITS[kind] not in known:

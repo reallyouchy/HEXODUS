@@ -4,18 +4,23 @@ extends RefCounted
 ## seams. Galactic ones are dark, sharp and partly held together by nothing one can see.
 const LIE = Vector3(PI / 2, 0, 0)
 const AGE = {
-"Survey cutter": 0, "Orbital interceptor": 0, "Orbital fleet": 0, "Boarding sloop": 0, "Rail destroyer": 0, "Mass driver barge": 0, "Drone carrier": 0, "Repair tender": 0, "Belt privateer": 0, "Rail missile": 0, "Probe": 0, "Orbital station": 0, "Space laser": 0, "Orbital strike": 0, "Asteroid impact": 0, "Disaster engine": 0, "Antimatter bomb": 0, "World breaker": 0, "Merchant": 0, "Settler": 0, "Interstellar merchant": 1, "Intergalactic merchant": 2,
-"Pathfinder": 1, "Escort corvette": 1, "Warp frigate": 1, "Star cruiser": 1, "Lance cruiser": 1, "Void raider": 1, "Siege monitor": 1, "Star carrier": 1, "Fleet tender": 1, "Interstellar settler": 1, "Star corsair": 1, "Nova torpedo": 1, "Star probe": 1, "Interstellar station": 1, "Battle station": 1, "Nova bomb": 1, "Black hole weapon": 1,
-"Rift scout": 2, "Filament runner": 2, "Phase skirmisher": 2, "Heavy line ship": 2, "Void dreadnought": 2, "Rift carrier": 2, "World ship": 2, "Hush warden": 2, "Intergalactic settler": 2, "Void condottiere": 2, "Void torpedo": 2, "Void probe": 2, "Intergalactic station": 2, "Galaxy breaker": 2}
+"Patrol cutter": 0, "Orbital interceptor": 0, "Orbital fleet": 0, "Boarding sloop": 0, "Rail destroyer": 0, "Drone carrier": 0, "Repair tender": 0, "Belt privateer": 0, "Rail missile": 0, "Probe": 0, "Orbital station": 0, "Space laser": 0, "Orbital strike": 0, "Asteroid impact": 0, "Disaster engine": 0, "Antimatter bomb": 0, "World breaker": 0, "Merchant": 0, "Settler": 0, "Interstellar merchant": 1, "Intergalactic merchant": 2,
+"Pathfinder": 1, "Escort corvette": 1, "Star cruiser": 1, "Void raider": 1, "Siege monitor": 1, "Star carrier": 1, "Fleet tender": 1, "Interstellar settler": 1, "Star corsair": 1, "Nova torpedo": 1, "Star probe": 1, "Interstellar station": 1, "Nova bomb": 1, "Black hole weapon": 1,
+"Rift cutter": 2, "Filament runner": 2, "Phase skirmisher": 2, "Heavy line ship": 2, "Void dreadnought": 2, "Rift carrier": 2, "Hush warden": 2, "Intergalactic settler": 2, "Void condottiere": 2, "Void torpedo": 2, "Void probe": 2, "Intergalactic station": 2, "Galaxy breaker": 2}
 ## How fine the plating is: the finer, the bigger the ship seems.
-const BULK = {"Survey cutter": 0.7, "Orbital interceptor": 0.6, "Boarding sloop": 0.8, "Belt privateer": 0.9, "Rail missile": 0.5, "Probe": 0.6, "Star probe": 0.6, "Void probe": 0.6, "Nova torpedo": 0.5, "Void torpedo": 0.6, "Star carrier": 1.5, "Drone carrier": 1.4, "Rift carrier": 1.6, "Heavy line ship": 1.5, "Void dreadnought": 1.7, "World ship": 2.6, "Battle station": 2.0, "Star cruiser": 1.3, "Siege monitor": 1.3, "Interstellar settler": 1.6, "Intergalactic settler": 1.8, "Intergalactic station": 1.8, "Interstellar station": 1.5}
+const BULK = {"Patrol cutter": 0.7, "Orbital interceptor": 0.6, "Boarding sloop": 0.8, "Belt privateer": 0.9, "Rail missile": 0.5, "Probe": 0.6, "Star probe": 0.6, "Void probe": 0.6, "Nova torpedo": 0.5, "Void torpedo": 0.6, "Star carrier": 1.5, "Drone carrier": 1.4, "Rift carrier": 1.6, "Heavy line ship": 1.5, "Void dreadnought": 1.7, "Star cruiser": 1.3, "Siege monitor": 1.3, "Interstellar settler": 1.6, "Intergalactic settler": 1.8, "Intergalactic station": 1.8, "Interstellar station": 1.5}
 static func has(k): return AGE.has(k)
 static func tier(k): return AGE[k]
 
+## Hired ships are their age's raider in the colors of whoever pays last.
+const TWINS = {"Belt privateer": ["Boarding sloop", "e0902c"], "Star corsair": ["Void raider", "d8482e"], "Void condottiere": ["Phase skirmisher", "e8c23c"]}
 static func draw(y, name):
+ if TWINS.has(name):
+  y.tone = Color(TWINS[name][1]).lerp(y.tone, 0.2)
+  name = TWINS[name][0]
  match name:
   # ---- scouts: small, bright-eyed, all instruments
-  "Survey cutter":
+  "Patrol cutter":
    y.loft([[-0.4, 0.012, 0.012, 0.0], [-0.3, 0.045, 0.035], [-0.1, 0.07, 0.055, 0.0, 0.4], [0.14, 0.06, 0.05], [0.26, 0.05, 0.045]])
    y.loft([[-0.3, 0.02, 0.008, 0.035], [-0.2, 0.036, 0.024, 0.048], [-0.1, 0.03, 0.012, 0.055]], "glass")
    y.truss(-0.72, -0.38, 0.012, 7, "foil")
@@ -43,7 +48,7 @@ static func draw(y, name):
    y.sweep([Vector3(0.04, -0.03, -0.1), Vector3(0.05, -0.08, -0.3), Vector3(0.03, -0.09, -0.5)], [0.009, 0.006, 0.002], "foil")
    y.jet(Vector3(0.03, 0, 0.33), 0.03, 1.4)
    y.light(Vector3(0.13, 0.19, 0.1))
-  "Rift scout":
+  "Rift cutter":
    for s in 3:
     y.at = Transform3D(Basis(Vector3.BACK, s * TAU / 3), Vector3.ZERO)
     y.loft([[-0.56, 0.003, 0.004, 0.04], [-0.2, 0.024, 0.03, 0.06], [0.1, 0.03, 0.04, 0.085], [0.42, 0.004, 0.012, 0.2]])
@@ -179,21 +184,6 @@ static func draw(y, name):
    y.box(Vector3(0, 0.142, 0.115), Vector3(0.07, 0.016, 0.03), "glass", Vector3(-0.3, 0, 0))
    y.clutter(0.2, 0.36, 0.04, 0.15, 7, 0.02)
    y.turret(Vector3(0, -0.07, 0.1), 0.032, 2, -1.0)
-  "Warp frigate":
-   y.loft([[-0.54, 0.008, 0.008, -0.01], [-0.36, 0.04, 0.028], [-0.1, 0.07, 0.05, 0.0, 0.4, 0.75], [0.2, 0.08, 0.055, 0.0, 0.35, 0.8], [0.34, 0.055, 0.045]])
-   y.loft([[0.0, 0.03, 0.02, 0.062, 0.3, 0.7], [0.14, 0.036, 0.03, 0.075, 0.3, 0.6]])
-   y.box(Vector3(0, 0.085, 0.0), Vector3(0.05, 0.012, 0.03), "glass", Vector3(-0.4, 0, 0))
-   y.spin = 0.35
-   y.ring(0.27, 0.022, "hull", 44, 0.1, 1.9)
-   y.ring(0.27, 0.0235, "glow", 44, 0.1, 0.5)
-   for k in 8: y.box(Vector3(cos(k * TAU / 8 + 0.2) * 0.272, sin(k * TAU / 8 + 0.2) * 0.272, 0.1), Vector3(0.06, 0.05, 0.1), "team" if k % 2 else "dark", Vector3(0, 0, k * TAU / 8 + 0.2))
-   y.spin = 0.0
-   y.twin = true
-   y.blade(Vector3(0.06, 0.02, 0.1), 0.2, Vector3(0.255, 0.05, 0.1), 0.08, 0.03)
-   y.blade(Vector3(0.05, -0.03, 0.1), 0.16, Vector3(0.16, -0.215, 0.1), 0.08, 0.024)
-   y.turret(Vector3(0.045, 0.045, -0.12), 0.026)
-   y.jet(Vector3(0.036, 0.0, 0.38), 0.034, 1.7)
-   y.light(Vector3(0.03, 0.0, -0.44))
   "Star cruiser":
    y.loft([[-0.62, 0.012, 0.02, -0.02], [-0.42, 0.06, 0.04, -0.01], [-0.05, 0.11, 0.06, 0.0, 0.3, 0.7], [0.26, 0.13, 0.07, 0.0, 0.3, 0.7], [0.4, 0.1, 0.055]])
    y.loft([[-0.3, 0.03, 0.015, 0.05, 0.3, 0.7], [-0.1, 0.05, 0.03, 0.072, 0.3, 0.7], [0.34, 0.06, 0.035, 0.08, 0.3, 0.7]])
@@ -211,41 +201,6 @@ static func draw(y, name):
    y.jet(Vector3(0.034, 0.01, 0.44), 0.036, 1.5)
    y.jet(Vector3(0.095, -0.005, 0.43), 0.028, 1.5)
    y.light(Vector3(0.27, -0.06, 0.3))
-  "Lance cruiser":
-   y.lathe([[-0.6, 0.016], [-0.1, 0.03], [0.3, 0.05]], "glow", 10)
-   for k in 6:
-    y.lathe([[-0.5 + 0.13 * k, 0.03 + 0.008 * k], [-0.48 + 0.13 * k, 0.048 + 0.012 * k], [-0.43 + 0.13 * k, 0.05 + 0.012 * k], [-0.41 + 0.13 * k, 0.032 + 0.008 * k]], "team" if k % 3 == 1 else "hull", 8, null, false)
-   y.loft([[0.12, 0.05, 0.05, 0.0, 0.4], [0.22, 0.09, 0.085, 0.0, 0.4], [0.4, 0.07, 0.065, 0.0, 0.4]])
-   for k in 3:
-    y.at = Transform3D(Basis(Vector3.BACK, k * TAU / 3), Vector3.ZERO)
-    y.loft([[-0.36, 0.006, 0.01, 0.1], [0.0, 0.016, 0.018, 0.13], [0.36, 0.02, 0.03, 0.16]], "hull")
-    y.blade(Vector3(0, 0.07, 0.26), 0.2, Vector3(0, 0.15, 0.26), 0.16, 0.02, "dark")
-    y.blade(Vector3(0, 0.18, 0.28), 0.16, Vector3(0, 0.32, 0.33), 0.1, 0.008, "heat")
-    y.jet(Vector3(0, 0.16, 0.4), 0.026, 1.6)
-   y.at = Transform3D.IDENTITY
-   y.box(Vector3(0, 0.088, 0.2), Vector3(0.06, 0.014, 0.03), "glass", Vector3(-0.4, 0, 0))
-   y.jet(Vector3(0, 0, 0.44), 0.05, 1.3)
-   y.light(Vector3(0, 0.0, -0.61))
-  "Battle station":
-   y.at = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO)
-   y.lathe([[-0.2, 0.02], [-0.18, 0.1], [-0.1, 0.16], [-0.04, 0.38], [0.0, 0.43], [0.04, 0.38], [0.09, 0.16], [0.2, 0.09], [0.26, 0.03]], "hull", 40, null, false)
-   y.lathe([[-0.022, 0.428], [0.0, 0.437], [0.022, 0.428]], "glass", 40)
-   y.lathe([[-0.085, 0.24], [-0.075, 0.246], [-0.07, 0.25]], "team", 40)
-   y.at = Transform3D.IDENTITY
-   for k in 6:
-    var a = k * TAU / 6
-    y.at = Transform3D(Basis(Vector3.UP, a), Vector3.ZERO)
-    y.turret(Vector3(0, 0.055, -0.3), 0.036, 2)
-    y.turret(Vector3(0, -0.06, -0.27), 0.036, 2, -1.0)
-    y.box(Vector3(0, 0, -0.45), Vector3(0.09, 0.05, 0.08), "dark")
-    y.box(Vector3(0, 0, -0.492), Vector3(0.05, 0.02, 0.006), "glow")
-    y.clutter(-0.26, -0.12, 0.06, 0.09, 4, 0.024)
-    y.light(Vector3(0, 0.0, -0.5))
-   y.at = Transform3D.IDENTITY
-   y.whirl = 0.4
-   y.dish(Vector3(0.0, 0.26, 0.0), 0.08, Vector3(1.0, 0, 0))
-   y.whirl = 0.0
-   y.sweep([Vector3(0, -0.24, 0), Vector3(0, -0.44, 0)], [0.012, 0.002])
   "Heavy line ship":
    y.loft([[-0.6, 0.05, 0.05, 0.0, 0.2, 0.6], [-0.5, 0.08, 0.075, 0.0, 0.25, 0.7], [-0.02, 0.1, 0.09, 0.0, 0.25, 0.75], [0.34, 0.12, 0.1, 0.0, 0.25, 0.8], [0.42, 0.09, 0.08]])
    y.loft([[-0.62, 0.02, 0.02], [-0.59, 0.03, 0.03]], "glow")
@@ -259,39 +214,6 @@ static func draw(y, name):
    y.box(Vector3(0.05, 0.03, -0.555), Vector3(0.04, 0.02, 0.05), "glass", Vector3(0, -0.3, 0))
    for u in [-1, 1]: y.jet(Vector3(0.05, u * 0.045, 0.45), 0.04, 1.6)
    y.light(Vector3(0.15, 0.27, 0.36))
-  "World ship":
-   y.at = Transform3D(Basis.from_scale(Vector3(1, 0.86, 1.12)), Vector3.ZERO)
-   y.orb(Vector3.ZERO, 0.37, "rock", 40, Vector3.ONE, Color("6c6876"))
-   y.at = Transform3D(Basis.from_euler(Vector3(PI / 2 + 0.15, 0, 0)), Vector3.ZERO)
-   y.ring(0.385, 0.028, "hull", 60, 0.0, 1.5)
-   y.ring(0.4, 0.016, "glass", 60, 0.0, 0.8)
-   y.at = Transform3D.IDENTITY
-   for k in 60:
-    var a = k * 2.399963
-    var r = 0.027 * sqrt(k)
-    var h = 0.04 + 0.1 * y.rng.randf() * (1.0 - r * 3.4)
-    y.box(Vector3(cos(a) * r, 0.31 - r * r * 1.1 + h / 2, sin(a) * r), Vector3(0.016 + 0.012 * y.rng.randf(), h, 0.016), ["hull", "dark", "hull", "team", "foil"][k % 5])
-   y.orb(Vector3(0, 0.3, 0), 0.2, "dark", 24, Vector3(1.0, 0.18, 1.0))
-   for k in 7:
-    var o = Vector3.ZERO if k == 0 else Vector3(cos(k * PI / 3), sin(k * PI / 3), 0) * 0.15
-    y.lathe([[0.3, 0.2], [0.42, 0.19], [0.44, 0.1]], "dark", 20) if k == 0 else null
-    y.jet(o + Vector3(0, 0, 0.47), 0.055, 1.1)
-   for k in 8: y.light(Vector3(cos(k * PI / 4) * 0.42, 0.0, sin(k * PI / 4) * 0.44))
-  # ---- siege: one great gun and whatever will carry it
-  "Mass driver barge":
-   y.truss(-0.6, 0.3, 0.05, 11, "dark")
-   y.lathe([[-0.6, 0.022], [0.3, 0.022]], "foil", 10)
-   for k in 9: y.lathe([[-0.58 + 0.1 * k, 0.026], [-0.575 + 0.1 * k, 0.046], [-0.535 + 0.1 * k, 0.046], [-0.53 + 0.1 * k, 0.026]], "team" if k % 4 == 1 else "hull", 12)
-   for k in 9: y.lathe([[-0.525 + 0.1 * k, 0.034], [-0.52 + 0.1 * k, 0.034]], "glow", 12)
-   y.loft([[0.18, 0.1, 0.06, -0.02, 0.25], [0.28, 0.14, 0.09, -0.02, 0.25], [0.42, 0.12, 0.08, -0.02, 0.25]])
-   y.orb(Vector3(0, 0.12, 0.28), 0.06, "rock", 9)
-   y.clutter(0.24, 0.4, 0.11, 0.07, 9, 0.026)
-   y.twin = true
-   y.orb(Vector3(0.13, -0.09, 0.16), 0.055, "foil", 12)
-   y.orb(Vector3(0.13, 0.05, 0.16), 0.055, "hull", 12)
-   y.blade(Vector3(0.13, 0.0, 0.32), 0.18, Vector3(0.36, 0.03, 0.32), 0.18, 0.008, "heat")
-   y.jet(Vector3(0.07, -0.02, 0.45), 0.044)
-   y.light(Vector3(0.05, 0.05, -0.6))
   "Siege monitor":
    y.loft([[-0.2, 0.06, 0.04, -0.03, 0.3], [-0.06, 0.12, 0.075, -0.02, 0.3, 0.8], [0.26, 0.15, 0.09, -0.01, 0.3, 0.8], [0.4, 0.11, 0.07]])
    # The gun, in a cradle, as long as the rest of the ship again.
@@ -371,60 +293,6 @@ static func draw(y, name):
     y.spin = 0.0
     y.at = Transform3D.IDENTITY
   # ---- mercenaries: other people's ships, cut up and put together again
-  "Belt privateer":
-   y.loft([[-0.42, 0.03, 0.03, -0.02], [-0.3, 0.07, 0.05, -0.01], [0.0, 0.08, 0.06], [0.24, 0.07, 0.055]], "hull", Color("a86a42"))
-   y.loft([[-0.32, 0.03, 0.02, 0.04], [-0.18, 0.045, 0.035, 0.055], [0.02, 0.04, 0.02, 0.066]], "hull", Color("7f8a72"))
-   y.box(Vector3(0, 0.07, -0.265), Vector3(0.066, 0.02, 0.02), "glass", Vector3(-0.6, 0, 0))
-   # A hold on one side, a stolen gun on the other.
-   y.at = Transform3D(Basis.IDENTITY, Vector3(-0.15, 0, 0))
-   y.lathe([[-0.18, 0.002], [-0.15, 0.05], [-0.1, 0.066], [0.14, 0.066], [0.2, 0.03]], "foil", 14)
-   for z in [-0.08, 0.02, 0.12]: y.lathe([[z, 0.069], [z + 0.02, 0.069]], "dark", 14)
-   y.at = Transform3D.IDENTITY
-   y.loft([[-0.12, 0.03, 0.03, 0.0, 0.3, 1.0, 0.14], [0.14, 0.036, 0.036, 0.0, 0.3, 1.0, 0.14]], "dark")
-   y.sweep([Vector3(0.14, 0, -0.1), Vector3(0.14, 0, -0.52), Vector3(0.14, 0, -0.53), Vector3(0.14, 0, -0.58)], [0.018, 0.014, 0.022, 0.022], "dark", 8)
-   for k in 5: y.box(Vector3(0.0, 0.0605, -0.02 + 0.05 * k), Vector3(0.12, 0.004, 0.022), "hull", Vector3(0, 0.5, 0), Color("e0b030") if k % 2 else Color("26262a"))
-   y.turret(Vector3(0, -0.055, -0.1), 0.034, 1, -1.0)
-   y.clutter(0.0, 0.22, 0.06, 0.056, 12, 0.026)
-   y.blade(Vector3(0.0, 0.05, 0.16), 0.16, Vector3(0.05, 0.25, 0.24), 0.07, 0.014, "team")
-   y.sweep([Vector3(-0.05, 0.05, 0.1), Vector3(-0.06, 0.2, 0.12), Vector3(-0.03, 0.3, 0.12)], [0.006, 0.004, 0.002])
-   y.jet(Vector3(-0.04, 0.0, 0.28), 0.044, 1.0, Color("ffb06a"))
-   y.jet(Vector3(0.05, 0.0, 0.27), 0.032, 1.2, Color("ffb06a"))
-   y.jet(Vector3(-0.15, 0.0, 0.22), 0.028, 1.0, Color("9fd6ff"))
-   y.light(Vector3(0.14, 0.04, -0.12))
-   y.light(Vector3(-0.15, 0.07, 0.0))
-  "Star corsair":
-   y.loft([[-0.56, 0.004, 0.02, -0.04], [-0.3, 0.04, 0.05, -0.02], [0.0, 0.07, 0.065, 0.0, 0.3, 0.6], [0.3, 0.06, 0.06]], "hull", Color("4a3f46"))
-   y.sweep([Vector3(0, -0.05, -0.36), Vector3(0, -0.1, -0.52), Vector3(0, -0.06, -0.68)], [0.02, 0.014, 0.002], "foil", 6)
-   y.loft([[0.02, 0.03, 0.03, 0.08, 0.3, 0.6], [0.24, 0.05, 0.05, 0.1, 0.3, 0.7]], "hull", Color("7c5a48"))
-   y.box(Vector3(0, 0.1, 0.03), Vector3(0.05, 0.02, 0.02), "glass", Vector3(-0.3, 0, 0), Color("ffb070"))
-   # Sails of torn foil that drink starlight.
-   for k in 3:
-    var x = [-0.2, 0.0, 0.2][k]
-    y.sway = 0.006
-    y.blade(Vector3(x * 0.4, 0.07, 0.02 + 0.08 * k), 0.24, Vector3(x * 1.5, 0.36 - absf(x) * 0.4, 0.14 + 0.05 * k), 0.12, 0.004, "foil", Color("b03a34") if k != 1 else Color("d0a040"))
-    y.sway = 0.0
-    y.bar(Vector3(x * 0.4, 0.07, -0.08 + 0.08 * k), Vector3(x * 1.55, 0.38 - absf(x) * 0.4, 0.1 + 0.05 * k), 0.006)
-   y.turret(Vector3(0, 0.04, -0.2), 0.036, 3)
-   y.twin = true
-   for k in 4: y.sweep([Vector3(0.05, 0.0, -0.12 + 0.1 * k), Vector3(0.13, -0.005, -0.12 + 0.1 * k)], [0.014, 0.01], "dark", 7)
-   y.loft([[-0.14, 0.004, 0.02, 0.0, 0.3, 1.0, 0.066], [0.24, 0.004, 0.02, 0.0, 0.3, 1.0, 0.07]], "team")
-   y.jet(Vector3(0.032, 0.0, 0.34), 0.036, 1.8, Color("ff7a4a"))
-   y.light(Vector3(0.066, 0.05, 0.26))
-  "Void condottiere":
-   var brass = Color("8f6a34")
-   y.loft([[-0.5, 0.03, 0.05, 0.0, 0.2, 0.4], [-0.38, 0.07, 0.075, 0.0, 0.25, 0.6], [0.05, 0.1, 0.085, 0.0, 0.25, 0.7], [0.36, 0.08, 0.07]], "hull", Color("3b3038"))
-   # A helm for a prow.
-   y.loft([[-0.56, 0.006, 0.07, 0.01], [-0.44, 0.012, 0.1, 0.02], [-0.2, 0.01, 0.12, 0.04], [0.0, 0.006, 0.1, 0.03]], "foil", brass)
-   y.box(Vector3(0, 0.02, -0.505), Vector3(0.07, 0.012, 0.03), "glow", Vector3.ZERO, Color("ff5a3a"))
-   y.twin = true
-   for k in 4: y.blade(Vector3(0.08, 0.05 - 0.01 * k, -0.2 + 0.15 * k), 0.16, Vector3(0.2 - 0.01 * k, 0.0, -0.17 + 0.15 * k), 0.12, 0.02, "foil" if k % 2 else "hull", brass if k % 2 else Color("6a5a5e"))
-   y.blade(Vector3(0.06, 0.06, 0.2), 0.22, Vector3(0.14, 0.3, 0.34), 0.1, 0.018, "team")
-   y.sweep([Vector3(0.14, -0.05, 0.1), Vector3(0.15, -0.06, -0.3), Vector3(0.12, -0.04, -0.62)], [0.02, 0.016, 0.004], "foil", 6, brass)
-   y.turret(Vector3(0.05, 0.075, -0.14), 0.03, 2)
-   y.jet(Vector3(0.045, 0.0, 0.4), 0.04, 1.8, Color("ff8a4a"))
-   y.jet(Vector3(0.14, -0.05, 0.14), 0.022, 1.5, Color("ff8a4a"))
-   y.light(Vector3(0.14, 0.3, 0.36))
-  # ---- ballistics: one flight each
   "Rail missile":
    y.lathe([[-0.5, 0.002], [-0.46, 0.018], [-0.36, 0.036], [-0.3, 0.042], [0.2, 0.042]], "hull", 18)
    y.lathe([[-0.3, 0.0425], [-0.27, 0.0435], [-0.24, 0.0425]], "team", 18)

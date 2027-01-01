@@ -76,7 +76,7 @@ static func open(sim, f, s):
  taken(sim)[place] = f.id
  var got = FINDS[k][0]
  # A scout knows what to look for.
- var much = 1.5 if sim.Armada.role(s.unit.kind) == "Scout" else 1.0
+ var much = 1.5 if sim.Armada.probe(s) else 1.0
  for g in got:
   match g:
    "ship": sim.Realms.raise(sim, f, {"kind": {"planetary": "Orbital interceptor", "stellar": "Escort corvette", "galactic": "Phase skirmisher"}[s.scale], "place": place, "since": sim.turn, "due": sim.turn, "scale": s.scale})

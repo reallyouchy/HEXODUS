@@ -227,7 +227,7 @@
      "at": "Thessalonica"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 5
     }
@@ -283,7 +283,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Carthage"
     },
     {
@@ -296,7 +296,7 @@
      "at": "Hippo"
     },
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Hippo",
      "count": 2
     },
@@ -305,7 +305,7 @@
      "at": "Carthage"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Carthage",
      "count": 4
     }
@@ -408,7 +408,7 @@
      "at": "Ravenna"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ravenna"
     }
    ],
@@ -681,7 +681,7 @@
      "at": "Istakhr"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ctesiphon"
     }
    ],
@@ -743,7 +743,7 @@
      "at": "Aksum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Aksum",
      "count": 2
     }
@@ -1089,7 +1089,7 @@
      "at": "Zafar"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Zafar"
     }
    ],
@@ -1455,7 +1455,7 @@
      "at": "Jiankang"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Jiankang",
      "count": 2
     }
@@ -1767,7 +1767,7 @@
      "at": "Kanchipuram"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kanchipuram"
     }
    ],

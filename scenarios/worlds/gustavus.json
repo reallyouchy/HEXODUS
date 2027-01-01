@@ -1353,7 +1353,7 @@
      "at": "Gyantse"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Gyantse"
     },
     {
@@ -1649,7 +1649,7 @@
      "at": "Lisbon"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Lisbon",
      "count": 3
     },
@@ -1994,7 +1994,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Muscat",
      "count": 2
     },
@@ -2057,7 +2057,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Marrakesh",
      "count": 2
     },
@@ -2128,7 +2128,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Tlemcen",
      "count": 2
     },
@@ -2185,7 +2185,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Tunis"
     },
     {
@@ -2315,11 +2315,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ngazargamu"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kawar"
     },
     {
@@ -2552,11 +2552,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Sennar"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Suakin"
     },
     {
@@ -2634,7 +2634,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Djenne"
     },
     {
@@ -2650,7 +2650,7 @@
      "at": "Gao"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Timbuktu"
     }
    ],
@@ -2942,11 +2942,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Chahar"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Urga"
     },
     {
@@ -3017,7 +3017,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Khovd",
      "count": 2
     },
@@ -3232,7 +3232,7 @@
      "count": 4
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Mangyshlak Camp",
      "count": 2
     },
@@ -3302,7 +3302,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Turgai",
      "count": 2
     },
@@ -3369,7 +3369,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Bakhchisaray",
      "count": 2
     },
@@ -3878,7 +3878,7 @@
      "at": "Quito"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Lima"
     }
    ],

@@ -13,7 +13,7 @@ const HARM = {"attack": [6.0, 9, "sent hired men against us"], "pillage": [6.0, 
 
 ## Troops of any people that sail and march under no flag. They strike and pillage whom they please without a war.
 const FLAGLESS = ["Mercenary", "Soldiers of fortune", "Privateer", "Commerce raider", "Buccaneer sloop", "Barbary corsair"]
-static func hired(u): return u.has("mercenary") or u.get("kind", "") in FLAGLESS
+static func hired(u): return u.has("mercenary") or u.get("company", u.get("kind", "")) in FLAGLESS
 
 ## Whether u may strike v: enemies at war, and anyone at all when hired swords are on either side.
 static func fair(sim, u, v):
@@ -171,7 +171,7 @@ static func count(sim, f): return sim.troops(f.id).filter(func(u): return u.has(
 
 static func vessel(sim, f):
  var best = ""
- for k in ["Galley", "Frigate", "Ironclad", "Destroyer"]: if sim.UNITS.has(k) and sim.has(sim.UNITS[k][0], f): best = k
+ for k in sim.Lines.ROWS["Light naval"][2]: if sim.UNITS.has(k) and sim.has(sim.UNITS[k][0], f): best = k
  return best
 
 static func soldier(sim, f):

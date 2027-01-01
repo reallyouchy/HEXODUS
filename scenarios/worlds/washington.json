@@ -1083,7 +1083,7 @@
      "count": 3
     },
     {
-     "unit": "Hussars",
+     "unit": "Cuirassiers",
      "at": "Breslau"
     },
     {
@@ -1159,7 +1159,7 @@
      "count": 3
     },
     {
-     "unit": "Hussars",
+     "unit": "Cuirassiers",
      "at": "Buda"
     },
     {
@@ -1760,7 +1760,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Naples",
      "count": 2
     },
@@ -2361,7 +2361,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Marrakesh",
      "count": 2
     },
@@ -2609,11 +2609,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kano"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Sokoto"
     },
     {
@@ -2670,7 +2670,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ngazargamu",
      "count": 2
     },
@@ -2848,11 +2848,11 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Segu"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Timbuktu"
     },
     {
@@ -3012,7 +3012,7 @@
      "count": 3
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Turgai",
      "count": 2
     },

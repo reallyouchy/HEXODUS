@@ -15,11 +15,15 @@ func run():
 	var sim = Sim.new()
 	sim.setup(78, 0, 1, {"minors": 0})
 	var W = sim.Warfare
-	var names = W.COUNSEL.keys()
-	check(names.size() == 24, "there should be 24 companies, not %d" % names.size())
+	# Those drawn for 0.43: later ones have tests of their own.
+	var old = load("res://art/legion.glb").instantiate()
+	var drawn = old.get_children().map(func(m): return str(m.name))
+	old.free()
+	var names = W.COUNSEL.keys().filter(func(k): return k in drawn or preload("res://src/troops.gd").ENGINES.get(k, [""])[0] in drawn)
 	var meshes = {}
-	var scene = preload("res://art/legion.glb").instantiate()
-	for m in scene.get_children(): meshes[str(m.name)] = m
+	for pack in ["legion", "ranks", "troops", "uniquetroops", "signature", "future"]:
+		var scene = load("res://art/%s.glb" % pack).instantiate()
+		for m in scene.get_children(): meshes[str(m.name)] = m
 	var Troops = preload("res://src/troops.gd")
 	var looks = {}
 	var ages = {}
@@ -28,6 +32,7 @@ func run():
 		var age = row_of(sim, d[0])[1]
 		ages[age] = ages.get(age, 0) + 1
 		var look = Troops.LOOKS.get(k, Troops.RIDERS.get(k, Troops.ENGINES.get(k, [""])[0] if Troops.ENGINES.has(k) else ""))
+		if Troops.CAST.has(k): look = Troops.CAST[k][0][0]
 		check(meshes.has(look), k + ": no model")
 		check(not looks.has(look), k + ": shares its model")
 		looks[look] = k
@@ -38,8 +43,7 @@ func run():
 		if next[1]:
 			check(sim.UNITS[next[1]][2] > d[2], "%s: retrains as something no stronger" % k)
 			check(row_of(sim, next[0])[1] > age, "%s: is out of date within its own age" % k)
-	for a in 15: check(ages.get(a, 0) in ([0, 1, 2] if a in [2, 3] else [1, 2]), "age %d has %d companies" % [a, ages.get(a, 0)])
-	scene.free()
+
 	# Any leader who has reached the discovery, and not yet what replaces it, may order the company.
 	var p = sim.p
 	var hunter = sim.units.filter(func(u): return u.owner == 0)[0]
@@ -98,14 +102,14 @@ func run():
 		sim.units.erase(y)
 		return float(f[0]) - f[1]
 	# company, its prey, the same-age neighbour that does the job less well per unit of industry, ground, distance
-	for r in [["Ambushers", "Spearmen", "Stone warrior", wood, 1], ["Dagger-axemen", "Horsemen", "Spearmen", plain, 1], ["Dagger-axemen", "Chariot", "Spearmen", plain, 1], ["Mounted crossbowmen", "Knights", "Trebuchet", plain, 2],
-	 ["Arbalest crew", "Knights", "Trebuchet", plain, 3], ["Handgunners", "Knights", "Trebuchet", plain, 2], ["Mobile air defense", "Helicopter", "Infantry", plain, 2], ["Torpedo boat", "Ironclad", "Frigate", plain, 2], ["Boarding galley", "Galley", "Galley", plain, 1]]:
+	for r in [["Mounted crossbowmen", "Knights", "Trebuchet", plain, 2],
+	 ["Mobile air defense", "Helicopter", "Infantry", plain, 2], ["Submarine", "Battleship", "Destroyer", plain, 2]]:
 		var mine = trade.call(r[0], r[1], r[3], r[4])
 		var other = trade.call(r[2], r[1], r[3], r[4])
 		print("counter  %-20s v %-14s %+5.0f     %-14s %+5.0f" % [r[0], r[1], mine, r[2], other])
 		check(mine > other, "%s should beat %s better than %s does" % [r[0], r[1], r[2]])
 	# And each has something that beats it: attacker, victim.
-	for r in [["Dagger-axemen", "Outriders", 1], ["Spearmen", "Dagger-axemen", 1], ["Pikemen", "Mounted crossbowmen", 1], ["Knights", "Arbalest crew", 1], ["Hussars", "Handgunners", 1], ["Tank", "Machine gun crew", 1], ["Destroyer", "Torpedo boat", 3], ["Tank", "Mobile air defense", 1], ["Battle tank", "Marines", 1], ["Star cruiser", "Escort corvette", 3], ["Battle station", "Heavy line ship", 3]]:
+	for r in [["Spearmen", "Mounted archers", 1], ["Pikemen", "Mounted crossbowmen", 1], ["Cuirassiers", "Musketeers", 1], ["Tank", "Machine gun crew", 1], ["Destroyer", "Submarine", 3], ["Tank", "Mobile air defense", 1], ["Battle tank", "Mech infantry", 1], ["Star cruiser", "Escort corvette", 3], ["Heavy line ship", "Phase skirmisher", 3]]:
 		var n = trade.call(r[0], r[1], plain, r[2])
 		print("beaten   %-20s by %-14s %+5.0f" % [r[1], r[0], n])
 		check(n > 0, "%s should beat %s" % [r[0], r[1]])

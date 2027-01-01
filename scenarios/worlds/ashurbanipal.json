@@ -425,7 +425,7 @@
      "at": "Thebes"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Sais",
      "count": 2
     }
@@ -521,7 +521,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Sardis",
      "count": 2
     },
@@ -795,7 +795,7 @@
      "at": "Athens"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Corinth",
      "count": 2
     },
@@ -982,7 +982,7 @@
      "at": "Marib"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Marib"
     }
    ],
@@ -1026,7 +1026,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Carthage",
      "count": 3
     },

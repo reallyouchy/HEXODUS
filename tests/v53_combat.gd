@@ -163,7 +163,7 @@ func turns():
 func names():
 	var sim = Sim.new()
 	sim.setup(9, 0, 1, 1, {})
-	for row in [["Spearmen", "a division"], ["Galley", "a squadron"], ["Bomber", "a flight"], ["Orbital fleet", "a detachment"], ["Warp frigate", "a detachment"]]: check(sim.Siege.grown({"kind": row[0], "force": 1}) == row[1], row[0])
+	for row in [["Spearmen", "a division"], ["Galley", "a squadron"], ["Bomber", "a flight"], ["Orbital fleet", "a detachment"], ["Star cruiser", "a detachment"]]: check(sim.Siege.grown({"kind": row[0], "force": 1}) == row[1], row[0])
 	var a = sim.spawn(0, "Galley", 0)
 	a.force = 4
 	check(sim.unit_name(a) == "Galley fleet", sim.unit_name(a))

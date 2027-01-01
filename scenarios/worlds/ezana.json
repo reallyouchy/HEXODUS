@@ -242,7 +242,7 @@
      "at": "Trier"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 3
     }
@@ -374,7 +374,7 @@
      "at": "Ctesiphon"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ctesiphon"
     }
    ],
@@ -446,7 +446,7 @@
      "at": "Aksum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Aksum",
      "count": 2
     }
@@ -608,7 +608,7 @@
      "at": "Zafar"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Zafar"
     }
    ],
@@ -862,7 +862,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Przeworsk",
      "count": 3
     },
@@ -1587,7 +1587,7 @@
      "at": "Kanchipuram"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kanchipuram"
     }
    ],

@@ -54,7 +54,7 @@ func run():
 		await shot("realm_belt_far", 4)
 		o.set_process(true)
 	if "home" in want or "fight" in want:
-		for k in ["Orbital fleet", "Siege monitor", "Belt privateer", "Survey cutter", "Rail missile"]: app.SpaceDebug.spawn(app, 0, k, "planetary", home)
+		for k in ["Orbital fleet", "Siege monitor", "Belt privateer", "Patrol cutter", "Rail missile"]: app.SpaceDebug.spawn(app, 0, k, "planetary", home)
 		o.furnish()
 		await rest(10)
 	if "home" in want:
@@ -63,7 +63,7 @@ func run():
 		await shot("realm_home", 20)
 	if "fight" in want:
 		var j = 0
-		for kind in ["Light", "Heavy", "Siege", "Ballistic", "Mercenary"]:
+		for kind in ["Light", "Medium", "Heavy", "Siege", "Ballistic", "Raider"]:
 			o.arms = {"mine": kind, "theirs": "Heavy"} if o.get("arms") is Dictionary else kind
 			aim(o, home, o.size_of(home) * 5.0, 0.35)
 			o.strike(home)

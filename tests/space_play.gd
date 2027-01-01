@@ -222,7 +222,7 @@ func run():
 	if "solar" in want or "galaxy" in want or "cosmos" in want:
 		app.quick_fight = true
 		var R = sim.Realms
-		for e in [["solar", "planetary", [sim.system.bodies[3].name, sim.system.bodies[1].name], ["Rail destroyer", "Orbital fleet", "Merchant", "Settler", "Orbital station"]], ["galaxy", "stellar", [sim.galaxy.systems[1].name, sim.galaxy.systems[2].name], ["Star cruiser", "Warp frigate", "Interstellar merchant", "Interstellar settler", "Interstellar station"]], ["cosmos", "galactic", [sim.cosmos.galaxies[2].name, sim.cosmos.galaxies[4].name], ["Heavy line ship", "Void dreadnought", "Intergalactic merchant", "Intergalactic settler", "Intergalactic station"]]]:
+		for e in [["solar", "planetary", [sim.system.bodies[3].name, sim.system.bodies[1].name], ["Rail destroyer", "Orbital fleet", "Merchant", "Settler", "Orbital station"]], ["galaxy", "stellar", [sim.galaxy.systems[1].name, sim.galaxy.systems[2].name], ["Star cruiser", "Star cruiser", "Interstellar merchant", "Interstellar settler", "Interstellar station"]], ["cosmos", "galactic", [sim.cosmos.galaxies[2].name, sim.cosmos.galaxies[4].name], ["Heavy line ship", "Void dreadnought", "Intergalactic merchant", "Intergalactic settler", "Intergalactic station"]]]:
 			if e[0] not in want: continue
 			match e[1]:
 				"planetary": app.open_solar()

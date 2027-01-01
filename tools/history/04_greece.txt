@@ -23,7 +23,7 @@ goal athens ally at opt
 event host | date -480.9 | army pe,Immortals,3,40.4/23.2; army pe,Horsemen,2,40.6/24.2; army pe,Trireme,3,39.2/24.4; msg pe|Hand over your weapons|I have more men than you have arrows, and their arrows will hide the sun.
 event reply | event host,1 | msg sp|Come and take them|If they hide the sun, then we shall fight in the shade.
 event helots | date -479.3 | army sp,Spartiate,2,Sparta; msg sp|All of them|Five thousand Spartans marched by night without telling anyone. Even the ephors look surprised.
-event salamis | event host,3 | army at,Trireme,2,Athens; msg at|Wooden walls|The oracle said that wooden walls would save us. I say that she meant ships.
+event salamis | event host,3 | army at,Paralos,2,Athens; msg at|Wooden walls|The oracle said that wooden walls would save us. I say that she meant ships.
 event persia-tires | date -474.1; war pe,sp | offer pe; msg pe|The king goes home|There is a revolt in Babylon. Greece is small and full of rocks.
 won Go tell the Spartans, stranger passing by, that somebody came home this time
 lost Earth and water have been sent to the great king
@@ -223,7 +223,7 @@ goal egypt hold Alexandria by=-10.1
 goal marble wonder Pantheon by=10.1
 goal peace peace pa opt
 goal long population 135 by=14.8
-event actium | date -31.9 | army ro,War galley,3,38.6/19.6; msg ro|Agrippa has the wind|Their ships are towers. Ours are quick. At noon the queen's sails went up, and Antony followed them.
+event actium | date -31.9 | army ro,Trireme,3,38.6/19.6; msg ro|Agrippa has the wind|Their ships are towers. Ours are quick. At noon the queen's sails went up, and Antony followed them.
 event princeps | city Alexandria,ro | gold ro,400; loyalty Alexandria,20; msg ro|First citizen|You gave everything back to the Senate and the people. They gave it to you again and thanked you.
 event varus | date 9.9 | army ge,Swordsmen,3,Mattium; war ge,ro; msg ge|The forest|Three legions went into the trees. We are sending you a head. You may bang your own against the doors.
 event poets | event princeps,3 | loyalty Roma,20; msg ro|Arms and a man|Virgil wants his poem burned because it is not finished. You have decided not to.

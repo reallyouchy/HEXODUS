@@ -4,7 +4,7 @@ extends RefCounted
 ## atomic bomb a bomber, the nuclear missile a silo, a submarine or an aircraft.
 
 const NUKES = ["Atomic bomb", "Nuclear missile"]
-const CARRIERS = {"Atomic bomb": ["Bomber", "Stratospheric bomber", "Antimatter bomber", "Eclipse bomber"], "Nuclear missile": ["Bomber", "Jet fighter", "Air wing", "Stratospheric bomber", "Swarm fighter", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]}
+const CARRIERS = {"Atomic bomb": ["Bomber", "Stealth bomber", "Stratospheric bomber", "Antimatter bomber", "Eclipse bomber"], "Nuclear missile": ["Bomber", "Stealth bomber", "Jet fighter", "Air wing", "Stratospheric bomber", "Swarm fighter", "Star fighter", "Antimatter bomber", "Phase fighter", "Eclipse bomber"]}
 const SUB_RANGE = 9
 const SILO_RANGE = 15
 const GUARD = 6
@@ -12,6 +12,13 @@ const PATROL = 4
 ## Guns and missiles on wheels: they need no order, and fire once a turn at what flies within three tiles.
 const FLAK = ["Mobile air defense"]
 const SCREEN = 3
+
+## How many aircraft fit on a ship's deck: two on the first carriers, three from the Planetary Age.
+static func deck(sim, kind): return 0 if sim.Warfare.arm(kind) != "Carrier" else (2 if kind in ["Aircraft carrier", "Supercarrier"] else 3)
+## The carriers of this aircraft's people that still have room for it.
+static func decks(sim, u):
+ if mode(sim, u) != "Air": return []
+ return sim.units.filter(func(v): return v.owner == u.owner and v.uid != u.get("aboard", -1) and deck(sim, v.kind) > cargo(sim, v).size())
 
 static func mode(sim, u): return sim.UNITS[u.kind][7]
 static func flies(sim, u): return mode(sim, u) in ["Air", "Missile"]
@@ -52,7 +59,7 @@ static func enemy_at(sim, u, id):
  # A blow against a settlement falls on the settlement, never on whoever stands in it.
  if c and c.owner != u.owner: return c if c.owner in f.war else null
  if id in f.vision:
-  for v in sim.units: if v.at == id and v.owner in f.war: return v
+  for v in sim.units: if v.at == id and v.owner in f.war and not sim.Warfare.unseen(sim, f, v): return v
  var q = sim.post_at(id)
  if q and q.id in f.war: return q
  return null
@@ -97,7 +104,7 @@ static func targets(sim, u):
  var posts = {}
  for q in sim.posts: if not posts.has(q.at): posts[q.at] = q.id in f.war or free
  var foes = {}
- for v in sim.units: if v.owner in f.war and not towns.has(v.at): foes[v.at] = true
+ for v in sim.units: if v.owner in f.war and not towns.has(v.at) and not sim.Warfare.unseen(sim, f, v): foes[v.at] = true
  var out = []
  for i: int in sim.world.patch(p.at, p.range + 1):
   if (not free and not f.seen.has(i)) or sim.world.near(p.at, i) > far: continue
@@ -120,7 +127,8 @@ static func guard(sim, u, id):
   if d.kind in FLAK:
    if sim.world.near(d.at, id) <= SCREEN + 0.44 and (best == null or sim.power(d) > sim.power(best)): best = d
    continue
-  if mode(sim, d) != "Air": continue
+  # Nothing that flies finds a stealth bomber. Only guns on the ground below it do.
+  if mode(sim, d) != "Air" or u.kind == "Stealth bomber": continue
   var beat = d.get("patrol", -1)
   if (d.defend and sim.world.near(d.at, id) <= GUARD) or (beat >= 0 and sim.world.near(beat, id) <= PATROL):
    if best == null or sim.power(d) > sim.power(best): best = d
@@ -148,7 +156,9 @@ static func launch(sim, u, id):
  var nuke = u.kind in NUKES
  var word = {"from": p.at, "to": id, "kind": plane.kind if plane else u.kind, "nuke": nuke, "back": plane != null, "stopped": false, "owner": u.owner, "bomb": u.kind}
  u.mp = 0
- if p.carrier: p.carrier.mp = 0
+ if p.carrier:
+  p.carrier.mp = 0
+  if p.by == "submarine": p.carrier.struck_at = sim.turn
  for v in [u, plane]:
   if v:
    v.defend = false
@@ -319,7 +329,7 @@ static func patrol(sim, u, id):
 static func berth(sim, u):
  if u.kind != "Nuclear missile" or u.get("aboard", -1) >= 0: return null
  for v in sim.units:
-  if v.kind == "Submarine" and v.owner == u.owner and sim.world.near(v.at, u.at) < 1.5 and cargo(sim, v).is_empty(): return v
+  if sim.Warfare.arm(v.kind) == "Submarine" and v.owner == u.owner and sim.world.near(v.at, u.at) < 1.5 and cargo(sim, v).is_empty(): return v
  return null
 
 static func load_up(sim, u):
@@ -336,6 +346,7 @@ static func settle(sim):
   if u.get("aboard", -1) >= 0:
    var v = vessel(sim, u)
    if v: u.at = v.at
+   elif mode(sim, u) == "Air" and sim.city_at(u.at) and sim.city_at(u.at).owner == u.owner: u.erase("aboard")
    else: sim.units.erase(u)
    continue
   var c = sim.city_at(u.at)

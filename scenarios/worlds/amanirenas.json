@@ -285,7 +285,7 @@
      "at": "Carthage"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Roma",
      "count": 5
     }
@@ -1005,11 +1005,11 @@
      "at": "Panticapaeum"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Panticapaeum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Panticapaeum"
     }
    ],
@@ -1061,7 +1061,7 @@
      "at": "Zafar"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Zafar"
     }
    ],
@@ -1595,7 +1595,7 @@
      "at": "Uraiyur"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Uraiyur"
     }
    ],

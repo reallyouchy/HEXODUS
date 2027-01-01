@@ -55,7 +55,7 @@ static func spend(sim, f):
  var keep = 25 + 12 * f.age
  for u in sim.troops(f.id):
   if f.stock.Gold < keep: return
-  if sim.obsolete(u.kind) and sim.successor(u.kind)[1] and f.stock.Gold - sim.upgrade_price(u) >= keep and sim.upgrade_check(u) == "": sim.upgrade(u)
+  if sim.heir(u.kind) and f.stock.Gold - sim.upgrade_price(u) >= keep and sim.upgrade_check(u) == "": sim.upgrade(u)
  var bought = 0
  for c in sim.towns(f.id):
   if bought >= maxi(1, wits(sim)) + int(f.stock.Gold / (keep * 12.0)): return

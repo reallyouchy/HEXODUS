@@ -163,7 +163,7 @@ static func age(sim, name):
 static func kinds(sim, e, far):
  # Corsairs sail with whoever will take a share.
  if e.kind == "corsair": return ["Belt privateer", "Boarding sloop", "Orbital interceptor"] if e.scale == "planetary" else ["Star corsair", "Void raider", "Escort corvette"]
- return ["Orbital interceptor", "Boarding sloop", "Rail destroyer"] if e.scale == "planetary" else (["Escort corvette", "Void raider", "Warp frigate"] if far < 14 else ["Void raider", "Star cruiser", "Lance cruiser"])
+ return ["Orbital interceptor", "Boarding sloop", "Orbital fleet"] if e.scale == "planetary" else (["Escort corvette", "Void raider", "Pathfinder"] if far < 14 else ["Void raider", "Star cruiser", "Siege monitor"])
 static func launch(sim, name, kind = ""):
  var e = all(sim)[name]
  sim.uid += 1

@@ -207,7 +207,7 @@
      "at": "Nandivardhana"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Pataliputra"
     }
    ],
@@ -278,7 +278,7 @@
      "at": "Tosali"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Tosali"
     }
    ],
@@ -342,7 +342,7 @@
      "at": "Kanchipuram"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Thanjavur"
     }
    ],
@@ -449,7 +449,7 @@
      "at": "Sardis"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Seleucia"
     }
    ],
@@ -599,7 +599,7 @@
      "at": "Thebes"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Alexandria",
      "count": 5
     }
@@ -663,7 +663,7 @@
      "at": "Roma"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Roma",
      "count": 3
     }
@@ -715,7 +715,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Carthage"
     },
     {
@@ -728,7 +728,7 @@
      "at": "Panormus"
     },
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Panormus",
      "count": 2
     },
@@ -737,7 +737,7 @@
      "at": "Carthage"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Carthage",
      "count": 6
     }
@@ -1298,11 +1298,11 @@
      "at": "Panticapaeum"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Panticapaeum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Panticapaeum"
     }
    ],
@@ -1352,7 +1352,7 @@
      "at": "Marib"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Marib"
     }
    ],
@@ -1459,7 +1459,7 @@
      "at": "Cyrene"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Cyrene"
     }
    ],
@@ -1652,7 +1652,7 @@
      "at": "Linzi"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Linzi"
     }
    ],

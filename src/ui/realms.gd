@@ -857,6 +857,10 @@ static func fleet(app, scale):
    var e = R.fuel(f)
    ui.choose(app.hud, 861, 612, 211, 34, below.map(func(q): return q.name), app.bomb_pick, func(i): app.bomb_pick = i; app.rebuild(), "The city to fire on")
    acts.append(["Target", "Bombard " + c.name, app.fleet_bombard.bind(c) if no == "" else Callable(), 5 if no == "" else 0, no if no else "Fires on the city below%s. A battery or planetary defense blunts it and fires back." % (" for %d %s" % [e[1], e[0].to_lower()] if e[1] else "")])
+ var then = A.heir(sim, f, s.unit.kind) if not A.weapon(sim, s.unit.kind) and not A.HIRE.has(s.unit.kind) and not s.to else ""
+ if then and then not in A.TRADERS.values():
+  var bar_ = A.refit_check(sim, f, s)
+  acts.append(["Promote", "Rebuild as " + then.to_lower(), app.fleet_refit if bar_ == "" else Callable(), 1, bar_ if bar_ else "Costs %d gold. It can set out next turn" % A.refit_price(sim, f, s)])
  if s.unit.kind in sim.Treasures.DIGGERS:
   var no = sim.Strata.sky_check(sim, f, s)
   var old = s.unit.kind == "Archeologist"

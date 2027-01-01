@@ -5,7 +5,7 @@ extends RefCounted
 ## the ground itself is still the work of troops.
 const NEAR = 3.44
 ## What each arm of the space forces adds against the ground, and how much of a blow reaches those beside the target.
-const WEIGHT = {"Light space": [1.25, 0.0], "Heavy space": [1.5, 0.4]}
+const WEIGHT = {"Medium space": [1.25, 0.0], "Raider space": [1.25, 0.0], "Heavy space": [1.5, 0.4], "Siege space": [1.5, 0.4]}
 const SPACE_AGE = 12
 
 static func ship(sim, u): return sim.UNITS.has(u.kind) and sim.UNITS[u.kind][7] == "Space" and sim.UNITS[u.kind][2] > 0
@@ -17,7 +17,7 @@ static func flak(sim, u):
  return 0.7 if era(sim, u) >= SPACE_AGE and sim.UNITS[u.kind][2] > 0 and sim.UNITS[u.kind][7] not in ["Missile", "Air", "Sea"] else 0.0
 
 static func check(sim, f, s, id = -1):
- if not ship(sim, s.unit): return "Only light and heavy warships can come down"
+ if not ship(sim, s.unit): return "Only medium and heavy warships, raiders and siege ships can come down"
  if s.to: return "Still under way"
  if s.scale != "planetary" or sim.Realms.kind(sim, "planetary", s.at) != "Home": return "Bring it into orbit over the home world first"
  if s.get("spent", -1) == sim.turn: return "This fleet has acted this turn"
@@ -262,7 +262,7 @@ static func hull(g, u, tone):
  var top = Node3D.new()
  top.add_child(n)
  g.actors.add_child(top)
- var heavy = g.sim.Warfare.arm(u.kind) == "Heavy space"
+ var heavy = g.sim.Warfare.arm(u.kind) in ["Heavy space", "Siege space"]
  var size = (0.86 if heavy else 0.58) * g.cell_scale()
  var up = g.w.tiles[u.at].p
  top.transform = Transform3D(g.pose(up).rotated(up, 0.6 + fposmod(u.uid * 1.7, 1.2)).scaled_local(Vector3.ONE * size), g.place(u.at) + up * high(g, u))
@@ -272,7 +272,7 @@ static func hull(g, u, tone):
  under.position.y = -0.42
  top.add_child(under)
  return top
-static func high(g, u): return (0.6 if g.sim.Warfare.arm(u.kind) == "Heavy space" else 0.42) * g.cell_scale()
+static func high(g, u): return (0.6 if g.sim.Warfare.arm(u.kind) in ["Heavy space", "Siege space"] else 0.42) * g.cell_scale()
 
 static func burn(g, at, size, long, mode, tone):
  var m = MeshInstance3D.new()
@@ -334,7 +334,7 @@ static func lances(g, u, from, to, landed):
  var up = g.w.tiles[to].p
  var a = g.place(from) + g.w.tiles[from].p * high(g, u)
  var b = g.place(to) + up * 0.03 * c
- var heavy = g.sim.Warfare.arm(u.kind) == "Heavy space"
+ var heavy = g.sim.Warfare.arm(u.kind) in ["Heavy space", "Siege space"]
  var tone = [Color("ffc06a"), Color("6fe6ff"), Color("b56bff")][clampi(era(g.sim, u) - 12, 0, 2)]
  for k in (5 if heavy else 3):
   g.get_tree().create_timer(0.13 * k).timeout.connect(func():

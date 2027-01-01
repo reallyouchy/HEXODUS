@@ -16,7 +16,7 @@ const CLASH = 1.35       # when the first shots go
 const END = 4.15         # when the last ship lost breaks up
 ## How far apart the two fight, from the middle, in lengths of a ship as the map draws it.
 const APART = 2.7
-const SWIFT = ["Light", "Scout", "Raider", "Mercenary"]
+const SWIFT = ["Light", "Medium", "Raider"]
 ## The colour of fire in each age: hot metal, clean light, and what lies between the galaxies.
 const FIRE = {"planetary": Color("ffb45a"), "stellar": Color("5fe6ff"), "galactic": Color("b56bff")}
 var view
@@ -207,7 +207,7 @@ func plan():
   if me.get("quiet", false): continue
   var foes = mates(1 - side)
   for e in mates(side):
-   var pace = {"Light": 0.3, "Scout": 0.5, "Raider": 0.42, "Mercenary": 0.4, "Heavy": 0.62, "Siege": 9.0, "Carrier": 0.9, "Support": 1.1, "Ballistic": 9.0}.get(e.role, 0.6)
+   var pace = {"Light": 0.36, "Medium": 0.3, "Raider": 0.42, "Heavy": 0.62, "Siege": 9.0, "Carrier": 0.9, "Support": 1.1, "Ballistic": 9.0}.get(e.role, 0.6)
    if e.has("town"): pace = 0.34
    var at = CLASH + (0.25 if side else 0.0) + rng.randf() * 0.35 + (0.75 if e.role == "Siege" else 0.0)
    while at < END - 0.3:
@@ -325,7 +325,7 @@ func fire(e, q, how):
  var late = 0.16
  var b = where(q, t + late) if not q.dead else q.node.position
  var off = Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.13 * q.size
- if how == "Kill": how = "Heavy" if e.role in ["Light", "Scout", "Carrier", "Support"] or e.has("town") else e.role
+ if how == "Kill": how = "Heavy" if e.role in ["Light", "Medium", "Carrier", "Support"] or e.has("town") else e.role
  match how:
   "Siege": return great(e, q, col)
   "Ballistic":

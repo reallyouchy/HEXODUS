@@ -542,6 +542,7 @@ static func group(sim, k, which):
   "melee": return arm in ["Melee", "Anti-cavalry"]
   "shot": return arm == "Ranged"
   "siege": return row[7] == "Siege"
+  "support": return arm == "Support"
   "mounted": return arm in ["Light cavalry", "Heavy cavalry"] and row[6] not in ["Armor", "Drone"]
   "ships": return row[7] == "Sea"
   "spear": return arm == "Anti-cavalry"

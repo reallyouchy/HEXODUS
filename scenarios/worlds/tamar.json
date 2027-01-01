@@ -195,7 +195,7 @@
      "at": "Jerusalem"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Jerusalem"
     },
     {
@@ -203,7 +203,7 @@
      "at": "Mecca"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Damascus",
      "count": 2
     }
@@ -262,7 +262,7 @@
      "at": "Acre"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Acre",
      "count": 2
     }
@@ -344,7 +344,7 @@
      "at": "Trebizond"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Constantinople"
     },
     {
@@ -352,7 +352,7 @@
      "at": "Thessalonica"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 2
     }
@@ -423,7 +423,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ankara"
     }
    ],
@@ -495,7 +495,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kutaisi"
     }
    ],
@@ -580,7 +580,7 @@
      "at": "Ani"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Tabriz"
     }
    ],
@@ -870,7 +870,7 @@
      "at": "Roskilde"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Roskilde",
      "count": 4
     }
@@ -925,7 +925,7 @@
      "at": "Nidaros"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Nidaros"
     },
     {
@@ -938,7 +938,7 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Nidaros"
     }
    ],
@@ -991,7 +991,7 @@
      "at": "Uppsala"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Uppsala"
     }
    ],
@@ -1235,7 +1235,7 @@
      "at": "Tlemcen"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Tlemcen"
     },
     {
@@ -1243,11 +1243,11 @@
      "at": "Marrakesh"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Seville"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Marrakesh",
      "count": 3
     }
@@ -1307,7 +1307,7 @@
      "at": "Toledo"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Toledo"
     }
    ],
@@ -1365,7 +1365,7 @@
      "at": "Zaragoza"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Zaragoza",
      "count": 2
     }
@@ -1412,7 +1412,7 @@
      "at": "Lisbon"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Lisbon"
     },
     {
@@ -1489,7 +1489,7 @@
      "at": "Palermo"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Palermo",
      "count": 4
     }
@@ -1636,7 +1636,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Bordeaux",
      "count": 2
     },
@@ -1650,7 +1650,7 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "London"
     }
    ],
@@ -1718,7 +1718,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Paris"
     }
    ],
@@ -1754,7 +1754,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Milan",
      "count": 2
     },
@@ -1861,7 +1861,7 @@
      "at": "Bukhara"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Gurganj"
     },
     {
@@ -1986,11 +1986,11 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Fez"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Fez",
      "count": 2
     }
@@ -2598,7 +2598,7 @@
      "at": "Datong"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Dongjing"
     },
     {
@@ -2614,7 +2614,7 @@
      "at": "Huining"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Zhongdu"
     }
    ],
@@ -2684,7 +2684,7 @@
      "at": "Ganzhou"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ganzhou"
     }
    ],
@@ -2808,7 +2808,7 @@
      "at": "Gyeongju"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Gaegyeong"
     }
    ],
@@ -2887,7 +2887,7 @@
      "at": "Kyoto"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kyoto"
     }
    ],
@@ -3086,7 +3086,7 @@
      "at": "Balasagun"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Balasagun"
     },
     {
@@ -3164,7 +3164,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Lahore",
      "count": 2
     }
@@ -3235,7 +3235,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Ajmer"
     }
    ],
@@ -3344,7 +3344,7 @@
      "at": "Devagiri"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Devagiri"
     }
    ],
@@ -3391,7 +3391,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Dvarasamudra"
     },
     {
@@ -3443,7 +3443,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Thanjavur"
     },
     {
@@ -3456,7 +3456,7 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Thanjavur"
     }
    ],
@@ -3521,11 +3521,11 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Lavo"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Angkor",
      "count": 2
     }
@@ -3582,7 +3582,7 @@
      "at": "Vijaya"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Vijaya",
      "count": 5
     }
@@ -3643,7 +3643,7 @@
      "at": "Thang Long"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Thang Long"
     },
     {
@@ -3719,7 +3719,7 @@
      "at": "Pegu"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Pegu"
     }
    ],
@@ -3775,7 +3775,7 @@
      "at": "Kadaram"
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kadaram"
     },
     {
@@ -3788,7 +3788,7 @@
      "count": 3
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Palembang",
      "count": 3
     }
@@ -3837,7 +3837,7 @@
      "count": 2
     },
     {
-     "unit": "Halberdiers",
+     "unit": "Greatswordsmen",
      "at": "Kediri"
     },
     {
@@ -3850,7 +3850,7 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kediri"
     }
    ],
@@ -4041,7 +4041,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Batan Grande",
      "count": 2
     },
@@ -4056,7 +4056,7 @@
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Batan Grande"
     }
    ],

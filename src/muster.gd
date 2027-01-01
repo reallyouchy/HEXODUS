@@ -5,14 +5,14 @@ extends RefCounted
 const Warfare = preload("res://src/warfare.gd")
 
 const HAND = ["Melee", "Anti-cavalry", "Heavy cavalry", "Light cavalry"]
-const NAVY = ["Light naval", "Heavy naval"]
+const NAVY = ["Light naval", "Heavy naval", "Submarine", "Carrier"]
 
 static func domain(sim, k): return sim.UNITS[k][7]
-static func fighter(sim, k): return k not in sim.CIVIL and k != "Scout" and sim.UNITS[k][2] > 0
+static func fighter(sim, k): return k not in sim.CIVIL and Warfare.arm(k) != "Scouts" and not Warfare.mends(k) and sim.UNITS[k][2] > 0
 
 ## What this people has to fight: the troops of its enemies, or at peace those of everyone it can see, as shares of the whole.
 static func rivals(sim, f):
- var seen = {"n": 0, "mounted": 0.0, "armored": 0.0, "shot": 0.0, "foot": 0.0, "ships": 0.0, "air": 0.0, "space": 0.0, "towns": 0}
+ var seen = {"n": 0, "mounted": 0.0, "armored": 0.0, "shot": 0.0, "foot": 0.0, "ships": 0.0, "subs": 0.0, "hulks": 0.0, "air": 0.0, "space": 0.0, "towns": 0}
  for u in sim.units:
   if u.owner == f.id or not fighter(sim, u.kind) or not (u.owner in f.war if f.war else f.vision.has(u.at)): continue
   var arm = Warfare.arm(u.kind)
@@ -21,6 +21,8 @@ static func rivals(sim, f):
   if Warfare.ARMS.get(u.kind, ["", 0])[1] >= 20: seen.armored += 1
   if arm in ["Ranged", "Siege"]: seen.shot += 1
   if arm in ["Melee", "Anti-cavalry"]: seen.foot += 1
+  if arm == "Submarine": seen.subs += 1
+  if arm in ["Heavy naval", "Carrier"]: seen.hulks += 1
   match domain(sim, u.kind):
    "Sea": seen.ships += 1
    "Air": seen.air += 1
@@ -38,6 +40,9 @@ static func answer(sim, k, foe):
  if arm == "Anti-cavalry": v += 0.6 * foe.mounted - 0.1
  if arm in Warfare.MOUNTED: v += 0.3 * foe.shot
  if arm == "Ranged": v += 0.15 * foe.foot
+ # Destroyers for submarines, submarines for the big ships, and a carrier once there is a fleet to go with it.
+ if arm == "Light naval": v += 0.5 * foe.subs
+ if arm == "Submarine": v += 0.4 * foe.hulks
  if k in sim.Strike.FLAK: v += 1.2 * foe.air - 0.25
  # Each company's own trick counts as far as the enemy gives it a chance.
  for r in [["att:/mounted", "mounted"], ["att:/armored", "armored"], ["att:/ships", "ships"], ["att:/air", "air"], ["def:/far", "shot"], ["def:/mounted", "mounted"]]:
@@ -62,6 +67,7 @@ static func worth(sim, f, k, army, foe, top):
  # Cities fall only to troops who fight hand to hand, and a gun line needs someone in front of it.
  elif d[7] == "Land" and sim.storms(k) and army.filter(func(u): return sim.storms(u.kind)).size() * 2 <= army.size(): v *= 1.35
  if d[4] >= 4: v *= 1.05
+ if arm == "Carrier": v *= 1.3 if kin == 0 and army.size() >= 2 else 0.4
  return v
 
 ## The best order for this city, or "" when nothing fits. realm lists the domains to choose among.

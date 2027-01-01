@@ -219,7 +219,7 @@
      "at": "Guangzhou"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Luoyang"
     }
    ],
@@ -404,7 +404,7 @@
      "at": "Gyeongju"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Gyeongju"
     }
    ],
@@ -525,7 +525,7 @@
      "at": "Nara"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Nara"
     }
    ],
@@ -677,7 +677,7 @@
      "at": "Damascus"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Damascus",
      "count": 2
     }
@@ -761,7 +761,7 @@
      "at": "Ujjain"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ujjain"
     }
    ],
@@ -861,7 +861,7 @@
      "at": "Thessalonica"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 5
     }
@@ -1070,7 +1070,7 @@
      "at": "Barcino"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Toledo"
     }
    ],
@@ -1513,7 +1513,7 @@
      "at": "Aswan"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Fustat"
     }
    ],
@@ -1730,7 +1730,7 @@
      "at": "Aksum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Aksum",
      "count": 2
     }

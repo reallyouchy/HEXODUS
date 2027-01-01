@@ -2594,6 +2594,7 @@ func peaceful_target(i):
  var c = sim.city_at(i)
  var q = sim.post_at(i)
  var u = sim.unit_at(i)
+ if u and sim.Warfare.unseen(sim, sim.p, u) or sim.Warfare.mends(actor.kind): return -1
  if c: who = c.owner
  elif q and not q.get("fallen", false): who = q.id
  elif u and u.owner != sim.active: who = u.owner
@@ -4010,11 +4011,13 @@ func rural(k): return k in sim.Works.INFRA and k not in sim.BUILD
 func about(k):
  var text = ""
  if k in sim.UNITS:
-  var d = sim.UNITS[k]
+  var as_ = sim.Instead.stand_in(sim, k, sim.p)
+  var d = sim.UNITS[as_]
   text = "%s\nClass\t%s" % [k, sim.Warfare.arm(k) if sim.Warfare.arm(k) else d[7]]
-  if d[2] > 0: text += "\nStrength\tpower %d   ·   range %d   ·   armor %d%%\nMovement\t%d tiles a turn" % [d[2], d[3], sim.Warfare.ARMS.get(k, ["", 0])[1], d[4]]
+  if d[2] > 0: text += "\nStrength\tpower %d   ·   range %d   ·   armor %d%%\nMovement\t%d tiles a turn" % [d[2], d[3], sim.Warfare.ARMS.get(as_, ["", 0])[1], d[4]]
   else: text += "\nMovement\t%d tiles a turn" % d[4]
   if d[2] > 0 and sim.Warfare.NOTES.has(sim.Warfare.arm(k)): text += "\nIn battle\t" + sim.Warfare.NOTES[sim.Warfare.arm(k)]
+  if as_ != k: text += "\nComes as\t%s, under a name and colors of its own. For gold alone" % as_
   if sim.Gifts.Data.UNITS.has(k): text += "\n%s\t%s" % [sim.Gifts.title(sim.Gifts.Data.UNITS[k]), sim.Gifts.words("UNITS", k)]
   if sim.Siege.craft(k): text += "\nAgainst walls\t" + sim.Siege.craft(k)
   text += counsel(k)
@@ -5834,6 +5837,11 @@ func fleet_halt():
  var s = fleet_now()
  if s: sim.Armada.halt(s)
  realm_done("", "It will stop at " + s.to if s else "", "tap")
+## Rebuilt as what took its place, for gold.
+func fleet_refit():
+ var s = fleet_now()
+ var msg = sim.Armada.refit(sim, sim.p, s) if s else "No craft in hand"
+ realm_done(msg, "Rebuilt as %s" % s.unit.kind if s else "", "tap")
 func fleet_guard():
  var s = fleet_now()
  if s:

@@ -27,7 +27,8 @@ static func book(app):
  for k in sim.NATIONAL: own[k] = sim.NATIONAL[k]
  for row in sim.Clans.STATES: if not own.has(row[5]): own[row[5]] = "the suzerain of " + row[0]
  for k in sim.UNITS:
-  var u = sim.UNITS[k]
+  var as_ = sim.Instead.stand_in(sim, k, sim.p)
+  var u = sim.UNITS[as_]
   var holy = sim.Faiths.UNITS.has(k)
   var where = sim.Lines.of(sim, k) if sim.Lines.of(sim, k) else "Civilians"
   if k in sim.CIVIL: where = "Civilians"
@@ -40,7 +41,8 @@ static func book(app):
   if own.has(k): facts.append(["Belongs to", own[k]])
   var body = sim.Faiths.UNITS[k][0] if holy else ("Soldiers hold the hexes around them. They cannot share a hex with other soldiers, but one civilian may travel with them. Two of a kind join into a larger unit, up to three times." if u[2] > 0 and k not in sim.CIVIL else "Hunters with spears and 150 health. They hunt animals and fight other units, but storm no settlement. They share a hex with a merchant, another civilian or soldiers. As long as one is left who can found a settlement, a people is not lost." if k == "Hunter-gatherer" else "A civilian. It may share a hex with one combat unit, and can be linked to it so that both move together. It never shares one with another civilian.")
   if G.Data.UNITS.has(k): body = "%s: %s.\n%s" % [G.title(G.Data.UNITS[k]), G.words("UNITS", k), body]
-  if sim.Warfare.ARMS.has(k) and u[2] > 0: facts += [["Arm", sim.Warfare.arm(k)], ["Armor", "%d%%" % sim.Warfare.ARMS[k][1]]]
+  if sim.Warfare.ARMS.has(k) and u[2] > 0: facts += [["Arm", sim.Warfare.arm(k)], ["Armor", "%d%%" % sim.Warfare.ARMS[as_][1]]]
+  if as_ != k: facts.append(["Fights as", as_])
   if sim.successor(k)[1] != "" and k not in sim.CIVIL: facts.append(["Retrains as", sim.successor(k)[1]])
   if sim.Warfare.COUNSEL.has(k):
    var say = sim.Warfare.COUNSEL[k]

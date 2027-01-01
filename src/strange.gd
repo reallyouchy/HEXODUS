@@ -4,7 +4,7 @@ extends RefCounted
 const BULK = {}
 const KINDS = ["Crystalline", "Swarm", "Floater", "Cephalid", "Radial", "Rooted", "Fungal", "Myriapod", "Serpent", "Machine", "Shelled", "Colossus", "Saurian", "Strider", "Winged", "Mantid"]
 ## What a people flies for each kind of duty. "Fungal Carrier" is one of theirs, and nobody else's looks like it.
-const DUTIES = ["Scout", "Light", "Raider", "Heavy", "Carrier", "Support", "Siege", "Ballistic"]
+const DUTIES = ["Light", "Medium", "Raider", "Heavy", "Carrier", "Support", "Siege", "Ballistic"]
 const STUFF = {"Strider": "hull", "Winged": "hull", "Cephalid": "hide", "Mantid": "shell", "Saurian": "rock", "Fungal": "hide", "Crystalline": "crystal", "Colossus": "rock", "Radial": "shell", "Myriapod": "shell", "Floater": "hide", "Swarm": "shell", "Machine": "hull", "Rooted": "hide", "Shelled": "shell", "Serpent": "shell"}
 ## How each of them makes a limb: bent and moving, jointed, or a straight blade.
 const SOFT = ["Cephalid", "Floater", "Rooted", "Radial", "Serpent", "Fungal"]
@@ -12,7 +12,7 @@ const JOINT = ["Mantid", "Myriapod", "Strider", "Machine", "Swarm"]
 static func has(k):
  var w = str(k).split(" ")
  return w[0] in KINDS and (w.size() == 1 or w.size() == 2 and w[1] in DUTIES)
-static func duty(role): return role if role in DUTIES else {"Mercenary": "Raider", "Titan": "Siege", "World ship": "Carrier", "Settler": "Carrier"}.get(role, "Heavy")
+static func duty(role): return role if role in DUTIES else {"Titan": "Siege", "Settler": "Carrier"}.get(role, "Heavy")
 
 ## Everything drawn since a mark, stretched and moved: a body made for one duty from the body they all share.
 static func bend(y, from, size, move = Vector3.ZERO):
@@ -58,7 +58,7 @@ static func draw(y, name):
  var base = w[0]
  var glow = y.tone.lightened(0.45)
  match w[1]:
-  "Scout":
+  "Light":
    # Small and long, with feelers out ahead and one great eye.
    bend(y, from, Vector3(0.5, 0.5, 0.72), Vector3(0, 0, 0.08))
    for s in [-1, 1]:
@@ -66,7 +66,7 @@ static func draw(y, name):
     limb(y, base, Vector3(s * 0.05, -0.03, -0.2), Vector3(s * 0.12, -0.12, -0.5), 0.009, -0.02)
    y.orb(Vector3(0, 0.0, -0.36), 0.05, "glass", 16)
    y.orb(Vector3(0, 0.0, -0.385), 0.034, "glow", 12, Vector3.ONE, glow)
-  "Light":
+  "Medium":
    bend(y, from, Vector3(0.62, 0.55, 0.62))
    for s in [-1, 1]:
     limb(y, base, Vector3(s * 0.08, 0, 0.05), Vector3(s * 0.5, 0.07, 0.22), 0.028, 0.05)

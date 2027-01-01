@@ -1,6 +1,6 @@
 extends SceneTree
 ## Every craft, work and ship of another people side by side, for looking at.
-## ONLY="Warp frigate,Probe" keeps to those, for a closer look.
+## ONLY="Star cruiser,Probe" keeps to those, for a closer look.
 ## OUT=/tmp/shots SHOTS=craft,works,aliens xvfb-run -a godot --path . --fixed-fps 60 --script tests/fleet_shots.gd
 var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["craft", "works", "aliens"]

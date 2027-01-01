@@ -1381,7 +1381,7 @@
      "at": "Lisbon"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Lisbon",
      "count": 2
     },
@@ -1806,7 +1806,7 @@
      "at": "Athens"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Athens"
     },
     {
@@ -2306,7 +2306,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Muscat",
      "count": 2
     },
@@ -3208,7 +3208,7 @@
      "at": "Benguela"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Luanda"
     }
    ],
@@ -4387,7 +4387,7 @@
      "at": "Buenos Aires"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Buenos Aires"
     }
    ],
@@ -4455,7 +4455,7 @@
      "at": "Concepcion"
     },
     {
-     "unit": "Caravel",
+     "unit": "Caravela redonda",
      "at": "Santiago",
      "count": 2
     },

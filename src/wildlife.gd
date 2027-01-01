@@ -116,7 +116,7 @@ static func brunt(sim, u, b):
 
 static func strike(sim, u, b):
  var spec = sim.UNITS[u.kind]
- if spec[2] == 0: return "%s cannot fight %s" % [u.get("person", u.kind), KINDS[b.kind][8]]
+ if spec[2] == 0 or sim.Warfare.mends(u.kind): return "%s cannot fight %s" % [u.get("person", u.kind), KINDS[b.kind][8]]
  if sim.Warfare.boatbound(sim, u): return sim.Warfare.BOATBOUND
  if sim.world.near(u.at, b.at) > spec[3] + 0.44: return "Target outside attack range"
  if u.mp <= 0: return "Rest until next turn"

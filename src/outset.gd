@@ -136,7 +136,7 @@ static func people(sim, f, far, age):
   var scale = sim.Armada.ORDER[j]
   # The home system belongs to everyone who lives in it, so each people has its own yards there.
   b[seats[scale]] = b.get(seats[scale], []) + HOME_WORKS[scale]
-  for k in [["Orbital interceptor", "Orbital fleet"], ["Escort corvette", "Warp frigate"], ["Rift scout", "Phase skirmisher"]][j]: ship(sim, f, k, scale, seats[scale])
+  for k in [["Orbital interceptor", "Orbital fleet"], ["Escort corvette", "Star cruiser"], ["Rift cutter", "Phase skirmisher"]][j]: ship(sim, f, k, scale, seats[scale])
  for m in sim.system.bodies.slice(0, 5): f.space.probed[m.name] = true
 
 static func ship(sim, f, k, scale, at): sim.Realms.raise(sim, f, {"kind": k, "place": at, "since": sim.turn, "due": sim.turn, "scale": scale})

@@ -259,7 +259,7 @@ func run():
 		await shot("web_works", 60)
 		var hub = sim.system.bodies[2].name
 		for k in ["World gate", "Freeport", "Deflector array", "Fleet academy"]: D.raise(sim, p, hub, k)
-		for k in ["Survey cutter", "Drone carrier", "Rail destroyer", "Boarding sloop"]: D.spawn(app, 0, k, "planetary", hub)
+		for k in ["Patrol cutter", "Drone carrier", "Rail destroyer", "Boarding sloop"]: D.spawn(app, 0, k, "planetary", hub)
 		app.open_solar()
 		app.fly_to("planetary", hub)
 		app.orrery.distance = 2.2

@@ -4,29 +4,24 @@ extends RefCounted
 
 ## Laid out as units are on the ground: discovery, work, power, range, moves, material, look, domain, then the age and what it is for.
 const CRAFT = {
-"Mass driver barge": ["Megastructural Engineering", 118, 88, 9, 4, "Components", "monitor", "Space", "planetary", "Siege. Strikes from another world without being struck back"],
-"Pathfinder": ["Interstellar Propulsion", 70, 20, 5, 14, "Components", "skirmisher", "Space", "stellar", "Scout. Surveys every star it stops at"],
+"Patrol cutter": ["Global Positioning", 58, 56, 4, 13, "Components", "corvette", "Space", "planetary", "Light. Fast and cheap. Runs down raiders and carriers"],
+"Pathfinder": ["Interstellar Propulsion", 78, 62, 5, 14, "Components", "skirmisher", "Space", "stellar", "Light. Fast and cheap. Runs down raiders and carriers"],
+"Rift cutter": ["Black Hole Singularity", 130, 75, 6, 15, "Components", "corvette", "Space", "galactic", "Light. Fast and cheap. Runs down raiders and carriers"],
+"Rail destroyer": ["Megastructural Engineering", 124, 96, 9, 5, "Components", "warship", "Space", "planetary", "Siege. Strikes from another world without being struck back"],
 "Interstellar settler": ["Engineered Biospheres", 130, 0, 0, 6, "Components", "liner", "Space", "stellar", "Settles a star system with a world that can live, and brings twice the people"],
-"Rift scout": ["Black Hole Singularity", 140, 44, 6, 14, "Components", "corvette", "Space", "galactic", "Scout. Charts every galaxy it stops at"],
 "Intergalactic settler": ["Black Hole Singularity", 230, 0, 0, 7, "Components", "liner", "Space", "galactic", "Settles a whole galaxy"],
-"Void dreadnought": ["Dark Energy", 320, 196, 10, 6, "Components", "warship", "Space", "galactic", "Siege. Breaks whatever holds a galaxy, from the next one over"],
-"Survey cutter": ["Global Positioning", 56, 14, 4, 13, "Components", "corvette", "Space", "planetary", "Scout. Finds half as much again in every place it is first to reach"],
 "Repair tender": ["Reusable Heavy-Lift Spacecraft", 84, 0, 0, 7, "Components", "liner", "Space", "planetary", "Support. Mends every craft beside it by 20 HP a turn"],
 "Boarding sloop": ["Reusable Heavy-Lift Spacecraft", 96, 72, 4, 10, "Components", "skirmisher", "Space", "planetary", "Raider. Takes a beaten ship as a prize instead of destroying it"],
-"Rail destroyer": ["Megastructural Engineering", 128, 102, 6, 6, "Components", "warship", "Space", "planetary", "Heavy. Slow, heavy and hard to shift"],
 "Drone carrier": ["Quantum Computing", 150, 90, 10, 5, "Components", "carrier", "Space", "planetary", "Carrier. Its drones reach the next world and take no harm there"],
 "Void raider": ["Interstellar Propulsion", 118, 88, 5, 13, "Components", "skirmisher", "Space", "stellar", "Raider. Takes a beaten ship as a prize instead of destroying it"],
 "Fleet tender": ["Interstellar Propulsion", 120, 0, 0, 9, "Components", "liner", "Space", "stellar", "Support. Mends every craft beside it by 20 HP a turn"],
-"Lance cruiser": ["Stellar Engineering Science", 176, 134, 7, 7, "Components", "warship", "Space", "stellar", "Heavy. One beam the length of the ship"],
 "Star carrier": ["Superintelligent Systems", 196, 120, 12, 6, "Components", "carrier", "Space", "stellar", "Carrier. Its wings strike at the next star and take no harm there"],
-"Filament runner": ["Space Navigation", 170, 112, 6, 15, "Components", "corvette", "Space", "galactic", "Light. Outruns everything between the galaxies"],
 "Hush warden": ["Dark Energy", 200, 60, 4, 9, "Components", "liner", "Space", "galactic", "Support. Mends craft beside it, and drives the Hush from a cluster it stands in"],
 "Rift carrier": ["Superintelligent Systems", 290, 166, 14, 7, "Components", "carrier", "Space", "galactic", "Carrier. Opens doors for its wings beside a galaxy far away"],
-"World ship": ["Universal Law", 420, 260, 9, 4, "Components", "world", "Space", "galactic", "Heavy. A moon with engines. Craft beside it mend as if in a shipyard"],
-# Hired ships: gold down, gold every turn, and no yard to wait for.
-"Belt privateer": ["Reusable Heavy-Lift Spacecraft", 90, 84, 5, 9, "Components", "skirmisher", "Space", "planetary", "Mercenary. Hired for 60 gold in any settlement of yours and ready next turn. Costs 3 gold a turn, and leaves when you cannot pay"],
-"Star corsair": ["Interstellar Propulsion", 130, 114, 5, 12, "Components", "skirmisher", "Space", "stellar", "Mercenary. Hired for 130 gold in any settlement of yours and ready next turn. Costs 6 gold a turn, and leaves when you cannot pay"],
-"Void condottiere": ["Black Hole Singularity", 240, 172, 6, 10, "Components", "warship", "Space", "galactic", "Mercenary. Hired for 260 gold in any settlement of yours and ready next turn. Costs 10 gold a turn, and leaves when you cannot pay"],
+# Hired ships: gold down, gold every turn, and no yard to wait for. Each is its age's raider under other colors.
+"Belt privateer": ["Reusable Heavy-Lift Spacecraft", 96, 72, 4, 10, "Components", "skirmisher", "Space", "planetary", "A raider for hire: 60 gold in any settlement of yours and ready next turn. Costs 3 gold a turn, and leaves when you cannot pay"],
+"Star corsair": ["Interstellar Propulsion", 118, 88, 5, 13, "Components", "skirmisher", "Space", "stellar", "A raider for hire: 130 gold in any settlement of yours and ready next turn. Costs 6 gold a turn, and leaves when you cannot pay"],
+"Void condottiere": ["Big Bang Singularity", 184, 122, 7, 12, "Components", "skirmisher", "Space", "galactic", "A raider for hire: 260 gold in any settlement of yours and ready next turn. Costs 10 gold a turn, and leaves when you cannot pay"],
 # Ballistics: one flight, one blow, and nothing left to shoot back at.
 "Rail missile": ["Reusable Heavy-Lift Spacecraft", 40, 130, 14, 8, "Components", "missile", "Space", "planetary", "Ballistic. Strikes once, from here or from the next world, takes no harm and is spent"],
 "Nova torpedo": ["Interstellar Propulsion", 45, 205, 16, 11, "Components", "missile", "Space", "stellar", "Ballistic. Strikes once, from here or from the next star, takes no harm and is spent"],
@@ -48,37 +43,81 @@ const STATIONS = {"planetary": "Orbital station", "stellar": "Interstellar stati
 const TRADERS = {"planetary": "Merchant", "stellar": "Interstellar merchant", "galactic": "Intergalactic merchant"}
 const SETTLERS = {"planetary": "Settler", "stellar": "Interstellar settler", "galactic": "Intergalactic settler"}
 ## Craft that had other names before 0.49.
-const RENAMED = {"Space station": "Interstellar station", "Deep station": "Intergalactic station", "Colony ark": "Interstellar settler", "Galaxy seeder": "Intergalactic settler"}
+const RENAMED = {"Space station": "Interstellar station", "Deep station": "Intergalactic station", "Colony ark": "Interstellar settler", "Galaxy seeder": "Intergalactic settler",
+ "Survey cutter": "Patrol cutter", "Rift scout": "Rift cutter", "Mass driver barge": "Rail destroyer", "Warp frigate": "Star cruiser", "Lance cruiser": "Star cruiser", "Battle station": "Star cruiser", "World ship": "Heavy line ship"}
 static func probe(s): return s.unit.kind in PROBES.values()
 static func station(s): return s.unit.kind in STATIONS.values()
 ## Civilian craft carry no guns and are listed apart from combat units.
 static func civilian(sim, k): return k in TRADERS.values() or k in SETTLERS.values() or k in PROBES.values() or k in STATIONS.values() or not weapon(sim, k) and spec(sim, k)[2] <= 0
-## What each craft is for, as arms are on the ground, and which it has the better of.
-const ROLES = {"Survey cutter": "Scout", "Pathfinder": "Scout", "Rift scout": "Scout", "Orbital interceptor": "Light", "Escort corvette": "Light", "Filament runner": "Light", "Phase skirmisher": "Raider", "Boarding sloop": "Raider", "Void raider": "Raider",
- "Orbital fleet": "Heavy", "Rail destroyer": "Heavy", "Warp frigate": "Heavy", "Star cruiser": "Heavy", "Lance cruiser": "Heavy", "Heavy line ship": "Heavy", "World ship": "Heavy", "Battle station": "Heavy", "Mass driver barge": "Siege", "Siege monitor": "Siege", "Void dreadnought": "Siege",
- "Drone carrier": "Carrier", "Star carrier": "Carrier", "Rift carrier": "Carrier", "Repair tender": "Support", "Fleet tender": "Support", "Hush warden": "Support",
- "Belt privateer": "Mercenary", "Star corsair": "Mercenary", "Void condottiere": "Mercenary", "Rail missile": "Ballistic", "Nova torpedo": "Ballistic", "Void torpedo": "Ballistic"}
-const BEATS = {"Light": ["Raider", "Carrier"], "Raider": ["Siege", "Support", "Scout"], "Heavy": ["Light", "Raider", "Mercenary"], "Carrier": ["Heavy", "Siege"], "Siege": ["Heavy"], "Mercenary": ["Carrier", "Support", "Scout"], "Ballistic": ["Heavy", "Siege"]}
+## Every kind of craft, and the one each age flies: the newer takes the place of the older the moment it is known, on every
+## map, for it does all that the older one did and goes farther.
+const CLASSES = {
+"Probe": ["Probe", "Star probe", "Void probe"], "Station": ["Orbital station", "Interstellar station", "Intergalactic station"],
+"Settler": ["Settler", "Interstellar settler", "Intergalactic settler"], "Merchant": ["Merchant", "Interstellar merchant", "Intergalactic merchant"],
+"Light": ["Patrol cutter", "Pathfinder", "Rift cutter"], "Medium": ["Orbital interceptor", "Escort corvette", "Filament runner"], "Heavy": ["Orbital fleet", "Star cruiser", "Heavy line ship"],
+"Raider": ["Boarding sloop", "Void raider", "Phase skirmisher"], "Siege": ["Rail destroyer", "Siege monitor", "Void dreadnought"], "Carrier": ["Drone carrier", "Star carrier", "Rift carrier"],
+"Support": ["Repair tender", "Fleet tender", "Hush warden"], "Mercenary": ["Belt privateer", "Star corsair", "Void condottiere"], "Ballistic": ["Rail missile", "Nova torpedo", "Void torpedo"]}
+const FIGHTING = ["Light", "Medium", "Heavy", "Raider", "Siege", "Carrier", "Support", "Ballistic"]
+static var classed = {}
+static func class_of(k):
+ if classed.is_empty(): for c in CLASSES: for x in CLASSES[c]: classed[x] = c
+ return classed.get(k, "")
+## The best craft of a class that this people can build and that can be used on a map of this scale, or "".
+static func newest(sim, f, c, scale = "planetary"):
+ var out = ""
+ for i in range(ORDER.find(scale), 3):
+  var k = CLASSES[c][i]
+  if k in ["Merchant", "Settler"] or sim.has(spec(sim, k)[0], f): out = k
+ return out
+## What took this craft's place for these people, or "".
+static func heir(sim, f, k):
+ var c = class_of(k)
+ if c == "": return ""
+ var n = newest(sim, f, c, ORDER[CLASSES[c].find(k)])
+ return n if n != k else ""
+## A craft at a place of its own can be rebuilt as what took its place, for gold.
+static func refit_price(sim, f, s): return sim.Money.dear(f, maxi(20, int(1.2 * spec(sim, heir(sim, f, s.unit.kind))[1] - 0.5 * spec(sim, s.unit.kind)[1])))
+static func refit_check(sim, f, s):
+ var k = heir(sim, f, s.unit.kind)
+ if k == "" or k in TRADERS.values() or HIRE.has(k): return "Nothing newer to rebuild it as"
+ if s.to: return "Still under way"
+ if not (sim.Realms.home(sim, s.at) or sim.Townships.lived(sim, f, s.scale, s.at) or sim.Realms.station_at(f, s.at)): return "Only in a settlement of yours"
+ if f.stock.get("Gold", 0) < refit_price(sim, f, s): return "Needs %d gold" % refit_price(sim, f, s)
+ return ""
+static func refit(sim, f, s):
+ var why = refit_check(sim, f, s)
+ if why: return why
+ f.stock.Gold -= refit_price(sim, f, s)
+ var was = sim.unit_name(s.unit)
+ s.unit.kind = heir(sim, f, s.unit.kind)
+ s.berth = sim.turn
+ sim.log_event(f.id, "%s rebuilt as %s" % [was, s.unit.kind])
+ return ""
+
+## Which class has the better of which, as arms do on the ground. Hired ships are raiders like any other.
+const BEATS = {"Light": ["Raider", "Carrier"], "Medium": ["Light", "Support"], "Heavy": ["Medium", "Light", "Raider"], "Raider": ["Siege", "Support"], "Carrier": ["Heavy", "Siege"], "Siege": ["Heavy"], "Ballistic": ["Heavy", "Siege"]}
 ## How each class fights, in the words the ground uses.
-const WAYS = {"Light": "ranged: strikes and takes no harm in return", "Heavy": "melee: closes in, and both sides bleed", "Scout": "surveys where it stops", "Siege": "strikes the next place over without being struck back", "Raider": "takes a beaten ship as a prize", "Carrier": "strikes the next place over with its wings", "Support": "mends the craft beside it", "Mercenary": "hired for gold, paid every turn", "Ballistic": "one strike from afar, then spent"}
+const WAYS = {"Light": "fast and cheap: runs down raiders and carriers", "Medium": "ranged: strikes and takes no harm in return", "Heavy": "melee: closes in, and both sides bleed", "Siege": "strikes the next place over without being struck back", "Raider": "takes a beaten ship as a prize", "Carrier": "strikes the next place over with its wings", "Support": "mends the craft beside it", "Ballistic": "strikes once and is spent"}
 ## Gold to hire, and gold every turn after that.
 const HIRE = {"Belt privateer": [60, 3], "Star corsair": [130, 6], "Void condottiere": [260, 10]}
-## "Light (ranged)" and the like, for lists and cards.
+## "Medium (ranged)" and the like, for lists and cards.
 static func trade(k):
  var r = role(k)
- return r + {"Light": " (ranged)", "Heavy": " (melee)"}.get(r, "")
+ return r + (" for hire" if HIRE.has(k) else {"Medium": " (ranged)", "Heavy": " (melee)"}.get(r, ""))
 ## Whether nothing can hit back at what it strikes, and how much of its strength a blow carries.
-static func clear(s, far): return far or role(s.unit.kind) in ["Light", "Ballistic"]
-static func weight(s, far): return 1.0 if role(s.unit.kind) == "Ballistic" else (0.7 if far else (0.8 if role(s.unit.kind) == "Light" else 1.0))
+static func clear(s, far): return far or role(s.unit.kind) in ["Medium", "Ballistic"]
+static func weight(s, far): return 1.0 if role(s.unit.kind) == "Ballistic" else (0.7 if far else (0.8 if role(s.unit.kind) == "Medium" else 1.0))
 ## The strength something defends with. A missile on its rack is hardly any help.
 static func stand(sim, g, x): return sim.Realms.might(sim, g, x) * (0.15 if role(x.unit.kind) == "Ballistic" else 1.0)
-static func role(k): return ROLES.get(k, "")
+static func role(k):
+ var c = class_of(k)
+ return "Raider" if c == "Mercenary" else (c if c in FIGHTING else "")
 ## How much harder one kind of craft hits another than its strength says.
 static func edge(a, b): return 1.35 if role(b) in BEATS.get(role(a), []) else 1.0
-## What tenders and world ships beside it mend in a turn.
+## What tenders beside it mend in a turn.
 static func tended(sim, f, s):
  var n = 0
- for x in sim.Realms.fleet_at(f, s.scale, s.at): if x != s: n = maxi(n, 25 if x.unit.kind == "World ship" else (20 if role(x.unit.kind) == "Support" else 0))
+ for x in sim.Realms.fleet_at(f, s.scale, s.at): if x != s: n = maxi(n, 20 if role(x.unit.kind) == "Support" else 0)
  for q in sim.posts: if q.get("star", "") == s.at and q.type == "Envoy" and q.get("overlord", -1) == f.id and not q.get("fallen", false): n = maxi(n, 20)
  return n
 ## Where gates of yours stand on a map, for the craft that step between them.
@@ -86,7 +125,7 @@ static func gates(sim, f, scale):
  var k = sim.Realms.GATES[scale]
  return f.realm.built.keys().filter(func(p): return k in f.realm.built[p] and not sim.Realms.still(sim, f, p)) if f.has("realm") and f.realm.has("raid") else []
 ## Which age the craft known from the ground belong to.
-const AGES = {"Orbital fleet": "planetary", "Orbital interceptor": "planetary", "Warp frigate": "stellar", "Escort corvette": "stellar", "Star cruiser": "stellar", "Siege monitor": "stellar", "Battle station": "stellar", "Phase skirmisher": "galactic", "Heavy line ship": "galactic"}
+const AGES = {"Orbital fleet": "planetary", "Orbital interceptor": "planetary", "Escort corvette": "stellar", "Star cruiser": "stellar", "Siege monitor": "stellar", "Phase skirmisher": "galactic", "Filament runner": "galactic", "Void dreadnought": "galactic", "Heavy line ship": "galactic"}
 const ORDER = ["planetary", "stellar", "galactic"]
 const YARD = {"planetary": "Orbital shipyard", "stellar": "Stellar shipyard", "galactic": "Galactic shipyard"}
 ## Works that shoot back, by age.
@@ -108,10 +147,13 @@ static func settler(s): return s.unit.kind in SETTLERS.values()
 static func warship(sim, s): return spec(sim, s.unit.kind)[2] > 0 and role(s.unit.kind) != "Ballistic"
 static func label(sim, k): return {"Merchant": "Planetary merchant", "Settler": "Planetary settler"}.get(k, sim.title(k))
 
-## Everything a yard of this age can lay down. The merchant and the settler go up from any place where your people live.
+## Everything that can be laid down on a map of this scale: of each class the newest these people know. The ground's own
+## merchant and settler go up from any place where your people live, until something better crosses the sky.
 static func roster(sim, f, scale):
- var out = ["Merchant", "Settler"] if scale == "planetary" else []
- for k in AGES.keys() + CRAFT.keys(): if (AGES.has(k) or CRAFT.has(k)) and age(sim, k) == scale and sim.has(spec(sim, k)[0], f) and k not in out: out.append(k)
+ var out = []
+ for c in CLASSES:
+  var k = newest(sim, f, c, scale)
+  if k and k not in out: out.append(k)
  out.sort_custom(func(a, b): return spec(sim, a)[1] < spec(sim, b)[1])
  return out
 static func arsenal(sim, scale): return sim.Doom.ARMS.keys().filter(func(k): return sim.Doom.ARMS[k][0] == scale)
@@ -313,12 +355,8 @@ static func arrive(sim, f, s):
  s.at = s.to
  s.to = ""
  match s.scale:
-  # Only scouts survey where they stop. Everything else needs a probe to have looked first.
-  "planetary": if role(s.unit.kind) == "Scout": f.space.probed[s.at] = true
-  "stellar": if role(s.unit.kind) == "Scout": f.stars.probed[s.at] = true
-  _:
-   if not f.stars.has("charted"): f.stars.charted = {}
-   if role(s.unit.kind) == "Scout" and R.kind(sim, "galactic", s.at) == "Galaxy" and not f.stars.charted.has(s.at) and s.at != "Home galaxy": f.stars.charted[s.at] = sim.turn
+  # Nothing but a probe surveys a place.
+  "galactic": if not f.stars.has("charted"): f.stars.charted = {}
  if s.scale == "galactic" and s.unit.kind == "Hush warden" and R.node_of(sim, s.at) in R.state(f).hush:
   R.state(f).hush.erase(R.node_of(sim, s.at))
   sim.log_event(f.id, "The Hush draws back from %s" % s.at)
@@ -648,4 +686,6 @@ static func think(sim, f):
   # Not always the same hull, so that a fleet has an answer to more than one kind of enemy.
   var k = kinds[-1 - (sim.turn + f.id) % mini(3, kinds.size())] if kinds else ""
   if k and R.dues(sim, f, k, hub) == "": R.ship(sim, f, k, hub, "stellar")
- elif not ours.any(settler) and sim.has("Engineered Biospheres", f) and R.dues(sim, f, "Interstellar settler", hub) == "": R.ship(sim, f, "Interstellar settler", hub, "stellar")
+ elif not ours.any(settler):
+  var ark = newest(sim, f, "Settler", "stellar")
+  if ark and R.dues(sim, f, ark, hub) == "": R.ship(sim, f, ark, hub, "stellar")

@@ -533,6 +533,8 @@ func find_successor(k):
 func obsolete(k, f = null):
  var last = last_age(k)
  if last >= 0: return (f if f else p).age > last and not Scenario.wants(self, k)
+ if k in UNITS and UNITS[k][7] == "Space": return Armada.heir(self, f if f else p, k) != ""
+ if k in UNITS and not OBSOLETE.has(k): return not Instead.for_hire(self, k) and Lines.heir(self, k, f) != ""
  var by = successor(k)[0]
  return by != "" and has(by, f)
 
@@ -545,15 +547,19 @@ func mendable(k, id): return not LAST_AGE.has(k) and world.tiles[id].get("broken
 func until(k):
  var last = last_age(k)
  return ["the end of the %s Age" % AGES[last], ""] if last >= 0 else successor(k)
+## What a unit of this people would be retrained as today: the newest of its line, whatever lies between.
+func heir(k, f = null):
+ if k in UNITS and UNITS[k][7] == "Space": return Lines.heir(self, k, f)
+ return "" if k not in UNITS or k in CIVIL or not obsolete(k, f) else (successor(k)[1] if OBSOLETE.has(k) else Lines.heir(self, k, f))
 ## The structures that go out of use with a technology.
 func ends(name): return OBSOLETE.keys().filter(func(k): return OBSOLETE[k][0] == name and k not in UNITS)
 
 func upgrade_price(u):
- var next = successor(u.kind)[1]
+ var next = heir(u.kind, players[u.owner])
  return maxi(8, 2 * (item_cost(next) - item_cost(u.kind) / 2)) * int(pow(2, u.get("force", 1) - 1)) if next else 0
 func upgrade_check(u):
- var next = successor(u.kind)[1]
- if not next or not obsolete(u.kind) or not has(UNITS[next][0]): return "Nothing newer to train them as"
+ var next = heir(u.kind)
+ if not next or not has(UNITS[next][0]): return "Nothing newer to train them as"
  if world.tiles[u.at].owner != u.owner: return "Return to your own territory first"
  if not has("Currency"): return "Requires Currency"
  if p.stock.Gold < upgrade_price(u): return "Costs %d gold" % upgrade_price(u)
@@ -562,7 +568,7 @@ func upgrade(u):
  var why = upgrade_check(u)
  if why: return why
  p.stock.Gold -= upgrade_price(u)
- var next = successor(u.kind)[1]
+ var next = heir(u.kind)
  log_event(p.id, "%s retrained as %s" % [unit_name(u), next])
  u.kind = next
  u.mp = 0
@@ -1173,7 +1179,7 @@ func city_at(id):
 func unit_at(id, owner = -1):
  var found_one = null
  for u in units:
-  if u.at != id or owner >= 0 and owner != u.owner: continue
+  if u.at != id or owner >= 0 and owner != u.owner or u.get("aboard", -1) >= 0: continue
   if UNITS[u.kind][2] > 0 and u.kind not in CIVIL: return u
   if found_one == null or civilian(found_one): found_one = u
  return found_one
@@ -1514,6 +1520,7 @@ func pave():
 func spawn(i, k, at):
  uid += 1
  var u = {"owner": i, "kind": k, "at": at, "hp": 100, "mp": moves(i, k), "xp": 0, "rank": 0, "force": 1, "supply": -1, "defend": false, "uid": uid, "road": false}
+ Instead.enlist(self, u, k)
  units.append(u)
  u.hp = full_hp(u)
  return u
@@ -2630,7 +2637,12 @@ func earn(c, worked = null):
 
 ## Troops and buildings that belong to one people alone.
 ## Troops that belong to one people under any of its leaders, beside the leader's own.
-const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium", "Hussars": "Hungary"}
+const NATIONAL = {"Legion": "Rome", "Cataphract": "Byzantium"}
+## The name an older campaign's unit goes by today. Two ships that belonged to one people are common now, and that people's
+## own goes on under a name of its own.
+func now_called(k, owner):
+ if owner >= 0 and owner < players.size() and CIVS[players[owner].civ][4] in ["Paralos", "Caravela redonda"] and k == {"Paralos": "Trireme", "Caravela redonda": "Caravel"}[CIVS[players[owner].civ][4]]: return CIVS[players[owner].civ][4]
+ return Lines.GONE.get(k, k)
 func unique_unit(k): return  NATIONAL.has(k) or CIVS.any(func(x): return x[4] == k)
 var own_orders = {}
 ## Settlers and hunter-gatherers that a place could make if more people lived there. The list shows them grey.
@@ -2676,8 +2688,8 @@ func allowed(k, c):
  if k == "Sacred site" and not faithful(c): return false
  if k == "Missionary" and not p.faith: return false
  if Faiths.UNITS.has(k) and k != p.get("holy", ""): return false
- if k == "Atomic bomb" and not troops(p.id).any(func(u): return u.kind == "Bomber"): return false
- if k == "Nuclear missile" and not (troops(p.id).any(func(u): return u.kind == "Submarine" or u.kind in Strike.CARRIERS[k]) or territory(c).any(func(i): return world.tiles[i].improvement == "Missile silo" and world.tiles[i].owner == p.id)): return false
+ if k == "Atomic bomb" and not troops(p.id).any(func(u): return u.kind in Strike.CARRIERS[k]): return false
+ if k == "Nuclear missile" and not (troops(p.id).any(func(u): return Warfare.arm(u.kind) == "Submarine" or u.kind in Strike.CARRIERS[k]) or territory(c).any(func(i): return world.tiles[i].improvement == "Missile silo" and world.tiles[i].owner == p.id)): return false
  if k in UNITS and UNITS[k][7] == "Sea" and shore(c) < 0: return false
  if airborne(k) and not airfield(c): return false
  if Works.building_check(self, c, k): return false
@@ -3821,7 +3833,7 @@ func label_city(at):
 
 func unit_name(u):
  var size = Siege.size_word(u)
- return u.get("name",u.get("person",u.kind+(" "+size if size else "")))
+ return u.get("name",u.get("person",u.get("company",u.kind)+(" "+size if size else "")))
 
 ## Send a unit home for good.
 func disband(u):
@@ -3920,7 +3932,7 @@ func move_cost(u, a, b):
 
 ## Whether going to a tile means a fight: game in sight, or anyone this people is at war with.
 func fights_at(u, id):
- if UNITS[u.kind][2] <= 0 or id < 0 or Warfare.boatbound(self, u): return false
+ if UNITS[u.kind][2] <= 0 or Warfare.mends(u.kind) or id < 0 or Warfare.boatbound(self, u): return false
  if id in p.vision and beast_at(id): return true
  if civilian(u): return false
  if prey(u, id): return true
@@ -3936,7 +3948,7 @@ func within(u):
  var out = {}
  if u.mp <= 0 or UNITS[u.kind][7] in ["Air", "Missile"]: return out
  var blocked = {}
- for other in units: if other.owner != u.owner and other.at in p.vision: blocked[other.at] = true
+ for other in units: if other.owner != u.owner and other.at in p.vision and not Warfare.unseen(self, p, other): blocked[other.at] = true
  for town in cities: if town.owner != u.owner: blocked[town.at] = true
  # People without weapons walk into a free town as guests.
  for q in posts: if not q.get("fallen", false) and u.kind not in CIVIL: blocked[q.at] = true
@@ -4396,7 +4408,7 @@ func pillage(u):
 ## The enemy unit or city on a tile that this unit could strike right now, or null. Missiles and aircraft reach
 ## any city on the map you know; everything else must be in sight.
 func prey(u, id):
- if UNITS[u.kind][2] == 0 or u.mp <= 0 or civilian(u): return null
+ if UNITS[u.kind][2] == 0 or Warfare.mends(u.kind) or u.mp <= 0 or civilian(u): return null
  if Strike.flies(self, u): return Strike.enemy_at(self, u, id) if Strike.check(self, u, id) == "" else null
  if world.near(u.at, id) > Warfare.reach(self, u) + 0.44 or id not in p.vision or walled_off(u, id): return null
  var c = city_at(id)
@@ -4404,7 +4416,7 @@ func prey(u, id):
  var soft = null
  if c and c.owner != u.owner: return c if c.owner in p.war and u.kind not in CIVIL else null
  for v in units:
-  if v.at != id or not Intrigue.fair(self, u, v) or Strike.flies(self, v): continue
+  if v.at != id or not Intrigue.fair(self, u, v) or Strike.flies(self, v) or Warfare.unseen(self, p, v): continue
   if not civilian(v): return v
   soft = v
  if soft: return soft
@@ -4414,14 +4426,18 @@ func prey(u, id):
 
 ## Aircraft and missiles do not walk. They fly between friendly cities up to twice their striking range away.
 func bases(u):
- if not Strike.flies(self, u) or u.mp <= 0 or u.get("aboard", -1) >= 0: return []
+ if not Strike.flies(self, u) or u.mp <= 0 or UNITS[u.kind][7] != "Air" and u.get("aboard", -1) >= 0: return []
  var far = maxi(8, UNITS[u.kind][3]) * 2 + 0.44
- return cities.filter(func(c): return c.at != u.at and (c.owner == u.owner or c.owner in p.allies) and world.near(u.at, c.at) <= far).map(func(c): return c.at)
+ # A carrier with room on its deck is as good a field as any.
+ var decks = Strike.decks(self, u).filter(func(v): return world.near(u.at, v.at) <= far).map(func(v): return v.at)
+ return decks + cities.filter(func(c): return c.at != u.at and (c.owner == u.owner or c.owner in p.allies) and world.near(u.at, c.at) <= far).map(func(c): return c.at)
 
 func rebase(u, id):
  if u.mp <= 0: return "Rest until next turn"
  if id not in bases(u): return "Choose a friendly city within %d tiles" % (maxi(8, UNITS[u.kind][3]) * 2)
  u.at = id
+ u.erase("aboard")
+ if city_at(id) == null: for v in Strike.decks(self, u): if v.at == id: u.aboard = v.uid
  u.mp = 0
  u.defend = false
  u.patrol = -1
@@ -4490,6 +4506,7 @@ func attack(u, target, is_city):
  var victim = target.owner if not post and not Intrigue.hired(target) else -1
  var mode = UNITS[u.kind][7]
  var dist = world.near(u.at, target.at)
+ if Warfare.mends(u.kind): return "They mend the wounded. They never attack"
  if Warfare.boatbound(self, u): return Warfare.BOATBOUND
  if UNITS[u.kind][2] == 0 or dist > Warfare.reach(self, u) + 0.44: return "Target outside attack range"
  if u.mp <= 0: return "Rest until next turn"
@@ -4501,6 +4518,8 @@ func attack(u, target, is_city):
   act("battle")
   return Clans.assault(self, u, post)
  u.mp = int(Creeds.again(self, u))
+ # A submarine that strikes shows where it is until its people's next turn is over.
+ if Warfare.arm(u.kind) == "Submarine": u.struck_at = turn
  if not is_city and civilian(target) and UNITS[target.kind][2] == 0 and dist < 1.5 and mode in ["Land", "Armor", "Siege", "Sea"]:
   var ground = u.at
   var robbed = target.has("trade")
@@ -5150,6 +5169,32 @@ func exodus_missing(f):
  return ", ".join(miss)
 
 ## AI star travel: probes to the nearest unsurveyed systems, colonies to habitable ones, then a wormhole expedition.
+## Aircraft for a computer people: two at home, and as many more as its carriers have room for.
+func wing_wanted(c):
+ var wings = troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Air")
+ var room = 2
+ for v in troops(p.id): room += Strike.deck(self, v.kind)
+ if wings.size() >= room: return ""
+ var fighters = wings.filter(func(u): return Warfare.arm(u.kind) == "Light aircraft").size()
+ for line in (["Light aircraft", "Heavy aircraft"] if fighters * 2 <= wings.size() else ["Heavy aircraft", "Light aircraft"]):
+  var k = Lines.newest(self, line, c)
+  if k and ai_able(c, k): return k
+ return ""
+
+## Those who mend walk behind the company that needs them most, and stop beside it.
+func tend_army(u):
+ var mates = troops(p.id).filter(func(v): return v != u and Warfare.arm(v.kind) != "Scouts" and not Warfare.mends(v.kind) and UNITS[v.kind][7] in ["Land", "Armor", "Siege"] and v.kind not in CIVIL and world.near(v.at, u.at) < 14.0)
+ if mates.is_empty():
+  fortify(u)
+  return
+ var wish = func(v): return world.near(v.at, u.at) - (100 - v.hp) * 0.08
+ mates.sort_custom(func(a, b): return wish.call(a) < wish.call(b))
+ if world.near(mates[0].at, u.at) < 1.5:
+  fortify(u)
+  return
+ var hop = approach(u, mates[0].at)
+ if hop >= 0 and unit_at(hop) == null: step(u, hop)
+
 func ai_stars():
  if not p.has("stars"): return
  var st = p.stars
@@ -5429,8 +5474,8 @@ func ai():
    c.job = "Colonist"
    continue
   # Somebody has to look at the world: two scouts while most of it is unknown, one later on.
-  var lookout = "Explorer" if allowed("Explorer", c) else "Scout"
-  if allowed(lookout, c) and c.built.size() >= 1 and ai_able(c, lookout) and troops(p.id).filter(func(v): return Warfare.arm(v.kind) == "Scouts" and v.kind != "Hunter-gatherer").size() < (2 if p.seen.size() < world.tiles.size() * 0.45 else 1) and p.age < 10 and not towns(p.id).any(func(v): return v.job == lookout):
+  var lookout = Lines.newest(self, "Scouts", c)
+  if lookout and c.built.size() >= 1 and ai_able(c, lookout) and troops(p.id).filter(func(v): return Warfare.arm(v.kind) == "Scouts" and v.kind != "Hunter-gatherer").size() < (2 if p.seen.size() < world.tiles.size() * 0.45 else 1) and p.age < 10 and not towns(p.id).any(func(v): return v.job == lookout):
    c.job = lookout
    continue
   for k in ["Hearth", CIVS[p.civ][5], "Granary"] + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
@@ -5447,11 +5492,18 @@ func ai():
    c.job = "Archeologist" if allowed("Archeologist", c) and (Treasures.sites(self, p) or Strata.sky_calls(self, p)) and (turn % 2 or not allowed("Paleontologist", c)) else "Paleontologist"
   elif p.faith and allowed("Missionary", c) and troops(p.id).filter(func(u): return u.kind in Faiths.PREACHERS).size() < (3 if Rival.plan(self, p) == "Religious" else 1) and turn % (3 if Rival.plan(self, p) == "Religious" else 6) == p.id % 3 and ai_able(c, "Missionary"):
    c.job = p.holy if p.holy in Faiths.PREACHERS and allowed(p.holy, c) and ai_able(c, p.holy) else "Missionary"
-  elif p.war and allowed("Bomber", c) and ai_able(c, "Bomber") and troops(p.id).filter(func(u): return UNITS[u.kind][7] == "Air").size() < 2 and turn % 3 == p.id % 3: c.job = "Bomber"
+  elif (p.war or p.age >= 11) and turn % 3 == p.id % 3 and wing_wanted(c): c.job = wing_wanted(c)
   elif p.war.any(func(w): return w < players.size() and players[w].get("nuked", 0) > 0) and allowed("Atomic bomb", c) and ai_able(c, "Atomic bomb") and not troops(p.id).any(func(u): return u.kind in Strike.NUKES): c.job = "Atomic bomb"
   else:
    var army = troops(p.id).filter(func(u): return Muster.fighter(self, u.kind) and UNITS[u.kind][7] in ["Land", "Siege"])
    var cap = Rival.army(self, p)
+   # An army of any size takes somebody along who can mend it: one for every five.
+   var healers = troops(p.id).filter(func(u): return Warfare.mends(u.kind)).size() + towns(p.id).filter(func(v): return Warfare.mends(v.job)).size()
+   if army.size() >= 4 and healers < army.size() / 5 + int(army.size() >= 4 and p.war.size() > 0) and (turn + c.at) % 3 == 0:
+    var healer = Lines.newest(self, "Support", c)
+    if healer and ai_able(c, healer):
+     c.job = healer
+     continue
    # Every so often a port lays down a ship, and an age of rockets a craft for orbit.
    var best = Muster.fleet(self, p, c) if army.size() >= 3 and (turn + c.at) % 4 == 0 else ""
    if not best and p.age >= 11 and army.size() >= 4 and turn % 5 == p.id % 5:
@@ -5534,6 +5586,9 @@ func ai():
   if Strike.flies(self, u):
    Strike.ai(self, u)
    continue
+  if Warfare.mends(u.kind):
+   tend_army(u)
+   continue
   # Away from any war, the badly hurt go home to heal rather than sit beside the wolves.
   if u.kind not in CIVIL and u.hp < 50 and p.war.is_empty() and towns(p.id) and UNITS[u.kind][7] in ["Land", "Siege"]:
    if city_at(u.at) and city_at(u.at).owner == p.id:
@@ -5549,7 +5604,7 @@ func ai():
   var targets = []
   var sore = p.has("wronged")
   if Intrigue.ai_unit(self, u): continue
-  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return v.owner in p.war or sore and Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
+  if u.kind not in CIVIL: targets = (cities + units).filter(func(v): return (v.has("pop") or not Warfare.unseen(self, p, v)) and v.owner in p.war or sore and Intrigue.outlaw(self, p, v) and world.near(v.at, u.at) < 6.0) + posts.filter(func(q): return q.id in p.war and q.at >= 0 and world.near(q.at, p.home) < 14.0)
   # Ships look for what lies on or beside the water, and make for the water nearest to it.
   if UNITS[u.kind][7] == "Sea": targets = targets.filter(func(v): return berth_by(u, v.at) >= 0)
   targets.sort_custom(func(a, b): return world.near(a.at, u.at) < world.near(b.at, u.at))
@@ -5675,6 +5730,7 @@ func finish_player():
    if u.kind == "Hunter-gatherer" and towns(p.id).is_empty(): u.hp = maxi(u.hp, 15)
    u.morale = max(10.0, u.get("morale", 70.0) - 4.0)
   if adrift: u.hp -= DEEP_TOLL
+  elif u.hp > 0: u.hp = maxi(u.hp, mini(full_hp(u), u.hp + Warfare.tending(self, u)))
   u.mp = pace(u)
   u.erase("travel_debt")
   u.road = false
@@ -6073,8 +6129,10 @@ func apply_state(a):
  for t in world.tiles: for k in ["plan", "plan_end", "plan_owner"]: t.erase(k)
  for u in units:
   if u.kind == "Builder": u.kind = "Merchant" if has("Trade", players[u.owner]) else "Settler"
-  u.kind = RENAMED.get(u.kind, u.kind)
-  u.kind = Lines.GONE.get(u.kind, u.kind)
+  u.kind = now_called(RENAMED.get(u.kind, u.kind), u.owner)
+  if Instead.MATCH.has(u.kind) and u.owner < players.size():
+   Instead.enlist(self, u, u.kind)
+   u.erase("might")
  for f in players: if f.faith and holy_city(f.id) == null: consecrate(f)
  # Moai were a wonder before Rapa Nui taught them. Those already raised stay on their shore.
  wonders.erase("Moai")
@@ -6110,8 +6168,8 @@ func apply_state(a):
    for list in ["people", "claims", "heroes", "passed", "deeds"]: if f.has(list): f[list].erase(k)
    if f.get("quest", {}).get("deeds", {}).get("k", "") == k: f.quest.erase("deeds")
  for c in cities:
-  c.job = Lines.GONE.get(c.job, RENAMED.get(c.job, c.job))
-  c.queue = c.get("queue", []).map(func(k): return Lines.GONE.get(k, RENAMED.get(k, k)))
+  c.job = now_called(RENAMED.get(c.job, c.job), c.owner)
+  c.queue = c.get("queue", []).map(func(k): return now_called(RENAMED.get(k, k), c.owner))
   if not c.has("desks"): c.desks = {}
   if c.focus == "Industry": c.focus = "Production"
   if order_name(c.job) not in UNITS and order_name(c.job) not in BUILD and c.job not in Projects.ROWS and "@" not in c.job: c.job = ""

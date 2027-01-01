@@ -19,7 +19,7 @@ func run():
 	sim.Realms.state(sim.p)
 	var sets = [
 		["planetary", sim.system.bodies[3].name, side("Rail destroyer", "3f8fd8", "Rail destroyer", "Heavy", 100, 82), side("Boarding sloop", "d8543f", "Boarding sloop", "Raider", 100, 0), "The enemy is destroyed"],
-		["stellar", "", side("Escort corvette", "3f8fd8", "Escort corvette", "Light", 100, 100), side("Drift of the Sable Choir", "c05ad0", "Warp frigate", "Heavy", 90, 0, {"base": "Cephalid"}), "The enemy is destroyed"],
+		["stellar", "", side("Escort corvette", "3f8fd8", "Escort corvette", "Light", 100, 100), side("Drift of the Sable Choir", "c05ad0", "Star cruiser", "Heavy", 90, 0, {"base": "Cephalid"}), "The enemy is destroyed"],
 		["galactic", "", side("Void dreadnought", "3f8fd8", "Void dreadnought", "Siege", 100, 100), side("Heavy line ship", "e0a03f", "Heavy line ship", "Heavy", 100, 0), "The enemy is destroyed"],
 		["planetary", sim.system.bodies[3].name, side("Drone carrier", "3f8fd8", "Drone carrier", "Carrier", 100, 74), side("Orbital station", "d8543f", "Orbital station", "Heavy", 60, 0, {"town": true}), "The station has fallen"]]
 	for n in (OS.get_environment("WHICH") if OS.get_environment("WHICH") else "0,1,2").split(","):

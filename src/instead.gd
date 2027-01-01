@@ -4,20 +4,20 @@ extends RefCounted
 
 ## A leader's own unit takes the place of the common one as soon as both could be raised.
 const UNITS = {
-"Medjay": "Axemen", "Immortals": "Axemen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Sacred Band": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
+"Medjay": "Axemen", "Immortals": "Axemen", "Nim warrior": "Spearmen", "Redum": "Spearmen", "Spartiate": "Spearmen", "Gibborim": "Spearmen", "Sparabara": "Spearmen", "Impi": "Spearmen", "Sarawit": "Spearmen", "Argive hoplite": "Spearmen",
 "Eagle warrior": "Stone warrior", "Holkan": "Stone warrior", "Toa": "Stone warrior", "Mohawk warrior": "Stone warrior",
-"Warak'aq": "Archers", "Ta-Seti archers": "Archers", "Terracotta guard": "Archers", "Crossbowmen": "Longbowmen",
+"Warak'aq": "Archers", "Ta-Seti archers": "Archers", "Terracotta guard": "Archers", "Crossbowmen": "Composite bowmen",
 "Companion": "Horsemen", "Horse Archer": "Chariot", "Hun raider": "Chariot",
 "Carbantos": "Chariot", "War cart": "Chariot", "Khepesh chariot": "Chariot",
 "War elephant": "Horsemen", "Ballista elephant": "Chariot", "Ashvapati": "Chariot", "Cataphract": "Horsemen",
 "Samurai": "Swordsmen", "Praetorian": "Swordsmen", "Imbangala": "Swordsmen", "Kasir guard": "Swordsmen", "Legio X Equestris": "Swordsmen", "Khevsur": "Swordsmen", "Huscarl": "Swordsmen", "Legion": "Swordsmen",
 "Mandekalu": "Knights", "Paladin": "Knights", "Mamluk": "Knights", "Mansabdar": "Knights", "Bucellarii": "Mounted crossbowmen", "Conquistador": "Knights", "Qauchin": "Knights", "Winged hussar": "Knights", "Songhai lancer": "Knights", "Chang suek": "Knights", "Loricatus": "Knights", "Norman knight": "Knights",
 "Keshig": "Mounted crossbowmen", "Ghulam": "Mounted crossbowmen", "Íjász": "Mounted crossbowmen",
-"Llanero": "Hussars", "Cossack": "Hussars", "Dragão": "Hussars", "Comanche rider": "Hussars", "Hakkapeliitta": "Hussars",
+"Llanero": "Cuirassiers", "Cossack": "Cuirassiers", "Dragão": "Cuirassiers", "Comanche rider": "Cuirassiers", "Hakkapeliitta": "Cuirassiers",
 "Janissary": "Musketeers", "Continental": "Musketeers", "Old Guard": "Musketeers", "Potsdam Giants": "Musketeers", "Grenzer": "Musketeers", "Saadi arquebusier": "Musketeers",
 "Iron Brigade": "Riflemen", "Siege tower": "Battering ram", "Hwacha": "Cannon",
-"Wa'a": "Galley", "Longship": "Galley", "Sangara": "Galley", "Trireme": "War galley",
-"Ship of the line": "Frigate", "Jong": "Frigate", "Caravel": "Frigate", "Watergeus": "Frigate"}
+"Wa'a": "Galley", "Longship": "Galley", "Sangara": "Galley", "Paralos": "Trireme", "Quinquereme": "Trireme",
+"Ship of the line": "Frigate", "Jong": "Caravel", "Caravela redonda": "Caravel", "Watergeus": "Caravel"}
 
 ## The same for buildings. The leader's own one does all that the common one does, and its own work on top.
 const WORKS = {
@@ -42,6 +42,28 @@ static func of_camp(trait_): return CAMPS[posmod(trait_, CAMPS.size())]
 ## Raised by gold alone, and in no need of materials.
 static func for_hire(sim, k): return k in sim.Intrigue.FLAGLESS
 
+## Hired companies and the bands of the camps are ordinary units under a name and colors of their own: each comes as the best
+## common unit of its class that its paymaster knows.
+const MATCH = {"Mercenary": "Melee", "Soldiers of fortune": "Ranged", "Privateer": "Light naval", "Commerce raider": "Light naval", "Buccaneer sloop": "Light naval", "Barbary corsair": "Light naval",
+"Ambushers": "Melee", "Dagger-axemen": "Anti-cavalry", "Sea reavers": "Light naval", "Steppe raiders": "Heavy cavalry", "Heavy slingers": "Ranged", "Fire raiders": "Melee"}
+const COLORS = {"Mercenary": "d8902c", "Soldiers of fortune": "c8a23c", "Privateer": "b8402e", "Commerce raider": "8c3a3a", "Buccaneer sloop": "a03048", "Barbary corsair": "2e9a78",
+"Ambushers": "5c8a3c", "Dagger-axemen": "9a6ab8", "Sea reavers": "3c86a8", "Steppe raiders": "b07a3c", "Heavy slingers": "a8863c", "Fire raiders": "d8582c", "Mercenaries": "d8902c", "Pirates": "b8402e"}
+static func stand_in(sim, k, f):
+ if not MATCH.has(k): return k
+ var row = sim.Lines.ROWS[MATCH[k]][2]
+ var out = row[0]
+ for x in row: if sim.has(sim.UNITS[x][0], f): out = x
+ return out
+static func enlist(sim, u, k):
+ if not MATCH.has(k): return u
+ u.kind = stand_in(sim, k, sim.players[u.owner])
+ u.company = k
+ return u
+## What a hired company's figures are washed with, or white.
+static func colors(u):
+ var k = u.get("company", u.get("mercenary", ""))
+ return Color.WHITE.lerp(Color(COLORS[k]) * 1.5, 0.6) if COLORS.has(k) else Color.WHITE
+
 static func own(sim, f): return sim.CIVS[f.civ][4]
 ## Units that belong to one people, one faith, one city state or one camp, or to whoever pays.
 static func common(sim, k): return not sim.unique_unit(k) and not sim.Faiths.UNITS.has(k) and sim.Clans.teacher(k) < 0 and not for_hire(sim, k) and not camp_unit(k)
@@ -61,15 +83,6 @@ static func stands_for(k): return UNITS.get(k, WORKS.get(k, ""))
 static func within(c, k):
  for w in c.built: if WORKS.get(w, "") == k: return true
  return false
-
-## Hired from a camp, a company fights as well as the times allow.
-static func seasoned(sim, u, f):
- var top = sim.UNITS[u.kind][2]
- for k in sim.UNITS:
-  var row = sim.UNITS[k]
-  if row[7] == sim.UNITS[u.kind][7] and row[2] > top and common(sim, k) and sim.has(row[0], f): top = row[2]
- u.might = top
- return u
 
 ## ---------------------------------------------------------------- broken things
 ## A broken building does nothing and stands in ruins. Mending it costs half its price.

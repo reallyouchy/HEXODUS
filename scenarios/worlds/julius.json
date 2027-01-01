@@ -257,7 +257,7 @@
      "at": "Athens"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Roma",
      "count": 4
     }
@@ -661,7 +661,7 @@
      "at": "Thebes"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Alexandria",
      "count": 5
     }
@@ -768,7 +768,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Cirta",
      "count": 2
     },
@@ -786,7 +786,7 @@
      "at": "Cirta"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Cirta"
     }
    ],
@@ -1162,11 +1162,11 @@
      "at": "Panticapaeum"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Panticapaeum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Panticapaeum"
     }
    ],
@@ -1217,7 +1217,7 @@
      "at": "Zafar"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Zafar"
     }
    ],
@@ -1718,7 +1718,7 @@
      "at": "Uraiyur"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Uraiyur"
     }
    ],

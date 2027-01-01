@@ -65,15 +65,19 @@ static func show(app):
   if flies:
    var pad = sim.Strike.platform(sim, u)
    var nuke = u.kind in sim.Strike.NUKES
-   status = "Aboard submarine" if u.get("aboard", -1) >= 0 else ("Defending" if u.defend else ("On patrol" if u.get("patrol", -1) >= 0 else "Based here"))
+   status = ("Aboard " + sim.Strike.vessel(sim, u).kind.to_lower() if sim.Strike.vessel(sim, u) else "Aboard") if u.get("aboard", -1) >= 0 else ("Defending" if u.defend else ("On patrol" if u.get("patrol", -1) >= 0 else "Based here"))
    hint = pad.why if pad.has("why") else ("%s, range %d tiles%s" % ["Choose an action" if domain == "Air" else "One use", pad.range, "   ·   launched by " + pad.by if pad.by else ""])
-   if app.aiming: hint = {"strike": "Move over the map to see the flight. Click a tile to strike it.", "patrol": "Click the tile to patrol.", "rebase": "Click a friendly city to fly there."}[app.aiming]
+   if app.aiming: hint = {"strike": "Move over the map to see the flight. Click a tile to strike it.", "patrol": "Click the tile to patrol.", "rebase": "Click a friendly city or a carrier with room to fly there."}[app.aiming]
    actions.append(["Bomb", "Launch" if domain == "Missile" else "Attack a tile", app.aim_for.bind("strike") if not pad.has("why") else Callable(), 5 if app.aiming == "strike" else 1, pad.why if pad.has("why") else ("Destroys everyone on the tile and burns the land around it." if nuke else "Strike units, a city or enemy infrastructure" + (", then fly home." if domain == "Air" else ". The missile is used up."))])
    if domain == "Air":
     actions.append(["Intercept", "Stop defending" if u.defend else "Defend city", app.guard_air, 3 if u.defend else 0, "Meets enemy aircraft and cruise missiles within %d tiles of this city, once a turn." % sim.Strike.GUARD])
     actions.append(["Patrol", "Patrol a tile", app.aim_for.bind("patrol") if u.mp else Callable(), 3 if app.aiming == "patrol" or u.get("patrol", -1) >= 0 else 0, "Watches a tile in range and meets enemy aircraft within %d tiles of it. The aircraft stays based here." % sim.Strike.PATROL])
    if sim.Strike.berth(sim, u): actions.append(["Supply", "Load aboard submarine", app.load_missile, 1, "The missile sails with the submarine and launches from it, up to %d tiles." % sim.Strike.SUB_RANGE])
-   actions.append(["Next", "Move to another city", app.aim_for.bind("rebase") if sim.bases(u) else Callable(), 3 if app.aiming == "rebase" else 0, "Fly to a friendly city within %d tiles." % (maxi(8, sim.UNITS[u.kind][3]) * 2)])
+   actions.append(["Next", "Move to another base", app.aim_for.bind("rebase") if sim.bases(u) else Callable(), 3 if app.aiming == "rebase" else 0, "Fly to a friendly city, or to a carrier with room on its deck, within %d tiles." % (maxi(8, sim.UNITS[u.kind][3]) * 2)])
+  for a in sim.Strike.cargo(sim, u): actions.append(["Bomb" if sim.UNITS[a.kind][7] == "Missile" else "Intercept", a.kind, app.focus_unit.bind(a), 0 if a.mp else 3, "Gives orders to the %s aboard.%s" % [a.kind.to_lower(), "" if a.mp else " It rests until next turn."]])
+  if sim.Strike.deck(sim, u.kind): hint += "   ·   %d of %d aircraft aboard" % [sim.Strike.cargo(sim, u).size(), sim.Strike.deck(sim, u.kind)]
+  if sim.Warfare.mends(u.kind): hint = "Mends %d HP a turn for every land unit beside it, and lends each 10%% strength. Never attacks   ·   Power %d · Range 1" % [sim.Warfare.care(u.kind), sim.power(u)]
+  elif sim.Warfare.arm(u.kind) == "Submarine" and not flies: hint += "   ·   " + ("Seen: it has just struck" if sim.turn - u.get("struck_at", -9) <= 1 else "Unseen until an enemy is beside it")
   if not flies: actions.append(["Fortify", "Fortified" if fort and not u.get("guard", false) else "Fortify", app.fortify_unit if (not fort or u.get("guard", false)) and u.mp else Callable(), 3 if fort and not u.get("guard", false) else 0, "+30% defense until movement"])
   if not flies: actions.append(["Guard", "On guard" if fort and u.get("guard", false) else "Guard", app.guard_unit if (u.mp or fort) and not (fort and u.get("guard", false)) else Callable(), 3 if fort and u.get("guard", false) else 0, "+30% defense until movement. Wakes when an enemy comes into sight."])
   if (sim.p.war or sim.Intrigue.hired(u) and sim.pillage_check(u) == "") and domain not in ["Air", "Missile", "Space"]:
@@ -85,9 +89,9 @@ static func show(app):
    if u.has("blockade"): actions.append(["Patrol", "Lift blockade", app.blockade, 3, "Closing the trade of %s" % sim.label(u.blockade)])
    elif I.lanes_at(sim, u): actions.append(["Patrol", "Blockade route", app.blockade if u.mp else Callable(), 0, "No merchant of %s passes while this unit stays.%s" % [sim.label(I.lanes_at(sim, u)[0].who), peace]])
    if I.caravans(sim, u): actions.append(["Pillage", "Rob merchant", app.rob if u.mp else Callable(), 5, "Take the cargo and purse of a merchant of %s.%s" % [sim.label(I.caravans(sim, u)[0].owner), peace]])
-  if sim.obsolete(u.kind) and sim.successor(u.kind)[1]:
+  if sim.heir(u.kind):
    var why = sim.upgrade_check(u)
-   actions.append(["Promote", "Retrain as " + sim.successor(u.kind)[1].to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
+   actions.append(["Promote", "Retrain as " + sim.heir(u.kind).to_lower(), app.retrain if not why else Callable(), 1, why if why else "Costs %d gold" % sim.upgrade_price(u)])
   var twin = sim.Siege.twin(sim, u)
   if twin: actions.append(["Combine", "Combine into " + sim.Siege.grown(u), app.combine, 1, "Joins the %s beside it. Moving one onto the other does the same. Strength %d%% of one unit" % [sim.unit_name(twin).to_lower(), roundi(sim.Siege.WEIGHT[int(u.force)] * 100)]])
  var pal = sim.Siege.partner(sim, u)

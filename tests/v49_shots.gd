@@ -354,7 +354,7 @@ func run():
 					if j: sim.Armada.galaxies(f)[k] = 1
 			R.stations(f)[k] = 1
 			R.state(f).built[k] = {"planetary": ["Orbital shipyard", "Orbital habitat", "Solar collector", "Fleet academy"], "stellar": ["Relay", "Stellar shipyard", "Star exchange"], "galactic": ["Filament gate", "Galactic shipyard", "Beacon"]}[scale]
-			for u in [["Orbital fleet", "Merchant"], ["Warp frigate", "Lance cruiser"], ["Rift scout", "World ship"]][sim.Armada.ORDER.find(scale)]: R.raise(sim, f, {"kind": u, "place": k, "since": 1, "due": 1, "scale": scale})
+			for u in [["Orbital fleet", "Merchant"], ["Star cruiser", "Siege monitor"], ["Rift cutter", "Heavy line ship"]][sim.Armada.ORDER.find(scale)]: R.raise(sim, f, {"kind": u, "place": k, "since": 1, "due": 1, "scale": scale})
 		if map in ["solar", "home"]: app.open_solar()
 		elif map == "galaxy": app.open_galaxy()
 		else: app.open_cosmos()

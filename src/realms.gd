@@ -28,7 +28,7 @@ const STRUCTURES = {
 "Antimatter ring": ["planetary", "Antimatter", 5, 24, ["Star", "Moon", "Dwarf"], {"Antimatter": 1}, "+1 antimatter", "Quantum lab"],
 "Space elevator": ["planetary", "Megastructural Engineering", 8, 30, ["Home", "Terrestrial"], {"Components": 2, "prod": 8}, "Wonder   ·   +2 components and +8 production. Any unit reaches orbit for nothing", "Broadcast tower"],
 "Planet ring": ["planetary", "Artificial Gravity", 10, 40, ["Home", "Terrestrial"], {"sch": 14, "prod": 6}, "Wonder   ·   a ring of land around a whole planet: +14 science and +6 production", "Star ark"],
-"Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Battle station"],
+"Dreadmoon": ["planetary", "Stellar Engineering Science", 14, 80, ["Moon", "Gas giant"], {}, "Wonder   ·   a moon made into a weapon: every fleet of yours fights with +50% strength, and bombardment needs no fuel", "Interstellar station"],
 "Solar array": ["planetary", "Fusion Power", 7, 28, ["Home", "Terrestrial"], {"Energy": 26, "food": 4}, "Wonder   ·   a peel of mirrors round a whole world: +26 energy and +4 food from fields that are never dark", "Solar array"],
 "Dyson sphere": ["planetary", "Stellar Megastructures", 20, 160, ["Star"], {"Energy": 60, "prod": 20}, "Wonder   ·   the star closed in: +60 energy and +20 production", "Solar farm"],
 "Dome city": ["planetary", "Engineered Biospheres", 4, 12, ["Terrestrial", "Moon", "Dwarf"], {"food": 3}, "Room for 8 more residents, and +3 food. One for each town", "Palace"],
@@ -819,8 +819,8 @@ static func frontier(sim, f):
   var craft = r.fleet.filter(func(x): return x.scale == scale)
   var mine = stations(f).keys().filter(func(k): return (A.places(sim, scale, hub).has(k)))
   var kind_ = ""
-  if not craft.any(A.probe) and sim.has(A.spec(sim, A.PROBES[scale])[0], f): kind_ = A.PROBES[scale]
-  elif not craft.any(A.station) and mine.size() < [4, 4, 2][HOMES[scale]] and sim.has(A.spec(sim, A.STATIONS[scale])[0], f): kind_ = A.STATIONS[scale]
+  if not craft.any(A.probe) and sim.has(A.spec(sim, A.PROBES[scale])[0], f): kind_ = A.newest(sim, f, "Probe", scale)
+  elif not craft.any(A.station) and mine.size() < [4, 4, 2][HOMES[scale]] and sim.has(A.spec(sim, A.STATIONS[scale])[0], f): kind_ = A.newest(sim, f, "Station", scale)
   if kind_ and ship_check(sim, f, kind_, hub, scale) == "" and not queue(f, hub).any(func(j): return j.kind == kind_): order(sim, f, kind_, hub, scale)
 
 static func think(sim, f):
@@ -870,8 +870,8 @@ static func think(sim, f):
  if Groundworks.think(sim, f): return
  var spare = f.stock.get("Components", 0)
  if spare < 3: return
- if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return j.kind == "Settler"):
-  order(sim, f, "Settler", sim.system.bodies[2].name)
+ if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return sim.Armada.class_of(j.kind) == "Settler"):
+  order(sim, f, sim.Armada.newest(sim, f, "Settler"), sim.system.bodies[2].name)
   return
  for k in STRUCTURES:
   var row = STRUCTURES[k]
@@ -885,7 +885,7 @@ static func think(sim, f):
    # A merchant goes ahead of the builders.
    if why.begins_with("Needs") and not home(sim, place):
     var hub = sim.system.bodies[2].name
-    if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return j.kind == "Merchant"): order(sim, f, "Merchant", hub)
+    if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return sim.Armada.class_of(j.kind) == "Merchant"): order(sim, f, sim.Armada.newest(sim, f, "Merchant"), hub)
     return
  if r.fleet.filter(func(s): return s.scale == "planetary" and sim.Armada.warship(sim, s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
   # One of the three best it knows, so that a fleet has more than one kind of ship in it.
@@ -893,7 +893,7 @@ static func think(sim, f):
   var pick = kinds[maxi(0, kinds.size() - 1 - (sim.turn + f.id) % 3)] if kinds else ""
   if pick and spare >= hull(sim, pick) + 2 and ship_check(sim, f, pick, place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, pick, place)
  # In war, gold buys what the yards cannot lay down in time.
- if f.war and sim.has(sim.Armada.spec(sim, "Belt privateer")[0], f) and f.stock.get("Gold", 0) > 180 and r.fleet.filter(func(s): return sim.Armada.HIRE.has(s.unit.kind)).size() < 2 and queue(f, sim.system.bodies[2].name).is_empty(): ship(sim, f, "Belt privateer", sim.system.bodies[2].name)
+ if f.war and sim.has(sim.Armada.spec(sim, "Belt privateer")[0], f) and f.stock.get("Gold", 0) > 180 and r.fleet.filter(func(s): return sim.Armada.HIRE.has(s.unit.kind)).size() < 2 and queue(f, sim.system.bodies[2].name).is_empty(): ship(sim, f, sim.Armada.newest(sim, f, "Mercenary"), sim.system.bodies[2].name)
 
 
 static func project_check(sim, f, k, place):

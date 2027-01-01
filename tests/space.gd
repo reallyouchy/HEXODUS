@@ -137,7 +137,7 @@ func run():
 		D.survey(sim, p, map, theirs)
 		D.raise(sim, foe, theirs, A.GUARDS.keys()[A.ORDER.find(map)])
 		D.spawn(app, 1, "Orbital fleet", map, theirs)
-		D.spawn(app, 0, {"planetary": "Mass driver barge", "stellar": "Battle station", "galactic": "Void dreadnought"}[map], map, at)
+		D.spawn(app, 0, {"planetary": "Rail destroyer", "stellar": "Star cruiser", "galactic": "Void dreadnought"}[map], map, at)
 		ship = p.realm.fleet.back()
 		check(A.foes(sim, p, ship, theirs).is_empty(), "peace")
 		A.wage(sim, p, foe, "test")

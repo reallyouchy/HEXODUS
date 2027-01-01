@@ -463,7 +463,8 @@ static func far_choice(sim, f, scale, place, aim, ground):
  if sim.Armada.YARD[scale] in R.stands(f, place) and fleet.filter(func(s): return sim.Armada.warship(sim, s)).size() < (3 if aim == "Military" else 1):
   var kinds = R.ships(sim, f, scale).filter(func(k): return sim.Armada.spec(sim, k)[2] > 0 and not sim.Armada.HIRE.has(k) and R.ship_check(sim, f, k, place, scale) == "" and R.dues(sim, f, k, place) == "")
   if kinds: return kinds.back()
- var hauler = sim.Armada.TRADERS[scale]
+ var hauler = sim.Armada.newest(sim, f, "Merchant", scale)
+ if hauler == "": hauler = sim.Armada.TRADERS[scale]
  if not R.state(f).fleet.any(func(s): return R.trader(s) and (s.at == place or s.has("route") and place in [s.route.a, s.route.b])) and R.ship_check(sim, f, hauler, place, scale) == "" and R.dues(sim, f, hauler, place) == "": return hauler
  for k in R.PROJECTS: if R.PROJECTS[k][0] == scale and R.PROJECTS[k][8] and R.PROJECTS[k][6].keys().any(func(m): return m not in ["ignite", "forge", "birth", "dispel"]) and R.project_check(sim, f, k, place) == "": return k
  return ""

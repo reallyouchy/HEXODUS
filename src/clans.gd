@@ -29,8 +29,8 @@ const STATES = [
  ["Havana", "Festival city", "+3 culture and +1 gold each turn", {"culture": 3, "gold": 1}, "Galley", "Cigar hall", "structure", "+60% influence"],
  ["Kuala Lumpur", "Tower city", "+4 industry each turn in your capital", {"industry": 4}, "Archers", "Gold dredge", "infrastructure", "+3 industry and +2 gold beside a river"],
  ["La Paz", "High city", "+2 industry each turn in your capital and +2 culture", {"industry": 2, "culture": 2}, "Archers", "Colorado", "unit", "Riflemen that strike 30% harder at home or from the hills"],
- ["Nassau", "Pirate republic", "+4 gold each turn and +1 culture", {"gold": 4, "culture": 1}, "Galley", "Buccaneer sloop", "unit", "A pirate ship that attacks and pillages any people without a declared war"],
- ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "A fast raider that attacks and pillages any people without a declared war"],
+ ["Nassau", "Pirate republic", "+4 gold each turn and +1 culture", {"gold": 4, "culture": 1}, "Galley", "Buccaneer sloop", "unit", "Your best light ship under a black flag. It attacks and pillages any people without a declared war"],
+ ["Algiers", "Barbary regency", "+3 gold each turn and +2 industry in your capital", {"gold": 3, "industry": 2}, "Galley", "Barbary corsair", "unit", "Your best light ship under a corsair's flag. It attacks and pillages any people without a declared war"],
  ["Valletta", "Bastion city", "+3 industry each turn in your capital and +1 culture", {"industry": 3, "culture": 1}, "Spearmen", "Knights' hospital", "bonus", "+6 city strength and +4 health in every settlement"],
  ["Geneva", "Treaty city", "+2 science and +2 gold each turn", {"lore": 2, "gold": 2}, "Spearmen", "Watchmakers' guild", "bonus", "+1 science and +1 industry in every settlement"],
  ["Singapore", "Straits city", "+5 gold each turn", {"gold": 5}, "Galley", "Free port", "bonus", "+3 gold and +1 food in every coastal settlement"],
@@ -77,13 +77,13 @@ const CLANS = [
 ## theirs has a `star`, and its `at` is -1. Row for row the same as STATES and CLANS.
 const DOCKS = "Your craft mend at its docks"
 const STARS = [
- ["Threeways", "Toll harbor", "+9 gold each turn", {"gold": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Lantern Rock", "Scholar harbor", "+9 science each turn", {"lore": 9}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Oss Anchorage", "Shipwright harbor", "+1 component each turn", {"Components": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Quiet Harbor", "Pilgrim harbor", "+6 culture each turn", {"culture": 6}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Mirrormoor", "Garden harbor", "+8 food each turn in your capital", {"food": 8}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Tollgate", "Miner harbor", "+1 antimatter each turn", {"Antimatter": 1}, "Warp frigate", "Dock rights", "bonus", DOCKS],
- ["Saint Ember", "Soldier harbor", "A warship sworn to you arrives every 18 turns", {"troops": 18}, "Warp frigate", "Dock rights", "bonus", DOCKS]]
+ ["Threeways", "Toll harbor", "+9 gold each turn", {"gold": 9}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Lantern Rock", "Scholar harbor", "+9 science each turn", {"lore": 9}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Oss Anchorage", "Shipwright harbor", "+1 component each turn", {"Components": 1}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Quiet Harbor", "Pilgrim harbor", "+6 culture each turn", {"culture": 6}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Mirrormoor", "Garden harbor", "+8 food each turn in your capital", {"food": 8}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Tollgate", "Miner harbor", "+1 antimatter each turn", {"Antimatter": 1}, "Star cruiser", "Dock rights", "bonus", DOCKS],
+ ["Saint Ember", "Soldier harbor", "A warship sworn to you arrives every 18 turns", {"troops": 18}, "Star cruiser", "Dock rights", "bonus", DOCKS]]
 const STAR_CLANS = [
  ["Red Wake", "Raiders", "They strike whoever looks weakest and respect only gold or force", 0.0, 12, "Void raider", 1.0],
  ["Hollow Fleet", "Reavers", "They fall on the lanes between the worlds of one star", 0.0, 15, "Orbital interceptor", 1.0],
@@ -373,8 +373,7 @@ static func lend(sim, f, kind, at):
   var ports = sim.towns(f.id).filter(func(c): return sim.shore(c) >= 0)
   if ports: at = sim.shore(ports[0])
   else: kind = "Ambushers"
- var u = sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, at))
- return sim.Instead.seasoned(sim, u, f) if sim.Instead.camp_unit(kind) else u
+ return sim.spawn(f.id, kind, sim.Siege.berth(sim, f.id, kind, at))
 
 ## What can be asked of a small power now: [name, note, reason it is refused or ""].
 static func choices(sim, f, post):
@@ -978,7 +977,7 @@ static func met(sim, f, q):
    if f.war.any(func(w): return w < sim.players.size()): q.arg = sim.turn
    return sim.turn - q.arg >= q.count
   "build": return towns.any(func(c): return q.arg in c.built)
-  "unit": return sim.troops(f.id).any(func(u): return u.kind == q.arg and u.uid > q.uid and not u.has("mercenary"))
+  "unit": return sim.troops(f.id).any(func(u): return (u.kind == q.arg or u.get("company", "") == q.arg) and u.uid > q.uid and not u.has("mercenary"))
   "tech": return q.arg in f.tech
   "towns": return towns.size() >= q.arg
   "pop": return towns.any(func(c): return c.pop >= q.arg)

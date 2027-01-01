@@ -169,7 +169,7 @@
      "at": "Amphipolis"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Pella",
      "count": 2
     }
@@ -225,12 +225,12 @@
      "at": "Athens"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Athens",
      "count": 2
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Athens",
      "count": 2
     }
@@ -490,7 +490,7 @@
      "at": "Damascus"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Tyre",
      "count": 4
     }
@@ -542,7 +542,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Carthage"
     },
     {
@@ -555,7 +555,7 @@
      "at": "Panormus"
     },
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Panormus"
     },
     {
@@ -563,7 +563,7 @@
      "at": "Carthage"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Carthage",
      "count": 5
     }
@@ -1075,11 +1075,11 @@
      "at": "Panticapaeum"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Panticapaeum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Panticapaeum"
     }
    ],
@@ -1129,7 +1129,7 @@
      "at": "Marib"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Marib"
     }
    ],
@@ -1234,7 +1234,7 @@
      "at": "Cyrene"
     },
     {
-     "unit": "Trireme",
+     "unit": "Paralos",
      "at": "Cyrene"
     }
    ],
@@ -1433,7 +1433,7 @@
      "at": "Linzi"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Linzi"
     }
    ],
@@ -1499,7 +1499,7 @@
      "at": "Ying"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Ying"
     }
    ],

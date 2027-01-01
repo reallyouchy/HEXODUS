@@ -432,7 +432,7 @@ func second():
 	app.select(c.at)
 	app.city_tab = "Production"
 	app.paying = true
-	for n in 2: if sim.buy_check(c, "Halberdiers") == "": sim.buy(c, "Halberdiers")
+	for n in 2: if sim.buy_check(c, "Pikemen") == "": sim.buy(c, "Pikemen")
 	sim.Siege.sort_out(sim)
 	app.rebuild()
 	await shot("two-3-prices", 20)

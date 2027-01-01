@@ -325,7 +325,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Pavia"
     },
     {
@@ -338,7 +338,7 @@
      "at": "Aquileia"
     },
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Aquileia",
      "count": 2
     },
@@ -523,7 +523,7 @@
      "at": "Cordoba"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Cordoba",
      "count": 2
     }
@@ -720,7 +720,7 @@
      "at": "Constantinople"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Constantinople",
      "count": 4
     }
@@ -912,7 +912,7 @@
      "at": "Kairouan"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Baghdad",
      "count": 2
     }
@@ -965,7 +965,7 @@
      "at": "Gyeongju"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Gyeongju"
     }
    ],
@@ -1570,7 +1570,7 @@
      "at": "Aksum"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Aksum",
      "count": 2
     }
@@ -1711,7 +1711,7 @@
      "at": "Ji"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Chang'an",
      "count": 2
     }
@@ -1965,7 +1965,7 @@
      "at": "Nara"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Nara"
     }
    ],
@@ -2415,7 +2415,7 @@
      "at": "Kanchipuram"
     },
     {
-     "unit": "War galley",
+     "unit": "Trireme",
      "at": "Kanchipuram"
     }
    ],
@@ -2954,7 +2954,7 @@
    ],
    "units": [
     {
-     "unit": "Sacred Band",
+     "unit": "Spearmen",
      "at": "Cahuachi",
      "count": 2
     },

@@ -1,0 +1,123 @@
+extends SceneTree
+## 0.70: the unit lines, the three new classes, and what replaces what.
+const Sim = preload("res://src/simulation.gd")
+var bad = []
+func check(ok, what): if not ok: bad.append(what)
+func _initialize(): call_deferred("run")
+func run():
+	ground()
+	space()
+	for x in bad: print("FAIL ", x)
+	print("PASS v70" if bad.is_empty() else "FAILED %d" % bad.size())
+	quit(int(bad.size() > 0))
+
+func ground():
+	var sim = Sim.new()
+	sim.setup(78, 0, 2, {"minors": 0})
+	var W = sim.Warfare
+	var L = sim.Lines
+	for k in L.GONE: check(not sim.UNITS.has(k) and sim.UNITS.has(L.GONE[k]), k + " lingers")
+	for c in sim.CIVS: check(sim.UNITS.has(c[4]), c[4] + " is nobody's unit")
+	var Troops = preload("res://src/troops.gd")
+	var Emblems = preload("res://src/emblems.gd")
+	for k in sim.UNITS:
+		check(sim.Gifts.Data.UNITS.has(k) or k in sim.CIVIL or sim.Faiths.UNITS.has(k) or sim.Instead.MATCH.has(k), k + ": no bonus")
+		check(Emblems.ICONS.has(k), k + ": no icon")
+		check(preload("res://src/lore.gd").UNITS.has(k) or sim.Faiths.UNITS.has(k), k + ": no history")
+	var p = sim.players[0]
+	var foe = sim.players[1]
+	var sea = -1
+	for i in sim.world.tiles.size():
+		if sim.world.tiles[i].kind == "Ocean" and sim.world.tiles[i].adj.all(func(j): return sim.world.tiles[j].water): sea = i; break
+	if sea < 0: for i in sim.world.tiles.size(): if sim.world.tiles[i].water and sim.world.tiles[i].kind != "Lake" and sim.world.tiles[i].adj.all(func(j): return sim.world.tiles[j].water): sea = i; break
+	p.war = [1]
+	foe.war = [0]
+	p.vision[sea] = true
+	var near = sim.world.tiles[sea].adj[0]
+	var far = sim.world.patch(sea, 3).filter(func(j): return sim.world.near(sea, j) > 2.2 and sim.world.tiles[j].water)[0]
+	# Submarines hide until somebody comes close, or they strike.
+	var sub = sim.spawn(1, "Submarine", sea)
+	var ship = sim.spawn(0, "Destroyer", far)
+	check(W.unseen(sim, p, sub) and sim.prey(ship, sea) == null, "the submarine is seen from afar")
+	ship.at = near
+	check(not W.unseen(sim, p, sub) and sim.prey(ship, sea) == sub, "a destroyer beside it does not find the submarine")
+	ship.at = far
+	sub.struck_at = sim.turn
+	check(not W.unseen(sim, p, sub), "it struck and is still unseen")
+	sub.erase("struck_at")
+	var hulk = sim.spawn(0, "Battleship", far)
+	check(W.matchup(sim, sub, hulk, false)[0] >= 1.4 and W.matchup(sim, ship, sub, false)[0] >= 1.5, "submarine match-ups")
+	sim.units.erase(hulk)
+	sim.units.erase(sub)
+	# Aircraft fly from a deck and go down with it.
+	var deck = sim.spawn(0, "Aircraft carrier", sea)
+	var wing = []
+	for k in 3: wing.append(sim.spawn(0, "Air wing", sim.towns(0)[0].at if sim.towns(0) else far))
+	for w in wing: w.at = far
+	check(sea in sim.bases(wing[0]), "no landing on the carrier")
+	check(sim.rebase(wing[0], sea) == "" and sim.rebase(wing[1], sea) == "" and wing[0].aboard == deck.uid, "could not land")
+	check(sea not in sim.bases(wing[2]), "three on a deck for two")
+	deck.at = near
+	sim.Strike.settle(sim)
+	check(wing[0].at == near and sim.unit_at(near, 0) == deck, "the wing stayed behind")
+	wing[0].mp = 2
+	check(not sim.Strike.platform(sim, wing[0]).has("why"), "the wing cannot fly")
+	sim.units.erase(deck)
+	sim.Strike.settle(sim)
+	check(wing[0] not in sim.units and wing[1] not in sim.units, "the wing outlived its ship")
+	# Those who mend.
+	var land = sim.world.tiles.find_custom(func(t): return t.kind == "Plains" and sim.city_at(sim.world.tiles.find(t)) == null)
+	var beside = sim.world.tiles[land].adj[0]
+	var hurt = sim.spawn(0, "Infantry", land)
+	var medic = sim.spawn(0, "Combat medics", beside)
+	check(W.tending(sim, hurt) == 12 and W.tending(sim, medic) == 0, "care: %d" % W.tending(sim, hurt))
+	check(sim.attack(medic, hurt, false) != "" and not sim.storms("Combat medics"), "medics attack")
+	var enemy = sim.spawn(1, "Infantry", sim.world.tiles[land].adj[2])
+	check(W.matchup(sim, hurt, enemy, false)[0] > 1.05, "no help in the fight")
+	# Newer replaces older at once, even where its material is missing, and retraining goes to the newest known.
+	p.tech.append_array(["Bronze", "Banking"])
+	check(sim.obsolete("Axemen", p) and sim.heir("Axemen", p) == "Greatswordsmen", "heir of axemen: " + sim.heir("Axemen", p))
+	check(sim.now_called("War galley", 0) == "Trireme" and sim.now_called("Hussars", 0) == "Cuirassiers", "old names")
+
+func space():
+	var sim = Sim.new()
+	sim.setup(78, 0, 2, {"minors": 0})
+	var A = sim.Armada
+	var p = sim.p
+	for c in A.CLASSES:
+		for i in 3:
+			var k = A.CLASSES[c][i]
+			check(k in ["Merchant", "Settler"] or sim.UNITS.has(k) or A.CRAFT.has(k), k + " does not exist")
+			if i and A.spec(sim, k)[2] > 0: check(A.spec(sim, k)[2] > A.spec(sim, A.CLASSES[c][i - 1])[2], k + " is no stronger than what it replaces")
+	for i in 3:
+		var w = ["Light", "Medium", "Heavy"].map(func(c): return A.spec(sim, A.CLASSES[c][i])[2])
+		check(w[0] < w[1] and w[1] < w[2] and absf(w[0] / float(w[1]) - 0.667) < 0.03, "weights of age %d: %s" % [i, w])
+		for n in [2, 3, 4]: check(A.spec(sim, A.CLASSES.Mercenary[i])[n] == A.spec(sim, A.CLASSES.Raider[i])[n], "hired ship %d is not a raider" % i)
+	for k in A.RENAMED: check(not A.CRAFT.has(k) and not sim.UNITS.has(k) and (A.CRAFT.has(A.RENAMED[k]) or sim.UNITS.has(A.RENAMED[k])), k + " lingers")
+	p.tech.append_array(["Rocketry", "Global Positioning", "Artificial Gravity", "Reusable Heavy-Lift Spacecraft"])
+	check("Probe" in A.roster(sim, p, "planetary") and "Merchant" in A.roster(sim, p, "planetary"), "the first craft")
+	p.tech.append("Interstellar Propulsion")
+	var now = A.roster(sim, p, "planetary")
+	check("Star probe" in now and "Probe" not in now and "Interstellar merchant" in now and "Merchant" not in now and "Patrol cutter" not in now and "Pathfinder" in now, "older craft still offered: %s" % [now])
+	check(sim.obsolete("Orbital interceptor", p) == sim.has(sim.UNITS["Escort corvette"][0], p), "the interceptor and its heir")
+	for k in sim.lore.nodes: if k not in p.tech: p.tech.append(k)
+	for map in A.ORDER: for k in A.roster(sim, p, map): check(A.CLASSES[A.class_of(k)][2] == k, "%s is offered in the last age on the %s map" % [k, map])
+	# The newest do the work of every smaller map.
+	var body = sim.system.bodies[3].name
+	sim.Realms.state(p)
+	var make = func(k): sim.Realms.raise(sim, p, {"kind": k, "place": body, "since": 0, "due": 0, "scale": "planetary"}); return p.realm.fleet.back()
+	p.space.probed.erase(body)
+	check(sim.Realms.survey(sim, p, make.call("Void probe")) == "" and p.space.probed.has(body), "a void probe cannot survey a world")
+	check(sim.Realms.establish(sim, p, make.call("Intergalactic station")) == "" and sim.Realms.station_at(p, body), "an intergalactic station cannot settle over a world")
+	var ark = make.call("Intergalactic settler")
+	check(sim.settle_check(ark) == sim.settle_check({"at": body, "to": "", "scale": "planetary"}), "a galactic settler cannot land: " + sim.settle_check(ark))
+	var old = make.call("Orbital fleet")
+	p.stock.Gold = 9000
+	check(A.refit(sim, p, old) == "" and old.unit.kind == "Heavy line ship", "refit: " + A.refit_check(sim, p, old))
+	for c in ["Medium", "Heavy", "Raider", "Siege"]: check(sim.Descent.ship(sim, {"kind": A.CLASSES[c][2]}), "%s cannot come down" % A.CLASSES[c][2])
+	# Hired companies on the ground and at sea are the ordinary unit of their class.
+	for k in sim.Instead.MATCH:
+		var u = sim.spawn(0, k, sim.towns(0)[0].at if sim.towns(0) else 5)
+		check(u.kind in sim.Lines.ROWS[sim.Instead.MATCH[k]][2] and sim.unit_name(u) == k and sim.Warfare.arm(u.kind) == sim.Warfare.arm(k), k + " came as " + u.kind)
+		check(sim.Intrigue.hired(u) == (k in sim.Intrigue.FLAGLESS), k + ": hired or not")
+		check(sim.power(u) == sim.power(sim.spawn(0, u.kind, u.at)), k + " has a strength of its own")

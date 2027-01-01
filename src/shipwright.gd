@@ -1,7 +1,7 @@
 extends RefCounted
 ## Hulls and great works for the maps beyond the planet: the later craft, the ships of other peoples and the wonders.
 ## `sc` is the map that draws them, with its own boxes, tubes, hoops and lights. Every craft is one long, nose to -Z.
-const LOOKS = {"Survey cutter": "cutter", "Repair tender": "tender", "Fleet tender": "tender", "Hush warden": "warden", "Boarding sloop": "raider", "Void raider": "raider", "Rail destroyer": "destroyer", "Lance cruiser": "lancer", "Drone carrier": "carrier", "Star carrier": "carrier", "Rift carrier": "carrier", "Filament runner": "cutter", "World ship": "worldship"}
+const LOOKS = {"Patrol cutter": "cutter", "Repair tender": "tender", "Fleet tender": "tender", "Hush warden": "warden", "Boarding sloop": "raider", "Void raider": "raider", "Rail destroyer": "destroyer", "Drone carrier": "carrier", "Star carrier": "carrier", "Rift carrier": "carrier", "Filament runner": "cutter"}
 ## Works that are told by a shape the maps already had.
 const PARTS = {"Orbital battery": "battery", "Asteroid mine": "mine", "Surface mine": "mine", "Cloud scoop": "scoop", "Ice drill": "scoop", "Antimatter ring": "synchrotron", "Solar collector": "collector", "Orbital shipyard": "station", "Orbital habitat": "station", "Fuel depot": "ship", "Belt foundry": "station", "Ice observatory": "probe", "Radiation shield": "collector"}
 const WORKS = {"Orbital bank": "port", "Interstellar bank": "port", "Intergalactic bank": "port", "Dome city": "dome", "Ice cathedral": "cathedral", "Deflector array": "shield", "Star shield": "shield", "Void shield": "shield", "Freeport": "port", "Galactic bazaar": "port", "Fleet academy": "academy", "War college": "academy",
