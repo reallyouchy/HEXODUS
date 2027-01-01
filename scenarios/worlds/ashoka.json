@@ -831,8 +831,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "zh": {
@@ -901,8 +900,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "cu": {
@@ -958,8 +956,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "gau": {
@@ -1670,8 +1667,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "sak": {
@@ -1779,7 +1775,6 @@
    "land": 3,
    "tech": [
     "Bronze",
-    "Celestial Navigation",
     "Sailing",
     "Religion",
     "Iron",
@@ -2287,8 +2282,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ],
    "pop": 6
   },

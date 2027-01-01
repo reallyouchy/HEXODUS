@@ -154,7 +154,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -206,7 +205,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -257,7 +255,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -307,7 +304,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -352,7 +348,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -402,7 +397,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -448,7 +442,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -511,7 +504,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -561,7 +553,6 @@
     "Paper",
     "Stirrup",
     "-Literature",
-    "-Celestial Navigation",
     "-Currency",
     "-Drama",
     "-Glassmaking"
@@ -610,7 +601,6 @@
     "Paper",
     "Stirrup",
     "-Literature",
-    "-Celestial Navigation",
     "-Currency",
     "-Drama",
     "-Glassmaking"
@@ -793,8 +783,7 @@
    "land": 3,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "vis": {
@@ -1017,8 +1006,7 @@
    "face": "Otto",
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "mer": {
@@ -1066,8 +1054,7 @@
    "land": 2,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "sve": {
@@ -1121,8 +1108,7 @@
    "land": 3,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "bul": {
@@ -1412,7 +1398,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -1813,7 +1798,6 @@
     "Paper",
     "Stirrup",
     "-Literature",
-    "-Celestial Navigation",
     "-Currency",
     "-Drama",
     "-Glassmaking"
@@ -2548,8 +2532,7 @@
    "age": 5,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 4
   },
@@ -2565,8 +2548,7 @@
    "age": 5,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 4
   },
@@ -2582,8 +2564,7 @@
    "age": 5,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 4
   },
@@ -2599,8 +2580,7 @@
    "age": 5,
    "tech": [
     "Sculpture",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 4
   },

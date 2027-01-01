@@ -844,6 +844,8 @@ var last_key = "-"
 var film
 ## Set when a fleet is taken in hand: the camera keeps to the craft itself, also while it is between two places.
 var chase = false
+## A battle the camera has gone to watch, until the player moves the map.
+var watched = null
 func aim(delta, at):
  if is_instance_valid(film): return film.frame(cam, delta)
  var key = selected
@@ -851,6 +853,9 @@ func aim(delta, at):
  if is_instance_valid(ship) and ship.is_inside_tree() and ship.visible:
   at = ship.global_position
   key = "·%d" % held
+ if is_instance_valid(watched):
+  at = watched.global_position
+  key = "·battle"
  # A world that moves takes the camera with it, so that only a new choice needs any easing.
  if key == last_key: middle += at - last_at
  else: roam = Vector3.ZERO
@@ -873,6 +878,7 @@ func flat(): return true
 ## Carries the camera over the map, so that the spot under the pointer stays under it.
 func carry(rel):
  if chase: chase = false
+ watched = null
  var step = 2.0 * eased * tan(deg_to_rad(cam.fov) * 0.5) / maxf(1.0, get_viewport().get_visible_rect().size.y)
  var right = cam.global_basis.x
  var up = cam.global_basis.y

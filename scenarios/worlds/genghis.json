@@ -180,8 +180,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "character": "Conqueror",
    "opinion": {
@@ -2945,8 +2944,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "bul2": {
@@ -3772,7 +3770,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -3823,7 +3820,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -3864,7 +3860,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -4030,7 +4025,6 @@
    "capital": "Mu'a",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4082,7 +4076,6 @@
    "capital": "Kailua",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4627,8 +4620,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4650,8 +4642,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4920,7 +4911,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4943,7 +4933,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",

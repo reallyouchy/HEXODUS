@@ -1,20 +1,21 @@
 extends Node3D
-## A battle beyond the planet, fought on the map where it happens, as companies fight on the ground. Both sides come in the way
-## their age travels, trade fire the way their class makes war, shields light where they are struck, and what is lost comes
-## apart in burning pieces. It lasts under four seconds, the player keeps the camera and every menu, and nothing is decided
-## here: `row` tells what the rules have already settled.
+## A battle beyond the planet, fought on the map where the two already are and at the size they have there, as companies fight
+## on the ground. The attacker leaves its place, closes in round the world, trades fire the way its class makes war and goes
+## back. Shields light where they are struck, and what is lost comes apart in burning pieces. It lasts about four seconds. The
+## camera goes there to watch until the player takes it back, every menu stays open, and nothing is decided here: `row` tells
+## what the rules have already settled.
 ## row: place, scale, words, sound, and two sides, `ours` and `theirs`: {name, tone, kind, base, role, force, was, now, town}.
 ## `was` and `now` are strength in percent. `base` is the body plan of a people that is not human, `town` a place under siege.
 const Skirmish = preload("res://src/skirmish.gd")
 const Bulwark = preload("res://src/bulwark.gd")
 const BURN = preload("res://art/fireball.gdshader")
-const LONG = 6.0
+const LONG = 6.5
 ## How much faster than the clock of the scene it all runs.
 const PACE = 1.65
 const CLASH = 1.35       # when the first shots go
 const END = 4.15         # when the last ship lost breaks up
-const MANY = {"Light": 5, "Scout": 3, "Raider": 4, "Mercenary": 4, "Support": 2, "Heavy": 3, "Siege": 1, "Carrier": 1, "Ballistic": 2}
-const BIG = {"Light": 0.62, "Scout": 0.6, "Raider": 0.72, "Mercenary": 0.75, "Support": 0.9, "Heavy": 1.25, "Siege": 1.6, "Carrier": 1.9, "Ballistic": 0.6}
+## How far apart the two fight, from the middle, in lengths of a ship as the map draws it.
+const APART = 2.7
 const SWIFT = ["Light", "Scout", "Raider", "Mercenary"]
 ## The colour of fire in each age: hot metal, clean light, and what lies between the galaxies.
 const FIRE = {"planetary": Color("ffb45a"), "stellar": Color("5fe6ff"), "galactic": Color("b56bff")}
@@ -27,7 +28,11 @@ var rng = RandomNumberGenerator.new()
 var shake = 0.0
 var flash
 var hold
-var away = Vector3.ZERO
+var off = Vector3.ZERO     # from the place they fight over to the middle of the fight
+var homes = [Vector3.ZERO, Vector3.ZERO]
+var first = 0             # which side came to attack
+var near_ = true          # whether it comes close, or fires from where it is
+var was_far = 0.0
 var over = false
 var then = Callable()
 
@@ -39,7 +44,7 @@ static func one(sim, f, unit, more = {}):
  d.merge(more, true)
  return d
 static func other(sim, name, unit):
- return {"name": "%s of the %s" % [unit.kind, name], "tone": Color(sim.Starfolk.row(sim, name).color), "kind": unit.kind, "base": sim.Starfolk.body(sim, name).base, "role": sim.Armada.role(unit.kind) if sim.Armada.role(unit.kind) else "Heavy", "force": unit.get("force", 1), "was": clampi(unit.hp, 1, 100), "now": 100, "unit": unit}
+ return {"name": "%s of the %s" % [unit.kind, name], "tone": Color(sim.Starfolk.row(sim, name).color), "kind": unit.kind, "base": sim.Starfolk.body(sim, name).base, "bulk": 0.8 + minf(0.7, sim.Armada.spec(sim, unit.kind)[2] / 220.0), "role": sim.Armada.role(unit.kind) if sim.Armada.role(unit.kind) else "Heavy", "force": unit.get("force", 1), "was": clampi(unit.hp, 1, 100), "now": 100, "unit": unit}
 
 ## Taken down before a strike, so that close() can tell what it changed.
 static func brief(sim, f, s, place):
@@ -94,42 +99,86 @@ static func close(sim, f, row_, swap = false):
  var lost = row_.ours.now <= 0
  row_.words = "Taken as a prize" if prize else ("Both are lost" if win and lost else ("%s has fallen" % row_.theirs.name if win and row_.theirs.has("town") else ("The enemy is destroyed" if win else ("Your ship is lost" if lost else "They lost %d, you lost %d" % [row_.theirs.was - row_.theirs.now, row_.ours.was - row_.ours.now]))))
  if swap:
+  row_.first = 1
   var mine = row_.theirs
   row_.theirs = row_.ours
   row_.ours = mine
   row_.words = "The attack is beaten off" if lost else ("%s is lost" % mine.name if win else "You lost %d, they lost %d" % [mine.was - mine.now, row_.theirs.was - row_.theirs.now])
  return row_
 
+## The ship of one side as the map shows it, or what stands for a town: its station, or nothing when the world itself is meant.
+static func stood(v, d, place):
+ if d.has("unit"):
+  var id = d.unit.get("uid", -9)
+  if is_instance_valid(v.crew.get(id)): return v.crew[id]
+  for e in v.plates.guests: if e.get("unit") != null and e.unit.get("uid", -8) == id and is_instance_valid(e.node): return e.node
+  return null
+ var hub = v.plates.hubs.get(place)
+ return hub if d.get("town", false) and is_instance_valid(hub) else null
+## Notes where both are on the map. Taken before the blow falls, as whoever is lost is gone from the map after it.
+static func note(v, r):
+ if not v.nodes.has(r.place): return
+ for d in [r.ours, r.theirs]:
+  var n = stood(v, d, r.place)
+  if n == null or not n.is_inside_tree(): continue
+  d.off = n.global_position - v.nodes[r.place].global_position
+  d.wide = n.global_basis.get_scale().x
+
 func setup(v, r):
  view = v
  row = r
  if not v.nodes.has(r.place): return false
  rng.seed = hash([r.place, r.get("seed", 0)])
- v.add_child(self)
  hold = v.nodes[r.place]
+ if not r.ours.has("off") and not r.theirs.has("off"): note(v, r)
  var wide = v.size_of(r.place) if v.has_method("size_of") else 0.4
- # As wide as the free middle of the screen, side by side as one looks at it, and in front of the world it is fought over.
- var far = maxf(v.cam.global_position.distance_to(hold.global_position), 0.5)
- var u = clampf(far * 0.062, wide * 0.1, 4.0)
- basis = v.cam.global_basis.orthonormalized().scaled(Vector3.ONE * u)
- away = v.cam.global_basis.z * minf(wide * 1.15 + u * 1.6, far * 0.55) + v.cam.global_basis.y * u * 0.9
- global_position = hold.global_position + away
- for e in [[Vector3(-3.5, 5, 6), Color("fff0dc"), 1.5], [Vector3(4, -2.5, -4), FIRE[r.scale].lerp(Color("7fa4ff"), 0.6), 1.2]]:
-  var l = OmniLight3D.new()
-  l.position = e[0]
-  l.light_color = e[1]
-  l.light_energy = e[2]
-  l.omni_range = 16.0 * u
-  l.omni_attenuation = 0.6
-  add_child(l)
+ var sides = [r.ours, r.theirs]
+ first = r.get("first", 0)
+ # As large as a ship is on this map.
+ var u = {"planetary": 0.125, "stellar": 0.42, "galactic": 0.42}[r.scale]
+ for d in sides: if d.has("unit") and d.has("wide"): u = d.wide
+ for k in 2:
+  var d = sides[k]
+  if d.has("off"): continue
+  # Lost before anyone saw it: across from the other, or on the face of the world that is attacked.
+  var o = sides[1 - k].get("off", Vector3(1, 0.3, 0.4))
+  d.off = (o if d.get("town", false) else -o).normalized() * (wide * (1.0 if d.get("town", false) else 1.5) + (0.0 if d.get("town", false) else u * 0.6))
+ var from = sides[first].off
+ var to = sides[1 - first].off
+ near_ = not r.get("far", false) and sides[first].get("role", "") != "Ballistic" and not sides[first].get("town", false)
+ # Straight up from the world is up, and the attacker comes from the side it was on.
+ var up = to.normalized() if to.length() > 0.01 else Vector3.UP
+ var toward = from - to
+ if near_: toward -= up * toward.dot(up)
+ if toward.length() < 0.01: toward = up.cross(Vector3.UP if absf(up.y) < 0.9 else Vector3.RIGHT)
+ var gap = toward.length()
+ toward = toward.normalized()
+ var ahead = -toward if first == 0 else toward
+ if not near_: up = (up - ahead * up.dot(ahead)).normalized() if absf(up.dot(ahead)) < 0.98 else ahead.cross(Vector3.RIGHT if absf(ahead.x) < 0.9 else Vector3.UP).normalized()
+ v.add_child(self)
+ basis = Basis(ahead, up, ahead.cross(up)).scaled(Vector3.ONE * u)
+ var half = APART if near_ else maxf(gap / u * 0.5, APART)
+ reach_ = half
+ off = to + toward * half * u
+ global_position = hold.global_position + off
+ for k in 2: homes[k] = basis.inverse() * (sides[k].off - off)
+ heart = basis.inverse() * -off
  flash = OmniLight3D.new()
- flash.omni_range = 9.0 * u
+ flash.omni_range = 5.0 * u
  flash.light_energy = 0.0
  add_child(flash)
- for side in 2: muster(side, r.ours if side == 0 else r.theirs)
+ for side in 2: muster(side, sides[side])
  plan()
  step(0.0)
+ # The camera goes there, as it does to a fight on the ground: near enough to see the ships, and round to their side of the world.
+ was_far = v.distance
+ v.watched = self
+ v.distance = clampf(v.distance, minf(half * u * 3.0, v.distance), half * u * 5.4)
+ var out = up * 1.0 + basis.z.normalized() * 0.9
+ if off.length() > wide * 0.5 and Vector2(out.x, out.z).length() > 0.25: v.turn_to = atan2(out.z, out.x)
  return true
+var reach_ = APART
+var heart = Vector3.ZERO
 
 func craft(s, kind = ""):
  var k = kind if kind else s.kind
@@ -137,30 +186,17 @@ func craft(s, kind = ""):
  if s.get("base", ""): return view.Shipwright.alien(view, s.base, tone, 1.0, s.role)
  return view.craft(view.craft_kind(k), tone)
 
+## One ship for each fleet, as on the map. A town needs none: its station or its world is there already.
 func muster(side, s):
- var way = -1.0 if side == 0 else 1.0
- var many = clampi(MANY.get(s.role, 3) + 2 * (int(s.get("force", 1)) - 1), 1, 9)
- if s.get("town", false): many = 1
- var stand = maxi(1, ceili(many * s.was / 100.0))
- var left = 0 if s.now <= 0 else clampi(ceili(many * s.now / 100.0), 1, stand)
- var size = BIG.get(s.role, 1.0) * (1.7 if s.kind == "World ship" else 1.0)
- for k in stand:
-  var n = craft(s)
-  var it = {"side": side, "role": s.role, "kind": s.kind, "swift": s.role in SWIFT, "seed": rng.randf() * TAU, "dies": 99.0, "dead": false, "size": size}
-  # A wedge, with whoever leads in front.
-  var rank = (k + 1) / 2
-  var flank = (1.0 if k % 2 else -1.0) * rank
-  var back = 2.7 if it.swift else (3.5 if s.role in ["Siege", "Carrier"] else 2.75)
-  it.spot = Vector3(way * (back + rank * 0.62 * size), 0.34 * sin(k * 2.3) * minf(1.0, rank) + (0.1 if side else -0.12), flank * 0.82 * size - 0.25)
-  if s.get("town", false):
-   it.size = 2.7
-   it.spot = Vector3(3.1, -0.15, -0.6)
-   it.town = true
-  n.scale = Vector3.ONE * it.size
-  it.node = n
-  add_child(n)
-  ships.append(it)
-  if k >= left: it.dies = lerpf(2.5, END, 1.0 if s.now <= 0 and k == 0 else rng.randf_range(0.0, 0.8))
+ var town = s.get("town", false)
+ var n = Node3D.new() if town else craft(s)
+ var it = {"side": side, "role": s.role, "kind": s.kind, "swift": s.role in SWIFT and not town, "seed": rng.randf() * TAU, "dies": 99.0, "dead": false, "size": 1.5 if town else s.get("bulk", 1.0), "node": n}
+ it.spot = Vector3(reach_ * (-1.0 if side == 0 else 1.0), 0, 0)
+ if town: it.town = true
+ n.scale = Vector3.ONE * it.size
+ add_child(n)
+ ships.append(it)
+ if s.now <= 0: it.dies = END - 0.25
 
 func mates(side): return ships.filter(func(e): return e.side == side)
 
@@ -187,6 +223,9 @@ func plan():
 func finish():
  if over: return
  over = true
+ if is_instance_valid(view) and view.watched == self:
+  view.watched = null
+  view.distance = was_far
  put_away(true)
  queue_free()
  if then.is_valid(): then.call()
@@ -195,7 +234,7 @@ func finish():
 func put_away(back = false):
  var ids = [row.ours, row.theirs].filter(func(e): return e.has("unit")).map(func(e): return e.unit.get("uid", -9))
  for k in ids: if is_instance_valid(view.crew.get(k)): view.crew[k].visible = back
- for e in view.plates.guests: if e.unit.get("uid", -8) in ids and is_instance_valid(e.node): e.node.visible = back
+ for e in view.plates.guests: if e.get("unit") != null and e.unit.get("uid", -8) in ids and is_instance_valid(e.node): e.node.visible = back
 func _process(delta):
  if over: return
  if not is_instance_valid(hold) or not view.visible: return finish()
@@ -205,44 +244,45 @@ func _process(delta):
 
 # How they move ---------------------------------------------------------------------------------
 
-## Where a craft is at a moment. Swift ones sweep past the enemy and come round; the others bear down slowly.
+## How far a craft has come into the fight at a moment, 0 at its own place on the map and 1 where it fights.
+func come(e, at): return smoothstep(0.0, CLASH, at) * (1.0 - smoothstep(END + 0.3, LONG - 0.1, at))
+## Where a craft is at a moment. Only the attacker leaves its place. Swift ones sweep past the enemy and come round; the others
+## bear down slowly.
 func where(e, at):
  var way = 1.0 if e.side == 0 else -1.0
  if e.has("town"): return e.spot
  var p = e.spot
- var come = clampf(at / CLASH, 0.0, 1.0)
- var k = 1.0 - pow(1.0 - come, 3.0)
- var from = {"planetary": 3.6, "stellar": 16.0, "galactic": 1.7}[row.scale]
- p.x -= way * from * (1.0 - k)
- if at > CLASH:
+ var here = come(e, at)
+ if near_ and at > CLASH:
   var on = at - CLASH
-  if e.swift:
+  if e.swift and e.side == first:
    var lap = on * 1.25 + 0.12 * sin(e.seed)
-   p += Vector3(way * 3.3 * (1.0 - cos(lap)) * 0.5 * 1.35, 0.75 * sin(lap * 1.0 + e.seed) * minf(1.0, on), 1.25 * sin(lap) * (1.0 if sin(e.seed) > 0.0 else -1.0))
-  else: p.x += way * minf(0.8, on * 0.22)
+   p += Vector3(way * APART * 1.1 * (1.0 - cos(lap)) * 0.68, 0.7 + 0.55 * sin(lap + e.seed), 1.25 * sin(lap) * (1.0 if sin(e.seed) > 0.0 else -1.0)) * smoothstep(0.0, 0.5, on)
+  elif e.side == first: p.x += way * minf(0.5, on * 0.18)
  p += Vector3(0.05 * sin(at * 0.9 + e.seed), 0.06 * sin(at * 1.3 + e.seed * 2.0), 0.05 * cos(at * 0.7 + e.seed))
- return p
+ if e.side != first or not near_ or here >= 1.0: return p
+ # Round the world and never through it.
+ var a = homes[e.side] - heart
+ var b = p - heart
+ if a.length() < 0.01 or b.length() < 0.01 or a.normalized().dot(b.normalized()) < -0.995: return homes[e.side].lerp(p, here)
+ return heart + a.normalized().slerp(b.normalized(), here) * lerpf(a.length(), b.length(), here)
 
 func move(e):
  if e.dead: return
  var n = e.node
  var p = where(e, t)
- var way = Vector3(1.0 if e.side == 0 else -1.0, 0, 0)
- var size = e.size
  n.position = p
- if e.has("town"):
-  n.basis = Basis.from_euler(Vector3(0.32, 0.5 + t * 0.12, 0.1)).scaled(Vector3.ONE * size)
-  return
- if e.swift and t > CLASH - 0.2:
-  var ahead = where(e, t + 0.04) - p
-  if ahead.length() > 0.004: way = ahead.normalized()
+ if e.has("town"): return
+ var way = Vector3(1.0 if e.side == 0 else -1.0, 0, 0)
+ var ahead = where(e, t + 0.05) - p
+ if ahead.length() > (0.02 if e.swift else 0.03): way = ahead.normalized()
  var up = Vector3.UP
- if e.swift: up = (Vector3.UP + (where(e, t + 0.1) - 2.0 * p + where(e, t - 0.1)) * 26.0).normalized()
- elif t > CLASH: way = way.rotated(Vector3.UP, (0.42 if e.side == 0 else -0.42) * smoothstep(CLASH, CLASH + 1.6, t) * (0.0 if e.role == "Siege" else 1.0))
+ if e.swift and e.side == first and t > CLASH: up = (Vector3.UP + (where(e, t + 0.1) - 2.0 * p + where(e, t - 0.1)) * 26.0).normalized()
  if absf(way.dot(up)) > 0.98: up = Vector3.BACK
- # Ships of the stellar age drop out of the lane between the stars, and those of the galactic age step through a rift.
- if row.scale == "galactic": n.visible = t > 0.35 + 0.05 * absf(e.spot.z)
- n.basis = Basis.looking_at(way, up) * Basis.from_scale(Vector3.ONE * size)
+ var to = Basis.looking_at(way, up)
+ if e.has("turned"): to = e.turned.slerp(to, 0.16)
+ e.turned = to.orthonormalized()
+ n.basis = e.turned * Basis.from_scale(Vector3.ONE * e.size)
 
 # What flies ------------------------------------------------------------------------------------
 
@@ -280,7 +320,7 @@ func hue_of(e):
 func fire(e, q, how):
  if e.dead: return
  var a = e.node.position + (q.node.position - e.node.position).normalized() * e.size * 0.42
- if e.has("town"): a = e.node.position + Vector3(-0.5, rng.randf_range(-0.7, 0.8), rng.randf_range(0.2, 0.9))
+ if e.has("town"): a = e.node.position + Vector3(0.4 if e.side == 0 else -0.4, rng.randf_range(0.0, 0.6), rng.randf_range(-0.4, 0.4))
  var col = hue_of(e)
  var late = 0.16
  var b = where(q, t + late) if not q.dead else q.node.position
@@ -476,7 +516,7 @@ func n_way(top, m):
 
 func step(delta):
  t += delta
- if is_instance_valid(hold): global_position = hold.global_position + away
+ if is_instance_valid(hold): global_position = hold.global_position + off
  for e in ships:
   if not e.dead and t >= e.dies: break_up(e)
   move(e)
@@ -486,31 +526,6 @@ func step(delta):
   fire(s[1], s[2], s[3])
  flash.light_energy = lerpf(flash.light_energy, 0.0, 1.0 - exp(-delta * 9.0))
  shake = lerpf(shake, 0.0, 1.0 - exp(-delta * 5.0))
- if row.scale == "galactic" and not row.has("rift"):
-  # The way in: a door for each side, which shuts behind them.
-  row.rift = true
-  for side in 2: if not (row.ours if side == 0 else row.theirs).get("town", false):
-   var p = Vector3((-1.0 if side == 0 else 1.0) * 4.6, 0, -0.2)
-   var m = MeshInstance3D.new()
-   var q = QuadMesh.new()
-   q.size = Vector2.ONE * 3.4
-   m.mesh = q
-   m.material_override = ShaderMaterial.new()
-   m.material_override.shader = preload("res://art/veil.gdshader")
-   m.material_override.set_shader_parameter("tint", FIRE.galactic.lerp((row.ours if side == 0 else row.theirs).tone, 0.35))
-   m.rotation.y = PI / 2 + (0.35 if side else -0.35)
-   m.position = p
-   m.scale = Vector3.ONE * 0.01
-   add_child(m)
-   var tw = m.create_tween()
-   tw.tween_property(m, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-   tw.tween_interval(0.9)
-   tw.tween_property(m, "scale", Vector3(0.01, 1.3, 0.01), 0.3)
-   tw.tween_callback(m.queue_free)
-   burn(p, 1.8, 0.6, 1, FIRE.galactic)
- if row.scale == "stellar" and not row.has("rift") and t > CLASH * 0.5:
-  row.rift = true
-  for e in ships: if not e.has("town"): burn(where(e, CLASH * 0.62), 0.8 * e.size, 0.55, 2, FIRE.stellar)
  if t > END and not row.has("told"):
   row.told = true
   for side in 2:
@@ -521,8 +536,9 @@ func step(delta):
 func number(text, side):
  var l = view.title(text, Color("ff8f6a") if side == 0 else Color("ffdc78"), 24)
  add_child(l)
- l.position = Vector3(-2.7 if side == 0 else 2.7, 0.9, 0.5)
+ var over_ = mates(side)[0].node.position
+ l.position = over_ + Vector3(0, 0.9, 0)
  var tw = l.create_tween()
- tw.tween_property(l, "position:y", 1.7, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+ tw.tween_property(l, "position:y", over_.y + 1.7, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
  tw.parallel().tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.8)
  tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.4).set_delay(0.8)

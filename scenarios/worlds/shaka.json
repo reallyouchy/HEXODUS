@@ -160,8 +160,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "character": "Conqueror",
    "opinion": {
@@ -232,8 +231,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "nd": {
@@ -283,8 +281,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "qw": {
@@ -333,8 +330,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "bs": {
@@ -383,8 +379,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "xh": {
@@ -428,8 +423,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "gb": {
@@ -2318,7 +2312,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2377,7 +2370,6 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2569,8 +2561,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "bug": {
@@ -2617,8 +2608,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "seg": {
@@ -2732,8 +2722,7 @@
     "-Wheel",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "qin": {
@@ -3292,7 +3281,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -4705,7 +4693,6 @@
    "tech": [
     "Laws",
     "Bronze",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -5035,8 +5022,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 6
   },
@@ -5081,8 +5067,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -5104,7 +5089,6 @@
     "-Wheel",
     "-Horseriding",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -5152,7 +5136,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -5347,8 +5330,7 @@
     "-Animal Husbandry",
     "-Sailing",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -5373,8 +5355,7 @@
     "-Animal Husbandry",
     "-Sailing",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },

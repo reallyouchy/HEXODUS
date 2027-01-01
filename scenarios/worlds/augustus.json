@@ -307,8 +307,7 @@
     "-Sailing",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "opinion": {
     "ro": -20
@@ -358,8 +357,7 @@
     "-Sailing",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "opinion": {
     "ro": -20
@@ -635,7 +633,6 @@
     "Iron",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -914,8 +911,7 @@
     "Glassmaking",
     "Engineering",
     "Machines",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ]
   },
   "xi": {
@@ -1936,8 +1932,7 @@
     "-Sailing",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -2150,8 +2145,7 @@
     "Glassmaking",
     "Engineering",
     "Machines",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ],
    "pop": 4
   },
@@ -2174,8 +2168,7 @@
     "Glassmaking",
     "Engineering",
     "Machines",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ],
    "pop": 9
   },
@@ -2198,8 +2191,7 @@
     "Glassmaking",
     "Engineering",
     "Machines",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ],
    "pop": 6
   },
@@ -2264,8 +2256,7 @@
     "Glassmaking",
     "Engineering",
     "Machines",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ],
    "pop": 6
   },

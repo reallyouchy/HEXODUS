@@ -143,7 +143,7 @@ func run():
 		await shot("tree_box")
 	# What a technology's discovery looks like: on the tree, in the list, in the box, and when it is made.
 	if on("colony"):
-		p.tech.append_array(["Sailing", "Celestial Navigation", "Compass"].filter(func(k): return k not in p.tech))
+		p.tech.append_array(["Sailing", "Compass"].filter(func(k): return k not in p.tech))
 		for i in sim.world.tiles.size(): if sim.world.near(i, p.home) < 22.0: p.seen[i] = true
 		var home = sim.capital(0)
 		home.pop = 6

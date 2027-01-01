@@ -4517,7 +4517,7 @@ func capture():
  update_map(true)
  await snap(folder + "future.png")
  g.phase = 0.0
- sim.p.projects = ["Satellite", "Spacewalk", "Moon landing", "Orbital station", "Lunar port", "Star ark"]
+ sim.p.projects = ["Satellite", "Moon landing", "Orbital station", "Lunar port", "Star ark"]
  sim.refresh_vision(sim.p)
  g.distance = 29.0
  g.range_now = 29.0
@@ -5597,18 +5597,26 @@ func ship_attack(view, pt):
   unit = mark.get("unit")
   who = mark.who
  elif mark == null:
-  var id = view.pick_ship(pt)
-  for f in sim.players: if f.id != sim.p.id and f.has("realm"): for x in f.realm.fleet: if x.unit.uid == id:
+  # The nearest foreign ship under the pointer, whoever keeps it.
+  var close = 34.0
+  var far = func(n): return INF if not is_instance_valid(n) or view.cam.is_position_behind(n.global_position) else view.cam.unproject_position(n.global_position).distance_to(pt)
+  for f in sim.players: if f.id != sim.p.id and f.has("realm"): for x in f.realm.fleet: if view.crew.has(x.unit.uid) and far.call(view.crew[x.unit.uid]) < close:
+   close = far.call(view.crew[x.unit.uid])
    place = "" if x.to else x.at
    unit = x.unit
    who = f.id
-  if unit == null: for g in view.plates.guests: if is_instance_valid(g.node) and not view.cam.is_position_behind(g.node.global_position) and view.cam.unproject_position(g.node.global_position).distance_to(pt) < 24.0:
+  for g in view.plates.guests: if far.call(g.node) < close:
+   close = far.call(g.node)
    place = g.place
    unit = g.unit
    who = g.name
+  # One's own ship that lies nearer is meant instead.
+  for x in sim.Realms.state(sim.p).fleet: if x != s and view.crew.has(x.unit.uid) and far.call(view.crew[x.unit.uid]) < close: return false
  if unit == null: return false
  var hostile = who in sim.p.war if who is int else sim.Starfolk.hostile(sim, sim.p, who)
- if not hostile: return false
+ if not hostile:
+  toast("You are at peace with %s. Declare war in diplomacy first" % (sim.label(who) if who is int else who))
+  return true
  if place == "":
   toast("It is under way. Meet it where it is bound")
   return true
@@ -5945,6 +5953,7 @@ func fleet_strike(at = ""):
  if s == null: return
  if at == "": at = s.at
  var row = Skybattle.brief(sim, sim.p, s, at)
+ if row and not quick_fight: Skybattle.note(space_view(), row)
  var why = sim.Armada.strike(sim, sim.p, s, at)
  if why == "" and row and not quick_fight:
   Skybattle.close(sim, sim.p, row)
@@ -7886,7 +7895,7 @@ const GUIDE = [
  ["Bargaining", "Click a people's emblem at the top right to speak with them, then choose Trade and treaties. Put goods, gold, maps, great works, cities, treaties or a promise of war or peace on either side of the table. Propose it, or ask what they would offer. A ruler accepts, refuses or answers with terms of their own, which you may take, change or turn down. They weigh what they lack, what they have too much of and how they feel about you. Rulers also bring offers to you: a red mark on the portrait shows it. Only war and peace call a ruler before you unasked."],
  ["The world coin", "After Cryptocurrency one people can launch a coin for the whole world, from the Currency window. There is only ever one. Any people with the Internet can buy and sell it at one price, mine it at a cost in carbon, and trade a tenth better with its other users. The founder earns a fee from every other city that uses it."],
  ["Money of your own", "Every people pays in gold until Fiat Currency. Then you may issue your own: choose its name, its sign and one strength. It spreads from city to city like a faith, at home by habit and abroad along your trade routes. Its exchange rate follows your people, buildings, reserves, routes and the cities that save in it, and falls with war and weariness. A strong currency buys more and earns more abroad. Foreign cities that use your money pay you a little each turn."],
- ["Projects", "Projects are a third thing a city can make, beside units and structures. Every age brings a new one for each part of your people's life you have opened: culture, science, food and happiness from the start, then health, troops, order, gold, religion, and later diplomacy and tourism. A newer project takes the place of the older one of its kind and does more, and each can be done again and again. Coin wealth, Fund research and Patronage are steady work for a city with nothing else to do: they begin again by themselves until you order something. The road to space needs a launch pad. A Satellite lets you see the whole globe, the Moon landing opens the view of your star and its worlds, and the Orbital station, built over your home world, opens everything that is done out there."],
+ ["Projects", "Projects are a third thing a city can make, beside units and structures. Every age brings a new one for each part of your people's life you have opened: culture, science, food and happiness from the start, then health, troops, order, gold, religion, and later diplomacy and tourism. A newer project takes the place of the older one of its kind and does more, and each can be done again and again. Coin wealth, Fund research and Patronage are steady work for a city with nothing else to do: they begin again by themselves until you order something. The road to space needs a launch pad. A Satellite lets you see the whole globe, and the Moon landing opens space: the view of your star and its worlds, and a station over your home world from which everything out there is done."],
  ["The capital", "Each change of government lets you click a new capital on the map for free, until the end of the next turn. You can also move it at any other time, from the Government screen or with the crown beside a city's name, but that costs 15 loyalty in every other city, twice that in the old capital, and gold once you know Currency. A camp can be your first capital. A red ! on the capital button says when you may choose."],
  ["Loyalty", "The loyalty of a settlement is the share of its people who stand by you. Culture, faith, happiness, health, crime, garrisons, buildings, distance from the capital, war and foreign spies make it what it is, and the city panel lists what each is worth. It does not run dry: put right what is wrong and it recovers. The share decides whether a city is loyal (65% and up), neutral (45%), unloyal (30%), unrestful (15%) or rebellious. A city takes one step at a time, once the share has pointed that way for 4 turns, and the panel counts them. Beside an unrestful city rebels may rise. One that stays rebellious for 6 turns breaks away as a free city, never the capital. A single deed, such as a festival or the work of spies, is forgotten little by little. Settlements you found more than 7 tiles from the capital, and one more for each age, are much less loyal, and colonies feel only a quarter of that. The settling lens shows the loss on each tile. A free city stays free until some people's influence there is strong enough, then joins them after a number of turns. If nobody's is for 24 turns, it becomes a city state of its own. What turns a city against you weighs twice as much as what binds it, so a city needs several good reasons to stay. The stronger the influence, the sooner.\n\nYou can also set a village, town or city free yourself, with the button beside its name. It needs one of three grounds: most of its people follow another culture, you annexed it, took it or won it over, or it is unloyal or worse. The capital, your last settlement, young colonies and places under siege cannot be set free. A free city that you let go thinks well of you."],
  ["Colonies", "An ordinary settlement too far from your capital drifts away. Once the Compass opens the age of exploration and the deep ocean with it, villages train colonists, who found a colony beyond that distance instead. The settling lens shows such ground in orange for settlers, and colonists can settle only there.\n\nA colony has 10 turns to become a town. It needs a trade route to one of your own settlements and 60 loyalty, both at once. It starts at 40, and life in a new land is hard. The route home brings new families and lifts loyalty. A garrison, a governor, contented people and public buildings help too. Beasts and raiders on the road stop the route, so guard it. The moment both are met it is a town and stays for good. Distance from the capital costs it only a quarter of the usual loyalty, as a colony and as a town. If it falls short, it is abandoned. The ring beside its name counts the turns, and its panel shows what is missing.\n\nA colony runs itself for as long as it is one. It chooses its own work and leads its own troops, and all it makes is yours. Once it stands for good you can leave it so, or make it a full city from its panel."],
@@ -7935,7 +7944,7 @@ const GUIDE = [
  ["Global warming", "Industry leaves carbon behind, and carbon warms the planet. The Environment menu shows by how much. The warmer it is, the more often storms, floods, fires and droughts strike, and the harder. The ice caps melt first, and their water lifts the sea by up to 7 metres. Tundra turns to woodland and savannah to desert, and from one degree the sea takes low coasts, tile by tile, with everything on them. A sea wall, which takes Mechanization to build, saves its own tile and every tile beside it, and weakens tsunamis there. It does nothing against rivers: levees and floodwalls do. Ecology, Renewable Energy and Fusion Power cut your footprint, the Clean skies project cools the world, and Climate Control opens two city projects, Atmospheric cooling and Weather control. Drowned land returns when the world is cool enough."],
   ["Disaster grades", "Every disaster is measured on a scale of three grades: EF1, EF3 and EF5 for tornadoes, Category 1, 3 and 5 for hurricanes, magnitude for earthquakes, VEI for eruptions, and so on. Higher grades look bigger and do more harm. Knowledge lowers the grade that reaches you by one."],
   ["Planet", "Industry pollutes and warms the world. Storms and snow blunt every attack, and arrows and aircraft most of all. If a large world runs slowly, lower Render distance, Zoom distance and Landscape detail in the settings. Observer mode, on the Game tab of a new game, lets you watch the peoples play by themselves on any map."],
- ["Space", "Three projects lead there from a launch pad: a Satellite to see the whole globe, a Moon landing to see the solar system, which also lets settlers set out for any world you know, and an Orbital station to begin building in it. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
+ ["Space", "Two projects lead there from a launch pad: a Satellite to see the whole globe, and the Moon landing, which opens the solar system, lets settlers set out for any world you know and leaves a station over home to begin building from. The Space button drops down the views: planet, star system, galaxy and universe. All of them work like the ground. A world, a star system and a galaxy each open the same panel as a city: production by work or money, population, and trade. Its stockpile stands on the right, and the unit in hand has its orders at the bottom.
 
 Rings mark every place one leg away. Point at a place to see the way there, stop by stop, with the turns and the fuel. With a unit in hand, a click sends it, and a click on an enemy attacks it. Long guns reach the next place without being struck back. When its fleets and works are gone, an enemy world, star or galaxy can be besieged and taken.
 
@@ -8093,7 +8102,7 @@ func dbg_work():
   return play_scenes(work_scenes())
 func dbg_space():
  dbg_age(true)
- for k in ["Satellite", "Spacewalk", "Moon landing", "Orbital station"]: if k not in sim.p.projects: sim.p.projects.append(k)
+ for k in ["Satellite", "Moon landing", "Orbital station"]: if k not in sim.p.projects: sim.p.projects.append(k)
  sim.Realms.stations(sim.p)[sim.system.home_body()] = sim.turn
  sim.refresh_vision(sim.p)
 

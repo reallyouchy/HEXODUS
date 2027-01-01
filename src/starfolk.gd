@@ -527,7 +527,7 @@ static func assail(sim, name, e, x, f):
  var seen = null
  if f.id < sim.humans:
   var work = here.is_empty() and sim.Realms.stands(f, x.at)
-  seen = {"place": x.at, "scale": x.scale, "seed": sim.turn * 97, "theirs": other_side(sim, B, name, x), "ours": B.one(sim, f, here[0].unit) if here else {"name": x.at, "tone": sim.hue(f), "kind": sim.Realms.stands(f, x.at)[0] if work else "Orbital station", "role": "Heavy", "was": 100, "now": 100, "town": true}}
+  seen = {"place": x.at, "scale": x.scale, "seed": sim.turn * 97, "theirs": other_side(sim, B, name, x), "ours": B.one(sim, f, here[0].unit) if here else {"name": x.at, "tone": sim.hue(f), "kind": sim.Realms.stands(f, x.at)[0] if work else "Orbital station", "role": "Heavy", "was": 100, "now": 100, "town": true}, "first": 1}
  if here:
   here[0].unit.hp -= clampi(int(34.0 * mine / maxf(5.0, theirs) * sim.Armada.edge(x.unit.kind, here[0].unit.kind)), 4, 80)
   here[0].flash = sim.turn

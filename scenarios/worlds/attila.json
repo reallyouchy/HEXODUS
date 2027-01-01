@@ -763,7 +763,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -812,7 +811,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -905,8 +903,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "sax": {
@@ -959,8 +956,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "sve": {
@@ -1016,8 +1012,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "him": {
@@ -1473,7 +1468,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -2497,8 +2491,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -2517,8 +2510,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -2537,8 +2529,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -2557,8 +2548,7 @@
     "Iron",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },

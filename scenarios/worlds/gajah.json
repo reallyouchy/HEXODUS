@@ -3359,7 +3359,6 @@
     "Diplomacy",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -3804,7 +3803,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -3844,7 +3842,6 @@
     "-Wheel",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -3912,7 +3909,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -4255,7 +4251,6 @@
    "capital": "Mu'a",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4307,7 +4302,6 @@
    "capital": "Kailua",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4365,7 +4359,6 @@
    "capital": "Hokianga",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4391,7 +4384,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -5001,7 +4993,6 @@
     "Diplomacy",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -5286,7 +5277,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",

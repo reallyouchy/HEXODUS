@@ -201,8 +201,7 @@
     "Iron",
     "Glassmaking",
     "Engineering",
-    "Paper",
-    "-Celestial Navigation"
+    "Paper"
    ],
    "character": "Conqueror",
    "war": [
@@ -270,8 +269,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "cu": {
@@ -351,8 +349,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "xi": {
@@ -447,8 +444,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "yn": {
@@ -499,8 +495,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "cc": {
@@ -551,8 +546,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ]
   },
   "rom": {
@@ -2088,8 +2082,7 @@
     "Medicine",
     "Iron",
     "Glassmaking",
-    "Engineering",
-    "-Celestial Navigation"
+    "Engineering"
    ],
    "pop": 6
   },

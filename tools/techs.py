@@ -32,7 +32,7 @@ AHEAD = {"Harappans": [(-2700, "Writing, Government, Sculpture, Engineering, Sai
     "Oyo": [(1550, "Horseriding, Stirrup")], "Basotho": [(1830, "Horseriding, Stirrup")], "Khoekhoe": [(0, "Pottery, Animal Husbandry")], "Cape herders": [(0, "Pottery, Animal Husbandry")], "Cherokee": [(1825, "Writing, Newspapers, Printing Press")],
     "Mapuche": [(1600, "Horseriding, Animal Husbandry, Iron"), (1650, "Stirrup, Metallurgy, Government")], "Osage": [(1720, "Horseriding, Stirrup")], "Pawnee": [(1720, "Horseriding, Stirrup")], "Garamantes": [(-1000, "Wheel, Horseriding"), (-400, "Iron, Masonry")],
     "Carthage": [(-814, "Glassmaking, Iron, Geometry, Currency")], "Huns": [(400, "Currency")], "Kanem-Bornu": [(1570, "Gunpowder")], "Bornu": [(1570, "Gunpowder")], "Kongo": [(1500, "Writing, Theology"), (1570, "Gunpowder")], "Benin": [(1550, "Gunpowder")], "Haida": [(0, "Sculpture")],
-    "Lapita": [(-1500, "Celestial Navigation")], "Merina": [(1000, "Sailing, Masonry"), (1820, "Writing, Printing Press")], "Chola": [(900, "Architecture")], "Cholas": [(900, "Architecture")], "Athens": [(-440, "Sculpture, Drama")], "Israel": [(-1000, "Iron")]}
+    "Lapita": [(-1500, "Sailing")], "Merina": [(1000, "Sailing, Masonry"), (1820, "Writing, Printing Press")], "Chola": [(900, "Architecture")], "Cholas": [(900, "Architecture")], "Athens": [(-440, "Sculpture, Drama")], "Israel": [(-1000, "Iron")]}
 JAPAN = "Japan, Yamato, Oda, Ashikaga, Kyushu, Tsushima, Mori, Shimazu, Imagawa, Takeda, Hojo, Date, Tokugawa Japan"
 BEHIND = {n: [(1543, "Gunpowder"), (1590, "Printing Press")] for n in names(JAPAN)}
 

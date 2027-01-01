@@ -475,8 +475,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "um": {
@@ -963,8 +962,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ]
   },
   "kha": {
@@ -1032,8 +1030,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "bul": {
@@ -1413,7 +1410,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -1519,7 +1515,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -1854,8 +1849,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "bal": {
@@ -1904,8 +1898,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ]
   },
   "jap": {
@@ -1972,8 +1965,7 @@
     "Paper",
     "Stirrup",
     "Theology",
-    "Astronomy",
-    "-Celestial Navigation"
+    "Astronomy"
    ]
   },
   "nan": {
@@ -2074,8 +2066,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "ras": {
@@ -2701,7 +2692,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -2749,7 +2739,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -2949,7 +2938,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3029,8 +3017,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -3145,7 +3132,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ],
    "pop": 6
@@ -3167,7 +3153,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ],
    "pop": 4

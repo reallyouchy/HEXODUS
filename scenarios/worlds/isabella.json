@@ -937,7 +937,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy",
     "-Engineering"
@@ -988,7 +987,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -1032,7 +1030,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -1081,7 +1078,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ]
@@ -1379,7 +1375,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ]
@@ -2380,7 +2375,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -3112,7 +3106,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -3185,7 +3178,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -3411,7 +3403,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -4187,7 +4178,6 @@
     "-Wheel",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -4236,7 +4226,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -4276,7 +4265,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -4365,7 +4353,6 @@
    "capital": "Mu'a",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4417,7 +4404,6 @@
    "capital": "Kailua",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4475,7 +4461,6 @@
    "capital": "Hokianga",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -4526,7 +4511,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy",
     "-Engineering"
@@ -4912,7 +4896,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy",
     "-Engineering"
@@ -4958,7 +4941,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy",
     "-Engineering"
@@ -5070,7 +5052,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -5152,7 +5133,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -5176,7 +5156,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -5200,7 +5179,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -5572,7 +5550,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Iron",
     "-Glassmaking"
    ],
@@ -5589,7 +5566,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -5612,7 +5588,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",

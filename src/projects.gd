@@ -6,10 +6,8 @@ extends RefCounted
 ## name: [discovery, industry, what it does, bill, project that must come first, needs a launch pad]
 const SPECIAL = {
 "Satellite": ["Rocketry", 80, "Reveals the whole planet, and lets you draw back far enough to see all of it", {"Components": 2}, "", true],
-"Spacewalk": ["Rocketry", 100, "+1 movement for every craft in space", {"Components": 2}, "Satellite", true],
-"Moon landing": ["Rocketry", 140, "Opens the view of your star and its worlds", {"Components": 3}, "Satellite", true],
-"Orbital station": ["Rocketry", 160, "A station over your home world. Opens space: probes, stations, missions and fleets", {"Components": 4}, "Moon landing", true],
-"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 science. Craft launch from the Moon a turn sooner", {"Components": 4}, "Orbital station", true],
+"Moon landing": ["Rocketry", 140, "Opens space: your star and its worlds, a station over home, probes, missions and fleets. +1 movement for every craft in space", {"Components": 3}, "Satellite", true],
+"Lunar port": ["Reusable Heavy-Lift Spacecraft", 180, "+15 science. Craft launch from the Moon a turn sooner", {"Components": 4}, "Moon landing", true],
 "Star ark": ["Interstellar Propulsion", 260, "+30 industry", {"Components": 6}, "Lunar port", true],
 "Exodus": ["Galactic Charter", 480, "Launch a galactic civilization", {"Components": 10}, "Star ark", true],
 "Seed vault": ["Ecology", 160, "Plague and famine do half the harm to your people, for good", {"Steel": 3}, "", false],
@@ -96,8 +94,8 @@ static func pick(sim, c, aim):
 ## Work a city can be left to: it starts over by itself until the queue holds something else.
 const STEADY = ["Coin wealth", "Fund research", "Patronage"]
 ## These can be done once by each people. The rest may be repeated.
-const ONCE = ["Satellite", "Spacewalk", "Moon landing", "Orbital station", "Lunar port", "Star ark", "Exodus", "Seed vault", "Atmospheric cooling", "Weather control"]
-const ROAD = ["Satellite", "Spacewalk", "Moon landing", "Orbital station", "Lunar port", "Star ark", "Exodus"]
+const ONCE = ["Satellite", "Moon landing", "Lunar port", "Star ark", "Exodus", "Seed vault", "Atmospheric cooling", "Weather control"]
+const ROAD = ["Satellite", "Moon landing", "Lunar port", "Star ark", "Exodus"]
 const PAD = "Launch pad"
 
 static func pad(sim, f):
@@ -109,12 +107,12 @@ static func price(k): return ROWS[k][1] * (1 if k in ROAD else 2)
 
 static func done(f, k): return k in f.projects
 
-## The view of the star system opens once a people has walked on the Moon. Everything done out there starts from the
-## station over the home world.
+## Space opens once a people has walked on the Moon. The landing leaves a station over the home world, from which everything
+## out there is done.
 static func stargazing(f): return f != null and "Moon landing" in f.projects
 static func spacefaring(f): return f != null and "Orbital station" in f.projects
 ## What still keeps a people on the ground, for a button that waits on it.
-static func waits(f): return "Complete the Moon landing first" if not stargazing(f) else "Complete the Orbital station project first"
+static func waits(_f): return "Complete the Moon landing first"
 
 static func exodus_wait(sim): return int(0.75 * sim.age_length()) if sim.options.get("even", false) else 100
 ## Why a city cannot take this on, or "".
@@ -143,13 +141,19 @@ static func finish(sim, f, c, k):
  if COMMON.has(k): common(sim, f, c, k)
  match k:
   "Satellite": sim.refresh_vision(f)
-  "Orbital station": sim.Realms.stations(f)[sim.system.home_body()] = sim.turn
+  "Moon landing": open_space(sim, f)
   "Coin wealth": f.stock.Gold += 7
   "Fund research": sim.lore.help(f, 0.4)
   "Patronage": sim.honor(f, 2)
   "Clean skies": sim.society.warming = maxf(0.0, sim.society.warming - 0.2)
  sim.act("project")
  if k in ROAD: for o in sim.players: if o.id != f.id: sim.log_event(o.id, "%s completed the %s project" % [sim.label(f.id), k])
+
+## The home station goes up with the landing, and is noted among what a people has done.
+static func open_space(sim, f):
+ if "Orbital station" in f.projects: return
+ f.projects.append("Orbital station")
+ sim.Realms.stations(f)[sim.system.home_body()] = sim.turn
 
 static func common(sim, f, c, k):
  var kind = COMMON[k][0]
@@ -182,5 +186,5 @@ static func common(sim, f, c, k):
 ## What stands between a people and the solar system, as [step, finished].
 static func road(sim, f):
  var out = [["Build a launch pad", pad(sim, f) >= 0 or not f.projects.is_empty()]]
- for k in ["Satellite", "Moon landing", "Orbital station"]: out.append([k, done(f, k)])
+ for k in ["Satellite", "Moon landing"]: out.append([k, done(f, k)])
  return out

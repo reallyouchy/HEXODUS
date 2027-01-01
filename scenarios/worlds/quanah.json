@@ -2543,7 +2543,6 @@
     "Diplomacy",
     "-Horseriding",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2597,7 +2596,6 @@
     "Diplomacy",
     "-Horseriding",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2725,8 +2723,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "zul": {
@@ -2779,8 +2776,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "cap": {
@@ -2970,8 +2966,7 @@
     "Printing Press",
     "Diplomacy",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "ang": {
@@ -5436,7 +5431,6 @@
     "Diplomacy",
     "-Horseriding",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -5460,8 +5454,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -5483,8 +5476,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -5506,8 +5498,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -5597,8 +5588,7 @@
     "Diplomacy",
     "-Sailing",
     "-Horseriding",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 6
   },

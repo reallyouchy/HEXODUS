@@ -209,7 +209,7 @@ func refresh():
  for w in r.work: if R.PROJECTS[w.kind][0] == "stellar" and here.call(w.place): mark.call(w.place, sim.Emblems.of(w.kind), Color("ffdc78"))
  for v in st.get("voyages", []): if here.call(v.target) and gal == "Home galaxy" and selected == v.target: moving.add_child(lane(home, at.call(v.target), Color("ffdc78"), 0.5))
  var all = []
- for o in sim.players: if o.id == f.id or o.has("realm"): for s in R.state(o).fleet: if s.scale == "stellar" and (o.id == f.id or f.stars.probed.has(s.at)): all.append([o, s])
+ for o in sim.players: if o.id == f.id or o.has("realm"): for s in R.state(o).fleet: if s.scale == "stellar" and (o.id == f.id or f.stars.probed.has(s.at) or R.fleet_at(f, "stellar", s.at)): all.append([o, s])
  var heap = {}
  for e in all:
   var s = e[1]

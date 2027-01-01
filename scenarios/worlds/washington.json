@@ -782,8 +782,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "government": "Oligarchy",
    "gold": 60,
@@ -2515,7 +2514,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2574,7 +2572,6 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ]
@@ -2767,8 +2764,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "bug": {
@@ -2816,8 +2812,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "seg": {
@@ -2932,8 +2927,7 @@
     "-Wheel",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "jos": {
@@ -3055,7 +3049,6 @@
     "Painting",
     "Astronomy",
     "-Sailing",
-    "-Celestial Navigation",
     "-Geometry",
     "-Drama",
     "-Glassmaking",
@@ -3702,7 +3695,6 @@
    "capital": "Mu'a",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -3755,7 +3747,6 @@
    "capital": "Kailua",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -3813,7 +3804,6 @@
    "capital": "Hokianga",
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -3933,7 +3923,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -4250,8 +4239,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 6
   },
@@ -4297,8 +4285,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -4320,7 +4307,6 @@
     "-Wheel",
     "-Horseriding",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -4368,7 +4354,6 @@
     "-Horseriding",
     "-Writing",
     "-Literature",
-    "-Celestial Navigation",
     "-Geometry",
     "-Philosophy"
    ],
@@ -4585,8 +4570,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -4611,8 +4595,7 @@
     "-Sailing",
     "-Horseriding",
     "-Writing",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -4627,7 +4610,6 @@
    "age": 4,
    "tech": [
     "Laws",
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",

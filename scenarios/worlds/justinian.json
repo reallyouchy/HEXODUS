@@ -506,8 +506,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "vi": {
@@ -855,7 +854,6 @@
     "Stirrup",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -903,7 +901,6 @@
     "Stirrup",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -953,8 +950,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "mer": {
@@ -1003,8 +999,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "sve": {
@@ -1059,8 +1054,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ]
   },
   "him": {
@@ -1272,7 +1266,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -1541,7 +1534,6 @@
     "Stirrup",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -2116,7 +2108,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Currency",
     "-Engineering",
     "-Iron",
@@ -2166,7 +2157,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Currency",
     "-Engineering",
     "-Iron",
@@ -2215,7 +2205,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Currency",
     "-Engineering",
     "-Iron",
@@ -2408,7 +2397,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Currency",
     "-Engineering",
     "-Iron",
@@ -2463,8 +2451,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -2481,8 +2468,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -2499,8 +2485,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -2517,8 +2502,7 @@
    "tech": [
     "Sculpture",
     "Iron",
-    "-Literature",
-    "-Celestial Navigation"
+    "-Literature"
    ],
    "pop": 4
   },
@@ -2623,7 +2607,6 @@
     "-Writing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ],
    "pop": 6

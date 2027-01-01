@@ -13,7 +13,7 @@ func fresh(seed_):
 	sim.setup(seed_, 0, 1, 1, {"rivals": 1, "minors": 0})
 	var p = sim.p
 	for k in sim.lore.order: if sim.lore.nodes[k].age <= 3: p.tech.append(k)
-	p.tech.append_array(["Sailing", "Celestial Navigation", "Compass"])
+	p.tech.append_array(["Sailing", "Compass"])
 	p.age = 4
 	for u in sim.troops(0): if sim.towns(0).is_empty() and u.kind in ["Hunter-gatherer", "Settler"]: sim.found(u)
 	for i in sim.world.tiles.size(): p.seen[i] = true

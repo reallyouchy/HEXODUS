@@ -80,9 +80,11 @@ func lay_badges():
  for f in sim.players: if f.has("realm"): for s in sim.Realms.state(f).fleet:
   if not map.crew.has(s.unit.uid) or not Lens.show.units and s.unit.uid != map.held: continue
   var foe = f.id != sim.p.id and (f.id in sim.p.war or sim.p.id in f.war)
+  # Whoever is fighting is seen and not labelled.
+  if is_instance_valid(map.watched) and not map.crew[s.unit.uid].visible: continue
   add.call({"node": map.crew[s.unit.uid], "unit": s.unit, "uid": s.unit.uid, "hub": false, "place": "" if s.to else s.at, "icon": sim.Emblems.of(sim.title(s.unit.kind)), "col": ENEMY if foe else sim.hue(f), "deep": Color("5a1814") if foe else Arms.deep(sim, f.id), "hp": s.unit.hp, "n": 1, "force": s.unit.get("force", 1), "who": f.id,
    "words": "%s%s   ·   %d HP%s" % [sim.unit_name(s.unit), "" if f.id == sim.p.id else "   ·   " + sim.label(f.id), s.unit.hp, "   ·   to " + sim.Armada.goal_of(s) if s.to else ""]})
- if Lens.show.units: for g in guests: add.call({"node": g.node, "unit": g.get("unit"), "uid": -2, "hub": false, "place": g.place, "icon": sim.Emblems.of(g.kind), "col": ENEMY if g.foe else g.col, "deep": Color("5a1814") if g.foe else g.col.darkened(0.7), "hp": g.hp, "n": 1, "force": 1, "who": g.name, "words": "%s   ·   %s   ·   %d HP" % [sim.title(g.kind), g.name, g.hp]})
+ if Lens.show.units: for g in guests: if not is_instance_valid(map.watched) or is_instance_valid(g.node) and g.node.visible: add.call({"node": g.node, "unit": g.get("unit"), "uid": -2, "hub": false, "place": g.place, "icon": sim.Emblems.of(g.kind), "col": ENEMY if g.foe else g.col, "deep": Color("5a1814") if g.foe else g.col.darkened(0.7), "hp": g.hp, "n": 1, "force": 1, "who": g.name, "words": "%s   ·   %s   ·   %d HP" % [sim.title(g.kind), g.name, g.hp]})
  var order = by.keys()
  order.sort_custom(func(a, b): return int(a == map.selected) > int(b == map.selected))
  for k in order:

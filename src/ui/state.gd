@@ -297,7 +297,7 @@ static func demands(sim, f, path):
      add.call("%s technologies" % sim.AGES[a], known[0], known[1])
     return out
    out.append(["Launch pad", 1.0 if sim.Projects.pad(sim, f) >= 0 or f.projects else 0.0, "Built" if sim.Projects.pad(sim, f) >= 0 else ("Done" if f.projects else "Not yet")])
-   for k in sim.Projects.ROAD.slice(0, 5 if sim.win_age() == 12 and sim.options.get("even", false) else (6 if sim.win_age() == 13 and sim.options.get("even", false) else 7)): out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
+   for k in sim.Projects.ROAD.slice(0, 3 if sim.win_age() == 12 and sim.options.get("even", false) else (4 if sim.win_age() == 13 and sim.options.get("even", false) else 5)): out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
   "Diplomatic":
    add.call("Alliances. A galactic union counts as two", f.allies.size() + 2 * int(sim.ties.union_member(f)), 5)
  if sim.options.get("even", false):

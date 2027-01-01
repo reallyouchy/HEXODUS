@@ -691,8 +691,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "po": {
@@ -740,8 +739,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "sc": {
@@ -1347,8 +1345,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "zha": {
@@ -1401,8 +1398,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "qii": {
@@ -1450,8 +1446,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "chu": {
@@ -1517,8 +1512,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "yan": {
@@ -1567,8 +1561,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "sak": {
@@ -1680,8 +1673,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ]
   },
   "don": {
@@ -1725,7 +1717,6 @@
    "land": 3,
    "tech": [
     "Bronze",
-    "Celestial Navigation",
     "Sailing",
     "Religion",
     "Iron",
@@ -2125,8 +2116,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 9
   },
@@ -2145,8 +2135,7 @@
     "Philosophy",
     "Iron",
     "Engineering",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 9
   },
@@ -2201,8 +2190,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 9
   },
@@ -2220,8 +2208,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 6
   },
@@ -2239,8 +2226,7 @@
     "Philosophy",
     "Geometry",
     "Medicine",
-    "Iron",
-    "-Celestial Navigation"
+    "Iron"
    ],
    "pop": 6
   }

@@ -49,7 +49,6 @@ const ROWS = {
 "Religion": ["z:3"],
 "Literature": ["b:Monument:2"],
 "Laws": ["l:4"],
-"Celestial Navigation": ["d:voyage:20"],
 "Currency": ["d:trade:16"],
 "Sculpture": ["d:dig Stone:70"],
 "Geometry": ["i:Farm:10"],

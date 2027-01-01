@@ -35,7 +35,7 @@ name The land of the long white cloud
 about Follow an octopus, and find the last large country on Earth
 brief A giant octopus has been stealing the bait from your lines. That is one story. Another is that you had good reasons to leave home, and had taken somebody's wife with you.
 brief The birds that fly south each year do not come from nowhere. Load the canoe with taro, dogs and people, and sail toward the place where the clouds do not move. Make towns there. Nobody else is coming for eight hundred years.
-mr Kupe|Maori|Kupe|5|90|2|4|gov=Autocracy;tech=-Iron,-Horseriding,-Glassmaking,Celestial Navigation : Hawaiki 6
+mr Kupe|Maori|Kupe|5|90|2|4|gov=Autocracy;tech=-Iron,-Horseriding,-Glassmaking : Hawaiki 6
 ra Kamehameha|Rarotonga|Tangiia|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;op=mr:15 : Rarotonga 4
 ha Hiawatha|Hawaii|Paao|5|60|4|2|tech=-Iron,-Horseriding,-Glassmaking;face=Pachacuti : Kailua 4
 -ma

@@ -38,6 +38,14 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.69.0
+
+- **Battles in space** are fought where the ships already are, at their own size on the map. The camera goes there to watch and comes back, as it does for a fight on the ground. Moving the map takes the camera back at once.
+- **Left click an enemy ship** with a warship in hand and it engages, or sets out to fight if the enemy is out of reach. Enemy ships beside yours are always seen, even at a world you have not probed.
+- **Island peoples** cross deep sea from Sailing on: Hawaii, Japan, England, the Iceni, Majapahit, the Māori and Denmark. Everyone else still needs the Compass.
+- **Sailing** needs Construction in place of the Calendar. **Celestial Navigation** is gone: its science and the Taputapuātea go to Sailing, and its science in ports and longer searchlights to the Compass, which now follows Sailing.
+- **The road to space** is the Satellite and the Moon landing. The landing also puts the station over your home world and gives every craft in space 1 more movement, as the spacewalk did. Launching the exodus takes five projects, not seven.
+
 ## New in 0.68.0
 
 - **Living worlds as full as home.** Woods of several kinds of tree with undergrowth, meadows in flower, and herds with their young that wander as they graze. Every kind of country has its own, in the colors of its world.
@@ -316,7 +324,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Roads**: paths, stone roads, paved roads and highways lie on the ground, each an upgrade of the last.
 - **Cities**: trade tiles with your neighbouring cities when their land touches, except the ring round each centre. Walls and forts have a look for each era.
 - **Discoveries.** Every technology has one deed that gives it away, such as bringing down a wild animal for Fire or a first mine for Bronze. Doing it pays half the cost. The tree and the research box show what it is and how far you have come. The only other way is **transmission** from peoples who have the technology: by trade, migrants, faith, mixed culture, allies, embassies, open borders, near borders, pacts, war, agents or a captured city. City states pass on what at least half of the peoples know, by trade or to their suzerain. The more peoples you have met who know a thing, the faster it comes. Writing, Paper, Printing Press, Telecommunications and Internet each speed it up and shrink distance. Sanctions and embargoes stop trade, envoys and pacts, and halve the rest. Point at the Transmission line on the tree to see who it comes from. This takes the place of ideas drifting over from neighbours.
-- **Colonies.** A settlement you found more than 7 tiles from your capital, and one more for each age, now loses loyalty fast. After Celestial Navigation, train a **Colonist** and found a colony out there instead. Distance costs a colony only a quarter of the usual loyalty, even once it is a town. It has 10 turns to become a town: a trade route to one of your own settlements and 60 loyalty, both at once. If it falls short, it is abandoned. The settling lens shows ground too far for settlers in orange and the loyalty each tile would lose every turn, and rivals send colonists too.
+- **Colonies.** A settlement you found more than 7 tiles from your capital, and one more for each age, now loses loyalty fast. After the Compass, train a **Colonist** and found a colony out there instead. Distance costs a colony only a quarter of the usual loyalty, even once it is a town. It has 10 turns to become a town: a trade route to one of your own settlements and 60 loyalty, both at once. If it falls short, it is abandoned. The settling lens shows ground too far for settlers in orange and the loyalty each tile would lose every turn, and rivals send colonists too.
 - **Migration** now answers to war, enemies and rebels nearby, pollution, low loyalty, turmoil, government and border policies. Trade routes make moving easier, families head for your colonies, and people who flee can cross borders.
 - **Luxuries by region.** Each part of the world has about two crops and two stones or metals of its own that few others have.
 - **Colonial taxes.** Once you have a colony, the domestic and the foreign tax each get a second bar for your colonies.
@@ -328,7 +336,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Banks** hold a set amount and tell you when they are full. They lend, and debt cuts your income. The National bank comes with Fiat Currency, and there are banks for each scale of space.
 - **Stock market**: companies grow from real industry, pay dividends, and fall with war and crashes.
 - **Disasters** last and travel. Hurricanes are born at sea, blizzards, dust storms, tornadoes and locusts cross the land, floods stand for a turn, ash and burnt ground fade, and plague follows people and trade.
-- **Road to space**: a satellite shows the whole globe, the Moon landing the solar system, and the Orbital station opens work in space. Stations build what belongs to their scale, and craft of each age reach as far as that age. Every space age has a whole army.
+- **Road to space**: a satellite shows the whole globe, and the Moon landing opens space, with a station over your home world. Stations build what belongs to their scale, and craft of each age reach as far as that age. Every space age has a whole army.
 - **Other worlds**: settlements on rock, ice and gas change with all fifteen ages. The peoples and animals of other stars have smoother bodies, real eyes, scales, fur, plates and woven cloth.
 
 ## New in 0.48.0
@@ -556,7 +564,7 @@ Click the rectangular map to turn the globe. The map uses longitude horizontally
 
 In an ordinary game no path decides the game before turn 510, when three quarters of the Planetary Age are over, unless you chose another age in the game setup. From the Planetary Age on, culture, religion, economy and diplomacy also ask that your people live beyond the home world. Only a people left alone in the world wins sooner.
 
-- **Galactic exodus** — build a launch pad, then complete the Satellite, Spacewalk, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
+- **Galactic exodus** — build a launch pad, then complete the Satellite, Moon landing, Lunar port, Star ark and Exodus projects in a city, in order.
 - **World heritage** — attract 750 visitors after Aviation. Exhibits, culture and wonders bring visitors.
 - **League of nations** — hold five alliances after turn ten.
 - **Dominion** — hold at least four settlements with no rival settlements left.
@@ -704,7 +712,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 
 #### Into space
 
-- **Projects** are a third thing a city can make. The Satellite, the Spacewalk and the Moon landing, from a launch pad, open the **solar system**, now lit and textured like the real one.
+- **Projects** are a third thing a city can make. The Satellite and the Moon landing, from a launch pad, open the **solar system**, now lit and textured like the real one.
 - Send any unit to orbit with the right discovery, then on to other worlds. Mines, stations and gas harvesters stand where you build them.
 - **The planetary, stellar and galactic ages** each have a map, orders, structures and projects of their own: worlds to settle, stars to claim and the filaments of the cosmic web to light.
 
@@ -814,7 +822,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Rulers** come to you with requests and denunciations. The mark on Diplomacy and on their city leads to them. A ruler who declares war on you says so in person.
 - **War on free peoples.** Declare war on a city state or a barbarian camp from its audience, then attack it. Its suzerain will join in. A conquered city state is yours, but what it taught is lost for good. A broken camp gives up its loot and moves on. Settlements keep three tiles from both.
 - **Capitals** carry a star and a palace in the style of their people. Holy cities carry the sign of their faith and its shrine.
-- **Sea trade.** With Sailing, merchants take ship along coasts. Celestial Navigation or the Compass opens the ocean. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
+- **Sea trade.** With Sailing, merchants take ship along coasts. The Compass opens the ocean, and Sailing already does for island peoples. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
 - **Nuclear arms** level seven tiles: every building and improvement goes, and only wonders stand. Radioactive ash then covers those tiles, for 8 turns after an atomic bomb and 12 after a nuclear missile. It wounds units and cities every turn, stops all work there and bars new settlements. Missiles and nuclear arms can be sent to any tile in range, empty or not, except your own cities and the land of peoples you are at peace with.
 - **Trade tab.** A city's Trade tab lists its routes with the city at the other end, the turns left and what each side trades and earns, and draws them on the map as gold arrows. Banking is there too. The Economy and Military menus are gone.
 - **Own look for every people.** All 53 civilizations' special units and buildings have their own model, with a picture on the selection and leader screens.

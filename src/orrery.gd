@@ -493,7 +493,8 @@ func furnish():
    frame.add_child(badge(sim.Emblems.of(sim.title(j.kind)), Color("ffdc78"), 0.0003, 70))
    hang.call(frame, j.place, 0.06)
   for s in r.fleet:
-   if s.scale != "planetary" or not nodes.has(s.at) or not (known.call(s.at) or s.to and known.call(s.to)): continue
+   # Whoever stands where one's own ships are is seen, probed or not.
+   if s.scale != "planetary" or not nodes.has(s.at) or not (known.call(s.at) or not s.to and sim.Realms.fleet_at(sim.p, "planetary", s.at) or s.to and known.call(s.to)): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    var hurt = s.unit.hp < 50
    if hurt: ship.add_child(flare(0.9, Color(1.0, 0.45, 0.2, 0.5)))

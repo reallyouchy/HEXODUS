@@ -293,8 +293,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "ko": {
@@ -344,8 +343,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "tr": {
@@ -394,8 +392,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "po": {
@@ -456,8 +453,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "ru": {
@@ -536,8 +532,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "bu": {
@@ -594,8 +589,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "by": {
@@ -1471,8 +1465,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "vbu": {
@@ -1524,8 +1517,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "cro": {
@@ -2189,8 +2181,7 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "ife": {
@@ -2843,8 +2834,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ]
   },
   "qar": {
@@ -3587,7 +3577,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3635,7 +3624,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3677,7 +3665,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3898,7 +3885,6 @@
    ],
    "capital": "Mu'a",
    "tech": [
-    "Celestial Navigation",
     "Sailing",
     "Religion",
     "-Metallurgy",
@@ -3945,7 +3931,6 @@
    ],
    "capital": "Kailua",
    "tech": [
-    "Celestial Navigation",
     "Sailing",
     "Religion",
     "-Metallurgy",
@@ -4040,8 +4025,7 @@
     "Glassmaking",
     "Stirrup",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 6
   },
@@ -4276,8 +4260,7 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4297,8 +4280,7 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 6
   },
@@ -4318,8 +4300,7 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 6
   },
@@ -4339,8 +4320,7 @@
     "-Wheel",
     "-Writing",
     "-Literature",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4435,8 +4415,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4455,8 +4434,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4544,8 +4522,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4564,8 +4541,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },
@@ -4584,8 +4560,7 @@
     "Iron",
     "Stirrup",
     "-Sailing",
-    "-Laws",
-    "-Celestial Navigation"
+    "-Laws"
    ],
    "pop": 4
   },

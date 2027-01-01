@@ -188,6 +188,12 @@ func run():
 		a.hunt = true
 		S.hunt(sim, p)
 		print("HUNT foe hp ", x.unit.hp, " fleets ", foe.realm.fleet.size())
+	if "tree" in want:
+		app.open("Knowledge")
+		await rest(20)
+		app.find_tech("Sailing")
+		await rest(20)
+		await shot("tree", 20)
 	if "fight" in want:
 		var place = sim.system.bodies[3].name
 		app.open_solar()
@@ -197,7 +203,16 @@ func run():
 		app.redraw_realm()
 		app.pick_fleet(s.unit.uid)
 		await shot("fight0", 8)
-		app.fleet_strike(place)
+		# A left click on the enemy ship itself gives the order.
+		var ship = app.orrery.crew[x.unit.uid]
+		for down in [true, false]:
+			var e = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = down
+			var mark = app.orrery.plates.badges.filter(func(b): return b.uid == x.unit.uid)
+			e.position = mark[0].at if mark else app.orrery.cam.unproject_position(ship.global_position)
+			app.solar_input(e)
+		print("SENT by click: ", is_instance_valid(app.skyfight), " spent ", s.get("spent", -1))
 		while is_instance_valid(app.skyfight) and app.skyfight.t < 2.6: await process_frame
 		await shot("fight1", 1)
 		while is_instance_valid(app.skyfight) and app.skyfight.t < 4.4: await process_frame

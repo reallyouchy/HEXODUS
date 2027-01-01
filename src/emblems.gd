@@ -433,7 +433,6 @@ const ICONS = {
 "Launch pad": "../production/launchpad",
 "Satellite": "../production/satellite",
 "Orbital station": "../production/station", "Interstellar merchant": "../production/merchant", "Intergalactic merchant": "../production/merchant", "Star probe": "../production/eye", "Interstellar station": "../production/orbital", "Void probe": "../production/eye", "Intergalactic station": "../production/orbit",
-"Spacewalk": "../production/spacewalk",
 "Moon landing": "../production/moonlanding",
 "Lunar port": "../production/lunarport",
 "Star ark": "../production/ark",

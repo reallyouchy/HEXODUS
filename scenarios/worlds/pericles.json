@@ -1121,7 +1121,6 @@
     "-Sailing",
     "-Literature",
     "-Laws",
-    "-Celestial Navigation",
     "-Currency"
    ]
   },
@@ -1214,8 +1213,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ]
   },
   "qii": {
@@ -1255,8 +1253,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ]
   },
   "chu": {
@@ -1315,8 +1312,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ]
   },
   "yan": {
@@ -1361,8 +1357,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ]
   },
   "sak": {
@@ -1478,8 +1473,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ]
   },
   "kos": {
@@ -1530,8 +1524,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ]
   },
   "ava": {
@@ -1574,8 +1567,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ]
   },
   "don": {
@@ -1615,7 +1607,6 @@
    "land": 3,
    "tech": [
     "Bronze",
-    "Celestial Navigation",
     "Sailing",
     "Religion",
     "-Calendar",
@@ -1965,8 +1956,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ],
    "pop": 9
   },
@@ -1985,8 +1975,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ],
    "pop": 9
   },
@@ -2005,8 +1994,7 @@
     "Philosophy",
     "Iron",
     "-Sailing",
-    "-Horseriding",
-    "-Celestial Navigation"
+    "-Horseriding"
    ],
    "pop": 9
   },
@@ -2063,8 +2051,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ],
    "pop": 9
   },
@@ -2083,8 +2070,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ],
    "pop": 9
   },
@@ -2103,8 +2089,7 @@
     "Geometry",
     "Medicine",
     "Iron",
-    "-Writing",
-    "-Celestial Navigation"
+    "-Writing"
    ],
    "pop": 6
   }

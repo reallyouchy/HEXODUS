@@ -29,7 +29,7 @@ static func swell(sim, f): return 0.2 if sim.has("Steam Engine", f) else (0.3 if
 
 ## What one step takes from a merchant's turn: the road or the ground it goes over, a river without a bridge, and lading.
 static func toil(sim, f, a, b):
- return sim.lane_step(a, b, roundi(swell(sim, f) * 20.0), int(sim.has("Seafaring", f)) + int(sim.has("Sailing", f) and sim.has("Compass", f))) / 20.0
+ return sim.lane_step(a, b, roundi(swell(sim, f) * 20.0), int(sim.has("Seafaring", f)) + int(sim.has("Sailing", f) and sim.deep_sea(f))) / 20.0
 static func effort(sim, f, path):
  var n = 0.0
  for k in range(1, path.size()): n += toil(sim, f, path[k - 1], path[k])

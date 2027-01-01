@@ -1190,6 +1190,11 @@ func label(id):
 func has(tech, f = null):
  return tech == "" or tech in (p if f == null else f).tech
 
+## Whether a people can cross the deep: with the Compass, or from Sailing on for peoples of the islands.
+func deep_sea(f = null):
+ var who = p if f == null else f
+ return has("Compass", who) or has("Sailing", who) and root(who.civ) in Planet.ISLANDERS
+
 func cost(a, b):
  return lore.work(TREE[a][b])
 
@@ -3041,7 +3046,7 @@ func route_value():
 ## Value grows with distance, the partner's size, goods you lack, markets and harbors. Enemy troops
 ## standing on a lane cut it until they leave.
 func lane_path(a, b, far = 0):
- var sail = int(has("Seafaring")) + int(has("Sailing") and has("Compass"))
+ var sail = int(has("Seafaring")) + int(has("Sailing") and deep_sea())
  # The pace of ships is part of the question: steam makes a longer way by sea the quicker one.
  var key = Vector4i(a.at, b.at, sail + 4 * roundi(Trade.swell(self, p) * 20.0), far)
  if not lane_cache.has(key):
@@ -3757,7 +3762,7 @@ func supply_path(u,from=-1,heed=true):
    for j in world.tiles[i].adj:
     if j in parent:continue
     var t=world.tiles[j]
-    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail) or (t.kind=="Deep ocean" and not has("Compass",f))):continue
+    if j!=u.at and (t.kind in ["Mountains","Volcano"] and not world.hallowed(j) or world.barred(j) or hostile.has(j) or (world.waterway(j) and not sail) or (t.kind=="Deep ocean" and not deep_sea(f))):continue
     parent[j]=i
     next.append(j)
   ring_now=next
@@ -3879,7 +3884,7 @@ func passable(u, id, origin = -1, sail = -1):
  if world.barred(id) and city_at(id) == null: return false
  var here = world.tiles[origin]
  # Nobody steers out of sight of land without a compass. Whoever is already out there may still come home.
- if tile.kind == "Deep ocean" and here.kind != "Deep ocean" and not has("Compass", players[u.owner]): return false
+ if tile.kind == "Deep ocean" and here.kind != "Deep ocean" and not deep_sea(players[u.owner]): return false
  if mode == "Sea": return world.sailing_link(origin, id)
 
  # Nobody goes down a cliff to a boat or up one from it, not even at a town.
@@ -5123,7 +5128,7 @@ func standings(f):
 func learned(f):
  var road = Projects.ROAD.filter(func(k): return k in f.projects).size()
  var age = win_age()
- if not options.get("even", false) or Scenario.on(self) or age >= 14: return [clampf(0.8 * road / 6.0 + 0.2 * f.tech.size() / float(lore.order.size()), 0.0, 1.0), "%d of 6 space projects   ·   %d technologies" % [mini(road, 6), f.tech.size()], "Exodus" in f.projects, "Galactic exodus"]
+ if not options.get("even", false) or Scenario.on(self) or age >= 14: return [clampf(0.8 * road / 4.0 + 0.2 * f.tech.size() / float(lore.order.size()), 0.0, 1.0), "%d of 4 space projects   ·   %d technologies" % [mini(road, 4), f.tech.size()], "Exodus" in f.projects, "Galactic exodus"]
  if age < PLANETARY:
   var all = lore.order.filter(func(k): return lore.nodes[k].age <= age)
   var known = all.filter(func(k): return k in f.tech).size()
@@ -6054,11 +6059,10 @@ func apply_state(a):
   Faiths.migrate(self, who)
   Treasures.migrate(who.works)
   # The road to space gained two steps in 0.32. Whoever had a port on the Moon has surely walked there.
-  if "Lunar port" in who.projects: for k in ["Spacewalk", "Moon landing"]: if k not in who.projects: who.projects.append(k)
-  # Until 0.49 the Moon landing opened everything the home station opens now.
-  if a.size() < 24 and "Moon landing" in who.projects and "Orbital station" not in who.projects:
-   who.projects.append("Orbital station")
-   Realms.stations(who)[system.home_body()] = turn
+  if "Lunar port" in who.projects: for k in ["Moon landing"]: if k not in who.projects: who.projects.append(k)
+  # The spacewalk is gone, and the Moon landing opens everything the home station used to open by itself.
+  who.projects.erase("Spacewalk")
+  if "Moon landing" in who.projects: Projects.open_space(self, who)
   if who.has("realm"):
    for s in who.realm.get("fleet", []): s.unit.kind = Armada.RENAMED.get(s.unit.kind, s.unit.kind)
    for j in who.realm.get("yard", []): j.kind = Armada.RENAMED.get(j.kind, j.kind)

@@ -308,8 +308,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ]
   },
   "po": {
@@ -370,8 +369,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ]
   },
   "ru": {
@@ -450,8 +448,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ]
   },
   "bu": {
@@ -508,8 +505,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ]
   },
   "by": {
@@ -1390,8 +1386,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "vbu": {
@@ -1443,8 +1438,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ]
   },
   "cro": {
@@ -2675,8 +2669,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ]
   },
   "qar": {
@@ -3417,7 +3410,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3465,7 +3457,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3507,7 +3498,6 @@
     "-Bronze",
     "-Sailing",
     "-Horseriding",
-    "-Celestial Navigation",
     "-Engineering",
     "-Iron",
     "-Glassmaking"
@@ -3731,7 +3721,6 @@
    ],
    "capital": "Mu'a",
    "tech": [
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -3781,7 +3770,6 @@
    ],
    "capital": "Kailua",
    "tech": [
-    "Celestial Navigation",
     "Sailing",
     "Masonry",
     "Religion",
@@ -3894,8 +3882,7 @@
     "Iron",
     "Glassmaking",
     "Stirrup",
-    "Theology",
-    "-Celestial Navigation"
+    "Theology"
    ],
    "pop": 6
   },
@@ -4223,8 +4210,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4243,8 +4229,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4335,8 +4320,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4355,8 +4339,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
@@ -4375,8 +4358,7 @@
     "Iron",
     "Stirrup",
     "Theology",
-    "-Sailing",
-    "-Celestial Navigation"
+    "-Sailing"
    ],
    "pop": 4
   },
