@@ -6,7 +6,7 @@ var out = OS.get_environment("OUT") if OS.get_environment("OUT") else "user://"
 var want = OS.get_environment("SHOTS").split(",") if OS.get_environment("SHOTS") else ["life", "worlds", "skies", "feats"]
 func _initialize():
 	call_deferred("run")
-	create_timer(280.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
+	create_timer(float(OS.get_environment("WAIT")) if OS.get_environment("WAIT") else 280.0).timeout.connect(func(): print("TIMED OUT"); quit(1))
 func rest(n): for k in n: await process_frame
 # Frames that nobody looks at are not drawn. Run with --fixed-fps 60, as they are then very short.
 func shot(name, n = 3):
@@ -289,6 +289,7 @@ func run():
 	await process_frame
 	app.show_title()
 	app.unpicked = false
+	if OS.get_environment("LOW"): app.landscape_quality = 0
 	app.open("Setup")
 	app.launch()
 	for n in 1500:
@@ -393,6 +394,54 @@ func run():
 				await rest(30)
 				await shot("world%d_marvel" % j)
 				break
+	if "eden" in want:
+		# LOOK=Jungle,Grassland: one living world from close by, over each of these. FOLK=1 picks a world with a people, over its first town.
+		if OS.get_environment("FOLK"): alive = alive.filter(func(e): return sim.Aliens.of(sim, e[0]) != null)
+		var at = alive[int(OS.get_environment("WORLD")) % alive.size()]
+		sim.p.stars.probed[at[0]] = true
+		app.enter_system(at[0])
+		sim.p.space.probed[at[1]] = true
+		app.open_surface(at[1])
+		var S = app.surface
+		S.turning = null
+		print(at, " ", sim.Aliens.notes(S.w.wild), " ", S.w.tiles.size())
+		app.hud.visible = OS.get_environment("HUD") != ""
+		var go = []
+		if OS.get_environment("FOLK"):
+			for m in app.life.get_children(): if m.has_meta("company") and m.get_meta("company")[0] not in ["Fleet"] and go.size() < 1: go.append(m.get_meta("company")[1])
+			go.append(app.lands[app.lands.keys().filter(func(k): return k is String)[0]][3][0])
+		for bio in OS.get_environment("LOOK").split(",", false):
+			var best = -1
+			var most = -1
+			for i in S.w.tiles.size():
+				var t = S.w.tiles[i]
+				if t.water or absf(t.p.y) > 0.7: continue
+				var n = (3 if t.bio == bio else 0) + t.adj.filter(func(j): return S.w.tiles[j].bio == bio and S.w.tiles[j].kind == "Plains").size()
+				if n > most:
+					most = n
+					best = i
+			go.append(best)
+		for k in go.size():
+			S.lat = asin(S.w.tiles[go[k]].p.y) - 0.03
+			S.lon = atan2(S.w.tiles[go[k]].p.x, S.w.tiles[go[k]].p.z)
+			S.distance = 2.0
+			S.range_now = 2.0
+			await rest(3)
+			S.reveal_now(6000)
+			await rest(50)
+			print("stands ", app.biota.tiles.size(), " bands ", app.biota.bands.size(), " waiting ", app.biota.queue.size())
+			await shot("eden%s_%d" % [OS.get_environment("WORLD"), k])
+		# Then the nearest band of beasts, from as close as the camera goes.
+		var herd = app.biota.bands.filter(func(b): return b.hub.visible and not b.wet and b.walk.size() > 3)
+		if herd:
+			var i = herd[0].at
+			print("band ", herd[0].hub.get_meta("who"), " ", herd[0].walk[0], " ", herd[0].mm.mesh.get_aabb(), " ", herd[0].mm.get_instance_transform(0).origin.length(), " R ", S.R, " level ", S.scape.level(S.w.tiles[i].p, i))
+			S.lat = asin(S.w.tiles[i].p.y)
+			S.lon = atan2(S.w.tiles[i].p.x, S.w.tiles[i].p.z)
+			S.distance = 1.2
+			S.range_now = 1.2
+			await rest(50)
+			await shot("eden%s_herd" % OS.get_environment("WORLD"))
 	if "home" in want:
 		app.hud.visible = false
 		for i in sim.world.tiles.size():

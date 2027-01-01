@@ -132,7 +132,8 @@ func _draw():
  var had = sim.worlds(sim.p).get(place, {}).get("patch", {}).get(hovered, {})
  # A giant has no ground to name, only its clouds and the storms in them.
  var words = t.get("deck", t.kind + ("   ·   " + t.bio if t.bio != t.kind else ""))
- if t.res and not t.get("deck", ""): words += "   ·   " + t.res
+ if t.res and not t.get("deck", ""): words += "   ·   " + (app.Biota.title(globe.w.wild, t.res) if globe.w.wild else t.res)
+ elif is_instance_valid(app.biota) and app.mode == "surface" and app.biota.dwellers(hovered): words += "   ·   " + app.biota.dwellers(hovered)
  if t.has("natural_id"): words += "   ·   " + t.natural
  words += ("   ·   Sky dome" if had.get("dome", false) else ("   ·   Under a sky dome" if under.has(hovered) else ""))
  for who in app.lands: if app.lands[who][0].has(hovered): words += "   ·   " + (sim.label(who) if who is int else who)

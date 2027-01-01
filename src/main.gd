@@ -6280,7 +6280,9 @@ func open_surface(name):
  rebuild()
 
 ## The plants, beasts and people of another star, set down over the land.
+const Biota = preload("res://src/biota.gd")
 var life = null
+var biota = null
 func sow_life(name):
  if is_instance_valid(life): life.queue_free()
  life = Node3D.new()
@@ -6302,12 +6304,6 @@ func sow_life(name):
   sets.append([A.plant(w, k), 1.0, tiles, mini(int(tiles.size() * [0.9, 0.7, 0.2, 0.14, 0.35][k]), 460)])
   sets.append([A.plant(w, k, true), 1.0, tiles, mini(int(tiles.size() * [1.8, 1.8, 3.0, 0.7, 2.0][k]), 1700)])
   if w.stage > 0: for n in 2: sets.append([A.tuft(w, k, n), 1.0, tiles, mini(int(tiles.size() * [1.5, 1.5, 1.3, 0.35, 1.4][k]), 900)])
-  for e in A.herd(w, k): sets.append([e[1], e[2] * 4.0, tiles, mini([80, 80, 100, 60, 70][k], tiles.size() * 2)])
- # What answers here to the herds, hunters, fish and shells of home, and now and then one born otherwise.
- for morph in [false, true]: for e in Legions.fauna(w, morph):
-  var tiles = range(surface.w.tiles.size()).filter(func(i): return Legions.suits(surface.w, i, e.where))
-  if tiles.is_empty(): continue
-  sets.append([e.mesh, e.size * 4.0, tiles, mini(8 if morph else 36, tiles.size() * 2)] + ([0.012] if e.where == "sea" else []))
  # From the age of giants on, some of the great floating kinds ride the wind above the land.
  if w.stage > 1:
   var open = range(surface.w.tiles.size()).filter(func(i): return surface.w.tiles[i].kind in ["Plains", "Coast"] and absf(surface.w.tiles[i].p.y) < 0.8)
@@ -6320,6 +6316,20 @@ func sow_life(name):
   if folk: sets.append([A.figure(A.species(sim, q)).mesh, 1.15, folk, mini(80, folk.size() * 2)])
  var built = strange_towns(name, q) if q else {}
  if q: companies_out(A.species(sim, q), A.age(sim, q), built.keys(), w)
+ # Woods, meadows, herds and what lies in the land, as thick as at home wherever the camera comes near.
+ var taken = built.duplicate()
+ for i in surface.w.marvels: taken[i] = true
+ for f in sim.players: for i in sim.outposts(f, name) + Groundworks.spots(f, name).keys(): taken[i] = true
+ biota = Biota.new()
+ life.add_child(biota)
+ biota.set_meta("way", Vector3.ZERO)
+ for m in life.get_children(): if m.has_meta("company"): taken[m.get_meta("company")[1]] = true
+ if q and built:
+  for at in built: for i in surface.w.tiles[at].adj: if not taken.has(i): biota.farms[i] = at
+  var style = "Town %s 0" % A.species(sim, q).base
+  var tone_ = lands.get(q.name, [null, Color(q.color)])[1]
+  biota.house = func(): return orrery.craft(style, tone_)
+ biota.plant(surface, w, taken, [0.55, 0.8, 1.0, 1.15][clampi(landscape_quality, 0, 3)])
  for i in surface.w.marvels:
   var k = surface.w.marvels[i]
   var v = surface.w.tiles[i].p
