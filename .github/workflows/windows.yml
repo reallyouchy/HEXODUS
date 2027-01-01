@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.66.0 with even ages, a slower start, harder loyalty and happiness, seasons, trade tours, an ice age and a climate of the ages, dry buildings, one icon style, clearer panels and two-colour borders, Dec 31 2026
+# Last asked for: 0.68.0 with the space ages: fights on the map, warships over the ground, growing stations, living alien worlds, loyalty in stages and colonies that last, Dec 31 2026
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
