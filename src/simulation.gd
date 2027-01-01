@@ -5520,6 +5520,10 @@ func ai():
    continue
   # At war, or with more troops than towns to hold, two of a kind that meet go on as one.
   if u.kind not in CIVIL and (p.war or troops(p.id).size() > towns(p.id).size() * 2 + 1) and Siege.twin(self, u): Siege.join(self, u, Siege.twin(self, u))
+  # A warship that came down climbs away once it is badly hurt or has nobody left to fight.
+  if p.has("realm") and Descent.ship(self, u) and (u.hp < 45 or not units.any(func(v): return v.owner in p.war and world.near(u.at, v.at) < 4.0) and not cities.any(func(c): return c.owner in p.war and world.near(u.at, c.at) < 4.0)) and Realms.orbit_check(self, p, u) == "":
+   Realms.orbit(self, p, u)
+   continue
   if Strike.flies(self, u):
    Strike.ai(self, u)
    continue

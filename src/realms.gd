@@ -841,6 +841,7 @@ static func think(sim, f):
   if s.scale != "planetary": continue
   var near = sim.Armada.hostile(sim, f, s).filter(func(k): return sim.Armada.strike_check(sim, f, s, k) == "") if f.war else []
   if near and might(sim, f, s) > 20.0: sim.Armada.strike(sim, f, s, near[0])
+  elif sim.Descent.think(sim, f, s): continue
   elif marks(sim, f, s) and bombard_check(sim, f, s, marks(sim, f, s)[0]) == "": bombard(sim, f, s, marks(sim, f, s)[0])
   elif s.scale == "planetary" and f.war and purse(sim, f, "Energy") > 3 and s.unit.hp > 50:
    # To where an enemy stands, or home to guard the sky.

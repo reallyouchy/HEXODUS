@@ -38,6 +38,13 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.68.0
+
+- **Living worlds as full as home.** Woods of several kinds of tree with undergrowth, meadows in flower, and herds with their young that wander as they graze. Every kind of country has its own, in the colors of its world.
+- **Crops, beasts and ores** of other worlds stand on the ground, under names of their own. Point at a tile to read what grows or lives there.
+- **Alien towns** have fields and homesteads round them, in the style of their people.
+- **Rivals land warships** beside your cities and raid your towns on other worlds, when they think they would outlast your defenses. Air defense, batteries and a Deflector array keep them off.
+
 ## New in 0.67.0
 
 - Fights beyond the planet are fought on the map where they happen: ships come in, shields light, and what is lost breaks apart. Quick combat skips them.

@@ -345,3 +345,30 @@ static func lances(g, u, from, to, landed):
     burn(g, p, (1.1 if heavy else 0.6) * c, 0.7, 1, tone)
     g.shake = 1.0 if heavy else 0.4
     if landed.is_valid(): landed.call())
+
+# Rivals -------------------------------------------------------------------------------------------
+
+## What a rival does with a warship over enemy ground: down among the towns of another world, or to the gates of a city at
+## home, when it would outlast what fires on it. Gives whether it went.
+static func think(sim, f, s):
+ if not f.war or s.to or s.scale != "planetary" or not ship(sim, s.unit) or s.unit.hp < 60 or s.get("spent", -1) == sim.turn: return false
+ if sim.Realms.kind(sim, "planetary", s.at) != "Home":
+  if raid_check(sim, f, s) != "": return false
+  if raid_odds(sim, f, s, below(sim, f, s.at))[1] > s.unit.hp - 25: return false
+  raid(sim, f, s)
+  return true
+ # One ship on the ground at a time, and never where nobody could follow it up.
+ if check(sim, f, s) != "" or sim.troops(f.id).any(func(u): return ship(sim, u)): return false
+ var best = -1
+ var least = s.unit.hp * 0.45
+ for c in sim.cities:
+  if c.owner not in f.war or c.owner >= sim.players.size() or c.at not in f.seen: continue
+  for i in sim.world.tiles[c.at].adj:
+   if sim.world.tiles[i].water or sim.world.tiles[i].kind in ["Mountains", "Volcano"] or check(sim, f, s, i) != "": continue
+   var hurt = harm(fire(sim, f, s.unit, i)) + (0.0 if "City walls" not in c.built else 6.0)
+   if hurt < least:
+    least = hurt
+    best = i
+   break
+ if best < 0: return false
+ return drop(sim, f, s, best).why == ""

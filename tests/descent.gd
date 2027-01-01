@@ -81,5 +81,23 @@ func _initialize():
 	var o = D.raid(sim, p, r)
 	want(o.why == "" and r.unit.hp < 100 and (sim.Armada.town_guard(sim, foe, "planetary", rust) < before or "fallen" in o.words), "raid " + str(o))
 	want(D.raid_check(sim, p, r) != "", "one raid a turn")
+	# A rival does the same of its own accord, and comes up again when it is hurt.
+	foe.war = [p.id]
+	p.war = [foe.id]
+	sim.units = sim.units.filter(func(u): return u.owner != p.id or u.kind in sim.CIVIL)
+	sim.Realms.state(foe).fleet.clear()
+	sim.Realms.raise(sim, foe, {"kind": "Star cruiser", "place": sim.system.bodies[2].name, "scale": "planetary"})
+	for i_ in sim.world.tiles.size(): foe.seen[i_] = true
+	p.realm.guard = false
+	for k_ in p.realm.built.keys(): p.realm.built[k_] = []
+	if sim.towns(p.id).is_empty():
+		var open_ = range(sim.world.tiles.size()).filter(func(i): return not sim.world.tiles[i].water and sim.world.tiles[i].kind == "Plains" and sim.cities.all(func(c): return sim.world.near(c.at, i) > 4.0) and sim.posts.all(func(q): return q.at < 0 or sim.world.near(q.at, i) > 4.0))[3]
+		sim.uid += 1
+		sim.units.append({"owner": p.id, "kind": "Settler", "at": open_, "hp": 100, "mp": 2, "xp": 0, "rank": 0, "uid": sim.uid, "supply": 9, "morale": 70.0, "job": ""})
+		print("FOUND ", sim.found(sim.units.back()))
+	sim.units = sim.units.filter(func(u): return not D.ship(sim, u))
+	for c_ in sim.towns(p.id): print("TOWN ", c_.name, " ", sim.world.tiles[c_.at].adj.map(func(i): return D.check(sim, foe, foe.realm.fleet.back(), i) + "/" + str(D.harm(D.fire(sim, foe, foe.realm.fleet.back().unit, i)))))
+	var went = D.think(sim, foe, foe.realm.fleet.back())
+	want(went and sim.troops(foe.id).any(func(u): return D.ship(sim, u)), "a rival comes down beside a city")
 	print("OK descent" if bad.is_empty() else "ERROR " + str(bad))
 	quit(int(bad.size() > 0))
