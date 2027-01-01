@@ -1190,10 +1190,12 @@ func label(id):
 func has(tech, f = null):
  return tech == "" or tech in (p if f == null else f).tech
 
-## Whether a people can cross the deep: with the Compass, or from Sailing on for peoples of the islands.
+## Whether a people can cross the deep: with the Compass, or from Sailing on for the seafarers of the islands:
+## Hawaii, Majapahit, the Māori and Denmark.
+const WAYFARERS = [6, 28, 40, 65]
 func deep_sea(f = null):
  var who = p if f == null else f
- return has("Compass", who) or has("Sailing", who) and root(who.civ) in Planet.ISLANDERS
+ return has("Compass", who) or has("Sailing", who) and root(who.civ) in WAYFARERS
 
 func cost(a, b):
  return lore.work(TREE[a][b])

@@ -42,7 +42,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Battles in space** are fought where the ships already are, at their own size on the map. The camera goes there to watch and comes back, as it does for a fight on the ground. Moving the map takes the camera back at once.
 - **Left click an enemy ship** with a warship in hand and it engages, or sets out to fight if the enemy is out of reach. Enemy ships beside yours are always seen, even at a world you have not probed.
-- **Island peoples** cross deep sea from Sailing on: Hawaii, Japan, England, the Iceni, Majapahit, the Māori and Denmark. Everyone else still needs the Compass.
+- **Island peoples** cross deep sea from Sailing on: Hawaii, Majapahit, the Māori and Denmark. Everyone else still needs the Compass.
 - **Sailing** needs Construction in place of the Calendar. **Celestial Navigation** is gone: its science and the Taputapuātea go to Sailing, and its science in ports and longer searchlights to the Compass, which now follows Sailing.
 - **The road to space** is the Satellite and the Moon landing. The landing also puts the station over your home world and gives every craft in space 1 more movement, as the spacewalk did. Launching the exodus takes five projects, not seven.
 
@@ -822,7 +822,7 @@ This version joins the two halves of 0.32: sieges, governors, the world council 
 - **Rulers** come to you with requests and denunciations. The mark on Diplomacy and on their city leads to them. A ruler who declares war on you says so in person.
 - **War on free peoples.** Declare war on a city state or a barbarian camp from its audience, then attack it. Its suzerain will join in. A conquered city state is yours, but what it taught is lost for good. A broken camp gives up its loot and moves on. Settlements keep three tiles from both.
 - **Capitals** carry a star and a palace in the style of their people. Holy cities carry the sign of their faith and its shrine.
-- **Sea trade.** With Sailing, merchants take ship along coasts. The Compass opens the ocean, and Sailing already does for island peoples. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
+- **Sea trade.** With Sailing, merchants take ship along coasts. The Compass opens the ocean, and Sailing already does for Hawaii, Majapahit, the Māori and Denmark. A tile of water counts as half a tile toward the range of a route, and ships cover it faster than carts on open ground. Compass and Steam Engine make them faster still.
 - **Nuclear arms** level seven tiles: every building and improvement goes, and only wonders stand. Radioactive ash then covers those tiles, for 8 turns after an atomic bomb and 12 after a nuclear missile. It wounds units and cities every turn, stops all work there and bars new settlements. Missiles and nuclear arms can be sent to any tile in range, empty or not, except your own cities and the land of peoples you are at peace with.
 - **Trade tab.** A city's Trade tab lists its routes with the city at the other end, the turns left and what each side trades and earns, and draws them on the map as gold arrows. Banking is there too. The Economy and Military menus are gone.
 - **Own look for every people.** All 53 civilizations' special units and buildings have their own model, with a picture on the selection and leader screens.
