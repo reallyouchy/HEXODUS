@@ -43,7 +43,7 @@ func run():
 	e.break_camps()
 	check(e.towns(0).is_empty() and e.troops(0).map(func(v): return v.kind) == ["Hunter-gatherer"], "one band sets out from the last camp")
 	# Camps can be disbanded, and nobody is lost who has somewhere to go.
-	var land = range(e.world.tiles.size()).filter(func(i): return e.Wildlife.open(e, i) and e.world.near(i, e.troops(0)[0].at) < 12.0)
+	var land = range(e.world.tiles.size()).filter(func(i): return e.Wildlife.open(e, i) and not e.world.tiles[i].has("shelf") and e.world.near(i, e.troops(0)[0].at) < 12.0)
 	var camp = func(owner, at, pop):
 		var was = e.active
 		e.active = owner
