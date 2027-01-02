@@ -14,7 +14,6 @@ uniform vec3 sun_dir=vec3(.6,.4,.7);
 // G: 1 on known land that the hem reaches, and on the first hidden cells beside it, where the bank stays low. B: how high the rim of that known land stands, over 1.5.
 uniform sampler2D veil : filter_nearest, hint_default_white;
 uniform sampler2D vapor : repeat_enable, filter_linear_mipmap;
-uniform sampler3D billow : repeat_enable, filter_linear_mipmap;
 #include "res://art/sheet.gdshaderinc"
 varying vec3 p;
 varying float bulk;

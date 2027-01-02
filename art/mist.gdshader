@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, unshaded, depth_draw_never, shadows_disabled;
 // The hem: the same cloud thinning out over known land beside the unknown, and over land it is lifting from.
 #include "res://art/mist.gdshaderinc"
+uniform sampler3D billow : repeat_enable, filter_linear_mipmap;
 void vertex(){
 	p=VERTEX;
 	bulk=0.;

@@ -253,7 +253,6 @@ func _ready():
  river_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
  cover_mat.shader = preload("res://art/cover.gdshader")
  cover_mat.set_shader_parameter("vapor", load("res://art/vapor.png"))
- cover_mat.set_shader_parameter("billow", billows())
  cover_mat.render_priority = 2
  mist_mat.shader = preload("res://art/mist.gdshader")
  mist_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
@@ -263,7 +262,6 @@ func _ready():
  water_mat.render_priority = -1
  bank_mat.shader = preload("res://art/cumulus.gdshader")
  bank_mat.set_shader_parameter("vapor", preload("res://art/vapor.png"))
- bank_mat.set_shader_parameter("billow", billows())
  bank_mat.render_priority = 2
  shell.add_child(bank)
  lay_abyss()
@@ -566,6 +564,46 @@ func bank_heads(i):
   e.append(Vector3i(((e[0] + Vector3.ONE) * 1.9).floor()))
  tile_heads[i] = [near, fresh]
  return fresh
+
+## The heads of cloud over the country of one region, each between two cells that are both hidden. The veil alone decides
+## which of them stand, so they are laid once for a world. Low ones first, so that crowns are painted over what they rise from.
+func lay_heads(group, bucket, axis):
+ var wide = w.spacing * R
+ var many = [5, 7, 9, 9][quality]
+ var all = []
+ deck(axis, -1)
+ for i in bucket:
+  var t = w.tiles[i]
+  var sides = t.corners.size()
+  for j in many:
+   var luck = fposmod(sin(i * 12.9898 + j * 78.233) * 43758.5453, 1.0)
+   var more = fposmod(luck * 97.13, 1.0)
+   var k = (j * 2 + int(luck * 3.0)) % sides
+   var o = across(i, k)
+   # A golden spiral over the cell, out to its border, each head beside the neighbour that lies nearest to it.
+   var out = sqrt((j + 0.3 + 0.5 * more) / many)
+   var v = t.p.lerp(t.corners[k].lerp(t.corners[k - 1], 0.15 + 0.7 * luck), out * 0.98).normalized()
+   # Heaps several cells wide, with hollows between them.
+   var heap_ = clampf(0.5 + 1.1 * swells.get_noise_3dv(v * 2.2 / w.lay + Vector3.ONE * 7.0), 0.0, 1.0)
+   var high = smoothstep(0.35, 0.9, 0.5 * heap_ + 0.5 * more)
+   var size = wide * lerpf(0.26, 0.46, high) * (0.85 + 0.3 * luck)
+   var up = deck(v, i) - 0.3 * size + 0.13 * high * minf(wide, 1.0)
+   all.append([up, v, size, Color(i % 2048, o % 2048, i / 2048 + 16 * (o / 2048), (5.0 if high > 0.5 else 4.0) + 0.02 + 0.95 * luck)])
+ all.sort_custom(func(a, b): return a[0] < b[0])
+ var mm = heap(all.size())
+ var rows = PackedFloat32Array()
+ for e in all:
+  var x = pose(e[1]).scaled_local(Vector3.ONE * e[2])
+  var o = e[1] * (R + e[0])
+  rows.append_array(PackedFloat32Array([x.x.x, x.y.x, x.z.x, o.x, x.x.y, x.y.y, x.z.y, o.y, x.x.z, x.y.z, x.z.z, o.z, e[3].r, e[3].g, e[3].b, e[3].a]))
+ mm.buffer = rows
+ var node = MultiMeshInstance3D.new()
+ node.name = "Heads"
+ node.multimesh = mm
+ node.material_override = bank_mat
+ node.cast_shadow = 0
+ node.extra_cull_margin = 1.0
+ group.add_child(node)
 
 func build_bank():
  bank_axis = shell.basis.inverse() * Vector3.BACK
@@ -1722,6 +1760,7 @@ func build_regions():
   var cover = mesh_node(group, arrays_mesh(cv, cn, cc, cu, cu2, ci), cover_mat)
   cover.cast_shadow = 0
   cover.name = "Cover"
+  lay_heads(group, bucket, axis)
   regions.append({"ids": bucket, "group": group, "pairs": pairs, "nodes": []})
 
 func tile_begin(id, quick):
@@ -4419,7 +4458,6 @@ func _process(delta):
    tell(m, "night", night)
   # The hem and the heads take their light from the deck, so the three never differ.
   for m in [mist_mat, bank_mat]: for key in [&"vapor_tone", &"moonlit", &"golden", &"night", &"sun_dir", &"reveal", &"veil"]: tell(m, key, cover_mat.get_shader_parameter(key))
-  tell(bank_mat, "turn", shell.global_basis.inverse())
   clouds.visible = weather_on and (horizon or w.opts.get("clouds", 0.0) > 0.0)
   for m in clouds.mats:
    tell(m, "golden", golden)
