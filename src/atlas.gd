@@ -469,6 +469,14 @@ func badge(b, idx):
   for k in 10: draw_arc(pos + Vector2(0, 1.0 if u.get("fortified", false) else 0.0), 20.5, k * TAU / 10.0, (k + 0.55) * TAU / 10.0, 5, Color(Holdings.GOVERNOR, f), 2.2, true)
   draw_circle(pos + Vector2(-13, -12), 8.0, ink)
   picture("Governor", pos + Vector2(-13, -12), 13, Color(Holdings.GOVERNOR, f))
+ if game.stranded(u):
+  # Cut off: a wagon, struck through, at the shoulder.
+  var hole = pos + Vector2(16, -15)
+  var warn = Color("ffb27a") if u.owner == game.active else Color("d8c8b8")
+  draw_circle(hole, 12, Color(0.03, 0.09, 0.11, 0.95 * f))
+  draw_arc(hole, 12, 0, TAU, 24, Color(warn, f), 1.3, true)
+  picture("Supply", hole, 18, Color(warn, f))
+  draw_line(hole + Vector2(-8, 8), hole + Vector2(8, -8), Color(1.0, 0.36, 0.28, f), 1.6, true)
  if u.has("trade") and u.owner == game.active: draw_circle(pos + Vector2(12, -12), 5, Color(1.0, 0.76, 0.16, f))
  picture(game.Emblems.of(game.title(u.kind)), pos, 22, pale)
  # Two pips for a division, three for a corps and four for an army.

@@ -10,6 +10,7 @@ func run():
 	traders()
 	poor()
 	prizes()
+	lines_of_supply()
 	for x in bad: print("FAIL ", x)
 	print("PASS v70" if bad.is_empty() else "FAILED %d" % bad.size())
 	quit(int(bad.size() > 0))
@@ -219,3 +220,32 @@ func prizes():
 	for i in 3: sim.ai(); sim.next_turn()
 	check(c not in sim.cities and not sim.Bands.alive(sim, foe), "razed, and its people are out")
 	print("prizes: ", c in sim.cities, " ", p.events.slice(0, 3))
+
+## Cut off from supply: a fifth weaker, a tenth more hurt, no mending and no slow death. No unit keeps any morale.
+func lines_of_supply():
+	var sim = Sim.new()
+	sim.setup(78, 0, 1, 1, {"minors": 0, "turn_limit": 0})
+	for i in 40: sim.ai(); sim.next_turn()
+	var far = range(sim.world.tiles.size()).filter(func(i): return sim.world.tiles[i].owner < 0 and sim.world.tiles[i].kind == "Plains" and not sim.world.tiles[i].water and sim.unit_at(i) == null and sim.beast_at(i) == null)
+	far.sort_custom(func(a, b): return sim.world.near(a, sim.p.home) > sim.world.near(b, sim.p.home))
+	var u = sim.spawn(0, "Spearmen", far[0])
+	u.larder = 3
+	var whole = sim.power(u)
+	check(sim.fed(u) and sim.wound(u, 50) == 50, "stores keep it whole")
+	u.larder = 0
+	check(absf(sim.power(u) - whole * 0.8) <= 1.0 and sim.wound(u, 50) == 55 and sim.stranded(u), "cut off: 80% and 110%")
+	u.hp = 60
+	var foe = sim.spawn(1, "Stone warrior", sim.world.tiles[far[0]].adj[0])
+	sim.p.war = [1]
+	sim.p.vision[foe.at] = true
+	var look = sim.Warfare.outlook(sim, u, foe.at)
+	check(str(look).contains("Out of supply: 20% weaker"), "the preview says so")
+	print(look[0])
+	print(look[2][0][7] if look.size() > 2 else "")
+	sim.units.erase(foe)
+	sim.beasts.clear()
+	u.supply = -1
+	var gold = sim.p.stock.Gold
+	for i in 2: sim.next_turn()
+	check(u.hp == 60 or u not in sim.units or sim.fed(u), "no mending, no wasting: %d" % u.hp)
+	check(not sim.units.any(func(v): return v.has("morale")), "no morale anywhere")

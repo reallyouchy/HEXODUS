@@ -15,7 +15,7 @@ const DATA = {
  "price": {"Wood": 3, "Stone": 3, "Horses": 7, "Metals": 8, "Fuel": 9},
  "basket": {"Wood": ["Wood"], "Stone": ["Stone"], "Horses": ["Horses"], "Metals": ["Copper", "Iron", "Steel", "Bronze", "Aluminium"], "Fuel": ["Coal", "Oil"]},
  "reserve_gold": 200, "reserve_age": 100, "patronage": 0.08, "culture_cost": 12, "court": 18.0, "dearer": 0.6, "fortune": 3,
- "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12, "loss": 5, "winter": 9, "mud": 3,
+ "building": 0.15, "unit": 0.5, "wage": 0.4, "supply": 4, "reach": 12,
  "faith_share": 0.6, "faith_peoples": 2, "influence_lead": 50, "cultural_share": 0.55, "wealth": 530, "economic_share": 0.5, "first_claim": 148,
  "wear": 0.8, "recover": 2.0, "advantage": 1.4, "invasion": 15.0, "bonus": 0.09
 }
@@ -243,12 +243,6 @@ static func court(sim, f):
 ## A people's share of all the gold the world earns, and the savings that would make it the richest there is.
 static func share(sim, f): return f.get("takings", 0.0) / maxf(1.0, sim.players.reduce(func(n, x): return n + x.get("takings", 0.0), 0.0))
 static func fortune(sim): return maxi(DATA.wealth, int(DATA.fortune * sim.players.reduce(func(n, x): return n + x.get("takings", 0.0), 0.0)))
-
-static func loss(sim, u):
- var t = sim.world.tiles[u.at]
- var season = Calendar.season(sim.turn, t.p.y)
- var mud = season == 0 and Calendar.rain(sim.turn, t) > DATA.mud_rain and not t.get("road", "")
- return DATA.loss + int(season == 3) * DATA.winter + int(mud) * DATA.mud
 
 static func war_plan(sim):
  var f = sim.p

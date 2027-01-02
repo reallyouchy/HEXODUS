@@ -13,9 +13,9 @@ static func show(app):
  var hint = app.Controls.word() + " a destination to move or attack."
  var at_home = t.owner == u.owner
  var civil = sim.self_fed(u.kind)
- var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Stores for %d turn%s" % [sim.larder(u), "" if sim.larder(u) == 1 else "s"] if sim.larder(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "No supply  −%d HP" % sim.Life.loss(sim, u)))
+ var status = "Needs no supply" if civil else ("Supplied" if at_home else "Supply route") if sim.supplied(u) else ("Stores for %d turn%s" % [sim.larder(u), "" if sim.larder(u) == 1 else "s"] if sim.larder(u) else ("Supply in %d turn%s" % [sim.supply_wait(u), "" if sim.supply_wait(u) == 1 else "s"] if sim.supply_wait(u) else "Out of supply  −%d%%" % roundi(100 - 100 * sim.UNSUPPLIED)))
  if sim.world.waterway(u.at) and domain in ["Land", "Armor", "Siege"] and sim.sailing(sim.p) and not sim.city_at(u.at): status = "Embarked"
- if sim.in_deep(u): status = "Deep ocean  −%d HP" % (sim.DEEP_TOLL + (0 if sim.fed(u) else sim.Life.loss(sim, u)))
+ if sim.in_deep(u): status = "Deep ocean  −%d HP" % sim.DEEP_TOLL
  if u.kind == "Great person":
   var why = sim.person_ready(u)
   hint = str(sim.PEOPLE.get(u.person, ["", "", 0])[1]) + "   ·   until then: " + sim.Patrons.passive(sim, u.person)
@@ -57,7 +57,7 @@ static func show(app):
  elif u.kind in sim.Faiths.PREACHERS:
   if sim.Faiths.UNITS.has(u.kind): hint = sim.Faiths.UNITS[u.kind][0]
  else:
-  hint = "%s · Power %d · Armor %d · Range %d · Rank %d · XP %d/%d · Morale %d" % [sim.Warfare.arm(u.kind), sim.power(u), sim.Warfare.armor(u), sim.UNITS[u.kind][3], u.rank, u.xp, sim.Warfare.next_level(u), u.get("morale", 70.0)]
+  hint = "%s · Power %d · Armor %d · Range %d · Rank %d · XP %d/%d" % [sim.Warfare.arm(u.kind), sim.power(u), sim.Warfare.armor(u), sim.UNITS[u.kind][3], u.rank, u.xp, sim.Warfare.next_level(u)]
   var fort = u.get("fortified", false)
   if sim.Warfare.ready(sim, u):
    for k in sim.Warfare.offers(sim, u): actions.append(["Promote", k, app.promote.bind(k) if u.mp else Callable(), 1, sim.Gifts.say(sim.Gifts.Data.PROMOTIONS[k][1])])
@@ -161,7 +161,7 @@ static func show(app):
  ui.txt(d, "HP  %d" % u.hp, 16, 48, 85, 23, 15, ui.TEXT)
  var supply_label = ui.txt(d, status, 85, 48, 157, 23, 14, ui.SEA if sim.supplied(u) else Color("ecac78"), false, 2)
  supply_label.mouse_filter = Control.MOUSE_FILTER_STOP
- supply_label.tooltip_text = ("" if civil else "Away from supply it lives on its stores, %d turn%s when full. Knowing Pottery, the Wheel, Steam Engine and Automation adds one each.\n" % [sim.larder_room(u), "" if sim.larder_room(u) == 1 else "s"]) + "Winter and spring mud increase losses. War weariness %.0f%%" % sim.p.get("weariness", 0.0)
+ supply_label.tooltip_text = ("" if civil else "Away from supply it lives on its stores, %d turn%s when full. Knowing Pottery, the Wheel, Steam Engine and Automation adds one each. After that it is out of supply: it fights %d%% weaker, every blow hurts it %d%% more and it does not heal.\n" % [sim.larder_room(u), "" if sim.larder_room(u) == 1 else "s", roundi(100 - 100 * sim.UNSUPPLIED), roundi(100 * sim.EXPOSED - 100)]) + "War weariness %.0f%%" % sim.p.get("weariness", 0.0)
  ui.meter(d, 16, 76, 226, float(u.hp) / app.sim.full_hp(u), Color("93c487"))
  ui.txt(d, "Moves  %d / %d" % [u.mp, sim.pace(u)], 16, 88, 136, 25, 15)
  ui.txt(d, "Sight  %d" % sim.sight(u), 141, 88, 101, 25, 15, ui.TEXT, false, 2)

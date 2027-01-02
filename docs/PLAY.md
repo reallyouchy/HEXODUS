@@ -54,6 +54,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **From camp to village.** A camp becomes a village with a farm of its own, or with a trade route to a village or anything larger. Either way it stays one for good, even if the farm or the route is lost later. Agriculture alone no longer does it, and a connection no longer just stops the clock. Peoples who never farm can use a pasture.
 - **Notices** at the right edge are grouped: one square for each sort of news, with a count. A click opens the list, where each line leads to its place, and the cross puts all of it away. Attacks, declarations of war and offers stand by themselves at the top.
 - **Captured settlements** can only be razed at first. Government lets you make one a puppet, and Laws lets you annex it. Rivals follow the same rule. A settlement that your own people founded can always be taken back.
+- **Supply, and no more morale.** Health alone is the life of a unit. A supplied unit fights at its regular strength. One that has run out of supply fights 20% weaker, is hurt 10% more by every blow and does not heal until supplied again, but no longer loses health each turn. A struck-through wagon on the map and a line in the fight preview show it.
 - **Poor land.** A village or city whose land cannot feed it loses its people to hunger and to better places, tells you so, and is deserted when the last family has gone. The capital never is, nor is a place with enough food.
 - **Loyalty** is measured from the first turn. New camps, villages and colonies no longer show 100% before anyone was asked, and no longer carry that head start for years.
 - **Unexplored country** lies under the same soft clouds as the sky, by day and by night.
@@ -526,7 +527,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## River valleys and frontiers
 
-Every civilization begins with one hunter-gatherer and no materials. Scouts can be trained or bought after Domestication. Civilians, hunter-gatherers among them, need no supply. Troops outside your territory lose 5 HP each turn unless a supply route reaches them. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
+Every civilization begins with one hunter-gatherer and no materials. Scouts can be trained or bought after Domestication. Civilians, hunter-gatherers among them, need no supply. Troops outside your territory that run out of supply fight 20% weaker, are hurt 10% more and do not heal. A hunter normally moves two tiles and sees two tiles. Hills add one sight. Forest, jungle and taiga remove one. Peaks block vision. A hilltop overlooks ordinary woods and lower hills.
 
 Each step costs one movement point. Add one for a hill, one for jungle or wetland, one for crossing a river link and one when boarding or landing. Roads cancel hill and vegetation costs. A fresh unit may enter a tile costing more than its allowance, then owes the difference on subsequent turns.
 

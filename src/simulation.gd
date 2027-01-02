@@ -3752,15 +3752,28 @@ func supplied(u):
  return world.tiles[u.at].owner==u.owner or (u.supply!=-1 and supply_wait(u)==0 and not u.get("unpaid",false) and not supply_path(u).is_empty())
 
 ## Troops carry stores for the days without a supply line: one turn's worth at first, and more as a people learns to keep food,
-## to cart it and to pack it in tins. Foragers and those who are used to the march make it last a turn longer.
+## to cart it and to pack it in tins. Foragers make it last longer.
 const LARDER = {"Pottery": 1, "Wheel": 1, "Steam Engine": 1, "Automation": 1}
 func larder_room(u):
- var n = 1 + int(Gifts.trained(u, "forage") > 0)
+ var n = 1 + int(Gifts.trained(u, "forage"))
  for k in LARDER: n += int(has(k, players[u.owner]))
  return n
 func larder(u): return clampi(int(u.get("larder", larder_room(u))), 0, larder_room(u))
 ## In reach of supply, or still living on what it carries.
 func fed(u): return supplied(u) or larder(u) > 0
+## With no supply and nothing left to live on, troops fight weaker, are hurt a little more by every blow and do not mend.
+const UNSUPPLIED = 0.8
+const EXPOSED = 1.1
+func wound(u, n): return n if n <= 0 or fed(u) else roundi(n * EXPOSED)
+var bare_read = {}
+## The same for the map, which asks at every frame: read again when the unit or the turn has moved on.
+func stranded(u):
+ var key = [turn, u.at, u.supply, u.get("larder"), u.owner, world.tiles[u.at].owner, u.get("unpaid", false)]
+ var hit = bare_read.get(u.uid)
+ if hit == null or hit[0] != key:
+  hit = [key, not fed(u)]
+  bare_read[u.uid] = hit
+ return hit[1]
 
 ## Supply comes for free only inside home territory. Beyond it a route must run from a settlement center:
 ## up to 6 tiles for 1 food a turn before coinage, and up to 12 for 1 gold afterwards.
@@ -3888,7 +3901,7 @@ func power(u):
  if UNITS[u.kind][7] == "Sea": v += 25 * f.quests.count("Fleet")
  v = Faiths.power(self, u, v)
  if UNITS[u.kind][2] > 0: v += Boons.rule(self, f, "pow") + (Boons.rule(self, f, "war") if f.war else 0) + (Boons.rule(self, f, "home") if world.tiles[u.at].owner == u.owner else 0)
- return roundi(v * (0.65 if not fed(u) else 1.0) * Siege.weight(u))
+ return roundi(v * (1.0 if fed(u) else UNSUPPLIED) * Siege.weight(u))
 
 func population(id): return Bands.people(self, id)
 
@@ -4173,12 +4186,11 @@ func bury():
   if u.hp > 0: continue
   units.erase(u)
   Creeds.fallen(self, u)
-  var why = "without supply" if not fed(u) else "to the elements"
-  log_event(u.owner, "%s perished %s" % [u.get("person", u.kind), why], u.at)
+  log_event(u.owner, "%s perished" % u.get("person", u.kind), u.at)
 
 var last_combat = []
 
-## Terrain, elevation, rivers, weather, fortification, morale, flanking and combined arms.
+## Terrain, elevation, rivers, weather, fortification, flanking and combined arms.
 ## Returns [attack multiplier, defense multiplier, notes].
 func combat_mods(u, target, is_city):
  var att = 1.0
@@ -4253,9 +4265,6 @@ func combat_mods(u, target, is_city):
  dfn *= fit[1]
  notes.append_array(fit[2])
  held.append_array(fit[3])
- var mor = u.get("morale", 70.0)
- att *= 0.8 + mor / 250.0
- if not is_city: dfn *= 0.8 + target.get("morale", 70.0) / 250.0
  var friends = troops(u.owner).filter(func(v): return v != u and Siege.grips(self, v) and world.near(v.at, target.at) < 1.5)
  if friends.size():
   att *= 1.0 + 0.05 * min(3, friends.size())
@@ -4475,7 +4484,7 @@ func bombard_targets(c):
   if (v.owner in f.war or Intrigue.outlaw(self, f, v)) and v.at not in out and world.near(c.at, v.at) <= town_range(c) + 0.44 and f.vision.has(v.at) and not civilian(v) and not Strike.flies(self, v) and city_at(v.at) == null: out.append(v.at)
  return out
 
-func town_blow(c, v): return maxi(4, int((18 + 14 * wall_era(c)) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0)))
+func town_blow(c, v): return wound(v, maxi(4, int((18 + 14 * wall_era(c)) * (1.0 - minf(60.0, Warfare.armor(v)) / 100.0))))
 
 func bombard(c, id):
  if c.get("fired", -1) == turn: return "This city has already fired this turn"
@@ -4563,12 +4572,13 @@ func attack(u, target, is_city):
   target.hp -= hit[1]
   target.struck = true
   damage = hit[0] + hit[1]
- else: target.hp -= damage
+ else:
+  damage = wound(target, damage)
+  target.hp -= damage
  if dist < 1.5 and Warfare.exposed(self, u): u.hp -= Warfare.answer(self, u, target, is_city, ours, theirs)
  Strata.blood(self, target.at, p.id, target.owner)
  u.xp += 2
  if not is_city and target.kind not in CIVIL: target.xp += 1
- if not is_city: target["morale"] = max(5.0, target.get("morale", 70.0) - 10.0)
  log_event(target.owner, "%s of %s struck your %s for %d" % [unit_name(u), label(p.id), target.name if is_city else unit_name(target).to_lower(), damage], target.at)
  log_event(p.id, "%s dealt %d damage" % [u.kind, damage])
  clashed(target.owner, u.at, target.at, u.uid, u.kind, "%s of %s struck your %s for %d%s" % [unit_name(u), label(p.id), target.name if is_city else unit_name(target).to_lower(), damage, "" if target.hp > 0 else ("   ·   the city falls" if is_city and dist < 1.5 and storms(u.kind) else ("" if is_city else ("   ·   captured" if civilian(target) and dist < 1.5 and mode in ["Land", "Armor", "Siege", "Sea"] else "   ·   destroyed")))])
@@ -4582,9 +4592,6 @@ func attack(u, target, is_city):
   Creeds.won(self, p, u)
   Faiths.victory(self, u)
   u.xp += 3
-  u.morale = min(100.0, u.get("morale", 70.0) + 12.0)
-  for v in troops(target.owner):
-   if world.near(v.at, target.at) < 3.2: v.morale = max(5.0, v.get("morale", 70.0) - 8.0)
   if is_city:
    p.captures = p.get("captures", 0) + 1
    act("sack")
@@ -5753,15 +5760,9 @@ func finish_player():
   if supplied(u):
    u.larder = larder_room(u)
    if not adrift: u.hp = min(full_hp(u), u.hp + 8 + Gifts.trained(u, "heal") + Gifts.rule(self, p, "heal"))
-   u.morale = min(80.0, u.get("morale", 70.0) + 3.0)
   elif larder(u) > 0: u.larder = larder(u) - 1
-  else:
-   u.hp -= roundi(Life.loss(self, u) * (0.5 if Gifts.trained(u, "forage") else 1.0))
-   # A people with no home yet grows weak without food, but it does not starve to the last soul.
-   if u.kind == "Hunter-gatherer" and towns(p.id).is_empty(): u.hp = maxi(u.hp, 15)
-   u.morale = max(10.0, u.get("morale", 70.0) - 4.0)
   if adrift: u.hp -= DEEP_TOLL
-  elif u.hp > 0: u.hp = maxi(u.hp, mini(full_hp(u), u.hp + Warfare.tending(self, u)))
+  elif u.hp > 0 and fed(u): u.hp = maxi(u.hp, mini(full_hp(u), u.hp + Warfare.tending(self, u)))
   u.mp = pace(u)
   u.erase("travel_debt")
   u.road = false
@@ -6075,6 +6076,8 @@ func apply_state(a):
  turn = a[11]
  winner = a[12]
  ending = a[13]
+ # Troops have no morale any more: their health alone is their life.
+ for u in units: u.erase("morale")
  uid = a[14]
  # Macemen carry axes since 0.49, and governments come three to an era.
  for u in units: if u.kind == "Macemen": u.kind = "Axemen"

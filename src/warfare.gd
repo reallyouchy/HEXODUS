@@ -210,9 +210,9 @@ static func exposed(sim, u): return sim.UNITS[u.kind][3] <= 1 and sim.UNITS[u.ki
 
 ## What the defender gives back to a unit that comes close.
 static func answer(sim, u, target, is_city, ours, theirs):
- if is_city: return int(blow(theirs, ours) * 0.5)
+ if is_city: return sim.wound(u, int(blow(theirs, ours) * 0.5))
  if sim.UNITS[target.kind][2] <= 0: return 0
- return int(blow(theirs, ours) * 0.75 * pierce(target, u))
+ return sim.wound(u, int(blow(theirs, ours) * 0.75 * pierce(target, u)))
 
 ## Matchups, ground and promotions: [attack multiplier, defense multiplier, notes].
 static func matchup(sim, u, target, is_city):
@@ -290,14 +290,14 @@ static func forecast(sim, u, target, is_city):
  if is_city:
   var hit = sim.Siege.batter(sim, target, int(dealt), u.kind)
   dealt = hit[0] + hit[1]
- else: dealt = maxf(1.0, dealt * pierce(u, target))
+ else: dealt = float(sim.wound(target, maxi(1, int(dealt * pierce(u, target)))))
  var taken = 0
  if sim.world.near(u.at, target.at) < 1.5 and exposed(sim, u): taken = answer(sim, u, target, is_city, ours, theirs)
  return [int(dealt), int(taken), mods[2]]
 
 ## How a strength comes about, for the box over a fight: the bare strength first, then every effect with what it adds or
 ## takes, in points that sum to the whole. bare is a list of [name, points]; mod is what combat_mods made of it all.
-static func ledger(bare, notes, mod, morale = 70.0, spirit = false):
+static func ledger(bare, notes, mod):
  var rows = bare.map(func(r): return [r[0], roundi(r[1])]).filter(func(r): return r[1] != 0 or r[0] == "Base")
  var sum = 0.0
  for r in bare: sum += r[1]
@@ -310,7 +310,6 @@ static func ledger(bare, notes, mod, morale = 70.0, spirit = false):
   said[0] += n
  # Percentages work on one another, so each is counted from where the last one left off.
  var steps = notes.map(func(k): return [k.rsplit(" ", true, 1 + int(k.ends_with("defense")))[0].capitalize(), 1.0 + find_percent(k) / 100.0])
- if spirit: steps.append(["Morale", 0.8 + morale / 250.0])
  for s in steps:
   run *= s[1]
   add.call(s[0], run)
@@ -322,7 +321,8 @@ static func find_percent(text):
  return 0.0
 
 static func bare(sim, u):
- return [["Base", sim.power(u)], ["Wounds", strength(sim, u) - sim.power(u)]]
+ var whole = sim.power(u) / (1.0 if sim.fed(u) else sim.UNSUPPLIED)
+ return [["Base", whole], ["Out of supply", sim.power(u) - whole], ["Wounds", strength(sim, u) - sim.power(u)]]
 
 ## The same for a city: its people, its walls and whoever stands on them.
 static func manned(sim, c, by):
@@ -331,6 +331,13 @@ static func manned(sim, c, by):
  var guard = 0.6 * strength(sim, g) if g else 0.0
  var wall = sim.Siege.defence(sim, c, by)
  return [["Base", all - guard - wall], ["Walls", wall], ["Garrison", guard]]
+
+## The line a fight gets when either side has run out of supply.
+static func starved(sim, u, foe = null):
+ var out = []
+ if not sim.fed(u): out.append("Out of supply: %d%% weaker, hurt %d%% more" % [roundi(100 - 100 * sim.UNSUPPLIED), roundi(100 * sim.EXPOSED - 100)])
+ if foe and not sim.civilian(foe) and not sim.fed(foe): out.append("They are out of supply: %d%% weaker, hurt %d%% more" % [roundi(100 - 100 * sim.UNSUPPLIED), roundi(100 * sim.EXPOSED - 100)])
+ return out
 
 ## What an order to attack this tile would bring, in words: [lines, whether the unit would fall], or [] when there is
 ## nobody there to fight. A unit that has to walk first is judged from where it would stand.
@@ -377,14 +384,15 @@ static func outlook(sim, u, id, from = -1):
   else: result = "Captures the " + sim.unit_name(target) if left <= 0 and close and sim.civilian(target) else health.call(sim.unit_name(target), target.hp, left)
   var lines = ["Deals %d   ·   %s" % [dealt, result], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
   if r[2]: lines.append("   ·   ".join(r[2].slice(0, 3)))
+  lines.append_array(starved(sim, me, null if town else foe))
   if not new_war and target.owner not in f.war and not (foe and sim.Intrigue.fair(sim, u, foe)): new_war = [target.owner]
   var share = sim.combat_mods(me, target, town)
-  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), sim.full_hp(u), [], roundi(strength(sim, me) * share[0]), ledger(bare(sim, me), share[2].filter(func(k): return k not in share[3]), share[0], u.get("morale", 70.0), true)]
-  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else sim.full_hp(target), walls, roundi((sim.Siege.strength(sim, target, u.kind) if town else strength(sim, target)) * share[1]), ledger(manned(sim, target, u.kind) if town else bare(sim, target), share[3], share[1], target.get("morale", 70.0), not town)]
+  var mine = [sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), sim.full_hp(u), [], roundi(strength(sim, me) * share[0]), ledger(bare(sim, me), share[2].filter(func(k): return k not in share[3]), share[0])]
+  var theirs = [target.name if town else sim.unit_name(target), "" if town else sim.title(target.kind), target.hp, maxi(0, left), sim.city_max(target) if town else sim.full_hp(target), walls, roundi((sim.Siege.strength(sim, target, u.kind) if town else strength(sim, target)) * share[1]), ledger(manned(sim, target, u.kind) if town else bare(sim, target), share[3], share[1])]
   return [lines + peace.call(new_war), u.hp - r[1] <= 0, [mine, theirs]]
  if q and not q.get("fallen", false):
   var r = sim.Clans.brunt(sim, me, q)
-  var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"]
+  var lines = ["Deals %d   ·   %s" % [r[0], "%s %d → %d HP" % [q.label, q.hp, maxi(0, q.hp - r[0])]], "Takes %d   ·   %s" % [r[1], health.call("yours", u.hp, u.hp - r[1])] if r[1] else "Takes no damage"] + starved(sim, me)
   return [lines + peace.call([] if q.id in f.war else [q.id]), u.hp - r[1] <= 0, [[sim.unit_name(u), sim.title(u.kind), u.hp, maxi(0, u.hp - r[1]), sim.full_hp(u), [], roundi(strength(sim, me)), ledger(bare(sim, me), [], 1.0)], [q.label, "", q.hp, maxi(0, q.hp - r[0]), 100, [], roundi(sim.Clans.guard(f, q)), ledger([["Base", sim.Clans.guard(f, q) - 0.1 * q.hp], ["Health", 0.1 * q.hp]], [], 1.0)]]]
  var b = sim.beast_at(id) if seen else null
  if b:
@@ -392,6 +400,7 @@ static func outlook(sim, u, id, from = -1):
   var r = sim.Wildlife.brunt(sim, me, b)
   var lines = ["Deals %d to %d   ·   %s" % [r[0], r[1], "destroyed" if b.hp <= r[0] else ("may be destroyed" if b.hp <= r[1] else "%d of %d left" % [b.hp - r[0], sim.Wildlife.full(b)])]]
   if b.hp > r[0]: lines.append("Takes %d to %d if it survives" % [r[2], r[3]] if r[3] else "Takes no damage")
+  lines.append_array(starved(sim, me))
   return [lines, b.hp > r[0] and u.hp <= r[3], [[sim.unit_name(u), sim.title(u.kind), u.hp, u.hp if b.hp <= r[0] else maxi(0, u.hp - (r[2] + r[3]) / 2), sim.full_hp(u), [], roundi(strength(sim, me)), ledger(bare(sim, me), [], 1.0)], [sim.Hordes.title(b), b.get("unit", ""), b.hp, maxi(0, b.hp - (r[0] + r[1]) / 2), sim.Wildlife.full(b), [], roundi(sim.Wildlife.might(b)), ledger([["Base", sim.Wildlife.might(b)]], [], 1.0)]]]
  return [peace.call(new_war), false] if new_war else []
 

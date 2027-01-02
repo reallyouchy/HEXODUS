@@ -554,7 +554,7 @@ static func brunt(sim, u, post):
  var might = maxf(1.0, sim.power(u) * sim.Warfare.footing(sim, u) * u.hp / 100.0 * u.get("hit", 1.0) * (1.6 if sim.UNITS[u.kind][7] == "Siege" else 1.0))
  var wall = guard(sim.players[u.owner], post)
  var close = sim.world.near(u.at, post.at) < 1.5 and sim.Warfare.exposed(sim, u)
- return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), clampi(roundi(30.0 * wall / might), 5, 55) if close else 0]
+ return [clampi(roundi((34.0 if post.type == "Envoy" else 46.0) * might / wall), 6, 100), sim.wound(u, clampi(roundi(30.0 * wall / might), 5, 55)) if close else 0]
 
 ## Troops, ships, guns and aircraft strike a city state or a camp. Only troops at the gates can take it.
 static func assault(sim, u, post):
@@ -894,7 +894,7 @@ static func defend(sim, post):
   var f = sim.players[u.owner]
   if post.id not in f.war or sim.civilian(u) or sim.Strike.flies(sim, u) or sim.world.near(u.at, post.at) > 2.44 or sim.city_at(u.at): continue
   var c = seat(sim, post)
-  var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age
+  var hurt = sim.town_blow(c, u) if c and sim.armor_of(c) > 0 else sim.wound(u, (8 if post.type in ["Envoy", "Free"] else 5) + 2 * f.age)
   u.hp -= hurt
   sim.clashed(u.owner, post.at, u.at, -1, "Archers" if post.get("age", f.age) < 7 else ("Musketeers" if post.get("age", f.age) < 10 else "Artillery"), "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt])
   sim.log_event(u.owner, "%s struck your %s for %d" % [post.label, sim.unit_name(u).to_lower(), hurt], u.at)

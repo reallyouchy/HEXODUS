@@ -262,7 +262,7 @@ static func fallen(sim, u):
  elif has(sim, f, "friend") and not sim.troops(f.id).any(func(v): return v.uid < u.uid and sim.UNITS[v.kind][2] > 0): back = 30
  if not back or sim.UNITS[u.kind][7] == "Sea" and sim.shore(seat) < 0: return
  var again = sim.spawn(f.id, u.kind, sim.Siege.berth(sim, f.id, u.kind, sim.shore(seat) if sim.UNITS[u.kind][7] == "Sea" else seat.at))
- for k in ["xp", "rank", "traits", "name", "morale"]: if u.has(k): again[k] = u[k]
+ for k in ["xp", "rank", "traits", "name"]: if u.has(k): again[k] = u[k]
  if has(sim, f, "friend"): again.uid = u.uid
  again.hp = back
  again.mp = 0

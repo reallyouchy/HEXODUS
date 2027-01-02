@@ -57,7 +57,7 @@ func run():
 		var row = sim.world.tiles[at].adj.filter(func(i): return i in spots)
 		for k in mini(3, row.size()):
 			sim.uid += 1
-			sim.units.append({"owner": 1, "kind": ["Star marines", "Mobile air defense", "Fusion walker"][k], "at": row[k], "hp": 100, "mp": 2, "xp": 0, "rank": 0, "uid": sim.uid, "supply": 9, "morale": 70.0, "job": ""})
+			sim.units.append({"owner": 1, "kind": ["Star marines", "Mobile air defense", "Fusion walker"][k], "at": row[k], "hp": 100, "mp": 2, "xp": 0, "rank": 0, "uid": sim.uid, "supply": 9, "job": ""})
 		sim.gain(foe, "Steel", 9) if sim.has_method("gain") and sim.towns(1) else foe.stock.set("Steel", 9)
 		sim.refresh_vision(p)
 		app.pick_fleet(s.unit.uid)

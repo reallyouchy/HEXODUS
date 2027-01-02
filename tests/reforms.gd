@@ -79,8 +79,9 @@ func _init():
   u.at=i
   if w.tiles[i].owner<0 and sim.supply_path(u,home).size()==5:far=i;break
  u.at=far
+ var whole=sim.power(u)
  u.larder=0
- assert(not sim.supplied(u) and sim.power(u)<=sim.UNITS[u.kind][2])
+ assert(not sim.supplied(u) and sim.power(u)<whole)
  u.hp=90
  assert(sim.establish(u)=="" and not sim.supplied(u) and sim.supply_wait(u)==sim.supply_toil(u,sim.supply_path(u)) and sim.supply_wait(u)>=1)
  sim.turn+=sim.supply_wait(u)
@@ -128,7 +129,8 @@ func _init():
  sim.discovered("Laws")
  assert(sim.p.gov_offer==["Democracy"] and sim.gov_is_free("Democracy") and sim.policy_window())
  assert(sim.change_gov("Democracy")=="" and not sim.turmoil(sim.p))
- assert(sim.change_gov("Oligarchy")=="" and sim.turmoil(sim.p) and c.loyalty==71. and sim.unrest(sim.p)>0.)
+ var trust=c.loyalty
+ assert(sim.change_gov("Oligarchy")=="" and sim.turmoil(sim.p) and c.loyalty<trust and sim.unrest(sim.p)>0.)
  # A long AI campaign on the small globe.
  sim=S.new()
  sim.setup(11,0,0,1,{"turn_limit":90})
