@@ -1070,7 +1070,7 @@ func refine(budget = 4000, only_wonders = false):
      var t = w.tiles[i]
      var shore = t.water and t.adj.any(func(a): return not w.tiles[a].water)
      if t.water and not shore and t.kind != "Lake" and t.bio != "Sea ice": continue
-     var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
+     var rough = 1.6 if t.kind in ["Mountains", "Volcano"] or t.bio == "Sea ice" else 1.5 if t.kind == "Hills" or w.capped(t) else (1.0 if t.get("cliff", false) or t.river >= 0 or shore else 0.3)
      if scape.grading.maps.has(i): rough += 1.5
      close.append([d - rough, i, grade_for(i, d)])
     close.sort_custom(by_distance)
@@ -1767,6 +1767,8 @@ func tile_begin(id, quick):
  var t = w.tiles[id]
  var vent = t.kind == "Volcano" and horizon
  var landmark = t.get("natural_id", 0) > 0 and horizon
+ # Where an ice cap ends its front has to be cut finely, or it would run out in points.
+ var front = w.capped(t) and t.adj.any(func(a): return not w.capped(w.tiles[a]) and w.tiles[a].kind != "Mountains")
  var shoreline = t.form == "Coast" or t.get("cliff", false) or t.kind == "Lake" or t.bio == "Sea ice"
  var open = t.water and t.kind not in ["Lake", "Shallow ocean"] and t.bio != "Sea ice" and not landmark and not t.get("islet", false)
  var seaward = false
@@ -1782,6 +1784,7 @@ func tile_begin(id, quick):
  var kind = 0
  if open: kind = 4
  elif vent or landmark: kind = 2
+ elif front and horizon: kind = 5
  elif t.bio in Planet.WETLANDS and not t.water: kind = 5
  # The shore of a lake or a pool is cut as finely, or its bays would be corners.
  elif t.kind == "Lake" or lakeside and not seaward or t.get("oasis", false): kind = 5
@@ -1789,7 +1792,7 @@ func tile_begin(id, quick):
  elif quick: kind = 4
  elif t.kind in ["Mountains", "Hills"] or shoreline: kind = 1
  elif t.river >= 0 or t.bio in Planet.WETLANDS or t.bio in Littoral.MARINE or t.get("islet", false): kind = 3
- return {"id": id, "at": 0, "quick": quick and kind != 5 and (not open or t.river >= 0), "layout": layouts[kind], "vent": vent, "landmark": landmark, "edge": edge, "axes": pose(t.p),
+ return {"id": id, "at": 0, "quick": quick and kind != 5 and (not open or t.river >= 0), "layout": layouts[kind], "vent": vent, "landmark": landmark, "front": front, "edge": edge, "axes": pose(t.p),
   "coast": not t.water and seaward, "lakeside": not t.water and lakeside, "cache": {}, "segs": null, "known": {}, "ground_only": tile_mesh.has(id),
   "tv": PackedVector3Array(), "tn": PackedVector3Array(), "tc": PackedColorArray(), "cl": PackedFloat32Array(), "tu": PackedVector2Array(), "tu2": PackedVector2Array(), "ti": PackedInt32Array(), "lo": PackedInt32Array(), "rim": PackedInt32Array(),
   "wv": PackedVector3Array(), "wn": PackedVector3Array(), "wc": PackedColorArray(), "wu": PackedVector2Array(), "wu2": PackedVector2Array(), "wi": PackedInt32Array(), "wlo": PackedInt32Array(),
@@ -1899,7 +1902,7 @@ func tile_wedge(job, k):
   ti.append(base + index[tri[1 if flip else 2]])
  var rim_base = tv.size() - sub - 1
  # From afar a tile is a plain fan, but the shape of a wonder is the whole point of it.
- if job.landmark: lo.append_array(ti.slice(ti.size() - tris.size() * 3))
+ if job.landmark or job.front: lo.append_array(ti.slice(ti.size() - tris.size() * 3))
  else: for j in sub:
   lo.append(base)
   lo.append(rim_base + j + int(flip))

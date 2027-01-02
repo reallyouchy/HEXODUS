@@ -711,6 +711,14 @@ void fragment(){
 			vec3 deep_ice=mix(vec3(.16,.47,.74),vec3(.46,.74,.90),smoothstep(.0,.2,alt)*.7+.3*f2);
 			vec3 glacier_=mix(top_ice,deep_ice,wall_);
 			glacier_=mix(glacier_,vec3(.33,.35,.37)*(.8+.4*f2),.75*smoothstep(.1,.7,facies.w));
+			// Wind has laid soft drifts over the top, and fine blue cracks run through them.
+			float drift_=vnoise(place*9.+vec3(0.,vnoise(place*3.)*3.,0.));
+			glacier_*=mix(1.,.84+.24*smoothstep(.2,.8,drift_),1.-wall_);
+			float seam_=abs(vnoise(place*13.)-.5)+.35*abs(vnoise(place*31.)-.5);
+			float split_=(1.-smoothstep(.012,.05,seam_))*(1.-wall_)*near_d;
+			glacier_=mix(glacier_,vec3(.24,.52,.74),.62*split_);
+			// Layers of old snow show in the broken front.
+			glacier_*=mix(1.,.86+.2*smoothstep(.3,.7,vnoise(vec3(place.x*4.,alt*60.,place.z*4.))),wall_*wall_*(1.-smoothstep(.002,.008,fwidth(alt))));
 			col=mix(col,glacier_,solid_ice);
 			snow=max(snow*(1.-solid_ice),0.);
 		}

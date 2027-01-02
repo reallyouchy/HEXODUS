@@ -3159,6 +3159,9 @@ const LOOK_MIRE = 64
 const LOOK_SOG = 128
 const LOOK_CLIFF = 256
 const LOOK_VOLCANO = 1024
+const LOOK_CAP = 2048
+## Land under an ice cap: a thick sheet lies over the ground and whatever grew there. Peaks stand out of it.
+static func capped(t): return t.bio == "Ice" and not t.water and t.kind in ["Plains", "Hills"] and t.get("natural_id", 0) <= 0
 const LOOK_HIGH = 4 + 8 + 1024
 class Look:
  var ids = PackedInt32Array()
@@ -3205,6 +3208,7 @@ func look(c: int, visual: bool) -> Look:
    "Lake": what = LOOK_LAKE
    "Volcano": what = LOOK_VOLCANO
   if bio == "Sea ice": what |= LOOK_ICE
+  elif visual and capped(t): what |= LOOK_CAP
   if bio in MIRES and not t.water: what |= LOOK_MIRE
   if bio in SOGGY: what |= LOOK_SOG
   if t.get("cliff", false): what |= LOOK_CLIFF
@@ -3232,6 +3236,29 @@ func look(c: int, visual: bool) -> Look:
 ## Whether a river has its spring here, and does not come out of a lake or go over a great fall.
 func rises(id): return river_stem(id) < 0 and not tiles[id].has("inlet") and not tiles[id].get("falls", false) and tiles[id].get("natural_id", 0) <= 0
 
+## The great ice on land: a slab with a broken front that stands like a wall over the country before it, a slow swell on top,
+## crevasses behind the front, and blocks that have come away and lie at its foot. `own` is the share of ice-covered land about
+## this point, `all` the same with the sea ice, which the sheet runs on into.
+const CAP_THICK = 0.15
+func ice_cap(h: float, floor_: float, v: Vector3, own: float, all: float, peaks: float, dye: Array) -> float:
+ var n: float = detail.get_noise_3dv(v * 7.0)
+ # The front stands a little inside the last tiles, so that it winds about and does not follow their sides.
+ var m: float = all + 0.17 * n + 0.1 * detail.get_noise_3dv(v * 17.0) + 0.03 * detail.get_noise_3dv(v * 41.0)
+ var sheet: float = smoothstep(0.6, 0.645, m)
+ var deep_in: float = smoothstep(0.64, 1.0, m)
+ # Long cracks, close together by the front and rare farther in.
+ var crack: float = 1.0 - smoothstep(0.0, 0.055, absf(detail.get_noise_3dv(v * 10.0 + Vector3(4.0, 1.0, 7.0))))
+ crack = maxf(crack, 0.7 * (1.0 - smoothstep(0.0, 0.05, absf(detail.get_noise_3dv(v * 21.0 + Vector3(2.0, 9.0, 3.0))))))
+ var swell: float = 0.035 * detail.get_noise_3dv(v * 3.1) + 0.01 * absf(detail.get_noise_3dv(v * 26.0))
+ var top: float = lerpf(maxf(h, floor_), floor_, 0.7) + CAP_THICK * (0.62 + 0.5 * deep_in) + swell - 0.032 * crack * (1.0 - 0.75 * deep_in)
+ # It thins out on the flanks of mountains.
+ top -= 0.1 * smoothstep(0.15, 0.5, peaks)
+ var out: float = lerpf(h, maxf(top, h + 0.012), sheet)
+ var block: float = smoothstep(0.17, 0.26, detail.get_noise_3dv(v * 33.0)) * smoothstep(0.44, 0.56, m) * (1.0 - sheet) * smoothstep(0.0, 0.1, own)
+ out = lerpf(out, maxf(out, floor_ + 0.045 + 0.03 * detail.get_noise_3dv(v * 24.0)), block)
+ dye[0] = maxf(dye[0], 1.3 * maxf(sheet, block))
+ return out
+
 func sample(v: Vector3, c: int, visual: bool = false):
  var facies = Vector4.ZERO
  if detail == null: grain()
@@ -3254,6 +3281,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  var lake_col = Color(0, 0, 0, 0)
  var lake_rock = Vector4.ZERO
  var icew: float = 0.0
+ var capw: float = 0.0
  var wetw: float = 0.0
  var sogw: float = 0.0
  var cliffw: float = 0.0
@@ -3305,6 +3333,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
    lake_col += near_col[k] * wgt
    lake_rock += near_rock[k] * wgt
   if what & LOOK_ICE: icew += wgt
+  if what & LOOK_CAP: capw += wgt
   if what & LOOK_MIRE: wetw += wgt
   if what & LOOK_SOG: sogw += wgt
   if what & LOOK_CLIFF: cliffw += wgt
@@ -3462,6 +3491,7 @@ func sample(v: Vector3, c: int, visual: bool = false):
  if visual and wild and not cell.water and sea <= 0.6: h = lerpf(weave_ground(v, h), h, clampf((sogw + wetw) / wsum * 3.0, 0.0, 1.0))
  if visual and marvels: h = marvel_ground(v, h, near_ids)
  if visual: h = sculpt(h, v, cell, c, hsum / wsum, sea, dye)
+ if visual and capw > 0.0: h = ice_cap(h, hsum / wsum, v, capw / wsum, (capw + 0.9 * icew) / wsum, mountw / wsum, dye)
  var lake_wet: float = 0.0
  # By a lake the ground keeps the colour of its own country, down to the bed: the shader is told so.
  var mere: float = 0.0

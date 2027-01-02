@@ -5,7 +5,7 @@ extends RefCounted
 const Epochs = preload("res://src/epochs.gd")
 const MOST = 6.0  # degrees at which the meter is full
 const BASE = 14.0  # average temperature of an unspoilt world
-const START = 1.0  # degrees before the first tile can flood
+const START = 0.6  # degrees before the first tile can flood
 const WALL = "Sea wall"
 ## Hazards that feed on heat. The rest come from the rock below, or from the sky.
 const FED = ["Flood", "Hurricane", "Drought", "Wildfire", "Tornado", "Sandstorm", "Locusts", "Blizzard"]
@@ -35,10 +35,10 @@ static func need(sim, i):
  var t = w.tiles[i]
  if t.water or t.kind != "Plains" or t.has("shelf") or t.has("natural_id") or t.get("navigable", false): return INF
  if not t.adj.any(func(a): return w.tiles[a].water and w.tiles[a].kind != "Lake" and w.tiles[a].bio != "Sea ice"): return INF
- var v = START + 4.5 * smoothstep(0.02, 0.1, t.height) + 0.4 * float(absi(hash([w.world_seed, i, "sea"])) % 100) / 100.0
+ var v = START + 4.6 * smoothstep(0.02, 0.1, t.height) + 0.4 * float(absi(hash([w.world_seed, i, "sea"])) % 100) / 100.0
  if t.form in ["Delta", "Valley"] or t.bio in ["Marsh", "Swamp", "Wetland", "Bog"]: v -= 0.6
  # Land behind a drowned shore stands a little higher.
- if t.adj.any(func(a): return w.tiles[a].has("dry")): v += 0.8
+ if t.adj.any(func(a): return w.tiles[a].has("dry")): v += 1.3
  return maxf(START, v)
 
 static func walled(sim, i):
@@ -56,7 +56,7 @@ static func play_round(sim):
   for k in WORKS:
    if f.id >= sim.humans and sim.has(WORKS[k][1], f):
     if not f.has("climate"): f.climate = {}
-    f.climate[k] = air.warming > (0.5 if k == "cooling" else 1.5) and f.stock.Gold > 80
+    f.climate[k] = air.warming > (2.6 if k == "cooling" else 1.5) and f.stock.Gold > 80
    # Someone who rented it in an older save keeps it.
    elif f.id < sim.humans and f.get("climate", {}).get(k, false):
     f.climate.erase(k)
@@ -98,7 +98,7 @@ static func play_round(sim):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([w.world_seed, sim.turn, "rising"])
  var warned = {}
- for n in mini(fresh.size(), maxi(1, ceili(air.warming * 1.5))):
+ for n in mini(fresh.size(), maxi(1, ceili(air.warming * 2.5 * w.tiles.size() / 2562.0))):
   var i = fresh.pop_at(rng.randi() % fresh.size())
   var c = sim.city_at(i)
   w.tiles[i].sinking = sim.turn + (12 if c else 6)

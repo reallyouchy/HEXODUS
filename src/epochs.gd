@@ -10,10 +10,10 @@ const GLACIAL = -5.0
 ## The mean age of the living peoples between which the ice goes.
 const THAW = [0.5, 1.9]
 ## What a degree is worth on the scale from pole to equator.
-const COLDER = 0.055
+const COLDER = 0.1
 const WARMER = 0.036
 ## The ice caps feel warmth more than anything else does.
-const CAPS = 1.2
+const CAPS = 3.5
 ## What the caps hold: metres of sea when all of them are gone, and how many degrees that is worth to a low coast.
 const HELD = 7.0
 const PUSH = 1.2
@@ -106,9 +106,9 @@ static func dawn(sim):
   b.nature = goal(sim)
   # Nobody wakes under the ice: the country round every camp and town stays as it was.
   var near = {}
-  for e in sim.units + sim.cities + sim.posts: for i in sim.world.patch(e.at, 3): near[i] = true
+  for e in sim.units + sim.cities + sim.posts: for i in sim.world.patch(e.at, 2): near[i] = true
   bare_shelf(sim, near)
-  for n in 3: turn_land(sim, 99999, near)
+  for n in 9: turn_land(sim, 99999, near)
   sim.society.changed.clear()
  wake(sim)
 
@@ -148,7 +148,14 @@ static func play_round(sim):
  else: b.erase("spell")
  wake(sim)
  rise(sim)
- if sim.turn % 2 == 0: turn_land(sim, maxi(4, sim.world.tiles.size() / 220))
+ # The ice goes and comes in steps too, more of it at a time the faster the world warms or cools.
+ if sim.turn % 2 == 0: turn_land(sim, maxi(6, sim.world.tiles.size() / (55 if b.ice and was < 0.0 else 110)))
+ if b.ice:
+  var left = iced(sim)
+  if b.get("iced", left) - left >= 5:
+   tell(sim, "The ice draws back   ·   it covers %d%% of the land now, %d%% not long ago" % [left, b.iced])
+   b.iced = left
+  elif left > b.get("iced", 0): b.iced = left
  gauge(sim)
  for k in THIN:
   if melted(sim) >= k[0] and k[0] > b.get("thin", 0.0):
@@ -170,9 +177,9 @@ const MARKS = [[0.5, "the ice caps begin to melt. Factories, furnaces and power 
 
 # ---- the low sea
 
-## While the ice holds the water the sea stands some 120 metres lower. Shallow straits between two lands fall dry, and so do
-## narrow bays. Everyone can walk over, and nobody can stay: the sea takes it all back as the ice melts.
-const NARROW = 4
+## While the ice holds the water the sea stands some 120 metres lower. Every coast runs out over its shelf, shallow straits
+## between two lands fall dry, and so do narrow bays. Everyone can walk over, and nobody can stay: the sea takes it all back as the ice melts.
+const NARROW = 5
 const LOW = 24.0
 const KEPT = ["water", "kind", "bio", "res", "river", "form", "base", "height", "rug", "level", "wet", "outlet", "cliff", "haven", "dry"]
 static func sill(w, i) -> bool:
@@ -231,17 +238,30 @@ static func bare_shelf(sim, _near):
  # A bridge is broad where the sea about it is shallow too, and a bay with land on nearly every side is dry.
  for i in bare.keys(): for a in w.tiles[i].adj: if sill(w, a) and not bare.has(a) and w.tiles[a].adj.filter(func(b): return not w.tiles[b].water or bare.has(b)).size() >= 3: bare[a] = 2
  for i in w.tiles.size(): if sill(w, i) and not bare.has(i) and not never(sim, i) and w.tiles[i].adj.filter(func(b): return not w.tiles[b].water).size() >= 5: bare[i] = 1
+ # All round every land the shelf lies open, here one tile wide and there two. Where a river comes out its mouth stays water.
+ var mouths = {}
+ for t in w.tiles: if t.river >= 0 and w.tiles[t.river].water: mouths[t.river] = true
+ for i in w.tiles.size():
+  if bare.has(i) or mouths.has(i) or not sill(w, i) or never(sim, i) or w.tiles[i].bio == "Sea ice": continue
+  if w.tiles[i].adj.any(func(a): return not w.tiles[a].water): bare[i] = 1
+  elif absi(hash([i / 3, w.world_seed, "broad"])) % 4 < 1 and w.tiles[i].adj.filter(func(a): return sill(w, a) and not mouths.has(a) and w.tiles[a].adj.any(func(b): return not w.tiles[b].water)).size() >= 2: bare[i] = 2
+ for i in mouths: bare.erase(i)
+ var by = shift(sim)
  for i in bare:
   var t = w.tiles[i]
   var was = {}
   for q in KEPT: if t.has(q): was[q] = t[q]
   sim.Terraform.make_land(w, i)
   t.bio = "Tundra" if t.heat < 0.55 else "Grassland" if t.wet > 0.35 else "Savannah"
-  t.shelf = {"was": was, "need": lerpf(-1.1, -3.4, clampf((bare[i] - 1) / 2.0, 0.0, 1.0)) + 0.3 * float(absi(hash([i, "shelf"])) % 100) / 100.0}
+  if t.heat + by < 0.06 and not _near.has(i): t.bio = "Ice"
+  t.shelf = {"was": was, "need": lerpf(-3.0, -4.3, clampf(bare[i] - 1.0, 0.0, 1.0)) + lerpf(2.2, 1.5, clampf(bare[i] - 1.0, 0.0, 1.0)) * float(absi(hash([i / 4, "shelf"])) % 100) / 100.0}
  if bare: sim.Climate.settle(sim)
 
+const TIDES = 4
 ## The sea comes back over the shelf, with a few turns' warning to whoever is on it.
 static func rise(sim):
+ # It comes in steps, a whole stretch of coast at a time, so that the change is seen.
+ if sim.turn % TIDES != 0: return
  var w = sim.world
  var due = []
  var told = {}
@@ -249,13 +269,14 @@ static func rise(sim):
   var t = w.tiles[i]
   if not t.has("shelf") or book(sim).nature < t.shelf.need: continue
   if not t.shelf.has("due"):
-   t.shelf.due = sim.turn + 5
+   t.shelf.due = sim.turn + TIDES
    for u in sim.units: if u.at == i and u.owner < sim.players.size(): told[u.owner] = i
   elif sim.turn >= t.shelf.due: due.append(i)
- for id in told: sim.log_event(id, "The sea is coming back over this ground   ·   move on within 5 turns", told[id])
+ for id in told: sim.log_event(id, "The sea is coming back over this ground   ·   move on within 4 turns", told[id])
  if due.is_empty(): return
  for i in due: flood(sim, i)
  sim.Climate.settle(sim)
+ tell(sim, "The sea has risen to %d m below its old shore   ·   %d tiles of open shelf are under water" % [roundi(-sim.Climate.sea_level(sim)), due.size()])
  if not w.tiles.any(func(t): return t.has("shelf")): tell(sim, "The last land bridge is under the sea   ·   from now on only boats cross")
 
 static func flood(sim, i):
@@ -289,10 +310,10 @@ static func shelf(sim) -> int: return sim.world.tiles.filter(func(t): return t.h
 static func country(t, by, shift: float) -> String:
  var h: float = t.heat + shift
  if shift < 0.0:
+  if h < 0.06: return "Ice"
   if by in ["Tundra", "Taiga", "Forest", "Grassland", "Bog"]:
-   if h < 0.06: return "Ice"
-   if h < (0.27 if by != "Grassland" else 0.33): return "Tundra"
-   if by == "Forest" and h < 0.42: return "Taiga"
+   if h < (0.16 if by != "Grassland" else 0.19): return "Tundra"
+   if by == "Forest" and h < 0.26: return "Taiga"
   return by
  # It takes most of a degree before anything new can root.
  if shift < 0.03: return by
@@ -323,7 +344,7 @@ static func turn_land(sim, most, spare = {}):
   if t.water:
    if t.kind == "Lake": continue
    if own == "Sea ice" and by >= 0.03 and t.heat + CAPS * by > 0.05: to = t.kind
-   if own != "Sea ice" and own == t.kind and by < 0.0 and absf(t.p.y) > 0.8 and t.heat + by < 0.1: to = "Sea ice"
+   if own != "Sea ice" and own == t.kind and by < 0.0 and absf(t.p.y) > 0.8 and t.heat + by < 0.06: to = "Sea ice"
   else:
    if t.kind not in ["Plains", "Hills"] or own not in LAND or t.get("domed", false) or t.get("natural_id", 0) > 0: continue
    to = country(t, own, by)
