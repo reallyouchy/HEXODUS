@@ -122,11 +122,15 @@ func run():
 	check("Compass" in L.advance(s, p), "and in use in its time")
 	# The four paths of one world ask for people on another.
 	var f = s.players[0]
-	check(not s.reaches(f, "Cultural") and not s.reaches(f, "Economic") and s.reaches(f, "Scientific") and s.reaches(f, "Domination"), "one world is not enough")
-	f.space.sites["Somewhere"] = "Colony"
-	check(s.reaches(f, "Cultural"), "a second one is")
+	check(s.hold_needed() == 4 and not s.reaches(f, "Cultural") and not s.reaches(f, "Domination"), "one world is not enough")
+	for k in s.Expanse.lands(s, "planetary").slice(0, 3): f.space.sites[k] = "Colony"
+	check(s.hold(f) == 3 and not s.reaches(f, "Cultural"), "nor are three more")
+	s.Realms.state(f)
+	s.Realms.stations(f)[s.Expanse.lands(s, "planetary")[3]] = 1
+	check(s.reaches(f, "Cultural") and s.reaches(f, "Domination"), "a fourth is, if only a station")
+	s.Realms.stations(f).clear()
 	# The players choose the age from which a game can be won. An old save has no such choice and opens with Planetary.
-	f.space.sites.erase("Somewhere")
+	f.space.sites.clear()
 	var turns = []
 	for k in [12, 13, 14]:
 		s.options.win_age = k

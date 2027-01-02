@@ -793,64 +793,17 @@ static func assault(sim, f, s):
 ## The computer peoples send probes ahead, then stations, and settlers only where a station of theirs stands.
 const HOMES = {"planetary": 0, "stellar": 1, "galactic": 2}
 static func home_of(sim, scale): return [sim.system.bodies[2].name, sim.galaxy.systems[sim.galaxy.home].name, "Home galaxy"][HOMES[scale]]
-static func frontier(sim, f):
- var r = state(f)
- var A = sim.Armada
- for s in r.fleet.duplicate():
-  if s.to or not (A.probe(s) or A.station(s)): continue
-  if A.probe(s):
-   if survey_check(sim, f, s) == "":
-    survey(sim, f, s)
-    continue
-   var fresh = A.places(sim, s.scale, s.at).filter(func(k): return not probed(sim, f, s.scale, k) and kind(sim, s.scale, k) not in ["", "Void", "Ruins", "Star"] and not r.fleet.any(func(x): return x != s and A.probe(x) and A.goal_of(x) == k) and send_check(sim, f, s, k) == "")
-   if fresh: send(sim, f, s, fresh[(sim.turn + s.unit.uid) % fresh.size()])
-  else:
-   if not home(sim, s.at) and probed(sim, f, s.scale, s.at) and establish_check(sim, f, s) == "":
-    establish(sim, f, s)
-    continue
-   var good = ["Terrestrial", "Moon", "Belt", "Gas giant"] if s.scale == "planetary" else []
-   var spots = A.places(sim, s.scale, s.at).filter(func(k): return not home(sim, k) and probed(sim, f, s.scale, k) and not station_at(f, k) and (good.is_empty() or kind(sim, s.scale, k) in good) and send_check(sim, f, s, k) == "")
-   if spots: send(sim, f, s, spots[(sim.turn + s.unit.uid) % spots.size()])
- if (sim.turn + f.id) % 4: return
- for scale in ["planetary", "stellar", "galactic"]:
-  if not open(sim, f, scale): continue
-  var hub = home_of(sim, scale)
-  if queue(f, hub).size() > 1: continue
-  var craft = r.fleet.filter(func(x): return x.scale == scale)
-  var mine = stations(f).keys().filter(func(k): return (A.places(sim, scale, hub).has(k)))
-  var kind_ = ""
-  if not craft.any(A.probe) and sim.has(A.spec(sim, A.PROBES[scale])[0], f): kind_ = A.newest(sim, f, "Probe", scale)
-  elif not craft.any(A.station) and mine.size() < [4, 4, 2][HOMES[scale]] and sim.has(A.spec(sim, A.STATIONS[scale])[0], f): kind_ = A.newest(sim, f, "Station", scale)
-  if kind_ and ship_check(sim, f, kind_, hub, scale) == "" and not queue(f, hub).any(func(j): return j.kind == kind_): order(sim, f, kind_, hub, scale)
-
 static func think(sim, f):
  var r = state(f)
- frontier(sim, f)
+ sim.Expanse.think(sim, f)
  sim.Doom.think(sim, f)
- # Settlers go where there is ground to stand on and nobody has come yet.
- for s in r.fleet.duplicate():
-  if not settler(s) or s.to or s.scale != "planetary": continue
-  if not home(sim, s.at) and sim.settle_check(s) == "":
-   sim.settle_world(s, 12 + hash([s.at, sim.turn]) % 200)
-   continue
-  for b in sim.system.bodies: for o in [b] + b.moons:
-   if not s.to and not home(sim, o.name) and f.space.probed.has(o.name) and kind(sim, "planetary", o.name) in ["Terrestrial", "Moon"] and sim.settle_check({"at": o.name, "to": "", "scale": "planetary"}) == "" and not sim.settled(f, o.name): send(sim, f, s, o.name)
  for s in r.fleet.duplicate():
   if s.to: continue
   if sim.Armada.weapon(sim, s.unit.kind) or settler(s) or trader(s): continue
   if s.scale != "planetary": continue
-  var near = sim.Armada.hostile(sim, f, s).filter(func(k): return sim.Armada.strike_check(sim, f, s, k) == "") if f.war else []
-  if near and might(sim, f, s) > 20.0: sim.Armada.strike(sim, f, s, near[0])
-  elif sim.Descent.think(sim, f, s): continue
-  elif marks(sim, f, s) and bombard_check(sim, f, s, marks(sim, f, s)[0]) == "": bombard(sim, f, s, marks(sim, f, s)[0])
-  elif s.scale == "planetary" and f.war and purse(sim, f, "Energy") > 3 and s.unit.hp > 50:
-   # To where an enemy stands, or home to guard the sky.
-   var goal = ""
-   for id in f.war:
-    if id >= sim.players.size() or not sim.players[id].has("realm"): continue
-    for x in sim.players[id].realm.fleet: if x.scale == "planetary" and not x.to and sim.sky_of(x.at).own: goal = x.at
-    if goal == "": for p in sim.players[id].realm.built: if kind(sim, "planetary", p) != "" and sim.sky_of(p).own and p != "Star": goal = p
-   if goal and goal != s.at: send(sim, f, s, goal, true)
+  if sim.Descent.think(sim, f, s): continue
+  if marks(sim, f, s) and bombard_check(sim, f, s, marks(sim, f, s)[0]) == "": bombard(sim, f, s, marks(sim, f, s)[0])
+  elif sim.Armada.warship(sim, s) and not sim.Expanse.command(sim, f, s): s.guard = true
  sim.Armada.think(sim, f)
  if (sim.turn + f.id) % 3: return
  # Merchants carry supplies out and ores home, wherever they are wanted most.
@@ -870,14 +823,11 @@ static func think(sim, f):
  if Groundworks.think(sim, f): return
  var spare = f.stock.get("Components", 0)
  if spare < 3: return
- if sim.has("Engineered Biospheres", f) and sim.turn % 9 == f.id % 9 and f.space.sites.values().count("Colony") < 4 and not r.fleet.any(settler) and not queue(f, sim.system.bodies[2].name).any(func(j): return sim.Armada.class_of(j.kind) == "Settler"):
-  order(sim, f, sim.Armada.newest(sim, f, "Settler"), sim.system.bodies[2].name)
-  return
  for k in STRUCTURES:
   var row = STRUCTURES[k]
   if row[0] != "planetary" or not sim.has(row[1], f) or spare < row[2] + 2: continue
   for place in ["Star", sim.system.bodies[2].name, "Moon", sim.system.part("Belt"), sim.system.part("Titanus"), sim.system.part("Glacier")]:
-   if Groundworks.on(sim, k, place): continue
+   if Groundworks.on(sim, k, place) or queue(f, place).size() > 1: continue
    var why = build_check(sim, f, k, place)
    if why == "":
     build(sim, f, k, place)
@@ -887,11 +837,6 @@ static func think(sim, f):
     var hub = sim.system.bodies[2].name
     if r.fleet.filter(trader).size() < 2 and not queue(f, hub).any(func(j): return sim.Armada.class_of(j.kind) == "Merchant"): order(sim, f, sim.Armada.newest(sim, f, "Merchant"), hub)
     return
- if r.fleet.filter(func(s): return s.scale == "planetary" and sim.Armada.warship(sim, s)).size() < 3: for place in r.built: if "Orbital shipyard" in r.built[place]:
-  # One of the three best it knows, so that a fleet has more than one kind of ship in it.
-  var kinds = ships(sim, f).filter(func(k): return sim.Armada.spec(sim, k)[2] > 0 and not sim.Armada.HIRE.has(k))
-  var pick = kinds[maxi(0, kinds.size() - 1 - (sim.turn + f.id) % 3)] if kinds else ""
-  if pick and spare >= hull(sim, pick) + 2 and ship_check(sim, f, pick, place) == "" and queue(f, place).is_empty() and home(sim, place): ship(sim, f, pick, place)
  # In war, gold buys what the yards cannot lay down in time.
  if f.war and sim.has(sim.Armada.spec(sim, "Belt privateer")[0], f) and f.stock.get("Gold", 0) > 180 and r.fleet.filter(func(s): return sim.Armada.HIRE.has(s.unit.kind)).size() < 2 and queue(f, sim.system.bodies[2].name).is_empty(): ship(sim, f, sim.Armada.newest(sim, f, "Mercenary"), sim.system.bodies[2].name)
 

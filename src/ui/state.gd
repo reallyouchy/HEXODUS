@@ -269,7 +269,7 @@ static func demands(sim, f, path):
     if x.id == f.id: return false
     var home = sim.city_at(x.home)
     return (home and home.owner == f.id) or (not sim.towns(x.id) and not sim.troops(x.id))).size()
-   add.call("Rival capitals held", held, 3)
+   add.call("Rival capitals held", held, sim.crowns_needed())
    add.call("Settlements of your own", sim.towns(f.id).size(), 4)
   "Cultural":
    var lead = everyone.filter(func(c): return c.culture.get(f.id, 0) * 2 >= c.pop).size()
@@ -300,9 +300,14 @@ static func demands(sim, f, path):
    for k in sim.Projects.ROAD.slice(0, 3 if sim.win_age() == 12 and sim.options.get("even", false) else (4 if sim.win_age() == 13 and sim.options.get("even", false) else 5)): out.append([k, 1.0 if k in f.projects else 0.0, "Complete" if k in f.projects else sim.Projects.ROWS[k][0]])
   "Diplomatic":
    add.call("Alliances. A galactic union counts as two", f.allies.size() + 2 * int(sim.ties.union_member(f)), 5)
- if sim.options.get("even", false):
-  if sim.wide(path) or path == "Scientific" and sim.win_age() in [12, 13]: add.call("People of yours living on " + sim.hold_words(), sim.hold(f), sim.hold_needed())
- elif sim.wide(path): add.call("Worlds beyond home where your people live", sim.abroad(f), 1)
+ if sim.wide(path):
+  if sim.options.get("even", false):
+   var top = sim.Expanse.leader(sim)
+   var who = "nobody yet" if top[0] == null else ("you" if top[0].id == f.id else (sim.label(top[0].id) if sim.met(f, top[0]) else "a people you have not met"))
+   var need = sim.hold_needed()
+   var mine = sim.hold(f)
+   out.push_front(["%s held   ·   in the lead: %s%s" % [sim.hold_words()[0].to_upper() + sim.hold_words().substr(1), who, " with %d" % top[1] if top[1] else ""], clampf(mine / float(need), 0.0, 1.0), sim.Expanse.short(sim, f)])
+  else: add.call("Worlds beyond home where your people live", sim.abroad(f), 1)
  return out
 
 static func paths(app):
@@ -343,7 +348,7 @@ static func paths(app):
  var strangers = 0
  for o in sim.players:
   if o.id == sim.p.id or o.has("dormant"): continue
-  if sim.towns(o.id).any(func(c): return c.at in sim.p.seen): others.append([o, sim.standings(o)[app.victory_tab][1]])
+  if sim.towns(o.id).any(func(c): return c.at in sim.p.seen): others.append([o, sim.standings(o)[app.victory_tab][1], "   ·   " + sim.Expanse.short(sim, o) if sim.wide(r[0]) and sim.options.get("even", false) else ""])
   else: strangers += 1
  others.sort_custom(func(a, b): return a[1] > b[1])
  var a = ui.scroll(d, 494, y + 28, 684, 680 - y - 28, others.size() * 38 + 30)
@@ -351,7 +356,8 @@ static func paths(app):
   var o = others[j][0]
   var held = o.get("streak", {}).get(r[0], 0)
   ui.icon(a, app.Arms.crest(sim, o.id), 0, j * 38 + 2, 28, app.Arms.main(sim, o.id))
-  ui.txt(a, sim.label(o.id), 38, j * 38, 230, 32, 16, app.Arms.main(sim, o.id).lightened(0.25))
-  ui.meter(a, 270, j * 38 + 14, 250, others[j][1], ui.GOLD if others[j][1] >= 0.75 else ui.SEA)
+  ui.txt(a, sim.label(o.id), 38, j * 38, 196, 32, 16, app.Arms.main(sim, o.id).lightened(0.25))
+  if others[j][2]: ui.txt(a, others[j][2].trim_prefix("   ·   "), 236, j * 38, 130, 32, 14, ui.PALE)
+  ui.meter(a, 380 if others[j][2] else 270, j * 38 + 14, 140 if others[j][2] else 250, others[j][1], ui.GOLD if others[j][1] >= 0.75 else ui.SEA)
   ui.txt(a, "%d%%%s" % [int(others[j][1] * 100), "   ·   held %d of 3" % held if held else ""], 536, j * 38, 126, 32, 15, ui.GOLD if held else ui.TEXT, false, 2)
  if strangers: ui.txt(a, "%d more people%s you have not met" % [strangers, "" if strangers == 1 else "s"], 0, others.size() * 38, 600, 28, 14, ui.MUTED)

@@ -263,9 +263,11 @@ static func war_plan(sim):
  for other in sim.players:
   if other == f or other.id in f.allies or other.get("overlord", -1) == f.id or sim.has_accord(f.id, other.id, "Non-aggression"): continue
   if sim.Seasons.standoff(sim, f, other): continue
-  if not sim.met(f, other) or sim.Parley.mood(sim, f, other) > (45.0 + 25.0 * full) * war - 14.0 + 8.0 * full: continue
+  # Somebody about to win is fought by those who would not fight otherwise, as long as they can hope to.
+  var rush = sim.Rival.wits(sim) > 0 and sim.Rival.closing(sim, other)
+  if not sim.met(f, other) or not rush and sim.Parley.mood(sim, f, other) > (45.0 + 25.0 * full) * war - 14.0 + 8.0 * full: continue
   var ratio = strength / float(maxi(DATA.garrison, sim.might(other.id)))
-  if ratio < edge: continue
+  if ratio < edge * (0.6 if rush else 1.0): continue
   var nearest = DATA.invasion + 1.5 * f.age
   var within = false
   for c in sim.towns(f.id):
@@ -274,9 +276,10 @@ static func war_plan(sim):
     if d < nearest:
      within = true
      nearest = d
-  if not within: continue
+  if not within and not (rush and f.has("realm") and other.has("realm")): continue
   # The nearest is the first choice, unless somebody a little farther off is far weaker or all but finished.
   var worth = 40.0 - nearest + 4.0 * minf(4.0, ratio) + 6.0 / maxf(1.0, sim.towns(other.id).size())
+  if rush: worth += 40.0
   if worth > best:
    target = other.id
    best = worth

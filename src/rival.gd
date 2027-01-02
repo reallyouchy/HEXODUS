@@ -16,7 +16,9 @@ static func level(sim): return LEVELS[clampi(int(sim.options.get("difficulty", 1
 static func wits(sim): return level(sim).wits
 
 ## What a people cannot do without, in the order it should be learned. Between these it follows whatever is cheap.
-const ROAD = ["Stone Tools", "Fire", "Language", "Shelter", "Domestication", "Pottery", "Agriculture", "Construction", "Animal Husbandry", "Metallurgy", "Wheel", "Writing", "Bronze", "Masonry", "Currency", "Government", "Horseriding", "Iron", "Engineering", "Philosophy", "Machines", "Gunpowder", "Architecture", "Banking", "Printing Press", "Scientific Method", "Steam Engine", "Steel", "Electricity", "Mechanization", "Internal Combustion", "Computers", "Automation", "Rocketry", "Reusable Heavy-Lift Spacecraft", "Engineered Biospheres", "Fusion Power", "Interstellar Propulsion", "Stellar Engineering Science", "Galactic Charter"]
+const ROAD = ["Stone Tools", "Fire", "Language", "Shelter", "Domestication", "Pottery", "Agriculture", "Construction", "Animal Husbandry", "Metallurgy", "Wheel", "Writing", "Bronze", "Masonry", "Currency", "Government", "Horseriding", "Iron", "Engineering", "Philosophy", "Machines", "Gunpowder", "Architecture", "Banking", "Printing Press", "Scientific Method", "Steam Engine", "Steel", "Electricity", "Mechanization", "Internal Combustion", "Computers", "Automation", "Rocketry", "Reusable Heavy-Lift Spacecraft", "Engineered Biospheres", "Interstellar Propulsion", "Fusion Power", "Stellar Engineering Science", "Black Hole Singularity", "Space Navigation", "Galactic Charter"]
+## The discoveries that open the worlds, the stars and the galaxies. From the Digital age on they come before all else.
+const SKY = ["Rocketry", "Reusable Heavy-Lift Spacecraft", "Engineered Biospheres", "Interstellar Propulsion", "Black Hole Singularity"]
 
 ## The next discovery on the way to the next thing on that road that can be begun today, or "".
 static func aim(sim, f):
@@ -26,9 +28,12 @@ static func aim(sim, f):
  # What its road to victory needs comes first, as far as this age and the next go. Bread and shelter come before that.
  var road = Array(ROAD)
  if "Agriculture" in f.tech: road = intent(sim, f).learn.filter(func(k): return lore.nodes.has(k) and lore.nodes[k].age <= f.age + 1) + road
+ if f.age >= sim.PLANETARY - 1: road = SKY + road
  for key in road:
   if key in f.tech or not lore.nodes.has(key): continue
-  if lore.nodes[key].age > f.age + 2 or lore.haste(sim, key) > 1.4: return ""
+  if lore.nodes[key].age > f.age + 2 or lore.haste(sim, key) > 1.4:
+   if key in SKY: continue
+   return ""
   var path = {}
   var line = [key]
   while line:
@@ -159,6 +164,14 @@ static func plan(sim, f):
  return best
 
 static func intent(sim, f): return PLANS[plan(sim, f)]
+
+## Whether someone is about to win: holding a path already, or most of the way along one as the paths open. Looked at every few turns.
+static var near_win = {}
+static func closing(sim, o):
+ if sim.turn < sim.claim_turn() - 10: return false
+ if near_win.get("turn", -99) != sim.turn or near_win.get("seed") != sim.world.world_seed: near_win = {"turn": sim.turn, "seed": sim.world.world_seed}
+ if not near_win.has(o.id): near_win[o.id] = o.get("streak", {}).values().any(func(n): return n > 0) or sim.standings(o).any(func(row): return row[1] >= 0.85)
+ return near_win[o.id]
 
 ## How many settlements a people wants today. It grows with every age and never passes what it can govern.
 static func towns(sim, f):

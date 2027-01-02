@@ -447,7 +447,7 @@ static func foes(sim, f, s, place):
   var g = sim.players[id]
   for x in sim.Realms.fleet_at(g, s.scale, place): out.append({"who": id, "fleet": x})
   if out.is_empty() and sim.Realms.stands(g, place): out.append({"who": id, "works": sim.Realms.stands(g, place)})
-  if out.is_empty() and holds(sim, g, s.scale, place): out.append({"who": id, "town": true})
+  if out.is_empty() and (holds(sim, g, s.scale, place) or sim.Realms.station_at(g, place) and not sim.Realms.home(sim, place)): out.append({"who": id, "town": true})
  # An escort stands in front of what it guards.
  if out.is_empty(): return sim.Starfolk.foes(sim, f, s.scale, place)
  out.sort_custom(func(a, b): return a.has("fleet") and b.has("fleet") and stand(sim, sim.players[a.who], a.fleet) > stand(sim, sim.players[b.who], b.fleet))
@@ -571,7 +571,7 @@ static func blow(sim, f, s, place):
 
 ## A place changes hands with its people, its stores and its towns.
 static func capture(sim, f, g, scale, place):
- var bags = [[g.realm.claims, f.realm.claims], [g.realm.get("folk", {}), sim.Townships.folk(f)], [g.realm.get("stores", {}), stores(f)]]
+ var bags = [[sim.Realms.stations(g), sim.Realms.stations(f)], [g.realm.claims, f.realm.claims], [g.realm.get("folk", {}), sim.Townships.folk(f)], [g.realm.get("stores", {}), stores(f)]]
  match scale:
   "planetary": bags += [[g.space.sites, f.space.sites], [g.space.get("worlds", {}), sim.worlds(f)]]
   "stellar": bags += [[g.stars.colonies, f.stars.colonies]]
@@ -646,26 +646,17 @@ static func think(sim, f):
    sim.Strata.sky_think(sim, f, s)
    continue
   if s.to or s not in r.fleet or s.has("route") or s.scale == "planetary" or weapon(sim, s.unit.kind): continue
-  if settler(s):
-   if found_check(sim, f, s) == "":
-    found(sim, f, s)
-    continue
-   var near = within(sim, s).filter(func(k): return found_check(sim, f, {"unit": s.unit, "at": k, "to": "", "scale": s.scale}) == "")
-   if near: send(sim, f, s, near[0])
-   continue
   if not warship(sim, s): continue
-  var prey = hostile(sim, f, s) if f.war else []
-  var close = prey.filter(func(k): return strike_check(sim, f, s, k) == "")
-  if close and s.unit.hp > 35: strike(sim, f, s, close[0])
-  elif r.raid and s.scale == "stellar" and s.at not in r.raid: send(sim, f, s, r.raid.keys()[0])
-  elif prey and s.unit.hp > 60: send(sim, f, s, prey[(sim.turn + s.unit.uid) % prey.size()], true)
-  elif not prey:
-   # In quiet years a strong fleet hunts corsairs, whose dens hold gold.
-   var dens = sim.Starfolk.ours(sim, s.scale).filter(func(n): return sim.Starfolk.row(sim, n).kind == "corsair" and sim.Starfolk.hostile(sim, f, n) and sim.Starfolk.known(sim, f, n)) if s.unit.hp > 80 else []
-   var den = sim.Starfolk.row(sim, dens[0]).seat if dens else ""
-   if den and strike_check(sim, f, s, den) == "": strike(sim, f, s, den)
-   elif den and s.at != den and (sim.turn + s.unit.uid) % 6 == 0: send(sim, f, s, den, true)
-   else: s.guard = true
+  if r.raid and s.scale == "stellar" and s.at not in r.raid and f.war.is_empty():
+   send(sim, f, s, r.raid.keys()[0])
+   continue
+  if sim.Expanse.command(sim, f, s): continue
+  # In quiet years a strong fleet hunts corsairs, whose dens hold gold.
+  var dens = sim.Starfolk.ours(sim, s.scale).filter(func(n): return sim.Starfolk.row(sim, n).kind == "corsair" and sim.Starfolk.hostile(sim, f, n) and sim.Starfolk.known(sim, f, n)) if s.unit.hp > 80 and f.war.is_empty() else []
+  var den = sim.Starfolk.row(sim, dens[0]).seat if dens else ""
+  if den and strike_check(sim, f, s, den) == "": strike(sim, f, s, den)
+  elif den and s.at != den and (sim.turn + s.unit.uid) % 6 == 0: send(sim, f, s, den, true)
+  else: s.guard = true
  if (sim.turn + f.id) % 5 or not R.open(sim, f, "stellar"): return
  var hub = sim.galaxy.systems[sim.galaxy.home].name
  # Works and wonders go up at the stars they hold, one at a time.
@@ -675,17 +666,3 @@ static func think(sim, f):
   if fit:
    R.build(sim, f, fit[(sim.turn + f.id) % fit.size()], place)
    break
- var idle = R.queue(f, hub).is_empty()
- if not idle: return
- if YARD.stellar not in R.stands(f, hub):
-  if R.build_check(sim, f, YARD.stellar, hub) == "": R.build(sim, f, YARD.stellar, hub)
-  return
- var ours = r.fleet.filter(func(s): return s.scale == "stellar")
- if ours.filter(func(s): return warship(sim, s)).size() < 3:
-  var kinds = roster(sim, f, "stellar").filter(func(k): return spec(sim, k)[2] > 0)
-  # Not always the same hull, so that a fleet has an answer to more than one kind of enemy.
-  var k = kinds[-1 - (sim.turn + f.id) % mini(3, kinds.size())] if kinds else ""
-  if k and R.dues(sim, f, k, hub) == "": R.ship(sim, f, k, hub, "stellar")
- elif not ours.any(settler):
-  var ark = newest(sim, f, "Settler", "stellar")
-  if ark and R.dues(sim, f, ark, hub) == "": R.ship(sim, f, ark, hub, "stellar")

@@ -49,6 +49,7 @@ const Greats = preload("res://src/greats.gd")
 const Sparks = preload("res://src/sparks.gd")
 const Lines = preload("res://src/lines.gd")
 const Rival = preload("res://src/rival.gd")
+const Expanse = preload("res://src/expanse.gd")
 const Projects = preload("res://src/projects.gd")
 const Loyalty = preload("res://src/loyalty.gd")
 const Colonies = preload("res://src/colonies.gd")
@@ -5075,15 +5076,12 @@ func claim_turn():
 ## and votes then win for a people that also lives on another one.
 const WIDE = ["Cultural", "Religious", "Economic", "Diplomatic"]
 func abroad(f): return Townships.places(self, f).size() if f.has("space") and f.has("stars") else 0
-func wide(path): return path in WIDE and (win_age() >= PLANETARY if options.get("even", false) else win_age() > PLANETARY) and not Scenario.on(self)
-## Whoever wins an age among the stars holds the space that goes with it: worlds of the home star in the Planetary age, other stars
-## in the Stellar and another galaxy in the Galactic.
-func hold(f):
- if not f.has("space") or not f.has("stars"): return 0
- var kind = ["planetary", "stellar", "galactic"][clampi(win_age() - PLANETARY, 0, 2)]
- return Townships.places(self, f).filter(func(e): return e[0] == kind).size()
-func hold_needed(): return 2 if win_age() == 13 else 1
-func hold_words(): return ["a world beyond the home world", "2 other stars", "another galaxy"][clampi(win_age() - PLANETARY, 0, 2)]
+## From the Planetary age on all six paths ask for places among the worlds, the stars or the galaxies. A campaign saved before the
+## ages were even keeps its own rule, and so do the scenarios.
+func wide(path): return not Scenario.on(self) and (win_age() >= PLANETARY if options.get("even", false) else path in WIDE and win_age() > PLANETARY)
+func hold(f): return Expanse.mine(self, f)
+func hold_needed(): return Expanse.need(self)
+func hold_words(): return Expanse.WORDS[Expanse.scale_of(self)][1]
 func reaches(f, path):
  if not wide(path): return true
  return hold(f) >= hold_needed() if options.get("even", false) else abroad(f) > 0
@@ -5091,7 +5089,14 @@ func reaches(f, path):
 func alone(f): return players.size() > 1 and turn >= mini(Life.DATA.first_claim, claim_turn()) and players.all(func(o): return o.id == f.id or not o.has("dormant") and eliminated(o))
 ## Half of all rival capitals make a conqueror of the world: 2 of 2, 3 of 5, 6 of 11, 12 of 23.
 func crowns_needed(): return maxi(1, mini(players.size() - 1, maxi(2, ceili((players.size() - 1) * 0.5))))
+## How far a people has come on each path: [path, progress, in words, whether its own terms are met, the name of the ending].
 func standings(f):
+ var rows = paths_of(f)
+ if options.get("even", false): for row in rows: if wide(row[0]):
+  row[1] = Expanse.weigh(self, f, row[1], row[3])
+  row[2] = Expanse.short(self, f) + "   ·   " + row[2]
+ return rows
+func paths_of(f):
  var mine = towns(f.id)
  var everyone = cities.filter(func(c): return c.owner < players.size())
  var world_pop = players.reduce(func(n, x): return n + population(x.id), 0)
@@ -5102,7 +5107,9 @@ func standings(f):
   return (home and home.owner == f.id) or x.id in f.get("sacked", []) or home == null and not x.has("dormant") and not towns(x.id) and not troops(x.id)).size()
  var crowns = crowns_needed()
  var pop_share = float(my_pop) / max(1, world_pop)
- var dom = clamp(0.5 * pop_share / 0.6 + 0.5 * held / crowns, 0.0, 1.0)
+ # Two places past the number asked for weigh as much as a rival capital, up to half of them.
+ var beyond = mini(crowns / 2, maxi(0, hold(f) - hold_needed()) / 2) if options.get("even", false) and wide("Domination") else 0
+ var dom = clamp(0.5 * pop_share / 0.6 + 0.5 * (held + beyond) / crowns, 0.0, 1.0)
  var follow = 0
  var faithful_n = 0
  var faith_civs = {}
@@ -5136,7 +5143,7 @@ func standings(f):
   var bar = maxi(2, ceili(free.size() * 0.4))
   accord = ["Diplomatic", minf(1.0, sworn / float(bar)), "Suzerain of %d of the %d city states it takes" % [sworn, bar], sworn >= bar, "First among cities"]
  return [
-  ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals" % [int(pop_share * 100), held, crowns], mine.size() >= 4 and held >= crowns, "Dominion"],
+  ["Domination", dom, "%d%% of world residents   ·   %d of %d rival capitals%s" % [int(pop_share * 100), held, crowns, "" if beyond == 0 else ", and places worth %d more" % beyond], mine.size() >= 4 and held + beyond >= crowns, "Dominion"],
   ["Cultural", cult, "Your culture leads in %d of %d settlements   ·   influence %+d%% against the average" % [follow, everyone.size(), lead], f.age >= ripe_age and everyone.size() >= many and cult_share >= Life.DATA.cultural_share and lead >= Life.DATA.influence_lead, "World heritage"],
   ["Religious", rel, ("%s leads in %d of %d settlements across %d peoples%s" % [f.faith, faithful_n, everyone.size(), faith_civs.size(), "" if holds else "   ·   take a holy city of your faith"]) if f.faith else "Found a faith with a great prophet", f.age >= ripe_age and f.faith != "" and holds and faith_share >= Life.DATA.faith_share and faith_civs.size() >= Life.DATA.faith_peoples and everyone.size() >= many, "Faith of the world"],
   ["Economic", eco, "earns %d%% of the world's gold   ·   %d of %d gold saved   ·   %d routes" % [int(wealth_share * 100), wealth, goal, f.routes.size()], f.age >= ripe_age and wealth_share >= Life.DATA.economic_share and wealth >= goal and f.routes.size() >= 1, "Economic hegemony"],
@@ -5156,9 +5163,7 @@ func learned(f):
   return [known / float(all.size()), "%d of the %d technologies up to the %s age" % [known, all.size(), AGES[age]], known >= all.size(), "Age of reason"]
  var goal = "Lunar port" if age == PLANETARY else "Star ark"
  var steps = Projects.ROAD.find(goal) + 1
- var here = mini(hold(f), hold_needed())
- return [clampf(0.7 * mini(road, steps) / float(steps) + 0.3 * here / float(hold_needed()), 0.0, 1.0), "%d of %d space projects   ·   people on %s%s" % [mini(road, steps), steps, hold_words(), "" if here >= hold_needed() else " still to come"],
-  goal in f.projects and here >= hold_needed(), "Masters of the home system" if age == PLANETARY else "Children of the stars"]
+ return [mini(road, steps) / float(steps), "%d of %d space projects" % [mini(road, steps), steps], goal in f.projects, "Masters of the home system" if age == PLANETARY else "Children of the stars"]
 
 ## The exodus needs a people already living among the stars: two colonies and one charted galaxy.
 func exodus_missing(f):
