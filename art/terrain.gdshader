@@ -12,6 +12,7 @@ uniform float reveal=0.;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
 uniform sampler2D wood_tex : filter_nearest;
+uniform sampler2D life_tex : filter_nearest, hint_default_white;
 uniform sampler2D flags_tex : filter_nearest;
 // Levelled building ground per cell: height, firmness, built-up share, cleared share.
 uniform sampler2D pads : filter_nearest;
@@ -532,6 +533,21 @@ void fragment(){
 			vec3 straw_=mix(vec3(.62,.50,.29),vec3(.74,.63,.42),vnoise(place*11.))*(.8+.35*gd.b);
 			float crack=1.-smoothstep(.0,.06,abs(vnoise(place*34.)-.5));
 			col=mix(col,straw_*(1.-.35*crack),clamp(parched,0.,1.)*(.55+.3*vnoise(place*5.)));
+		}
+		// Where nature fails the turf goes thin and dull, then bare earth and gullies show through it. Untouched land is at its greenest.
+		float life_=mix(texelFetch(life_tex,ivec2(cells.x%64,cells.x/64),0).r,texelFetch(life_tex,ivec2(cells.y%64,cells.y/64),0).r,.5*(1.-smoothstep(.0,.55,edge)));
+		if(!alien){
+			float green_=(1.-dry)*(1.-ice)*(1.-rocky);
+			col=mix(col,col*vec3(.90,1.06,.86),green_*smoothstep(.86,1.,life_)*.55);
+			float hurt=1.-smoothstep(.18,.84,life_);
+			if(hurt>.01){
+				float patch_=vnoise(place*4.7+21.)*.6+vnoise(place*15.)*.4;
+				vec3 thin=mix(vec3(dot(col,vec3(.3,.59,.11))),vec3(.52,.45,.29),.6)*(.8+.35*gd.b);
+				col=mix(col,thin,green_*hurt*.9);
+				float gully=1.-smoothstep(.0,.05,abs(vnoise(place*23.+9.)-.5));
+				vec3 earth=mix(vec3(.42,.31,.20),vec3(.60,.47,.32),gd.b)*(.85+.3*f2);
+				col=mix(col,earth*(1.-.3*gully),green_*smoothstep(.66-.62*hurt,.80-.55*hurt,patch_)*smoothstep(.2,.7,hurt)*.92);
+			}
 		}
 		// Wildfire scars: black ash and charcoal fading back to green in stages; volcanic ash grey.
 		col=mix(col,vec3(.08,.075,.07)+vec3(.06)*f2,fl.b*.82*(1.-smoothstep(.4,.7,slope)));

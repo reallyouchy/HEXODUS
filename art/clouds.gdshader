@@ -8,6 +8,7 @@ uniform float night;
 uniform float moonlit=0.;
 uniform vec3 vapor_tone=vec3(1.);
 uniform float golden;
+uniform float glory=0.;
 uniform float flash;
 uniform float snowing;
 uniform vec3 sun_dir=vec3(.6,.4,.7);
@@ -91,6 +92,9 @@ void fragment(){
 		float lit=vapour_light(ball*.6+swell*.55,across,upward,f,sun_dir);
 		float high=smoothstep(-.2,.7,level+uv.y*.25);
 		vec3 col=vapour_tone_of(lit*(.55+.5*high)+.16+(1.-dens)*.2,dark,golden)*vapor_tone;
+		// Thin edges toward a low sun burn bright.
+		float side_=smoothstep(-.1,.9,dot(ball,normalize(sun_dir)));
+		col+=glory*mix(vec3(.10,.09,.07),vec3(.62,.30,.10),golden)*side_*(1.-dens*.8)*(1.-.8*dark);
 		col=vapour_night(col,night,moonlit);
 		col+=vec3(.75,.82,1.)*flash*dark*smoothstep(.45,.75,f.x+.2*sin(TIME*40.+seed*9.));
 		ALBEDO=col;

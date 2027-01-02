@@ -61,6 +61,11 @@ var halo = MeshInstance3D.new()
 var showcase = false
 var quality = 1 if OS.has_feature("web") else 2
 var sky_mat = ShaderMaterial.new()
+## Light effects: sunbeams, bright edges on clouds toward the sun, a path of light on the sea, light moving on shallow sea floor.
+var ray_mat = ShaderMaterial.new()
+var rays = MeshInstance3D.new()
+var wood_share = 0.0
+func glory(): return quality >= 2 if visuals.get("glory", -1) < 0 else visuals.glory == 1
 var sky_dome = MeshInstance3D.new()
 var camera_lift = 0.0
 var storm = 0.0
@@ -98,7 +103,7 @@ static func preset(level):
   {"shadows": 3, "ground": 3, "plants": 3, "clouds": 3, "aa": 1 if web else 2, "scale": 1.0, "bloom": 1, "rulers": 3, "lens": 2, "cards": 2}][level]
 var shade = 2
 ## Finer control than the four presets. -1 follows the preset.
-var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "rulers": -1, "lens": -1, "cards": -1, "view": -1, "zoom": 1}
+var visuals = {"shadows": -1, "ground": -1, "plants": -1, "clouds": 2, "bloom": -1, "aa": -1, "scale": 1.0, "light": 1.0, "contrast": 1.0, "colour": 1.0, "fps": 0, "units": 1, "scenery": 1, "rulers": -1, "lens": -1, "cards": -1, "view": -1, "zoom": 1, "glory": -1}
 ## Render distance: how far from the middle of the view plants, detail and shadows reach. -1 follows the preset.
 const VIEW = [0.42, 0.68, 1.0, 1.35]
 var reach_far = 1.0
@@ -249,6 +254,15 @@ func _ready():
  sky_dome.cast_shadow = 0
  sky_dome.visible = false
  add_child(sky_dome)
+ ray_mat.shader = preload("res://art/rays.gdshader")
+ ray_mat.set_shader_parameter("vapour", preload("res://art/vapor.png"))
+ ray_mat.render_priority = 120
+ rays.mesh = sky_dome.mesh
+ rays.material_override = ray_mat
+ rays.extra_cull_margin = 160.0
+ rays.cast_shadow = 0
+ rays.visible = false
+ add_child(rays)
  river_mat.shader = preload("res://art/river.gdshader")
  river_mat.set_shader_parameter("ripples", preload("res://art/vapor.png"))
  cover_mat.shader = preload("res://art/cover.gdshader")
@@ -294,6 +308,7 @@ func _ready():
  preload("res://src/arbor.gd").add_species(meshes)
  preload("res://src/stones.gd").add(meshes)
  Habitat.Trifles.add_scenes(meshes)
+ Habitat.Small.add(meshes)
  Littoral.grow(meshes)
  for bird in FLYING: meshes[bird] = preload("res://src/birds.gd").mesh(bird)
  cloud_mesh.radius = 0.5
@@ -2854,7 +2869,7 @@ func sown(i, until):
   bed = Habitat.sow(self, i)
   bed.tile = i
  if not Habitat.grow(bed, until): return false
- scatter[i] = bed.list
+ scatter[i] = bed.list + Habitat.Small.strew(self, i, bed.list.filter(func(e): return e[0] not in Habitat.GROUND))
  bed = {}
  return true
 
@@ -2981,7 +2996,7 @@ func gather(want: PackedByteArray):
 
 func leaf_kind(k):
  var kind = k.get_slice("~", 0)
- return 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
+ return 2 if kind in Habitat.BARE or kind in Habitat.Trifles.STILL or Habitat.Small.has(kind) or kind in ["Staghorn", "PlateCoral"] else (1 if kind in Habitat.BROAD else 0)
 
 ## Shadows are thrown by a plainer copy of each plant: nobody can tell from its shadow, and the shadow map is drawn
 ## afresh in every frame.
@@ -3080,7 +3095,8 @@ func woods_of(i, dist, band, zoom):
   if blocked.has(i) and e[2] < 0.43: continue
   if worked and scape.cleared(i, e[1].origin, j): continue
   var k = e[0]
-  var trifle = k in Habitat.Trifles.KINDS
+  var small = Habitat.Small.has(k)
+  var trifle = small or k in Habitat.Trifles.KINDS
   if trifle and not scenes: continue
   # Under another star, trees of its own stand where ours would.
   if w.wild and k in WOODS:
@@ -3092,11 +3108,11 @@ func woods_of(i, dist, band, zoom):
   # From afar only the larger rocks still show.
   if level == 2 and (k in Littoral.MESHES or k == "Cactus" or k in Habitat.BARE and e[1].basis.x.length() < 0.1 * cell_scale()): continue
   var region = 0
-  if level > 0 and not meshes.has(k + "~" + str(level)) and weight_of(k) > 300:
+  if level > 0 and not small and not meshes.has(k + "~" + str(level)) and weight_of(k) > 300:
    # Small and heavy things have no lighter version of their own.
    meshes[k + "~" + str(level)] = lighter(k, 30 if level == 1 else 16)
   if level > 0 and meshes.has(k + "~" + str(level)): k += "~" + str(level)
-  if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL: region = 1 if t.p.y > 0 else 2
+  if absf(t.p.y) > 0.29 and k not in Habitat.BARE and k not in Littoral.MESHES and k not in Habitat.Trifles.STILL and not small: region = 1 if t.p.y > 0 else 2
   if lush < 2: cost += weight_of(k)
   count += 1
   var x = scape.drape(i, j, e[1])
@@ -3170,13 +3186,25 @@ func build_site_textures(rows):
  flags_tex = ImageTexture.create_from_image(flags_img)
  refresh_flags()
  wood_tex = ImageTexture.create_from_image(wood_img)
+ life_img = Image.create(64, rows, false, Image.FORMAT_R8)
+ life_tex = ImageTexture.create_from_image(life_img)
+ show_life()
  for m in grove_mats + scape.materials() + [prop_mat, dim_mesh, terrain_mat]:
   m.set_shader_parameter("site_tex", site_tex)
   m.set_shader_parameter("wood_tex", wood_tex)
+  m.set_shader_parameter("life_tex", life_tex)
   m.set_shader_parameter("flags_tex", flags_tex)
 
 var flags_img
 var flags_tex
+## How well nature is on each tile. Ground, woods, creatures and water take their look from it.
+var life_img
+var life_tex
+func show_life():
+ if life_img == null: return
+ for i in w.tiles.size(): life_img.set_pixel(i % 64, i / 64, Color(w.tiles[i].get("life", 1.0), 0, 0))
+ life_tex.update(life_img)
+ water_mat.set_shader_parameter("life_tex", life_tex)
 
 
 func field_code(t, turn):
@@ -3240,6 +3268,7 @@ func paint(brief = false, later = false):
  if not title:
   prepare_lens()
   recede()
+ show_life()
  # Look towns and powers up once, not once for every tile on the planet.
  var homes = {}
  var wires = []
@@ -4440,8 +4469,15 @@ func _process(delta):
   tell(cover_mat, "golden", golden)
   tell(cover_mat, "season", year)
   sky_dome.visible = horizon and range_now < 11.0
+  var shine = glory()
+  rays.visible = shine and horizon and range_now < 11.0 and not omen
+  if rays.visible:
+   wood_share = lerpf(wood_share, 1.0 if w.tiles[center_id].bio in ["Forest", "Jungle", "Taiga"] and range_now < 4.5 else 0.0, 1.0 - exp(-delta * 1.5))
+   for e in [["golden", golden], ["night", night], ["moonlit", moonlight], ["storm", storm], ["dawn", 1.0 if sin(hour) < 0.0 else 0.0], ["wood", wood_share], ["amount", 1.0 - smoothstep(6.0, 11.0, range_now)], ["air_tone", Color.WHITE.lerp(w.palette.air, 0.6) if w.palette and w.palette.has("air") else Color.WHITE]]: tell(ray_mat, e[0], e[1])
+  for m in [water_mat, cover_mat] + clouds.mats: tell(m, "glory", 1.0 if shine else 0.0)
   tell(sky_mat, "density", 1.0 - smoothstep(6.0, 11.0, range_now))
   tell(sky_mat, "storm", storm)
+  tell(sky_mat, "smog", 1.0 - smoothstep(0.35, 0.72, float(sim.options.get("vital", 1.0))) if sim and not w.palette and not title else 0.0)
   tell(sky_mat, "golden", golden)
   tell(sky_mat, "dawn", 1.0 if sin(hour) < 0.0 else 0.0)
 

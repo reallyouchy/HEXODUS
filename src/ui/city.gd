@@ -205,7 +205,7 @@ static func figures(app, c, roles, staffed):
  var n = g.next[1]
  var rate = g.births - g.deaths
  var tone = func(v): return ui.SEA if v > 0.0 else (RED if v < 0.0 else ui.TEXT)
- add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)], ["Fields in " + sim.Seasons.season_name(sim, c), "%d%%" % roundi(sim.Seasons.season_share(sim, c) * 100.0), tone.call(sim.Seasons.season_share(sim, c) - 1.0)]],
+ add.call("Population growth", "%+.1f%% a turn" % rate, [[sim.Life.ahead(n), ""], ["Births", "%+.1f%%" % g.births, ui.SEA], ["Deaths", "%+.1f%%" % -g.deaths, RED], ["Change each turn", "%+.2fk people" % g.gain, tone.call(g.gain)], ["Food to spare", "%+d" % g.net, tone.call(g.net)], ["Fields in " + sim.Seasons.season_name(sim, c), "%d%%" % roundi(sim.Seasons.season_share(sim, c) * 100.0), tone.call(sim.Seasons.season_share(sim, c) - 1.0)]] + ([["Nature failing in your land", "-%d food" % c.worn, RED]] if c.get("worn", 0) > 0 else []),
   {"meter": g.next[0], "tone": Color("aed776") if n >= 0 else RED})
  add.call("Births", "%.1f%% a turn" % g.births, parts.call(g.born, 1.0, "%+.1f%%"))
  add.call("Deaths", "%.1f%% a turn" % g.deaths, parts.call(g.dead, -1.0, "%+.1f%%"))
@@ -222,6 +222,9 @@ static func figures(app, c, roles, staffed):
  var tint = Color(["e2574c", "ee8a4a", "f0cd4a", "d9e0c4", "5fcf74"][sim.Loyalty.standing(c)])
  var shock = c.get("stand", {}).get("shock", 0.0)
  add.call("Loyalty", "%d%%   ·   %s" % [loyal, stands[0]], [[stands[1], "", ui.PALE], ["What people start from", "50%", ui.TEXT]] + parts.call(sim.Loyalty.factors(sim, c).map(func(r): return [r[0], r[1] * sim.Loyalty.SHARE]), 1.0, "%+.0f%%") + ([["Lately, fading", "%+.0f%%" % shock, ui.SEA if shock > 0.0 else RED]] if absf(shock) >= 0.5 else []), {"tint": tint})
+ if not c.get("planetary", false):
+  var alive = 100.0 * sim.Nature.city(sim, c)
+  level.call("Nature", alive, [["Land, herds and waters about the city", sim.Nature.word(alive / 100.0), ui.TEXT], ["Food lost to worn land", "-%d" % c.worn if c.get("worn", 0) > 0 else "None", RED if c.get("worn", 0) > 0 else ui.TEXT]], true, "%d%%   ·   %s" % [roundi(alive), sim.Nature.word(alive / 100.0)])
  level.call("Happiness", soc.happiness(sim, c), parts.call(Reasons.happiness(sim, c)))
  level.call("Health", sim.health(c), parts.call(Reasons.health(sim, c)))
  level.call("Crime", soc.crime(sim, c), parts.call(Reasons.crime(sim, c), -1.0), false)

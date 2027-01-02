@@ -84,6 +84,7 @@ func play_round(sim, rng):
    if rng.randf() < 0.04: sim.log_event(f.id, "Crime spreads in %s   ·   %d gold lost" % [c.name, loss])
  warming = clamp(warming + emissions * 0.0004 - 0.004, 0.0, 6.0)
  sim.Climate.play_round(sim)
+ sim.Nature.play_round(sim)
  if sim.breath.is_valid(): await pause(sim)
  await migrate(sim, rng)
  if sim.breath.is_valid(): await pause(sim)

@@ -71,6 +71,7 @@ static func visuals(app):
   ["Colour", "colour", [0.6, 1.3], [], ""],
   ["Smooth edges", "aa", ["Off", "2x", "4x", "8x"], [0, 1, 2, 3], "Multisample anti-aliasing"],
   ["Bloom", "bloom", ["Off", "On"], [0, 1], "Glow around bright light, lava and city lamps"],
+  ["Light effects", "glory", ["Auto", "Off", "On"], [-1, 0, 1], "Sunbeams through cloud and trees, bright cloud edges, a path of sunlight on the sea and light playing over shallow water. Auto turns them on from High"],
   ["Ruler lens", "lens", ["Sharp", "Soft", "Portrait"], [0, 1, 2], "How far the hall behind a ruler falls out of focus. Sharp is fastest"],
   ["Frame limit", "fps", ["None", "30", "60", "120"], [0, 30, 60, 120], "A limit keeps laptops cool and quiet"]]]]
  ui.txt(d, "Preset", 44, 96, 120, 34, 18, ui.GOLD, true)

@@ -58,6 +58,8 @@ uniform float pole;
 uniform float season;
 uniform sampler2D site_tex : filter_nearest;
 uniform sampler2D wood_tex : filter_nearest;
+uniform sampler2D life_tex : filter_nearest, hint_default_white;
+varying float worn;
 uniform sampler2D flags_tex : filter_nearest;
 varying float snow;
 varying vec3 ground;
@@ -93,6 +95,23 @@ void vertex(){
 		float kind=fract(dot(site.rgb,vec3(7.13,11.7,5.31))+float(int(foreign))*.37+(leafy<.5?0.:deciduous*.29));
 		VERTEX=strange(VERTEX,floor(fract(kind+.21*floor(seed*2.99))*6.),seed);
 	}
+	// Where nature fails, plants, birds and small creatures grow fewer, and what stands turns dull and brown.
+	float life=INSTANCE_CUSTOM==vec4(0.)?1.:texelFetch(life_tex,ivec2(id%64,id/64),0).r;
+	worn=1.-smoothstep(.2,.86,life);
+	float draw_=fract(sin(INSTANCE_CUSTOM.a*917.3+seed*37.1+float(id)*1.7)*4375.85);
+	if((leafy>.5||bird>.5||UV.x>70.)&&draw_>mix(.16,1.01,smoothstep(.08,.8,life)))VERTEX=vec3(0.);
+	else if(UV.x>78.9){
+		// A school of fish goes round and round, each at its own pace, with its tail at work.
+		float a_=TIME*(.22+.20*UV.y)+seed*6.;
+		VERTEX.x+=(UV.x-79.)*sin(TIME*9.+UV.y*40.);
+		VERTEX.xz=mat2(vec2(cos(a_),sin(a_)),vec2(-sin(a_),cos(a_)))*VERTEX.xz;
+		VERTEX.y+=.02*sin(TIME*.8+UV.y*30.);
+	}else if(UV.x>77.5){
+		float ph=UV.y*6.283+seed*3.;
+		VERTEX.y+=step(78.2,UV.x)*abs(VERTEX.x)*1.1*sin(TIME*15.+ph*7.)*breeze;
+		float way=TIME*.5+ph*3.;
+		VERTEX+=vec3(.55*sin(way)+.2*sin(way*2.3+ph),.3+.14*sin(way*1.7+ph*2.),.55*cos(way*.8+ph)+.2*cos(way*1.9));
+	}else if(UV.x>76.5)VERTEX.z-=UV.y*(fract(TIME*.22)-.5)/6.;
 	local_pos=VERTEX;
 	float lat=wood.g*2.-1.;
 	wood_lat=lat;
@@ -102,7 +121,7 @@ void vertex(){
 	snow=max(max(smoothstep(-.06,.045,-INSTANCE_CUSTOM.a+.34*freeze_m),smoothstep(.26,.76,freeze*cover)),wood.b*.92);
 	// Single meshes (buildings) carry no site data.
 	site_w=INSTANCE_CUSTOM==vec4(0.)?0.:1.;
-	snow*=site_w;
+	snow*=site_w*(UV.x>70.?0.:1.);
 	seasonal=-cos(season)*sign(lat)*smoothstep(.22,.5,abs(lat))*(1.-trop);
 	if(bird>.5){
 		float flight=TIME*.61*breeze+seed*6.283;
@@ -146,6 +165,7 @@ void fragment(){
 	// Natural foliage: pull saturated greens toward sage and olive.
 	float luma=dot(col,vec3(.3,.59,.11));
 	col=mix(vec3(luma),col,.82)*vec3(.97,1.,.93);
+	col=mix(col,mix(vec3(dot(col,vec3(.3,.59,.11))),vec3(.40,.31,.20),.5)*(.75+.5*luma),worn*.72*leafy);
 	col*=mix(.81,1.15,seed);
 	col*=mix(vec3(.86,.96,1.05),vec3(1.09,1.03,.91),seed);
 	float low_=step(COLOR.a,.75);

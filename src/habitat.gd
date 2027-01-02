@@ -1,6 +1,7 @@
 extends RefCounted
 const ESTATES = preload("res://src/estates.gd").DATA
 const Trifles = preload("res://src/trifles.gd")
+const Small = preload("res://src/small_life.gd")
 # Tree community, ground layer, exposed lithology. Counts are per standard cell.
 const TYPES = {
  "Swamp": [27, ["Willow", "Willow", "Alder", "Snag"], "Rush", "Lichen"],
@@ -29,6 +30,9 @@ static func barren(w, t): return t.bio == "Desert" and not t.water and t.river <
 
 ## Everything that grows on a tile, worked out in one go.
 static func plant(g, id):
+ var out = lay(g, id)
+ return out + Small.strew(g, id, out.filter(func(e): return e[0] not in GROUND))
+static func lay(g, id):
  var bed = sow(g, id)
  grow(bed, 0)
  return bed.list
@@ -260,5 +264,7 @@ static func sow(g, id):
   var tr = Transform3D(g.pose(v) * Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * size * scale), v * (g.R + h * w.lay - 0.002 - size * scale * 0.05))
   result.append([kind, tr, dist, g.site_data(id, s)])
  # Every third plant or so plays host; their order is kept, so nothing else moves.
- var end = func(): result.append_array(Trifles.strew(g, id, rng, result.filter(func(e): return e[0] not in GROUND)))
+ var end = func(): 
+  var hosts = result.filter(func(e): return e[0] not in GROUND)
+  result.append_array(Trifles.strew(g, id, rng, hosts))
  return {"count": trees + herbs + outcrops, "each": each, "end": end, "list": result, "at": 0}

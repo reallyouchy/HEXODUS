@@ -11,6 +11,8 @@ uniform float golden;
 uniform float dawn;
 uniform float phase;
 uniform float moon_up;
+// How foul the air is, where the whole world is overworked.
+uniform float smog=0.;
 uniform float flash=0.;
 // An eclipse: of the sun, how far the discs are apart, of the moon, and whether a scene is showing it large.
 uniform float omen=0.;
@@ -43,6 +45,7 @@ void fragment(){
 	sky=mix(sky,mix(dim,lit,relief),cloud*.85);
 	float gilding=exp(-length((SCREEN_UV-vec2(.82,.085))*vec2(3.6,2.)) * 2.5);
 	sky+=vec3(.54,.19,.025)*golden*gilding;
+	sky=mix(sky,mix(vec3(.66,.58,.44),vec3(.80,.48,.26),golden),smog*.75*exp(-max(limb,0.)*1.1));
 	sky=mix(sky,vec3(.26,.32,.43)+cloud*.19,storm*.89);
 	sky=mix(sky,vec3(.69,.79,.93),chill*.29);
 	vec3 moonlight=mix(vec3(.035,.055,.13),vec3(.14,.20,.34),lunar);

@@ -69,7 +69,7 @@ static func add(sim, kind, id):
  return b
 
 static func quota(sim):
- return int(clampi(sim.world.tiles.filter(func(t): return not t.water).size() / 17, 12, 130) * PLENTY[mini(Hordes.era(sim), PLENTY.size() - 1)])
+ return int(clampi(sim.world.tiles.filter(func(t): return not t.water).size() / 17, 12, 130) * PLENTY[mini(Hordes.era(sim), PLENTY.size() - 1)] * sim.Nature.plenty(sim))
 
 static func choose(sim, rng, id, hunters = true):
  var bag = []
@@ -149,6 +149,7 @@ static func strike(sim, u, b):
  # The kill feeds whoever made it.
  sim.act("kill")
  sim.beasts.erase(b)
+ if not Hordes.ours(b): sim.Nature.hunted(sim, b.at)
  if Hordes.ours(b):
   Hordes.broken(sim, sim.players[u.owner], u, b)
   u.xp += 3
@@ -211,6 +212,7 @@ static func play_round(sim):
  var people = {}
  var era = Hordes.era(sim)
  fade(sim, rng, era)
+ sim.Nature.starve(sim, rng)
  for u in sim.units:
   # Beasts do not go in among the houses, and meet the armed before those they guard.
   if sim.UNITS[u.kind][7] in ["Land", "Armor", "Siege"] and sim.city_at(u.at) == null and not (people.has(u.at) and (sim.civilian(u) or u.kind in sim.CIVIL and not sim.civilian(people[u.at]))): people[u.at] = u
@@ -315,7 +317,7 @@ static func breed(sim, rng):
  for n in 30:
   var i = rng.randi() % sim.world.tiles.size()
   if not open(sim, i) or sim.world.tiles[i].owner >= 0: continue
-  if sim.players.any(func(f): return f.vision.has(i)): continue
+  if sim.players.any(func(f): return f.vision.has(i)) or not sim.Nature.fertile(sim, i, rng): continue
   var kind = choose(sim, rng, i)
   if not kind: continue
   add(sim, kind, i)

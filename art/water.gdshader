@@ -16,10 +16,13 @@ uniform float reveal=0.;
 uniform float season;
 uniform float storm=0.;
 uniform float golden=0.;
+uniform float glory=0.;
 uniform vec3 haze_tone : source_color=vec3(.7,.77,.84);
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
+uniform sampler2D life_tex : filter_nearest, hint_default_white;
+varying float foul;
 varying flat float visibility;
 varying vec3 place;
 varying float depth;
@@ -45,6 +48,7 @@ void vertex(){
 	place=VERTEX;
 	int id=int(UV.x+.5);
 	visibility=reveal<.5?texelFetch(state,ivec2(id%64,id/64),0).g:1.;
+	foul=1.-smoothstep(.2,.8,texelFetch(life_tex,ivec2(id%64,id/64),0).r);
 	depth=UV2.x;
 	warm=UV2.y;
 	sheer=UV.y;
@@ -118,6 +122,8 @@ void fragment(){
 	vec3 peat=mix(vec3(.17,.21,.17),vec3(.075,.13,.14),smoothstep(.0,.014,depth));
 	peat=mix(peat,vec3(.23,.33,.10),smoothstep(.62,.74,patchy)*.55);
 	col=mix(col,peat,mire*.92);
+	// Waste and washed-out soil cloud the water where nature fails.
+	col=mix(col,mix(vec3(.30,.31,.19),vec3(.17,.22,.17),smoothstep(0.,.3,depth))*(.8+.4*patchy),foul*mix(.75,.5,smoothstep(.1,.4,depth)));
 	// Breakers: uneven lines that roll shoreward and fall apart, with lace left behind them.
 	float set=vn3(place*4.3+vec3(0.,t*.05,0.));
 	float edge=depth+.010*(patchy-.5)+.012*fleck.x;
@@ -181,6 +187,15 @@ void fragment(){
 	float spark=smoothstep(.30,.46,fleck.x+fleck.y*.7)*near;
 	spark*=1.-.85*still_;
 	EMISSION+=mix(vec3(1.,.95,.82)*.25,vec3(1.,.62,.28)*1.1,golden)*spark*(.25+fres)*(1.-night*.92+moonlit*.62)*(1.-storm)*(1.-foam);
+	if(glory>.5){
+		// A broken path of light toward the sun, and the net that ripples cast on a shallow floor.
+		float lane=exp(-pow((SCREEN_UV.x-mix(.60,.86,1.-SCREEN_UV.y))*3.6,2.))*smoothstep(.05,.5,fres+.35*golden);
+		float glint=smoothstep(-.10,.62,fleck.x*.9+fine.y*.9+.05)*(1.-smoothstep(3.,11.,dist)*.75);
+		EMISSION+=mix(vec3(1.,.96,.86)*.20,vec3(1.,.64,.34)*.62,golden)*lane*glint*(1.-night*.9+moonlit*.5)*(1.-storm)*(1.-foam)*(1.-orbit);
+		float net=1.-smoothstep(.0,.09,abs(fleck.x+fine.x*.6))*1.;
+		net*=1.-smoothstep(.0,.16,abs(fleck.y-fine.y*.5));
+		EMISSION+=vec3(.75,.95,.85)*net*(1.-smoothstep(.02,.16,depth))*smoothstep(.0,.01,depth)*.34*near*(1.-night)*(1.-storm)*(1.-foam);
+	}
 	if(foreign>.5){
 		EMISSION=mix(EMISSION,vec3(dot(EMISSION,vec3(.3,.59,.11)))*air_tone,.8)*(1.+1.6*brew.z);
 		ROUGHNESS=mix(ROUGHNESS,.06,brew.z*.7);

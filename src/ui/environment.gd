@@ -72,12 +72,15 @@ static func show(app):
  var wild = C.fury(sim) * (1.0 if not spell else maxf(1.0, spell[4].values().max() if spell[4] else 1.0)) * (2.0 if E.icy(sim) else 1.0)
  var cards = [["Ice caps", "%d%% melted" % roundi(E.melted(sim) * 100), "their water lifts the sea"] if E.melted(sim) >= 0.01 and not E.icy(sim) else ["Ice", "%d%%" % E.iced(sim), "of all land lies under it"], ["Sea level", "%+.1f m" % C.sea_level(sim) if absf(C.sea_level(sim)) < 10 else "%+d m" % roundi(C.sea_level(sim)), "%d tiles of sea floor lie dry" % E.shelf(sim) if E.shelf(sim) else "%d tiles under water" % drowned],
   ["Your fields", "%+d food" % yields, "a turn, from the climate"], ["Your carbon footprint", "%d Mt" % roundi(mine * 10), "of the world's %d Mt a turn" % roundi(world * 10)],
-  ["Worst weather", "%.1f×" % wild, "as likely as in a settled climate"], ["Your coast", "%d at risk" % low, "%d will flood within turns" % soon if soon else "nothing floods soon"]]
+  ["Worst weather", "%.1f×" % wild, "as likely as usual"], ["Your coast", "%d at risk" % low, "%d will flood within turns" % soon if soon else "nothing floods soon"]]
+ var N = sim.Nature
+ var alive = N.land(sim, p.id)
+ cards.append(["Nature's health", "%d%%" % roundi(alive * 100.0), "in your land, %d%% in the world" % roundi(N.world(sim) * 100.0)])
  for j in cards.size():
-  var b = ui.panel(d, 34 + j * 196, 208, 188, 88, ui.BLUE, HOT if j == 5 and soon else ui.LINE, 4, false)
-  ui.txt(b, cards[j][0], 10, 5, 168, 22, 13, ui.GOLD)
-  ui.txt(b, cards[j][1], 10, 24, 168, 36, 23, ui.PALE, true)
-  ui.fit(ui.txt(b, cards[j][2], 10, 60, 170, 22, 12, ui.MUTED), 170)
+  var b = ui.panel(d, 34 + j * 168, 208, 161, 88, ui.BLUE, HOT if j == 5 and soon or j == 6 and alive < N.POOR else ui.LINE, 4, false)
+  ui.txt(b, cards[j][0], 9, 5, 146, 22, 13, ui.GOLD)
+  ui.txt(b, cards[j][1], 9, 24, 146, 36, 22, N.tone(alive) if j == 6 else ui.PALE, true)
+  ui.fit(ui.txt(b, cards[j][2], 9, 60, 146, 22, 12, ui.MUTED), 146)
  # The clear glass of the menu lets the land through, so what is written small stands on a ground of its own.
  ui.panel(d, 24, 300, 1192, 408, ui.BLUE, ui.CLEAR, 4, false)
  # One field for each age, in the colour of its weather.
@@ -92,8 +95,8 @@ static func show(app):
   ui.fit(ui.txt(cell, (E.ICE_AGE[0] if a == 0 else row[0] if row else "Yours to set") if a <= at or a > 11 else "?", 3, 24, 69, 20, 11, ui.TEXT if a <= at else ui.MUTED, false, 1), 69)
   cell.tooltip_text = "%s Age   ·   %s" % [sim.AGES[a], (E.ICE_AGE[1] if a == 0 else "%s. %s.\n%s" % [row[0], row[1], row[6]] if row else "Whoever finishes %s sets the warmth of the world" % C.WORKS.cooling[0]) if a <= at or a > 11 else "Nobody knows yet"]
  # Temperature so far.
- ui.txt(d, "TEMPERATURE SO FAR", 34, 384, 280, 22, 13, ui.GOLD)
- ui.txt(d, "White: nature alone   ·   orange: with industry", 260, 384, 340, 22, 12, ui.MUTED, false, 2)
+ ui.txt(d, "TEMPERATURE SO FAR", 34, 384, 200, 22, 13, ui.GOLD)
+ ui.txt(d, "White: nature   ·   orange: with industry", 300, 384, 300, 22, 12, ui.MUTED, false, 2)
  var past = sim.options.clime.log + [[total, S.warming]]
  var plot = ui.put(d, Control.new(), 34, 408, 566, 134)
  plot.draw.connect(func():
@@ -111,17 +114,30 @@ static func show(app):
   if past.size() > 1:
    for w in [[1, HOT], [0, Color("eef4f0")]]: plot.draw_polyline(PackedVector2Array(range(past.size()).map(func(i): return Vector2(566.0 * i / (past.size() - 1), y.call(past[i][0] - (0.0 if w[0] else past[i][1]))))), w[1], 2.0, true))
  # Who warms the world.
- ui.txt(d, "CARBON BY PEOPLE", 34, 550, 380, 22, 13, ui.GOLD)
+ ui.txt(d, "CARBON BY PEOPLE", 34, 550, 250, 22, 13, ui.GOLD)
  var known = sim.players.filter(func(f): return f.id == p.id or sim.met(p, f))
  known.sort_custom(func(a, b): return a.get("carbon", 0.0) > b.get("carbon", 0.0))
- var a = ui.scroll(d, 34, 574, 566, 124, known.size() * 30)
+ var a = ui.scroll(d, 34, 574, 276, 124, known.size() * 30)
  var most = maxf(0.1, known[0].get("carbon", 0.0))
  for j in known.size():
   var f = known[j]
   ui.icon(a, "../civilizations/" + sim.CIVS[f.civ][6], 0, j * 30 + 2, 22, sim.hue(f))
   ui.fit(ui.txt(a, sim.CIVS[f.civ][0], 30, j * 30, 110, 26, 14, ui.PALE if f.id == p.id else ui.TEXT), 110)
-  ui.meter(a, 146, j * 30 + 11, 320, f.get("carbon", 0.0) / most, sim.hue(f))
-  ui.txt(a, "%d Mt" % roundi(f.get("carbon", 0.0) * 10), 476, j * 30, 64, 26, 13, ui.MUTED, false, 2)
+  ui.meter(a, 140, j * 30 + 11, 54, f.get("carbon", 0.0) / most, sim.hue(f))
+  ui.txt(a, "%d Mt" % roundi(f.get("carbon", 0.0) * 10), 198, j * 30, 60, 26, 13, ui.MUTED, false, 2)
+ # What wears the land, and what spares it.
+ ui.txt(d, "NATURE IN YOUR LAND", 326, 550, 190, 22, 13, ui.GOLD)
+ ui.txt(d, N.word(alive), 500, 550, 100, 22, 13, N.tone(alive), false, 2)
+ var why = N.reasons(sim, p.id)
+ var hurt = 0
+ for c in sim.towns(p.id): hurt += c.get("worn", 0)
+ var rows = [["Food lost to worn land", "-%d" % hurt, HOT]] if hurt else []
+ rows += why.map(func(r): return [r[0], "%+d%%" % roundi(r[1] * 100.0), Color("7fd88a") if r[1] > 0.0 else Color("f0a070")])
+ if rows.is_empty(): rows = [["Nothing wears it yet", "", ui.MUTED]]
+ var q = ui.scroll(d, 326, 574, 274, 124, rows.size() * 24)
+ for j in rows.size():
+  ui.fit(ui.txt(q, rows[j][0], 0, j * 24, 200, 22, 13, ui.TEXT), 200)
+  ui.txt(q, rows[j][1], 200, j * 24, 54, 22, 13, rows[j][2], false, 2)
  # The levers of the climate.
  var y0 = 384
  if sim.has(C.WORKS.cooling[1], p):

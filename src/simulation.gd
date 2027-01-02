@@ -85,6 +85,7 @@ const Agents = preload("res://src/agents.gd")
 const Tempests = preload("res://src/tempests.gd")
 const Finds = preload("res://src/finds.gd")
 const Outset = preload("res://src/outset.gd")
+const Nature = preload("res://src/nature.gd")
 const Names = preload("res://src/names.gd")
 ## The worlds of other stars, worked out when somebody first looks.
 var suns = {}
@@ -2484,7 +2485,8 @@ func earn(c, worked = null):
  var gold = 1 + Taxes.yields(self, c)
  var cult = 0
  var coastal = shore(c) >= 0
- if worked == null: worked = work(c)
+ var real = worked == null
+ if real: worked = work(c)
  var roles = assign(c)
  for k in roles.desks:
   var d = desk(k)
@@ -2500,8 +2502,11 @@ func earn(c, worked = null):
  var cut = Siege.besieged(self, c)
  var fields = 0
  var taken = 0
+ var lost = 0.0
  for i in worked:
   var extra = Works.yields(self, world.tiles[i], f)
+  var poor = Nature.cut(world.tiles[i]) if not cut else 0.0
+  if poor > 0.0: lost += poor * (food_yield(world.tiles[i]) + extra[0])
   if not cut or i == c.at:
    food += food_yield(world.tiles[i]) + extra[0]
    if not world.tiles[i].water:
@@ -2517,6 +2522,7 @@ func earn(c, worked = null):
    var by = Works.helping([extra[0] + food_yield(world.tiles[i]), extra[1], extra[2], extra[3], extra[4]])
    if not cut:
     food += by[0] * more
+    lost += poor * by[0] * more
     if not world.tiles[i].water: fields += by[0] * more
    prod += by[1] * more
    gold += by[2] * more
@@ -2524,6 +2530,10 @@ func earn(c, worked = null):
    cult += by[4] * more
  # The year is felt in the fields and on the hunt: plenty at the harvest, little in winter and in the dry months.
  food += Seasons.season_food(self, c, fields, taken)
+ # Where nature fails the land gives less. What the climate took already counts toward it, so nothing is lost twice.
+ var worn = maxi(0, roundi(lost) + taken)
+ food -= worn
+ if real: c.worn = worn
  var center = c.get("urban", []).size()
  prod += 4 * center + 6 * c.get("merged", []).size()
  gold += 4 * center + 6 * c.get("merged", []).size()
@@ -5519,7 +5529,7 @@ func ai():
   if lookout and c.built.size() >= 1 and ai_able(c, lookout) and troops(p.id).filter(func(v): return Warfare.arm(v.kind) == "Scouts" and v.kind != "Hunter-gatherer").size() < (2 if p.seen.size() < world.tiles.size() * 0.45 else 1) and p.age < 10 and not towns(p.id).any(func(v): return v.job == lookout):
    c.job = lookout
    continue
-  for k in ["Hearth", CIVS[p.civ][5], "Granary"] + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
+  for k in ["Hearth", CIVS[p.civ][5], "Granary"] + (["Park", "Recycling center"] if Nature.city(self, c) < 0.62 else []) + Rival.intent(self, p).build + ["Granary", "Library", "Workshop", "Smelter", "Watermill", "Garden", "Barracks", "Aqueduct", "City walls", "Upgrade walls", "Temple", "Stable", "Sawmill", "Bathhouse", "School", "Market", "Courthouse", "Hospital", "University", "Factory", "Foundry", "Spaceport", "Electronics plant", "Refinery", "Recycling center", "Fusion plant", "Granary", "Harbor", "Observatory", "Bank", "Laboratory", "Amphitheater", "Stock exchange", "Research lab", "Broadcast tower", "National bank", "Train station", "Theater", "Park", "Arcology", "Quantum lab"] + (WONDERS if c == towns(p.id)[0] and c.pop >= 4 else []):
    if allowed(k, c) and ai_able(c, k):
     if k in WONDERS and (place_choice(c, k) < 0 or Scenario.reserved(self, k)): continue
     var spots = Works.building_sites(self, c, k) if k in Works.PAIRS else []

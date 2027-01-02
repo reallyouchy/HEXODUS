@@ -38,6 +38,13 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.71.0
+
+- **Nature's health.** Every tile of land and sea has it, from 100% down. Farms, herds, mines, cities, hunting and foul air wear it down, and rest, parks, recycling, Ecology, Genetic Engineering and Engineered Biospheres bring it back. The world is lush in the Stone Age. Where health falls, turf turns dusty and then bare, trees and birds grow few, water clouds over, and wild herds shrink. Below 50% worn land also gives less food, down to 30% less. **Environment** shows how nature stands in your land, what wears it and what it costs you; a city shows its own under **Nature**.
+- **Deserts that spread.** Dry savannah and grassland kept below 30% for about twelve turns turn to desert. Woods and water beside it hold it back, what you built stays, and the land greens again once nature there is back to 60%.
+- **Small life.** Each natural wonder has small things of its own, such as giant tortoises on the Galápagos, puffins on the Cliffs of Moher, lemurs under the baobabs and prayer flags below Everest. Every kind of country and sea has its own too, on about one tile in nine: termite hills and ant hills with files of ants that find their way round stones and trunks to food, tide pools, beaver dams, butterflies, tracks in the snow. Tropical fish school over every coral reef, and dolphins, rays, manatees and jellyfish swim in the sea. None of it changes play. It clears away where you build and where nature fails.
+- **Light effects** on High and Ultra: sunbeams through cloud and past peaks, cloud edges that glow toward a low sun, a path of sunlight on the sea and light playing over shallow water. Turn them on or off under **Advanced visuals**.
+
 ## New in 0.70.0
 
 - **A full line of units for every kind of combat**, from the Bronze Age to the Galactic: 27 new ones on land, at sea and in the air, each with its own model and sign. When you learn the next one of a line, cities stop offering the one before it, even if you lack its material.

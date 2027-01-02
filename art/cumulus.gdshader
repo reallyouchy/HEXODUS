@@ -11,6 +11,7 @@ uniform float night;
 uniform vec3 vapor_tone=vec3(1.);
 uniform float moonlit=0.;
 uniform float golden;
+uniform float glory=0.;
 uniform float reveal=0.;
 uniform vec3 sun_dir=vec3(.6,.4,.7);
 uniform sampler2D veil : filter_nearest, hint_default_white;
@@ -77,6 +78,7 @@ void fragment(){
 	float lit=vapour_light(ball*.6+crown*.55,across,upward,f,sun_dir);
 	float high=smoothstep(-.2,.7,level*.38+seed*.3+uv.y*.38-.12);
 	vec3 col=vapour_tone_of(lit*(.34+.72*high)+.10+(1.-dens)*.14,0.,golden)*vapor_tone;
+	col+=glory*mix(vec3(.06,.055,.04),vec3(.42,.21,.08),golden)*smoothstep(-.1,.9,dot(ball,normalize(sun_dir)))*(1.-dens*.7);
 	ALBEDO=vapour_night(col,night,moonlit);
 	ALPHA=dens*life*mix(.78,.92,level)*over_sea(CAMERA_POSITION_WORLD,(INV_VIEW_MATRIX*vec4(normalize(VERTEX),0.)).xyz,off);
 }
