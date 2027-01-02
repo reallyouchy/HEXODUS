@@ -38,6 +38,19 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Space starts.** The Space tab of a new game sets the age you begin in, whether each people has its own world or all share one, an alien home world, and how many aliens, free ports and corsairs there are.
 - **Debug.** ~ or F12 opens a panel on every space map. It also covers the other powers, disasters, marvels and other galaxies.
 
+## New in 0.70.0
+
+- **A full line of units for every kind of combat**, from the Bronze Age to the Galactic: 27 new ones on land, at sea and in the air, each with its own model and sign. When you learn the next one of a line, cities stop offering the one before it, even if you lack its material.
+- **New classes.** Submarines and carriers at sea, and support on land: herbalists to field medics mend the company beside them and make it fight a tenth harder, and never attack.
+- **Mercenaries** are ordinary units of the age under their own name and colors.
+- **Craft in space** follow the same rule in nine classes: light, medium, heavy, raider, siege, carrier, support, hired and ballistic. The newest of each class does the work of the older ones on every map, and an older craft can be rebuilt as the newest for gold. Probes only scout. Battle stations, world ships, mass driver barges, warp frigates and lance cruisers are gone.
+- **The next unit by itself.** When a unit has moved, holds its ground or is skipped, the next one that waits for orders is chosen. Turn it off with **Select next unit automatically** in the game menu. A unit that has moved only part of the way still counts as waiting.
+- **Closer in space.** You can come much nearer to worlds, stars and galaxies. Once you are as close as you can be, keep turning the wheel for a second to enter; a ring shows how far along you are. The view follows a ship or station you have chosen.
+- **Sizes and borders in space.** Craft, stations and works are far smaller beside their star and a little smaller elsewhere, and stand farther out. Borders round worlds glide along with them.
+- **Places count in every victory.** From the Planetary Age on, each path also asks for places of that age: 4 worlds or moons beyond home, 5 other star systems or 3 other galaxies, never more than half of what the map has. Towns, claims and stations all hold a place, and a station can now be besieged and taken. Every place beyond that adds to your progress, and for domination two more weigh as much as a rival capital. The victory screen shows how many you hold and who leads.
+- **Rivals race for space.** They send probes, stations and settlers to several places at once, build them in every settlement, choose living worlds and rich moons first, and learn what opens the next map. Their fleets grow with what they hold, gather before they strike, pull hurt ships back, answer the kinds of ships their enemy flies and stand watch over their places. They go to war against whoever is about to win.
+- **Unexplored country** lies under the same soft clouds as the sky, by day and by night.
+
 ## New in 0.69.0
 
 - **Battles in space** are fought where the ships already are, at their own size on the map. The camera goes there to watch and comes back, as it does for a fight on the ground. Moving the map takes the camera back at once.
@@ -91,7 +104,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Wild animals see two tiles, not five.** Once you are farther away they leave you alone.
 - **Rivals find their feet.** Their bands keep away from predators, go into camp before it is too late, and never walk to the same ground twice over.
 - **Ahead of its time.** A technology of an age that the calendar has not come to takes longer, the more so the further off that age is. Up to ten turns ahead cost nothing. One that others hand over whole waits until its time is near, and a great scientist gives half of it. The research list shows such technologies in gold, and their tips say how much longer they take and until when.
-- **Choose when wins open.** The Game tab of a new game has a row for it: from the Planetary Age (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). In the Planetary Age it is enough to take over the home world. From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. A saved game from before opens with Planetary.
+- **Choose when wins open.** The Game tab of a new game has a row for it: from the Planetary Age (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). Every path also asks for places of that age: 4 worlds, 5 star systems or 3 galaxies beyond your own. A saved game from before opens with Planetary.
 - **More room for space.** In a game of 480 turns Early Modern opens about turn 310, Industrial 342, Information 376, Planetary 404, Stellar 432 and Galactic 458. Space ages have 76 turns where they had 60.
 - **A rule of their own.** Each of the 71 peoples plays by one rule that nobody else has. It stands first on the card of a new game, when a campaign opens, in the Field Guide and beside the word Government. Computer peoples play by theirs too.
 - **Policies pull in different directions.** Most used to add a few points of something. Now they change what a city makes by a share, and many take something in return or count only at peace, at war, in the capital, on the coast or in small cities. Computer rulers work out what each would bring them today.
