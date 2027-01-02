@@ -100,6 +100,7 @@ func _init():
 	check(row.call(b, "Room in the colonies") > 0.0 and row.call(a, "Room in the colonies") == 0.0, "colonies draw nobody")
 	a.pollution = 40.0
 	a.loyalty = 20.0
+	a.stand = {}
 	check(row.call(a, "Foul air") < -5.0 and row.call(a, "No trust in the rulers") < -5.0, "bad air and mistrust drive nobody off")
 	p.war = [1]
 	o.war = [0]
