@@ -114,5 +114,9 @@ void fragment(){
 		col=mix(col,mine.rgb*1.1,min(1.,line_*.85*political));
 	}
 	float known=seen/max(1e-5,all);
-	COLOR=vec4(mix(unknown.rgb,col,smoothstep(.38,.62,known)),1.);
+	// Unknown country lies under cloud here too, kept dim so that the land stands out.
+	vec3 o=vec3(sin(lon)*r,y,cos(lon)*r);
+	float heap=noise(o*(.5/spacing)+TIME*.02)*.55+noise(o*(1.15/spacing)+9.)*.3+noise(o*(2.5/spacing)+21.)*.15;
+	vec3 veil=unknown.rgb*(.8+.42*smoothstep(.22,.8,heap));
+	COLOR=vec4(mix(veil,col,smoothstep(.38,.62,known)),1.);
 }

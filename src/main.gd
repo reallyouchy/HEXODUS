@@ -3578,10 +3578,18 @@ func mini_panel():
   var mini = ui.put(m, Mini.new(), 10, 38, 236, 118, true)
   mini.atlas = atlas
   mini.clip_contents = true
+  zoomers(m, mini, 217, 41)
   ui.glyph(m, "Expand", 13, 128, 26, 24, open.bind("Map"), "Open the large map   ·   M", 2, 16)
   ui.glyph(m, "Target", 217, 128, 26, 24, func(): point_at(home()), "Center on your capital   ·   H", 0, 18)
  if map_opts: map_options()
  if lens_open:lens_menu()
+
+## Two small buttons on a map, for those who have no wheel.
+func zoomers(m, map, x, y, side = 24):
+ for e in [["+", 1.5, "Draw the map in   ·   or turn the wheel over it"], ["−", 1.0 / 1.5, "Draw the map out"]]:
+  var b = ui.btn(m, e[0], x, y, 26, side, func(): if is_instance_valid(map): map.zoom(e[1]), 0, e[2], 18)
+  b.name = "Zoom" + ("In" if e[1] > 1.0 else "Out")
+  y += side + 1
 
 func heads_up():
  var p = sim.p
@@ -8359,7 +8367,8 @@ func big_map():
  mini.big = true
  mini.clip_contents = true
  mini.on_pick = close
- ui.txt(d, "Click anywhere to fly there   ·   Point at a dot for its name", 40, 656, 600, 30, 14, ui.MUTED)
+ zoomers(d, mini, 1122, 104, 28)
+ ui.txt(d, "Click anywhere to fly there   ·   Hold and move to look around   ·   Wheel to draw the map in", 40, 656, 600, 30, 14, ui.MUTED)
 
 func chronicle(): State.paths(self)
 

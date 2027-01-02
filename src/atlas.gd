@@ -1398,6 +1398,7 @@ func smooth_minimap():
  if not mini_mat:
   mini_mat = ShaderMaterial.new()
   mini_mat.shader = preload("res://art/minimap.gdshader")
+  mini_mat.set_shader_parameter("unknown", Color("546880"))
  if mini_world != game.world:
   mini_world = game.world
   grid(mini_mat, game.world)

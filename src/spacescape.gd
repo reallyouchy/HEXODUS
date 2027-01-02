@@ -916,6 +916,12 @@ func carry(rel):
  var was = roam
  roam = (last_at + roam + by).limit_length(bounds[1] * 0.75) - last_at
  middle += roam - was
+## Carries it to a spot of the map. It gets there by itself, as after any other choice.
+func carry_to(at):
+ chase = false
+ post = ""
+ watched = null
+ roam = Vector3(at.x, last_at.y, at.z).limit_length(bounds[1] * 0.75) - last_at
 ## The arrow keys and W, A, S and D carry it as well, for as long as they are held.
 func walk(delta):
  if hidden.is_valid() and hidden.call(Vector2(-99, -99)): return

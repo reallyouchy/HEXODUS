@@ -166,7 +166,8 @@ static func corner(app):
  Lens.menus(app, box)
  if shut: return
  if big: ui.txt(m, {"solar": "Star system", "galaxy": "Galaxy", "cosmos": "Cosmic web", "surface": app.body_sel}.get(app.mode, ""), 170, 5, w - 340, 28, 18, ui.PALE, true, 1)
- corner_map(app, m, box, big)
+ var drawn = corner_map(app, m, box, big)
+ app.zoomers(m, drawn, w - (80 if big else 39), 60 if big else 41, 28 if big else 24)
  # The same two buttons inside the map as on the ground.
  var foot = box.size.y - 36
  ui.glyph(m, "Expand", 13, foot, 26, 24, func(): app.mini_big = not app.mini_big; app.rebuild(), "Make the small map smaller again" if big else "Open the small map large", 3 if big else 2, 16)
@@ -179,10 +180,12 @@ static func corner_map(app, m, box, big):
   var land = ui.put(m, preload("res://src/minimap.gd").new(), 40 if big else 10, 52 if big else 38, w - (80 if big else 20), box.size.y - (92 if big else 46), true)
   land.atlas = app.outland
   land.clip_contents = true
-  return
+  land.big = big
+  return land
  var map = ui.put(m, preload("res://src/spacemap.gd").new(), 40 if big else 10, 52 if big else 38, w - (80 if big else 20), box.size.y - (92 if big else 46), true)
  map.app = app
  map.clip_contents = true
+ return map
 
 ## The left side, laid out as a city's: its name and people, how it grows, and the tabs for production, population and trade.
 ## A world, a star system and a galaxy all use this one panel.
