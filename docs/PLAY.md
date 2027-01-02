@@ -51,6 +51,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Rivals race for space.** They send probes, stations and settlers to several places at once, build them in every settlement, choose living worlds and rich moons first, and learn what opens the next map. Their fleets grow with what they hold, gather before they strike, pull hurt ships back, answer the kinds of ships their enemy flies and stand watch over their places. They go to war against whoever is about to win.
 - **The small map** draws in and out with the wheel over it or its + and − buttons. Hold and move to lead the view; a click still goes there. Drawn in, it names every city and shows companies. A ring shows what you see, capitals wear a star, and unexplored country lies under dim cloud. The small maps of star systems, galaxies and the web work the same way, and so does the large world map.
 - **Traders** can no longer be ordered or bought once the trade route limit is reached. Merchants on the road, waiting and ordered in every city all count. Routes in space have no limit.
+- **From camp to village.** A camp becomes a village with a farm of its own, or with a trade route to a village or anything larger. Either way it stays one for good, even if the farm or the route is lost later. Agriculture alone no longer does it, and a connection no longer just stops the clock. Peoples who never farm can use a pasture.
+- **Poor land.** A village or city whose land cannot feed it loses its people to hunger and to better places, tells you so, and is deserted when the last family has gone. The capital never is, nor is a place with enough food.
 - **Loyalty** is measured from the first turn. New camps, villages and colonies no longer show 100% before anyone was asked, and no longer carry that head start for years.
 - **Unexplored country** lies under the same soft clouds as the sky, by day and by night.
 
@@ -78,7 +80,6 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - A station or star you settle runs itself. Make it a holding once you have a government and a route, gate or relay reaches it.
 - **Loyalty** is a share of the people, no bar that runs dry. It decides whether a city is loyal, neutral, unloyal, unrestful or rebellious. A city moves one step at a time, after 4 turns, and one that stays rebellious for 6 turns breaks away.
 - **Colonies** with a trade route home can win their people's trust in time again. In 0.66.0 almost none could.
-- A **camp** connected to a settlement with a farm does not break up. Its time stands still for as long.
 - Glass domes and sky domes that meet share one wall or one sheet of air.
 - One button leads through craft and stations that wait for orders. A craft with its orders is let go. Fleets can hunt the enemy by themselves.
 
@@ -101,7 +102,6 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 - **Hunter-gatherers fight.** They have 150 health and three moves, can attack enemy units and raiders in the open, and share a tile with a merchant, another civilian or soldiers. They still storm no settlement. A band that is beaten is gone, even the last one.
 - **Any camp can be disbanded.** Its people move to your other settlements, the nearest first. From your last settlement one band of hunter-gatherers sets out, and anyone else goes to live among other peoples. The same happens when a camp's time runs out.
-- **Agriculture ends the wandering.** Once a people learns it, every camp is a village that stays for good and every band of hunter-gatherers is a party of settlers. No farm is needed for that any more.
 - **Set a settlement free.** A button beside the name of a village, town or city makes it a free city, if most of its people follow another culture, if you annexed, took or won it, or if its loyalty is below 40. Not the capital, your last settlement, a young colony or a place under siege.
 - **Too few people.** Hunter-gatherers, settlers and colonists stay in the production list, greyed out, when a place has fewer than two residents.
 - **Wild animals see two tiles, not five.** Once you are farther away they leave you alone.
@@ -520,7 +520,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 3. Select **Found camp** on unclaimed, habitable land. The founding hunter stays with the camp. A camp lasts 5 turns, or 10 with Shelter. Click a city to manage it and its circular unit badge to command a garrison. Tab cycles all your units, including stacked ones.
 4. **Choose production** and train a second hunter once it has two residents, since the band takes one along. A red material requirement means the city cannot order it yet: everything in the queue must be covered by the city's own stores. After Currency, the Trade tab of a city lets you buy supplies. Work a forest tile or establish a barter route for a steady supply.
 5. Move a hunter onto an animal to hunt it. A kill heals the hunter and feeds the nearest settlement. **Hunt and gather** heals a band by 10 HP for each point of food on its tile and brings no goods home.
-6. Research Language, open Culture and adopt a tradition. When you learn Agriculture your camps become villages and stay for good, and your hunter-gatherers become settlers. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
+6. Research Language, open Culture and adopt a tradition. A camp with its own farm, or with a trade route to a village, becomes a village for good. Camps train hunter-gatherers, villages train settlers, and settlers found villages. Cities build their own infrastructure on the rural tiles they own.
 
 ## River valleys and frontiers
 

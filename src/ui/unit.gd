@@ -26,7 +26,7 @@ static func show(app):
   actions.append(["Gather", day[0], app.harvest if u.mp > 0 and day[1] else Callable(), 3 if day[1] else 0, day[2]])
   var herd = sim.Wildlife.tame_target(sim, u)
   if herd and sim.has("Domestication"): actions.append(["Food", "Tame " + herd.kind.to_lower(), app.tame if u.mp else Callable(), 1, "Turn this herd into a lasting %s resource" % sim.Wildlife.KINDS[herd.kind][9].to_lower()])
-  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has a farm by then: that makes it a village for good. When it breaks up a band of hunter-gatherers sets out from it." % sim.camp_life(sim.p)])
+  if sim.has("Fire"): actions.append(["Camp", "Found camp", app.found if u.mp else Callable(), 1, "The band settles and becomes the camp's first residents. The camp lasts %d turns, unless it has its own farm or a trade route to a village by then: either makes it a village for good. When it breaks up a band of hunter-gatherers sets out from it." % sim.camp_life(sim.p)])
  elif u.kind == "Merchant":
   if u.has("trade"):
    var tr = u.trade

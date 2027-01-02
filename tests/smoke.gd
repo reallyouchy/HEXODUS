@@ -87,7 +87,7 @@ func run():
 			await process_frame
 	assert(sim.has("Agriculture"))
 	# The camp becomes a village with Agriculture, and only then sends out settlers.
-	sim.take_root(sim.towns(0)[0])
+	sim.plant(sim.towns(0)[0])
 	assert(sim.allowed("Settler",sim.towns(0)[0]))
 	app.focus_city(sim.towns(0)[0])
 	app.open("Production")

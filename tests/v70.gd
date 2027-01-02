@@ -8,13 +8,14 @@ func run():
 	ground()
 	space()
 	traders()
+	poor()
 	for x in bad: print("FAIL ", x)
 	print("PASS v70" if bad.is_empty() else "FAILED %d" % bad.size())
 	quit(int(bad.size() > 0))
 
 func ground():
 	var sim = Sim.new()
-	sim.setup(78, 0, 2, {"minors": 0})
+	sim.setup(78, 0, 2, 1, {"minors": 0})
 	var W = sim.Warfare
 	var L = sim.Lines
 	for k in L.GONE: check(not sim.UNITS.has(k) and sim.UNITS.has(L.GONE[k]), k + " lingers")
@@ -82,7 +83,7 @@ func ground():
 
 func space():
 	var sim = Sim.new()
-	sim.setup(78, 0, 2, {"minors": 0})
+	sim.setup(78, 0, 2, 1, {"minors": 0})
 	var A = sim.Armada
 	var p = sim.p
 	for c in A.CLASSES:
@@ -126,7 +127,7 @@ func space():
 ## A trader needs a route of its own, whether it stands, walks or is only ordered, in any city.
 func traders():
 	var sim = Sim.new()
-	sim.setup(78, 0, 2, {"minors": 0})
+	sim.setup(78, 0, 2, 1, {"minors": 0})
 	var p = sim.p
 	p.tech = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < 6)
 	var c = sim.cities[0] if sim.cities else null
@@ -144,3 +145,50 @@ func traders():
 	c.queue = []
 	for j in n: sim.spawn(0, "Merchant", c.at)
 	check(not sim.can_queue("Merchant", c), "those that stand count too")
+
+## A village on ice dies by the ordinary numbers, a fed one lives, and a capital never empties.
+func poor():
+	var sim = Sim.new()
+	sim.setup(78, 0, 2, 1, {"minors": 0, "turn_limit": 0})
+	var p = sim.p
+	p.tech.append_array(["Agriculture", "Fire", "Shelter"])
+	var spots = range(sim.world.tiles.size()).filter(func(i): return not sim.world.tiles[i].water and sim.world.tiles[i].owner < 0 and sim.unit_at(i) == null)
+	var food = func(i): return ([i] + Array(sim.world.tiles[i].adj)).reduce(func(n, j): return n + sim.world.tile_food(sim.world.tiles[j]), 0.0)
+	spots.sort_custom(func(a, b): return food.call(a) < food.call(b))
+	var made = []
+	var rich = spots.duplicate()
+	rich.reverse()
+	for list in [rich, spots, rich]: for want in list:
+		if made.any(func(c): return sim.world.near(c.at, want) < 6.0): continue
+		var u = sim.spawn(0, "Settler", want)
+		u.mp = 2
+		if sim.found(u) == "":
+			made.append(sim.city_at(want))
+			break
+		sim.units.erase(u)
+	check(made.size() == 3 and sim.is_capital(made[0]), "three villages")
+	if made.size() < 3: return
+	made[1].pop = 3
+	# Bare rock and ice all round, so that no later learning makes it a good place.
+	for i in sim.world.patch(made[1].at, 4):
+		var t = sim.world.tiles[i]
+		if t.water: t.ill = 999
+		t.merge({"bio": "Ice", "kind": "Plains", "res": "", "river": -1, "water": false, "improvement": ""}, true)
+	var told = {}
+	for n in 130:
+		for u in sim.units.duplicate(): if u.owner != 0: sim.units.erase(u)
+		sim.beasts.clear()
+		for c in made: c.loyalty = 90.0
+		sim.next_turn()
+		for e in p.events: for w in ["cannot feed", "shrinking", "deserted"]: if w in str(e): told[w] = told.get(w, sim.turn)
+		if made[1] not in sim.cities: break
+	print("poor: fed ", made[0].pop, "/", made[2].pop if made[2] in sim.cities else 0, " food ", made.map(func(c): return c.get("food")), " gone ", made[1] not in sim.cities, " at ", sim.turn, " ", told)
+	check(made[1] not in sim.cities and made[0] in sim.cities, "the barren village empties")
+	check(made[2] in sim.cities, "a fed one stays")
+	check(told.size() == 3, "and the player is told")
+	made[0].food = -4
+	made[0].pop = 1
+	made[0].people = 0.1
+	made[0].census = 1
+	sim.lean_years()
+	check(made[0] in sim.cities, "a capital stays")

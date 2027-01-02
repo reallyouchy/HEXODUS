@@ -1254,7 +1254,6 @@ func come_of_age():
 ## What follows from a new discovery.
 func discovered(name):
  log_event(p.id, "Learned " + name + "   ·   " + lore.nodes[name].opens)
- if name == "Agriculture": settle_down(p)
  # New forms of rule open a free choice through the end of the people's next turn.
  for k in GOVS:
   if GOVS[k][0]==name and p.gov!=k:
@@ -1341,7 +1340,7 @@ static var CAMP = {"order": 2, "spare": 2, "band": 0.5, "dearer": 0.25}
 const NOMAD = 10
 const FIRESIDE = 5
 ## What hunter-gatherers found is a camp, and a camp never outlives the game around it: five turns by an open fire, ten once
-## its people build shelters. A farm on its land ends the wandering: from then on it is a village and stays where it is.
+## its people build shelters. A farm on its land or a trade route to a village ends the wandering: see roots.
 ## Settlers bring seed and tools, so what they found is a village from the start. Settlements older than this rule
 ## go by whether their people know Agriculture.
 func nomadic(c): return c.owner < players.size() and not c.get("camp", false) and c.get("roving", not has("Agriculture", players[c.owner]))
@@ -1352,34 +1351,30 @@ func band_due(c):
  var late = turn - c.get("born", turn) - camp_span(c)
  if late < 0 or late >= LAST_CALL or c.job != "Hunter-gatherer" or not paid(c, c.job): return false
  return turns_for(c, c.job) <= LAST_CALL - late
-## Whoever learns to farm stays: camps are villages from then on, and hunter-gatherers go out as settlers.
-func take_root(c):
- if not c.get("roving", false) or not has("Agriculture", players[c.owner]): return false
+## What makes a village of a camp, in words, or nothing while it is one: a farm of its own, or a merchant's road to a village or
+## anything larger, of its own people or of any it is at peace with. A people that never ploughs keeps herds instead.
+func roots(c):
+ var fields = ["Farm"] + (["Pasture"] if Creeds.has(self, players[c.owner], "herds") else [])
+ for i in territory(c): if world.tiles[i].improvement in fields and not world.tiles[i].has("broken"): return "it has its own %s" % world.tiles[i].improvement.to_lower()
+ for u in units:
+  if not u.has("trade") or u.trade.held or c.at not in [u.trade.from, u.trade.to]: continue
+  var o = city_at(u.trade.to if u.trade.from == c.at else u.trade.from)
+  if o and stage(o) > 0 and (o.owner == c.owner or o.owner not in players[c.owner].war): return "a trade route joins it to " + o.name
+ return ""
+## From then on it is a village for good, whatever becomes of the farm or the road.
+func plant(c):
  c.roving = false
- var next = "Settler"
- if c.job == "Hunter-gatherer": c.job = next
- if c.has("queue"): c.queue = c.queue.map(func(k): return next if k == "Hunter-gatherer" else k)
+ if c.job == "Hunter-gatherer": c.job = "Settler" if has("Agriculture", players[c.owner]) else ""
+ if c.has("queue"): c.queue = c.queue.filter(func(k): return k != "Hunter-gatherer")
+ work_cache.clear()
+func take_root(c):
+ var why = roots(c) if nomadic(c) else ""
+ if why == "": return false
+ plant(c)
+ seat()
+ log_event(c.owner, "%s is a village now, for good   ·   %s" % [c.name, why], c.at)
  return true
-func settle_down(f):
- if not has("Agriculture", f): return
- var grown = towns(f.id).filter(take_root).size()
- var bands = troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer")
- for u in bands:
-  u.kind = "Settler"
-  u.hp = mini(u.hp, full_hp(u))
-  u.mp = mini(u.mp, moves(f.id, u.kind))
-  for k in ["path", "fortified"]: u.erase(k)
-  for k in ["guard", "defend"]: if u.has(k): u[k] = false
-  var pal = Siege.partner(self, u)
-  if pal and Siege.slot(self, pal) == Siege.slot(self, u):
-   u.erase("link")
-   pal.erase("link")
- if bands: Siege.sort_out(self)
- if grown or bands:
-  work_cache.clear()
-  seat()
-  var news = ([("%d camps are villages now" if grown > 1 else "%d camp is a village now") % grown] if grown else []) + ([("%d bands are settlers" if bands.size() > 1 else "%d band is a party of settlers") % bands.size()] if bands else [])
-  log_event(f.id, "Your people farm and stay   ·   " + ", ".join(news))
+func settle_down(f): for c in towns(f.id): take_root(c)
 func camp_life(f): return NOMAD if has("Shelter", f) else FIRESIDE
 ## What a camp builds keeps its people there longer, every time it is built, and so do its projects. Every structure older than Agriculture counts, roads aside:
 ## one to three turns by its materials and its work, stone weighing twice as much as wood. Two wonders were worth staying for.
@@ -1421,29 +1416,6 @@ func linger(c, k):
 func camp_left(c):
  return maxi(int(band_due(c)), camp_span(c) - (turn - c.get("born", turn))) if nomadic(c) else -1
 
-## The settlement that feeds a camp: one with a farm, of its own people or of any it is at peace with, joined to the camp by
-## paths, by a trade route or because their lands touch. While there is one the camp does not break up. Null for none.
-func fed_by(c):
- if not nomadic(c): return null
- var farms = cities.filter(func(o): return o != c and stage(o) > 0 and (o.owner == c.owner or o.owner not in players[c.owner].war) and territory(o).any(func(i): return world.tiles[i].improvement == "Farm"))
- if farms.is_empty(): return null
- var mine = territory(c)
- for o in farms:
-  if units.any(func(u): return u.has("trade") and not u.trade.held and c.at in [u.trade.from, u.trade.to] and o.at in [u.trade.from, u.trade.to]): return o
-  var land = territory(o)
-  if mine.any(func(i): return i in land or world.tiles[i].adj.any(func(j): return j in land)): return o
- var seen = {c.at: true}
- var todo = [c.at]
- while todo:
-  for j in world.tiles[todo.pop_back()].adj:
-   if seen.has(j): continue
-   var hit = farms.filter(func(o): return o.at == j)
-   if hit: return hit[0]
-   if Highways.ranked(world.tiles[j], "Path") == 0: continue
-   seen[j] = true
-   todo.append(j)
- return null
-
 ## The bands and camps of a people that still live off wild country.
 func wanderers(f): return troops(f.id).filter(func(u): return u.kind == "Hunter-gatherer").size() + towns(f.id).filter(func(c): return nomadic(c)).size()
 
@@ -1464,10 +1436,6 @@ func break_camps():
  for c in towns(p.id):
   var left = camp_left(c)
   if left < 0: continue
-  # Bread from a neighbor's fields holds a camp together: its time stands still.
-  if fed_by(c) != null:
-   c.stay = int(c.get("stay", 0)) + 1
-   continue
   if left == 2: log_event(p.id, "Game is thinning around %s   ·   the camp breaks up in 2 turns%s" % [c.name, "" if towns(p.id).size() == 1 else "   ·   its people will move to your other settlements"])
   if left > 0: continue
   gone = true
@@ -1480,10 +1448,45 @@ func break_camps():
   p.works.append_array(c.works)
   honor(p, 2)
   log_event(p.id, "%s breaks up   ·   %s   ·   +2 culture, +1 wood" % [c.name, fate], c.at)
+ if lean_years(): gone = true
  if not gone: return
  seat()
  reset_routes()
  claim_land()
+
+## A settlement whose land cannot feed it loses its people to hunger and to better places, by the ordinary numbers. When the
+## last family is gone it stands empty and is given up. A capital keeps its court, and nobody leaves where there is bread.
+func waning(c): return c.get("food", 0) <= 0 and stage(c) > 0 and not c.get("planetary", false) and not is_capital(c) and not Colonies.young(c)
+## Turns until the last family has gone, or -1 where that is not in sight.
+func last_days(c):
+ if c.pop > 1 or not waning(c): return -1
+ var each = Life.gain(self, c, Life.rates(self, c, c.food)) + c.get("flow", 0.0)
+ return maxi(1, ceili((Life.folk(c) - Life.EMPTY) / -each)) if each < -0.0005 else -1
+func lean_years():
+ var gone = false
+ for c in towns(p.id):
+  var was = c.get("counted", c.pop)
+  c.counted = c.pop
+  if not waning(c):
+   c.erase("warned")
+   continue
+  if Life.folk(c) >= Life.EMPTY:
+   if c.pop < was: log_event(p.id, "%s is shrinking, %d resident%s left   ·   %s" % [c.name, c.pop, "" if c.pop == 1 else "s", "it has %d food too little" % -c.food if c.food < 0 else "it has no food to spare"], c.at)
+   var left = last_days(c)
+   if left > 0 and not c.has("warned"):
+    c.warned = turn
+    log_event(p.id, "%s cannot feed its people   ·   the last of them are gone in %d turn%s unless it finds food" % [c.name, left, "" if left == 1 else "s"], c.at)
+   continue
+  gone = true
+  carry_off(c)
+  p.works.append_array(c.works)
+  for i in world.tiles.size(): if world.tiles[i].owner == p.id and i in land_of(c): world.tiles[i].owner = -1
+  for i in c.get("urban", []): world.tiles[i].erase("urban")
+  for u in troops(p.id): if u.supply == c.at: u.supply = -1
+  Strata.town_fell(self, c, "left when its people went hungry")
+  cities.erase(c)
+  log_event(p.id, "%s is deserted   ·   its people starved or moved away" % c.name, c.at)
+ return gone
 
 ## Until a people keeps records in clay, country out of sight slips from memory.
 const MEMORY = "Pottery"
@@ -2454,9 +2457,20 @@ func income(c, worked = null):
  yields_read[c.at] = [now, out]
  return out.duplicate()
 ## Food a settlement finds for itself, whatever its people work.
+## Barren country has no field, herd or fishing ground that gives a family enough, so a village there finds nothing by the way.
+## A band at its camp follows the game, and a capital is brought what it needs.
+const ENOUGH = 2
+var lean_read = {}
+func barren(c):
+ if stage(c) == 0 or c.get("planetary", false) or is_capital(c): return false
+ var hit = lean_read.get(c.at)
+ if hit == null or hit[0] != turn or hit[1] != world.tiles[c.at].owner or hit[2] != c.get("prod", 0):
+  hit = [turn, world.tiles[c.at].owner, c.get("prod", 0), not territory(c).any(func(i): return food_yield(world.tiles[i]) >= ENOUGH)]
+  lean_read[c.at] = hit
+ return hit[3]
 func home_food(c):
  var f = players[c.owner]
- return 1 + int(world.tiles[c.at].river >= 0) + int(has("Domestication", f)) + 8 * int(has("Planetary Engineering", f)) + hearth(c)
+ return int(world.tiles[c.at].river >= 0) + (0 if barren(c) else 1 + int(has("Domestication", f))) + 8 * int(has("Planetary Engineering", f)) + hearth(c)
 
 func earn(c, worked = null):
  var f = players[c.owner]
@@ -2958,6 +2972,7 @@ func improve(c, k, id):
  if found_res in p.stock and Works.RES.get(found_res, ["", 0, 0, 0, 0, 0, ""])[6] == k: gain(p, found_res, 2, c)
  work_cache.clear()
  shifts.clear()
+ take_root(c)
 
 func spread(c, aspect, id, amount):
  var tally = c[aspect]
@@ -5442,6 +5457,13 @@ func ai():
  for c in towns(p.id):
   if breath.is_valid(): await breathe()
   c.focus = "Production" if at_hand(c, "Wood") + at_hand(c, "Stone") < 6 and c.pop > 1 else "Balanced"
+  # Nothing helps a camp more than a field of its own: with one it stays for good.
+  if nomadic(c) and has("Agriculture") and not c.job.begins_with("Farm@") and not c.job.begins_with("Pasture@"):
+   for k in ["Farm"] + (["Pasture"] if Creeds.has(self, p, "herds") else []):
+    var acres = improve_sites(c, k).filter(func(i): return allowed("%s@%d" % [k, i], c)) if allowed(k, c) and ai_able(c, k) else []
+    if acres and turns_for(c, "%s@%d" % [k, acres[0]]) < camp_left(c):
+     c.job = "%s@%d" % [k, acres[0]]
+     break
   if c.job: continue
   # A camp that breaks up makes no new camps, so its people go out as bands in good time, the last camp's first of all.
   if nomadic(c) and camp_left(c) <= 5 and allowed("Hunter-gatherer", c) and troops(p.id).filter(Bands.founder).size() + towns(p.id).size() < 4 and troops(p.id).filter(Bands.founder).size() < (2 if towns(p.id).size() == 1 else 1):

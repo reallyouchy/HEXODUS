@@ -246,7 +246,9 @@ func migrate(sim, _rng):
  for low in ranked:
   var drift = low.get("drift", {})
   for k in drift.keys(): if not by.has(k): drift.erase(k)
-  if low.pop <= 1:
+  # The last family stays where it can live. Where there is no bread it goes as well.
+  var bare = sim.waning(low)
+  if low.pop <= 1 and not bare:
    low.drift = drift
    continue
   if sim.breath.is_valid(): await pause(sim)
@@ -267,7 +269,7 @@ func migrate(sim, _rng):
    if high.owner != low.owner: gain += 5 * int(high.culture.get(low.owner, 0) > 0) + 6 * int(f.faith != "" and high.faith.get(low.owner, 0) > 0)
    if gain > 0.0: goals.append([gain * free, high])
   goals.sort_custom(func(a, b): return a[0] > b[0])
-  var room = minf(maxf(0.3, low.pop * 0.045), sim.Life.folk(low) + low.flow - 1.0)
+  var room = minf(maxf(0.3, low.pop * 0.045), sim.Life.folk(low) + low.flow - (0.1 if bare else 1.0))
   for e in goals.slice(0, 3):
    var n = minf(room, maxf(0.05, low.pop * FLOW * (1.0 + HASTE * f.age) * e[0]))
    room -= n

@@ -373,6 +373,8 @@ static func establish(sim, u, at):
   f.roads_open[d.at] = sim.turn
   sim.act("route")
  sim.Gifts.event(sim, f, "route", from)
+ # A camp at either end of the road becomes a village.
+ for c in [from, d.city]: if c: sim.take_root(c)
  return ""
 
 static func cancel(sim, u, why = ""):

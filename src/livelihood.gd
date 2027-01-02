@@ -107,6 +107,8 @@ static func rates(sim, c, net): return parts(facts(sim, c, net)).map(total)
 static func spur(sim, c, v): return sim.Rival.level(sim).yield if c.owner >= sim.humans and c.owner < sim.players.size() and v > 0 else 1.0
 ## The people born less those who die in a turn.
 static func gain(sim, c, v): return c.pop * (v[0] - v[1]) * spur(sim, c, v[0] - v[1]) / 100.0 * (2.0 if v[0] > v[1] and c.owner < sim.players.size() and sim.Creeds.has(sim, sim.players[c.owner], "barays") else 1.0)
+## Less than this and nobody is at home.
+const EMPTY = 0.5
 ## The residents of a place with the share of the next one, after whatever came or went since the last count.
 static func folk(c): return c.get("people", float(c.pop)) + c.pop - c.get("census", c.pop)
 static func count(c, people):

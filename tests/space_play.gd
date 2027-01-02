@@ -141,7 +141,7 @@ func run():
 		sim.territory_cache.clear()
 		p.war = []
 		foe.war = []
-		print("FED ", sim.fed_by(town) != null)
+		print("FED ", sim.stage(town) > 0)
 		app.rebuild()
 		root.disable_3d = true
 		await rest(40)

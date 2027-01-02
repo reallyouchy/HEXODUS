@@ -33,42 +33,29 @@ func _init():
 	if pair:
 		var c = pair[0]
 		var o = pair[1]
-		sim.players[o.owner].tech.append("Agriculture")
-		o.pop = 3
 		o.roving = false
-		var field = sim.territory(o).filter(func(i): return i != o.at)[0]
+		c.roving = true
 		sim.players[c.owner].war.erase(o.owner)
-		want(sim.fed_by(c) == null, "no farm feeds nobody")
-		sim.world.tiles[field].improvement = "Farm"
-		want(sim.fed_by(c) == null, "a farm far away feeds nobody")
-		var way = {c.at: -1}
-		var todo = [c.at]
-		while todo and not way.has(o.at):
-			var at = todo.pop_front()
-			for j in sim.world.tiles[at].adj: if not way.has(j):
-				way[j] = at
-				todo.append(j)
-		var k = way[o.at]
-		while k != c.at:
-			sim.world.tiles[k].road = "Path"
-			k = way[k]
-		want(sim.fed_by(c) == o, "a path to a farm feeds the camp")
-		sim.active = c.owner
-		sim.p = sim.players[c.owner]
-		var left = sim.camp_left(c)
-		sim.break_camps()
-		sim.turn += 1
-		want(sim.camp_left(c) == left, "its time stands still")
+		for i in sim.territory(c): sim.world.tiles[i].improvement = ""
+		want(not sim.take_root(c), "no farm, no road: a camp")
+		var cart = sim.spawn(o.owner, "Merchant", o.at)
+		cart.trade = {"from": o.at, "to": c.at, "held": true}
+		want(not sim.take_root(c), "a road that is cut does not count")
+		cart.trade.held = false
 		sim.players[c.owner].war.append(o.owner)
-		want(sim.fed_by(c) == null, "no bread from an enemy")
-		print("camp checked, ", left, " turns left")
+		want(not sim.take_root(c), "nor does an enemy's")
+		sim.players[c.owner].war.erase(o.owner)
+		want(sim.take_root(c) and sim.stage(c) > 0, "a trade route makes it a village")
+		sim.units.erase(cart)
+		want(sim.stage(c) > 0 and sim.camp_left(c) == -1, "for good")
+		print("camp checked")
 	else: print("no pair")
 	sim = Sim.new()
 	sim.setup(1847, 0, 1, 1, {"turn_limit": 320, "victories": []})
 	var free = 0
 	var fed = 0
 	for i in int(OS.get_environment("TURNS")) if OS.get_environment("TURNS") else 40:
-		for c in sim.cities: if sim.fed_by(c) != null: fed += 1
+		for c in sim.cities: if c.get("roving") == false and c.owner < sim.players.size(): fed += 1
 		sim.ai()
 		sim.next_turn()
 		if i % 40 == 39:

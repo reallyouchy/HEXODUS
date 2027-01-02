@@ -19,7 +19,7 @@ func run():
 	# Agriculture makes a village of it.
 	var plot=sim.improve_sites(c,"Farm")[0]
 	sim.world.tiles[plot].improvement="Farm"
-	sim.take_root(c)
+	sim.plant(c)
 	assert(sim.camp_left(c)==-1 and sim.stage(c)==1 and sim.allowed("Settler",c))
 	sim.world.tiles[plot].improvement=""
 	# Bills come out of the common stockpile, and labor waits for them.

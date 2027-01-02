@@ -68,12 +68,19 @@ func run():
 	check(e.short_handed("Hunter-gatherer", they) and not e.short_handed("Hunter-gatherer", two), "one resident is too few")
 	check(e.disband_camp(two) == "" and e.troops(0).size() == 1 and they.pop == 2, "one band, and half of the rest go abroad")
 	print(e.p.events[0])
-	# Agriculture: camps are villages, bands are settlers.
+	# Agriculture alone changes nothing. A farm makes a camp a village, and it stays one without it.
 	var seat = camp.call(0, land[0], 2)
 	e.p.tech.append("Agriculture")
 	check(e.stage(seat) == 0, "still a camp")
 	e.settle_down(e.p)
-	check(e.stage(seat) == 1 and e.camp_left(seat) == -1 and e.troops(0).map(func(v): return v.kind) == ["Settler"], "a village and settlers")
+	check(e.stage(seat) == 0 and e.troops(0).map(func(v): return v.kind) == ["Hunter-gatherer"], "no village without a farm")
+	var acre = e.territory(seat).filter(func(i): return i != seat.at)[0]
+	e.improve(seat, "Farm", acre)
+	check(e.stage(seat) == 1 and e.camp_left(seat) == -1, "a farm makes it a village")
+	e.world.tiles[acre].improvement = ""
+	e.settle_down(e.p)
+	check(e.stage(seat) == 1, "for good")
+	e.troops(0)[0].kind = "Settler"
 	print(e.p.events[0])
 	# A village can be set free on good grounds only.
 	var s2 = e.troops(0)[0]

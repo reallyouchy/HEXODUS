@@ -42,10 +42,9 @@ static func show(app):
  ui.txt(d, ("Colony" if sim.Stewards.colony(sim, c) else sim.CITIES[sim.stage(c)]) + "   /   " + ("%.2fk people" % c.get("people", float(c.pop)) if sim.camp_left(c) < 0 and not c.has("holy") and not sim.Colonies.young(c) else "%.2fk" % c.get("people", float(c.pop))), 61, 34, 250, 24, 15, ui.MUTED)
  var left = sim.camp_left(c)
  if left >= 0:
-  var host = sim.fed_by(c)
-  var note = ui.txt(d, "Paused   ·   %d turn%s left" % [left, "" if left == 1 else "s"] if host else "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, ui.SEA if host else (Color("ff9783") if left < 4 else ui.GOLD), false, 2)
+  var note = ui.txt(d, "Breaks up in %d turn%s" % [left, "" if left == 1 else "s"], 170, 34, 158, 24, 14, Color("ff9783") if left < 4 else ui.GOLD, false, 2)
   note.mouse_filter = Control.MOUSE_FILTER_STOP
-  note.tooltip_text = ("The fields of %s feed this camp, so it does not break up while the two stay connected.\n" % host.name if host else "Connect it to a settlement with a farm, by a path, a trade route or touching borders, and the time stands still.\n") + "Camps follow the herds. When one breaks up half of its people reach your other settlements. From your last camp one band sets out again.\nOnce your people learn Agriculture every camp becomes a village and stays for good.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
+  note.tooltip_text = "Two things make this camp a village for good:\n1.  a farm of its own, once you know Agriculture\n2.  a trade route to a village or anything larger\nIt stays one even if the farm or the route is lost later.\n\nCamps follow the herds. When one breaks up half of its people reach your other settlements. From your last camp one band sets out again.\nWhatever it builds from before Agriculture keeps it here longer, once for each kind.\nIt waits up to %d turns for a band of hunter-gatherers that is nearly ready." % sim.LAST_CALL
  elif sim.Colonies.young(c):
   # What the colony has and what it lacks, as small marks that say more when pointed at.
   var days = sim.Colonies.left(sim, c)
@@ -78,7 +77,8 @@ static func show(app):
  # Food is not stored. The bar shows how near the next resident is at the present surplus.
  var grow = sim.Life.growth(sim, c, v[0])
  ui.meter(d, 16, 98, 308, grow[0], Color("aed776") if grow[1] >= 0 else Color("ff9783"))
- ui.txt(d, sim.Life.ahead(grow[1]), 16, 107, 220, 22, 13, ui.SEA if grow[1] >= 0 else Color("ff9783"))
+ var last = sim.last_days(c)
+ ui.txt(d, "Empty in %d turn%s without more food" % [last, "" if last == 1 else "s"] if last > 0 else sim.Life.ahead(grow[1]), 16, 107, 220, 22, 13, ui.SEA if grow[1] >= 0 and last < 0 else Color("ff9783"))
  var taught = ui.txt(d, "Science %+d" % v[2], 170, 107, 154, 22, 13, ui.PALE, false, 2)
  taught.mouse_filter = Control.MOUSE_FILTER_STOP
  taught.tooltip_text = "Science this city makes each turn: %d from its residents, the rest from buildings, specialists, gifts and trade" % c.pop
