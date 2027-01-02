@@ -82,6 +82,7 @@ func run():
 	check(e.found(s2) == "", "second village")
 	var v2 = e.city_at(two.at)
 	var free = e.towns(0).filter(func(c): return not e.is_capital(c))[0]
+	free.loyalty = 90.0
 	check(e.Loyalty.set_free(e, free) != "" and v2 != null, "no grounds yet")
 	free.culture = {0: 1, 1: 3}
 	check(e.Loyalty.set_free(e, free) == "" and e.towns(0).size() == 1 and e.posts.any(func(q): return q.type == "Free" and q.at == free.at and e.p.opinion[q.id] == 40), "a free city")

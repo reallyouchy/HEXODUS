@@ -16,6 +16,14 @@ static func capacity(sim, f):
  for c in sim.towns(f.id): n += c.built.filter(func(b): return b in ["Caravanserai", "Feitoria", "Cothon", "Colossus", "Stock exchange"]).size()
  return maxi(1, ceili(n / 2.0)) if n > 0 else 0
 
+## Traders a people has, or has ordered in any of its cities. Each needs a route of its own.
+static func traders(sim, f):
+ var n = sim.troops(f.id).filter(func(u): return u.kind == "Merchant").size()
+ for c in sim.towns(f.id): n += ([c.job] + c.get("queue", [])).count("Merchant")
+ return n
+static func full(sim, f): return traders(sim, f) >= capacity(sim, f)
+const FULL = "Trade route limit reached"
+
 ## A tile of open water counts as half a tile toward the range of a route, so ships reach twice as far as carts.
 ## Sailing opens the coasts; the compass leads ships across open ocean.
 const SEA_COST = 0.5

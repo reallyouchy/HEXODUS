@@ -4217,6 +4217,10 @@ func city_production(d, c, v):
    if few:
     action = Callable()
     tip += "\nNeeds %d residents   ·   %d live here" % [sim.CAMP.order, c.pop]
+   var full = k == "Merchant" and sim.Trade.full(sim, sim.p)
+   if full:
+    action = Callable()
+    tip += "\n%s\t%d of %d" % [sim.Trade.FULL, sim.Trade.traders(sim, sim.p), sim.Trade.capacity(sim, sim.p)]
    if cash:
     refused = "Wonders cannot be bought" if k in sim.WONDERS else ("Needs %d residents" % sim.CAMP.order if few else sim.buy_check(c, order))
     action = purchase.bind(order) if refused == "" else Callable()
@@ -4227,7 +4231,7 @@ func city_production(d, c, v):
    var only = action
    if not cash:
     if sited(k) and not mends and (land or not count): only = begin_site.bind(k, true) if action.is_valid() else action
-    elif action.is_valid() or count and not land and order != c.job: only = make_only.bind(order)
+    elif action.is_valid() or count and not land and not full and order != c.job: only = make_only.bind(order)
     if only.is_valid(): tip += "\nClick to make this in place of everything ordered here. + adds it to the end"
    var b = ui.btn(a, "", 4, ry, 258, 40, only, 3 if count or placing == k else 0, tip)
    emblem(b, k, 6, 6, 28)
@@ -4237,8 +4241,8 @@ func city_production(d, c, v):
     ui.icon(mark, "Repair", 2, 2, 15, Color("ffc48a"))
    var named_ = ("Repair " if mends else "") + sim.title(k)
    ui.txt(b, named_, 42, 1, 130, 22, 14 if named_.length() < 15 else 12, Color("ffc48a") if mends else ui.PALE)
-   if few: b.modulate = Color(1, 1, 1, 0.55)
-   ui.txt(b, "Needs %d residents, has %d" % [sim.CAMP.order, c.pop] if few else "No materials needed" if cash and k not in sim.WONDERS and sim.bill_text(kc, ", ", c) else ("" if cash else sim.bill_text(kc, ", ", c)), 42, 20, 150, 18, 11, Color("ff9783") if missing or few else ui.MUTED)
+   if few or full: b.modulate = Color(1, 1, 1, 0.55)
+   ui.txt(b, "Needs %d residents, has %d" % [sim.CAMP.order, c.pop] if few else sim.Trade.FULL if full else "No materials needed" if cash and k not in sim.WONDERS and sim.bill_text(kc, ", ", c) else ("" if cash else sim.bill_text(kc, ", ", c)), 42, 20, 150, 18, 11, Color("ff9783") if missing or few or full else ui.MUTED)
    var status = "%d a tile" % sim.item_cost(k) if sim.Highways.link(k) else turns_left(sim.city_cost(c, kc) - sim.progress(c, kc), max(1, v[1]))
    if count: status = ("Ordered ×%d" % count) if unit or land else ("Building" if k == c.job else "Queued")
    var climb = roundi((sim.Market.surge(sim, sim.p, k) - 1.0) * 100.0) if cash and k not in sim.WONDERS else 0
@@ -4251,7 +4255,7 @@ func city_production(d, c, v):
     ry += 44
     continue
    if mends and action.is_valid(): ui.glyph(a, "Repair", 266, ry, 40, 40, action, "Repair " + sim.title(k), 0, 22)
-   else: ui.btn(a, "+" if action.is_valid() or missing or few else "✓", 266, ry, 40, 40, action, 0, "Add to the end of the queue" if action.is_valid() else ("Needs %d residents" % sim.CAMP.order if few else "Not enough materials" if missing else "Already ordered"), 18)
+   else: ui.btn(a, "+" if action.is_valid() or missing or few or full else "✓", 266, ry, 40, 40, action, 0, "Add to the end of the queue" if action.is_valid() else ("Needs %d residents" % sim.CAMP.order if few else sim.Trade.FULL if full else "Not enough materials" if missing else "Already ordered"), 18)
    ry += 44
  if barren:
   ui.txt(a, "WONDERS WITH UNMET CONDITIONS", 8, ry + 12, 300, 24, 13, ui.MUTED)

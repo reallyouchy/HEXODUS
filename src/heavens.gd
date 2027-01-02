@@ -280,7 +280,8 @@ static func turn(sim, f):
  var s = state(f)
  var here = places(sim, f)
  for k in here:
-  var was = loyal(f, k)
+  # The first time they are asked, they say what they think, and nothing is left over from before.
+  var was = loyal(f, k) if s.loyal.has(k) else sim.Loyalty.rests(change(sim, f, k))
   if not s.has("stand"): s.stand = {}
   if not s.stand.has(k): s.stand[k] = {}
   var got = sim.Loyalty.weigh(s.stand[k], f.id, was, change(sim, f, k), sim.turn)

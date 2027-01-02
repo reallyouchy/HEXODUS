@@ -146,7 +146,7 @@ func draws(sim, c):
  if beset(sim, c) and not sim.Siege.besieged(sim, c): out.append(["Enemies at the gates", -20.0])
  out.append(["Foul air", -0.3 * c.get("pollution", 0.0)])
  var trust = c.get("loyalty", 100.0)
- if trust < 50.0 and not sim.Colonies.young(c): out.append(["No trust in the rulers", (trust - 50.0) * 0.4])
+ if trust < 50.0 and c.has("stand") and not sim.Colonies.young(c): out.append(["No trust in the rulers", (trust - 50.0) * 0.4])
  if sim.Siege.revolting(sim, c): out.append(["Revolt", -25.0])
  if sim.Loyalty.rebels(sim, c): out.append(["Rebels nearby", -12.0])
  if sim.turmoil(f): out.append(["Turmoil", -10.0])

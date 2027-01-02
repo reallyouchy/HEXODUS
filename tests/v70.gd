@@ -7,6 +7,7 @@ func _initialize(): call_deferred("run")
 func run():
 	ground()
 	space()
+	traders()
 	for x in bad: print("FAIL ", x)
 	print("PASS v70" if bad.is_empty() else "FAILED %d" % bad.size())
 	quit(int(bad.size() > 0))
@@ -121,3 +122,25 @@ func space():
 		check(u.kind in sim.Lines.ROWS[sim.Instead.MATCH[k]][2] and sim.unit_name(u) == k and sim.Warfare.arm(u.kind) == sim.Warfare.arm(k), k + " came as " + u.kind)
 		check(sim.Intrigue.hired(u) == (k in sim.Intrigue.FLAGLESS), k + ": hired or not")
 		check(sim.power(u) == sim.power(sim.spawn(0, u.kind, u.at)), k + " has a strength of its own")
+
+## A trader needs a route of its own, whether it stands, walks or is only ordered, in any city.
+func traders():
+	var sim = Sim.new()
+	sim.setup(78, 0, 2, {"minors": 0})
+	var p = sim.p
+	p.tech = sim.lore.order.filter(func(k): return sim.lore.nodes[k].age < 6)
+	var c = sim.cities[0] if sim.cities else null
+	if c == null:
+		for u in sim.troops(0): if c == null:
+			u.kind = "Settler"
+			sim.found(u)
+			c = sim.cities[0] if sim.cities else null
+	c.pop = 6
+	p.stock.Gold = 9999
+	var n = sim.Trade.capacity(sim, p)
+	check(n >= 1 and not sim.Trade.full(sim, p) and sim.buy_check(c, "Merchant") == "", "room for a trader " + sim.buy_check(c, "Merchant"))
+	for j in n: c.queue = c.get("queue", []) + ["Merchant"]
+	check(sim.Trade.full(sim, p) and not sim.can_queue("Merchant", c) and sim.buy_check(c, "Merchant") == sim.Trade.FULL, "one too many")
+	c.queue = []
+	for j in n: sim.spawn(0, "Merchant", c.at)
+	check(not sim.can_queue("Merchant", c), "those that stand count too")

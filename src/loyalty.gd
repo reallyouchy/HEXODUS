@@ -96,6 +96,9 @@ static func rank(l):
 static func mood(l): return STAGES[rank(l)]
 ## The share that the reasons alone would give.
 static func rests(sum): return clampf(50.0 + SHARE * sum, 0.0, 100.0)
+## The share as it is, for a place whose people were never asked before: what the reasons alone would give, with nothing added.
+static func plain(sim, c): return rests(change(sim, c))
+static func share(sim, c): return float(c.loyalty) if c.has("loyalty") else plain(sim, c)
 
 ## A turn for one place. `st` remembers where it stands: {who, rank, wait, since, base, last}. Whatever else moved the share since
 ## then (a festival, foreign agents, a hard decision) stays as a shock that fades. Returns [the share now, the step taken].
@@ -135,11 +138,12 @@ static func play_round(sim, rng):
  for c in sim.cities.duplicate():
   if c.owner >= sim.players.size() or c.get("planetary", false): continue
   if sim.breath.is_valid(): await sim.breathe()
-  var was = c.get("loyalty", 100.0)
-  # A camp or a first village has no one to rebel against.
+  # A camp or a first village has no one to rebel against, but its people think what they think.
   if (sim.turn < c.get("born", 0) + 10 or c.pop < 2) and not sim.Colonies.young(c):
-   c.loyalty = was
+   c.loyalty = plain(sim, c)
+   c.erase("stand")
    continue
+  var was = share(sim, c)
   if not c.has("stand"): c.stand = {}
   var got = weigh(c.stand, c.owner, was, change(sim, c), sim.turn)
   c.loyalty = got[0]

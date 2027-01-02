@@ -836,7 +836,7 @@ func ripe(f):
  for c in cities + posts.filter(func(q): return q.type == "Free" and not q.get("fallen", false)).map(func(q): return q.city):
   var loose = c not in cities
   if not homes.any(func(v): return world.tiles[c.at].p.dot(v) > near): continue
-  if not loose and (is_capital(c) or c.owner == f.id): continue
+  if not loose and (is_capital(c) or c.owner == f.id or c.pop < 2 or turn < c.get("born", 0) + 10): continue
   var l = -1.0 if loose else float(c.get("loyalty", 100.0))
   if l < least:
    least = l
@@ -1078,7 +1078,7 @@ func crown(c):
  f.capital = c.at
  f.erase("choose_capital")
  f.erase("capital_free")
- c.loyalty = 100.0
+ c.loyalty = minf(100.0, Loyalty.share(self, c) + MOVE_GRUDGE)
  seat()
  work_cache.clear()
  log_event(f.id, "%s is the seat of government" % c.name if before == c.at else "%s becomes the capital" % c.name, c.at)
@@ -1728,6 +1728,7 @@ func buy_check(c, k):
  if order_name(k) in WONDERS and not Gifts.can(self, p, "buywonder"): return "Wonders cannot be bought"
  if Highways.link(order_name(k)): return "This is laid tile by tile and cannot be bought"
  if not allowed(k, c): return "Not available here"
+ if k == "Merchant" and Trade.full(self, p): return Trade.FULL
  if p.stock.Gold < gold_cost(k, c): return "Needs %d gold" % gold_cost(k, c)
  if k in Projects.ROWS and Projects.ROWS[k][5]: return "Space projects cannot be bought"
  return ""
@@ -2102,6 +2103,7 @@ func found(u):
  cities.append(c)
  Creeds.founded(self, p, c)
  claim_land()
+ if not c.has("loyalty"): c.loyalty = Loyalty.plain(self, c)
  u.mp = 0
  # The band that founds a camp settles down and becomes its first residents.
  unload(u, c)
@@ -2709,6 +2711,8 @@ func has_choice(c):
 func can_queue(k, c):
  # Mercenaries come for gold. No city trains them.
  if Instead.for_hire(self, k): return false
+ # No trader without a route to send it on.
+ if k == "Merchant" and Trade.full(self, players[c.owner]): return false
  return shortage(c, k).is_empty() and allowed(k, c) and (k in UNITS or k not in Works.INFRA) and (k in UNITS or (k != c.job and k not in c.get("queue", [])))
 
 func enqueue(k, c):
@@ -5465,10 +5469,10 @@ func ai():
    if rural and ai_able(c, rural):
     c.job = rural
     continue
-  if allowed("Merchant", c) and Trade.running(self, p).size() < Trade.capacity(self, p) and (turn + c.at) % 4 == 0 and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
+  if allowed("Merchant", c) and not Trade.full(self, p) and (turn + c.at) % 4 == 0 and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
    c.job = "Merchant"
    continue
-  if Colonies.in_need(self, p) >= 0 and allowed("Merchant", c) and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
+  if Colonies.in_need(self, p) >= 0 and allowed("Merchant", c) and not Trade.full(self, p) and ai_able(c, "Merchant") and not troops(p.id).any(func(v): return v.kind == "Merchant" and not v.has("trade")) and not towns(p.id).any(func(v): return v.job == "Merchant"):
    c.job = "Merchant"
    continue
   # With every route taken, a merchant gives up another people's custom for a colony that would fail without him.

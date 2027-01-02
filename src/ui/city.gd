@@ -213,7 +213,7 @@ static func figures(app, c, roles, staffed):
  var flow = c.get("flow", 0.0)
  var moved = soc.traffic(sim, c)
  add.call("Migration", "%+.2fk a turn" % flow, ([["LAST TEN TURNS"]] + moved.map(func(m): return ["%s %s   ·   %s" % ["From" if m[1] > 0 else "To", m[0].name, m[2].to_lower()], "%+.1fk" % m[1], ui.SEA if m[1] > 0 else RED]) if moved else [["Nobody has come or gone", ""]]) + [["WHAT DRAWS PEOPLE HERE, OR DRIVES THEM OFF"]] + parts.call(soc.draws(sim, c)))
- var loyal = c.get("loyalty", 100.0)
+ var loyal = sim.Loyalty.share(sim, c)
  var level = func(name, v, rows, good = true, word = ""):
   var fine = v / 100.0 if good else 1.0 - v / 100.0
   add.call(name, word if word else "%d" % v, rows, {"meter": v / 100.0, "tone": Color("5fcf74") if fine >= 0.6 else (Color("f0cd4a") if fine >= 0.35 else Color("e2574c"))})

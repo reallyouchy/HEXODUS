@@ -49,6 +49,8 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Sizes and borders in space.** Craft, stations and works are far smaller beside their star and a little smaller elsewhere, and stand farther out. Borders round worlds glide along with them.
 - **Places count in every victory.** From the Planetary Age on, each path also asks for places of that age: 4 worlds or moons beyond home, 5 other star systems or 3 other galaxies, never more than half of what the map has. Towns, claims and stations all hold a place, and a station can now be besieged and taken. Every place beyond that adds to your progress, and for domination two more weigh as much as a rival capital. The victory screen shows how many you hold and who leads.
 - **Rivals race for space.** They send probes, stations and settlers to several places at once, build them in every settlement, choose living worlds and rich moons first, and learn what opens the next map. Their fleets grow with what they hold, gather before they strike, pull hurt ships back, answer the kinds of ships their enemy flies and stand watch over their places. They go to war against whoever is about to win.
+- **Traders** can no longer be ordered or bought once the trade route limit is reached. Merchants on the road, waiting and ordered in every city all count. Routes in space have no limit.
+- **Loyalty** is measured from the first turn. New camps, villages and colonies no longer show 100% before anyone was asked, and no longer carry that head start for years.
 - **Unexplored country** lies under the same soft clouds as the sky, by day and by night.
 
 ## New in 0.69.0
