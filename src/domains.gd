@@ -21,8 +21,9 @@ func _ready():
   paint.code = """shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float thick = 0.03;
+uniform float full = 1.0;
 void vertex() { VERTEX += NORMAL * (UV.x * thick + UV.y); NORMAL = vec3(0., 1., 0.); }
-void fragment() { ALBEDO = COLOR.rgb; ALPHA = COLOR.a; }"""
+void fragment() { ALBEDO = COLOR.rgb; ALPHA = COLOR.a * full; }"""
  body.material_override = ShaderMaterial.new()
  body.material_override.shader = paint
  body.material_override.render_priority = -5
@@ -38,36 +39,122 @@ func claim(seats, far, size):
  fresh = true
 
 var fresh = false
-var shown = []           # the seats as they were last drawn, for the small map
-var stamp = 0            # counts the drawings, so that whoever copies them knows when to look again
 
-func _process(_d):
+func _process(d):
  body.visible = Lens.show.borders
  held_bubbles.visible = Lens.show.borders
+ sheets.visible = Lens.show.borders
  if not map.visible: return
  # A galaxy with nobody in it, as on the title screen, keeps no borders from the last one that was drawn.
  if map.nodes.is_empty():
   body.mesh = null
   held_bubbles.visible = false
+  sheets.visible = false
   was = []
-  shown = []
   return
  body.material_override.set_shader_parameter("thick", map.eased * 0.0021)
  var here = []
- for s in asked: if map.nodes.has(s[0]): here.append([map.nodes[s[0]].position if map.nodes[s[0]].get_parent() == map else map.to_local(map.nodes[s[0]].global_position), s[1], s[2]] + s.slice(3))
+ var names = []
+ for s in asked: if map.nodes.has(s[0]):
+  here.append([map.nodes[s[0]].position if map.nodes[s[0]].get_parent() == map else map.to_local(map.nodes[s[0]].global_position), s[1], s[2]] + s.slice(3))
+  names.append(str(s[0]))
+ # Worlds are always on their way, so among them each realm is a sheet of its own that goes along with them.
+ if map.realm_scale() == "planetary": return glide(here, names, d)
  var moved = fresh or here.size() != was.size()
  for j in here.size(): if not moved: moved = here[j][1] != was[j][1] or here[j][0].distance_to(was[j][0]) > cell * 0.35
  if not moved: return
  was = here
  fresh = false
- shown = here
- stamp += 1
  # Galaxies lie every way and not in one plane, so each realm there is a field that turns to face you.
  if round_:
   body.mesh = null
   bubbles(here)
   return
  body.mesh = draw(here)
+
+## ---- borders that go along with the worlds
+## Places whose land touches are drawn as one sheet, cut around the middle between them, and the sheet is carried along every
+## frame. It is cut anew only when somebody gains or loses a place, when two lands come to touch or part, or when neighbours
+## have drifted from each other by more than part of a cell, and then the new one fades in over the old.
+var sheets = Node3D.new()
+var rafts = []           # [node, seats as they were cut, which of them, who]
+var tied = []            # which places shared a sheet when they were cut
+var leaving = []         # [node, how much of it is left]
+func glide(here, names, d):
+ if sheets.get_parent() == null: add_child(sheets)
+ body.mesh = null
+ var groups = knots(here)
+ var key = [groups, here.map(func(s): return [s[1], s[2], s.slice(3)]), names]
+ if fresh or key != tied:
+  for r in rafts: drop(r[0], fresh)
+  rafts = []
+  for q in groups: rafts.append(cut(here, q, names, fresh))
+  tied = key
+  fresh = false
+ for r in rafts:
+  var mid = heart(here, r[2])
+  r[0].position = mid
+  var drift = 0.0
+  for j in r[2].size(): drift = maxf(drift, (here[r[2][j]][0] - mid).distance_to(r[1][j]))
+  if drift > cell * 0.4:
+   drop(r[0], false)
+   var next = cut(here, r[2], names, false)
+   for k in 4: r[k] = next[k]
+   r[0].position = mid
+  r[0].material_override.set_shader_parameter("thick", map.eased * 0.0021)
+  var full = r[0].get_meta("full")
+  if full < 1.0:
+   r[0].set_meta("full", minf(1.0, full + d * 1.6))
+   r[0].material_override.set_shader_parameter("full", r[0].get_meta("full"))
+ for e in leaving.duplicate():
+  e[1] -= d * 1.6
+  if e[1] <= 0.0 or not is_instance_valid(e[0]):
+   if is_instance_valid(e[0]): e[0].queue_free()
+   leaving.erase(e)
+  else: e[0].material_override.set_shader_parameter("full", e[1])
+func drop(n, at_once):
+ if at_once: n.queue_free()
+ else: leaving.append([n, n.get_meta("full")])
+func heart(here, q):
+ var v = Vector3.ZERO
+ for j in q: v += here[j][0]
+ return v / q.size()
+func span_of(s): return s[3] if s.size() > 3 else reach
+## Which places stand so close together that their lands touch.
+func knots(here):
+ var out = []
+ var left = range(here.size())
+ while left:
+  var q = [left.pop_front()]
+  var i = 0
+  while i < q.size():
+   for j in left.duplicate():
+    var a = here[q[i]][0]
+    var b = here[j][0]
+    if Vector2(a.x - b.x, a.z - b.z).length() < (span_of(here[q[i]]) + span_of(here[j])) * 1.22 + cell:
+     q.append(j)
+     left.erase(j)
+   i += 1
+  q.sort()
+  out.append(q)
+ return out
+func cut(here, q, names, whole):
+ var mid = heart(here, q)
+ # Every realm has a ragged edge of its own, the same one wherever its worlds have got to.
+ salt = absi(hash(q.map(func(j): return names[j]))) % 1000
+ var seats = q.map(func(j): return [here[j][0] - mid] + here[j].slice(1))
+ var n = MeshInstance3D.new()
+ n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ n.material_override = ShaderMaterial.new()
+ n.material_override.shader = paint
+ n.material_override.render_priority = -5
+ n.mesh = draw(seats)
+ salt = 0
+ n.set_meta("full", 1.0 if whole else 0.0)
+ n.material_override.set_shader_parameter("full", 1.0 if whole else 0.0)
+ sheets.add_child(n)
+ return [n, seats.map(func(s): return s[0]), q, here[q[0]][1]]
+var salt = 0
 
 ## Whether this map's borders are bubbles in three dimensions rather than a sheet.
 var round_ = false
@@ -207,7 +294,7 @@ func divide(here):
   while line:
    var c = line.pop_front()
    var d = middle(c).distance_to(s[0])
-   var ragged = 0.86 + 0.36 * absf(fposmod(sin(c.x * 12.9898 + c.y * 78.233) * 43758.5453, 1.0))
+   var ragged = 0.86 + 0.36 * absf(fposmod(sin((c.x + salt) * 12.9898 + (c.y + salt) * 78.233) * 43758.5453, 1.0))
    if c != at and d > s[2] * ragged: continue
    if s[3]: d += 1000.0
    if not best.has(c) or d < best[c]:

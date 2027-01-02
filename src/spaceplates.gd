@@ -123,18 +123,27 @@ func set_badge(e, from, foot):
   badges.append(e)
   return
 
-func draw_badge(e):
+## A badge stands for a model too small to read, and fades once the camera is close enough to see the thing itself.
+func faint(e):
+ if e.uid >= 0 and e.uid == map.held or pointed_at == e or e.n > 1 or e.node == map.nodes.get(e.place) or not is_instance_valid(e.node): return 1.0
+ return 1.0 - 0.85 * smoothstep(34.0, 80.0, map.seen_as(e.node))
+func draw_badge(e_):
+ var see = faint(e_)
+ var e = e_
+ if see < 1.0:
+  e = e_.duplicate()
+  for k in ["deep", "col"]: e[k] = Color(e[k], e[k].a * see)
  var pos = e.at
  if e.foot != null: draw_line(pos, e.foot, Color(e.col, 0.55), 1.4, true)
  var lit = e.uid >= 0 and e.uid == map.held
  if e.hub:
   # A station is a settlement and not a unit, so it is square.
-  draw_style_box(ui.box(e.deep, Color("fff0b8") if pointed_at == e else e.col, 7, 2), Rect2(pos - Vector2.ONE * 16.0, Vector2.ONE * 32.0))
+  draw_style_box(ui.box(e.deep, Color("fff0b8") if pointed_at == e_ else e.col, 7, 2), Rect2(pos - Vector2.ONE * 16.0, Vector2.ONE * 32.0))
  else:
   draw_circle(pos, 16, e.deep)
   draw_arc(pos, 15, 0, TAU, 30, Color(e.col, 0.28), 2.4, true)
   draw_arc(pos, 15, -PI / 2, TAU * e.hp * 0.01 - PI / 2, 30, e.col, 2.4, true)
- picture(e.icon, pos, 22, ui.PALE)
+ picture(e.icon, pos, 22, Color(ui.PALE, see))
  if e.force > 1: for j in int(e.force):
   var dot = pos + Vector2((j - (e.force - 1) * 0.5) * 8.0, 16)
   draw_circle(dot, 4.2, ui.INK)

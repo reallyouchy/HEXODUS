@@ -127,6 +127,8 @@ var quick = false
 var quick_fight = false
 ## The others' turns pass at once: nobody is seen walking and no fight is shown.
 var quick_turns = false
+## Whether the next unit with moves is taken in hand as soon as the last one has its orders.
+var auto_next = true
 ## The row that shows whose turn it is, while the others move. Tests play a round in one go unless they ask for it.
 const Turnbar = preload("res://src/ui/turnbar.gd")
 var off_turn = null
@@ -367,6 +369,8 @@ func soundscape(delta):
 func _process(delta):
  thin_life()
  soundscape(delta)
+ keep_going(delta)
+ if push_dir: push_on(delta)
  if map_due and Time.get_ticks_msec()>map_due and off_turn == null:
   map_due=0
   if mode=="play":g.rebuild()
@@ -2333,7 +2337,7 @@ func _unhandled_input(e):
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
    var was_ = g.distance
    g.distance = clamp(g.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.75 * g.cell_scale(), farthest())
-   if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == g.distance): return
+   scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == g.distance)
   if e.button_index == MOUSE_BUTTON_LEFT:
    if e.pressed:
     drag_start = e.position
@@ -2707,6 +2711,7 @@ func order(i):
   elif actor and actor.has("path"): toast("The way is set. The unit goes on when it has the moves")
   # A tile too far for this turn ends the order, whatever is left of the moves: the unit goes on by itself.
   if actor and actor.has("path"):
+   seek_next()
    select(-1, false)
    rebuild()
   elif let_go(): rebuild()
@@ -3040,10 +3045,11 @@ func on_duty(k):
  if u not in sim.units: actor = null
  update_map(true)
 
-## Units still waiting for orders this turn: moves left, not fortified, not skipped, not yet moved.
-func idle_units():
- return sim.troops(sim.active).filter(func(u):
-  return u.mp > 0 and not u.has("steward") and not u.has("beat") and not u.has("roam") and u.mp >= sim.moves(u.owner, u.kind) * sim.afloat(u, u.at) and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile")
+## Units still waiting for orders this turn: moves left, not fortified, not skipped.
+func idle_units(): return sim.troops(sim.active).filter(waits)
+## Whether this unit still waits for orders: some moves left, and nothing it has been told to do.
+func waits(u):
+  return u.mp > 0 and not u.has("steward") and not u.has("beat") and not u.has("roam") and (not u.get("fortified", false) or u.get("alert", -1) == sim.turn) and u.get("skip", -1) != sim.turn and not u.has("path") and not u.has("trade") and not u.defend and u.get("patrol", -1) < 0 and sim.UNITS[u.kind][7] != "Missile"
 
 var seen_todo = {}
 ## Everything the player should look at before ending the turn, in order.
@@ -3202,16 +3208,58 @@ func skip_todo(item):
 func let_go():
  if actor == null or actor not in sim.units or actor.mp > 0 or actor.owner != sim.active or can_route(): return false
  select(-1, false)
+ seek_next()
  return true
 
 func skip_unit():
  actor.skip = sim.turn
- var rest = idle_units()
- if rest: return focus_unit(rest[0])
- # Nobody else is waiting, so the skipped unit is let go.
+ seek_next()
  actor = null
  select(-1, false)
  rebuild()
+
+## ---- the next unit by itself
+## Counts down from the moment a unit or a craft has its orders. Below zero nobody is looked for.
+var next_wait = -1.0
+var next_from = -1
+func seek_next():
+ if not auto_next or sim == null or sim.active >= sim.humans: return
+ next_wait = 0.3
+ if actor: next_from = actor.at
+ elif chosen >= 0: next_from = chosen
+var in_hand = -1
+var in_hand_idle = false
+## Looks every frame whether the unit in hand has just been given something to do, and takes up the next one once the walk or
+## the fight is over and no window or choice stands open.
+func keep_going(delta):
+ if sim == null or mode not in ["play", "solar", "galaxy", "cosmos"]:
+  next_wait = -1.0
+  return
+ if mode == "play" and actor:
+  var idle = waits(actor)
+  if in_hand == actor.uid and in_hand_idle and not idle: seek_next()
+  in_hand = actor.uid
+  in_hand_idle = idle
+ elif mode == "play": in_hand = -1
+ if next_wait < 0.0: return
+ if not auto_next or settle != null or actor and in_hand_idle: 
+  next_wait = -1.0
+  return
+ if modal != "" or cine or aiming or fleet_aim or doom_aim or dropping or off_turn != null or is_instance_valid(megawork) or is_instance_valid(space_view().film) or not fights_over(): return
+ next_wait -= delta
+ if next_wait >= 0.0: return
+ next_wait = -1.0
+ if mode == "play":
+  var rest = idle_units()
+  if rest.is_empty():
+   if actor: select(-1, false)
+   return rebuild()
+  # The nearest one to where the last one stood, so that the camera travels as little as it can.
+  if next_from >= 0: rest.sort_custom(func(a, b): return sim.world.near(a.at, next_from) < sim.world.near(b.at, next_from))
+  focus_unit(rest[0])
+ elif idle_fleets(): next_fleet()
+## Whether every walk and every fight on the ground has been played to its end.
+func fights_over(): return mode != "play" or g.troops == null or not g.troops.under_way()
 
 func focus_unit(u):
  renaming=-1
@@ -3908,6 +3956,7 @@ func guard_unit(): hold_ground(sim.stand_guard(actor))
 func hold_ground(msg):
  if msg: toast(msg); return
  sfx("step")
+ seek_next()
  select(-1, false)
  rebuild()
 
@@ -5636,7 +5685,7 @@ func solar_input(e):
   if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and e.pressed:
    var was_ = view.distance
    view.zoom(1.12 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.89)
-   if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, is_equal_approx(was_, view.distance)): return
+   scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, is_equal_approx(was_, view.distance))
   # The other button turns the view while it is held, and gives its orders when it is let go without having moved.
   if e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE] and e.pressed:
    sky_from = e.position
@@ -5675,8 +5724,9 @@ func solar_input(e):
      if not k and Controls.order == "Left" and fleet_now(): return pick_fleet(-1)
      if k:
       view.chase = false
+      view.post = k if plate == "" and view.near_post(k, e.position) else ""
       place_shut = false
-      hub = k if plate and view.plates.hubs.has(k) else ""
+      hub = k if (plate or view.post) and view.plates.hubs.has(k) else ""
       if mode == "galaxy": star_sel = k
       elif mode == "cosmos": web_sel = k
       else: body_sel = k
@@ -5731,30 +5781,72 @@ func star_way():
 ## Nobody has seen the whole world until something of theirs circles it.
 func farthest(): return 34.0 if sim == null or "Satellite" in sim.p.projects else 11.0
 ## Scrolling on past the farthest a map zooms out rises to the map above; past the nearest it goes down to the one below.
-var scale_push = 0
+## It takes a steady turn of the wheel at the limit for a second. A ring fills while it goes on; letting go or turning back
+## empties it, and only reaching the limit never goes anywhere.
+const PUSH = 1.0
+const PUSH_GAP = 320      # how long the wheel may rest between two notches, in milliseconds
+var push_dir = 0          # 1 out, -1 in
+var push_time = 0.0
+var push_last = 0
+var push_ring
 func scale_wheel(out, stuck):
- if not stuck:
-  scale_push = 0
-  return false
- scale_push += 1 if out else -1
- if absi(scale_push) < 3: return false
- var up = scale_push > 0
- scale_push = 0
+ var way = 1 if out else -1
+ if not stuck or push_dir and push_dir != way:
+  push_dir = 0
+  push_time = 0.0
+  draw_push()
+  if not stuck: return false
+ if not scale_goal(out).is_valid(): return false
+ if push_dir == 0: push_time = 0.0
+ push_dir = way
+ push_last = Time.get_ticks_msec()
+ return false
+## Where the wheel would lead from here, or an empty call.
+func scale_goal(up):
  var R = sim.Realms
  match mode:
-  "play": if up and sim.Projects.stargazing(sim.p): open_solar()
-  "surface": if up: close_surface()
+  "play": if up and sim.Projects.stargazing(sim.p): return open_solar
+  "surface": if up: return close_surface
   "solar":
-   if up and R.open(sim, sim.p, "stellar"): open_galaxy()
+   if up and R.open(sim, sim.p, "stellar"): return open_galaxy
    elif not up:
-    var kind = R.kind(sim, "planetary", body_sel)
-    if kind == "Home": go_home()
-    elif sim.surface_open(sim.p, body_sel): open_surface(body_sel)
+    if R.kind(sim, "planetary", body_sel) == "Home": return go_home
+    elif sim.surface_open(sim.p, body_sel): return open_surface.bind(body_sel)
   "galaxy":
-   if up and R.open(sim, sim.p, "galactic"): open_cosmos()
-   elif not up and star_way(): enter_system(star_sel)
-  "cosmos": if not up and galaxy_way(): open_galaxy(web_sel)
- return true
+   if up and R.open(sim, sim.p, "galactic"): return open_cosmos
+   elif not up and star_way(): return enter_system.bind(star_sel)
+  "cosmos": if not up and galaxy_way(): return open_galaxy.bind(web_sel)
+ return Callable()
+func push_on(delta):
+ var goal = scale_goal(push_dir > 0)
+ if Time.get_ticks_msec() - push_last > PUSH_GAP or not goal.is_valid() or modal != "" or cine: push_dir = 0
+ else: push_time += delta
+ if push_dir and push_time >= PUSH:
+  push_dir = 0
+  push_time = 0.0
+  draw_push()
+  return goal.call()
+ if push_dir == 0: push_time = 0.0
+ draw_push()
+## The ring stands round the pointer, out of the way of whatever is being looked at.
+func draw_push():
+ if push_dir == 0 and not is_instance_valid(push_ring): return
+ if not is_instance_valid(push_ring):
+  var over = CanvasLayer.new()
+  over.layer = 90
+  add_child(over)
+  push_ring = Control.new()
+  push_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  over.add_child(push_ring)
+  push_ring.draw.connect(func():
+   var k = clampf(push_time / PUSH, 0.0, 1.0)
+   if k < 0.04: return
+   var fade = smoothstep(0.04, 0.2, k)
+   push_ring.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 64, Color(0.02, 0.05, 0.09, 0.55 * fade), 6.0, true)
+   push_ring.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 64, Color(0.75, 0.88, 1.0, 0.25 * fade), 2.0, true)
+   push_ring.draw_arc(Vector2.ZERO, 34.0, -PI / 2.0, -PI / 2.0 + TAU * k, 64, Color(1.0, 0.92, 0.7, fade), 3.0, true))
+ push_ring.position = push_ring.get_viewport().get_mouse_position()
+ push_ring.queue_redraw()
 
 func travel():
  var to = place_now()
@@ -6026,6 +6118,8 @@ func shut_place():
 func open_station(k):
  pick_place(k)
  hub = k
+ # The camera keeps to the station itself as it goes round its world.
+ space_view().post = k
  sfx("tap")
  rebuild()
 ## A badge on the map: the station opens its settlement, a unit is taken in hand. Where one badge stands for several
@@ -6042,7 +6136,9 @@ func visit_town(place, t):
 func visit_place(scale, k): fly_to(scale, k)
 
 func pick_place(k):
- for v in [orrery, starmap, webmap]: v.chase = false
+ for v in [orrery, starmap, webmap]:
+  v.chase = false
+  v.post = ""
  place_shut = false
  hub = ""
  if mode == "surface":
@@ -6154,6 +6250,7 @@ func space_skip():
  rebuild()
 ## A craft that has its orders is let go, so that the next one can be taken in hand.
 func fleet_free():
+ if fleet_sel >= 0: seek_next()
  fleet_sel = -1
  fleet_aim = false
  for v in [orrery, starmap, webmap]:
@@ -6569,7 +6666,7 @@ func ground_input(e):
  if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
   var was_ = surface.distance
   surface.distance = clamp(surface.distance * (1.16 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 0.86), 1.9, 34.0)
-  if scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == surface.distance): return
+  scale_wheel(e.button_index == MOUSE_BUTTON_WHEEL_DOWN, was_ == surface.distance)
  if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
   if e.pressed:
    drag_start = e.position
@@ -7847,7 +7944,7 @@ func on_preset():
 
 func save_settings():
  var cf = ConfigFile.new()
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "visuals"]: cf.set_value("game", k, get(k))
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "auto_next", "visuals"]: cf.set_value("game", k, get(k))
  Controls.save(cf)
  cf.save("user://settings.cfg")
 
@@ -7855,7 +7952,7 @@ func load_settings():
  var cf = ConfigFile.new()
  if cf.load("user://settings.cfg") != OK: return
  Controls.load_from(cf)
- for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "visuals"]:
+ for k in ["vol_music", "vol_fx", "vol_amb", "calm", "camera_shake", "weather_on", "guided", "muted", "landscape_quality", "quick", "quick_fight", "quick_turns", "auto_next", "visuals"]:
   if cf.has_section_key("game", k): set(k, cf.get_value("game", k))
  # Until 0.53 one switch stood for both.
  if not cf.has_section_key("game", "quick_fight"): quick_fight = quick
@@ -7881,6 +7978,7 @@ func toggle(i):
    quick_fight = not quick_fight
    g.quick_fight = quick_fight
   8: quick_turns = not quick_turns
+  9: auto_next = not auto_next
  save_settings()
  rebuild()
 
@@ -7982,7 +8080,7 @@ The great weapons are units, from space lasers and orbital strikes to those that
 Other peoples live far from your home. They began at different times, and some still work stone while others hold whole reaches of the galaxy. Those without radio can be greeted and traded with. Those with ships will quarrel over borders. A fleet can assault their home; if it falls, its worlds and goods are yours. Turn all of them off with Aliens in the game setup."],
  ["Barbarians", "Hostile bands raid from their camps and answer to no people. Each camp has a name and a chief of its own. Select a camp to meet the chief, see what the band has taken and offer a ransom. Clear the camp and the raids end."],
  ["Attacks while you wait", "When others strike you between your turns, the view goes to each fight in turn and shows it. Click for the next one, or press Escape, Space or Enter to pass over the rest."],
- ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns. The game setup says from which age on they count: Planetary (turn 404 of 480), where taking over the home world is enough, Stellar (432, the usual choice) or Galactic (458). From Stellar on, culture, religion, economy and diplomacy also need people of yours on another world. Only the last people left wins sooner. At the turn limit the highest standing wins."],
+ ["Win", "Six paths: domination, culture, religion, economy, science (the exodus needs two star colonies and a charted galaxy) and diplomacy. The victory cup tracks progress. Paths must hold for three turns. The game setup says from which age on they count: Planetary (turn 404 of 480), Stellar (432, the usual choice) or Galactic (458). From the Planetary Age on, every path also asks for places of that age: 4 worlds or moons beyond home, 5 other star systems or 3 other galaxies, and never more than half of what the map has. Towns, claims and stations all hold a place. More places than that go on adding to your progress, and for domination two more weigh as much as a rival capital. Only the last people left wins sooner. At the turn limit the highest standing wins."],
  ["Saving", "Every game has an autosave of its own, written at the end of each turn, and a new game never replaces the saves of another. Save as often as you like from the game menu or with F5: each save is kept. Load game lists them all, the newest first. F9 goes back to the newest save of the game you are in. Load an earlier save and the turns played after it are kept too. A victory or defeat never overwrites the autosave: it keeps the last turn you could still play."],
  ["Online", "Set a seat to Online in setup to host; others choose Join online game on the title screen and enter your address."]]
 

@@ -174,9 +174,9 @@ func refresh():
  for k in R.stations(f): if here.call(k):
   var hub = station_of(f, "stellar", k, tone)
   moving.add_child(hub)
-  hub.scale = Vector3.ONE * 0.5
+  hub.scale = Vector3.ONE * 0.13
   plates.hubs[k] = hub
-  circle(hub, at.call(k), 0.8, 11)
+  circle(hub, at.call(k), 0.98, 11)
  for k in r.built:
   if not here.call(k): continue
   # Everything built stands there in full, small beside the star and in a ring round it. The plate says how many there are.
@@ -194,14 +194,14 @@ func refresh():
     continue
    if great[j] in Grand.AROUND:
     # Built round the hole itself, so it is the middle of everything else there.
-    m.scale = Vector3.ONE * (3.4 if great[j] == "Black hole harvester" else 2.2)
+    m.scale = Vector3.ONE * (2.6 if great[j] == "Black hole harvester" else 1.8)
     moving.add_child(m)
     orbiters.append([m, at.call(k), 0.0, 0.0, 0.03, Basis.IDENTITY])
     continue
-   m.scale = Vector3.ONE * (0.9 if great[j] == "Artificial cluster" else 0.42 if great[j] in R.WONDERS else (0.32 if great[j] in ["Star gate", "Star shield"] else 0.2))
+   m.scale = Vector3.ONE * (0.5 if great[j] == "Artificial cluster" else 0.13 if great[j] in R.WONDERS else (0.1 if great[j] in ["Star gate", "Star shield"] else 0.06))
    moving.add_child(m)
    # Clear of the glare of a black hole.
-   circle(m, at.call(k), (2.2 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else 0.95) + 0.13 * (j % 4), j + 5)
+   circle(m, at.call(k), (2.3 if galaxy.systems[galaxy.find(k)].kind == "Black hole" else 1.18) + 0.14 * (j % 4), j + 5)
   for b in r.built[k]: if R.STRUCTURES.has(b): mark.call(k, WORKS_SIGN, tone.lightened(0.4))
  for k in r.raid:
   if not here.call(k): continue
@@ -216,7 +216,7 @@ func refresh():
   tone = sim.hue(e[0])
   var ship = craft(craft_kind(s.unit.kind), tone)
   crew[s.unit.uid] = ship
-  ship.scale = Vector3.ONE * 0.42
+  ship.scale = Vector3.ONE * 0.1
   moving.add_child(ship)
   heap[s.at] = heap.get(s.at, 0) + 1
   # A merchant bound for another galaxy is last seen leaving home.
@@ -226,7 +226,7 @@ func refresh():
   if not here.call(s.at) or s.to and not here.call(s.to):
    ship.position = at.call(s.at if here.call(s.at) else s.to) + Vector3(0, 1.8, 0)
    continue
-  if not s.to: circle(ship, at.call(s.at), 0.62 + 0.09 * (heap[s.at] % 4), heap[s.at])
+  if not s.to: circle(ship, at.call(s.at), 0.76 + 0.1 * (heap[s.at] % 4), heap[s.at])
   if s.to:
    var part = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
    ship.position = at.call(s.at).lerp(at.call(s.to), part) + Vector3(0, 0.6, 0)
@@ -236,7 +236,7 @@ func refresh():
  # A thread of light joins every pair of gates that are next to each other.
  var doors = sim.Armada.gates(sim, f, "stellar").filter(func(k): return here.call(k))
  for j in range(1, doors.size()): moving.add_child(lane(at.call(doors[j - 1]), at.call(doors[j]), Color(0.45, 0.85, 1.0, 0.5), 1.0))
- flights(func(k): return at.call(k) + Vector3(0, 0.3, 0) if here.call(k) else null, 0.42)
+ flights(func(k): return at.call(k) + Vector3(0, 0.3, 0) if here.call(k) else null, 0.14)
  folk()
  weather()
  realm.claim(realm.seats(sim, self, "stellar"), 3.4, 0.95)
@@ -257,18 +257,18 @@ func folk():
     plates.put(k, k, tone.lightened(0.3), 2)
     # Every other star of an empire keeps some work of theirs, built the way they build.
     var post = named(craft("%s %s" % [["Yard", "Guard", "Well", "Garden"][absi(hash([name, k])) % 4], F.body(sim, name).base], tone), k)
-    post.position = v + Vector3(0.1, 0, 0.6)
-    post.scale = Vector3.ONE * 0.32
+    post.position = v + Vector3(0.15, 0, 0.95)
+    post.scale = Vector3.ONE * 0.09
     moving.add_child(post)
     continue
    var folk_ = sim.Starfolk.body(sim, name).base
    var base = named(craft({"port": "Port " + folk_, "empire": "Seat " + folk_}.get(e.kind, "Den %d" % (absi(hash(name)) % 4)), tone), name)
-   base.position = v + Vector3(0, 0, 0.7)
-   base.scale = Vector3.ONE * 0.45
+   base.position = v + Vector3(0, 0, 1.0)
+   base.scale = Vector3.ONE * 0.14
    moving.add_child(base)
    plates.put(k, "%s   ·   %s" % [k, name] if k != name else name, tone.lightened(0.3), 1)
    plates.sign_(k, F.sigil(sim, name), tone.lightened(0.45))
- strangers("stellar", seat_of, 0.3, 0.5, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
+ strangers("stellar", seat_of, 0.1, 0.5, func(k): return f.stars.probed.has(k) or sim.Realms.stands(f, k) or sim.Realms.fleet_at(f, "stellar", k))
 
 ## Storms, plagues and dying stars, and the marvels that have been seen.
 func weather():
@@ -301,8 +301,12 @@ func _process(delta):
  if not visible or galaxy == null: return
  follow(delta)
 
+## A star's own body is small beside the light round it: what fills the view is the star and its first lane.
+func girth_of(k): return 0.2
 func follow(delta):
  turn_round()
+ bounds[0] = closest() if closest() > 0.0 else 5.0
+ distance = maxf(distance, bounds[0])
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)
  for e in haze: e[0].albedo_color.a = e[1] * lerpf(0.1, 1.0, smoothstep(5.0, 60.0, eased))
 

@@ -844,15 +844,41 @@ var last_key = "-"
 var film
 ## Set when a fleet is taken in hand: the camera keeps to the craft itself, also while it is between two places.
 var chase = false
+## The place whose station the camera keeps to, or "".
+var post = ""
+func post_node(): return plates.hubs.get(post) if post else null
+## Whether a click lies on the station of a place rather than on the place itself.
+func near_post(k, pt):
+ var n = plates.hubs.get(k)
+ return is_instance_valid(n) and n.is_inside_tree() and not cam.is_position_behind(n.global_position) and cam.unproject_position(n.global_position).distance_to(pt) < clampf(seen_as(n), 14.0, 80.0) and not on_disc(pt, k)
+## How far a model reaches from its middle as it stands on the map, and as it looks on the screen in points.
+var reaches_ = {}
+func reach_of(n):
+ var id = n.get_instance_id()
+ if not reaches_.has(id):
+  if reaches_.size() > 400: reaches_.clear()
+  reaches_[id] = breadth(n)
+ return reaches_[id] * n.global_basis.x.length()
+func seen_as(n):
+ var v = n.global_position
+ if cam.is_position_behind(v): return 0.0
+ return cam.unproject_position(v + cam.global_basis.x * reach_of(n)).distance_to(cam.unproject_position(v))
+## How near the camera comes to whatever it looks at: near enough that it fills most of the view.
+const FILL = 3.1
+func girth_of(k): return nodes[k].get_meta("wide", 0.25) if nodes.has(k) else 0.25
+func closest():
+ var n = crew.get(held) if chase else post_node()
+ if is_instance_valid(n) and n.is_inside_tree(): return maxf(0.05, reach_of(n) * FILL)
+ return maxf(0.05, girth_of(selected) * FILL) if selected and nodes.has(selected) else -1.0
 ## A battle the camera has gone to watch, until the player moves the map.
 var watched = null
 func aim(delta, at):
  if is_instance_valid(film): return film.frame(cam, delta)
  var key = selected
- var ship = crew.get(held) if chase else null
+ var ship = crew.get(held) if chase else post_node()
  if is_instance_valid(ship) and ship.is_inside_tree() and ship.visible:
   at = ship.global_position
-  key = "·%d" % held
+  key = "·%d" % held if chase else "·post" + post
  if is_instance_valid(watched):
   at = watched.global_position
   key = "·battle"
@@ -877,7 +903,8 @@ var roam = Vector3.ZERO
 func flat(): return true
 ## Carries the camera over the map, so that the spot under the pointer stays under it.
 func carry(rel):
- if chase: chase = false
+ chase = false
+ post = ""
  watched = null
  var step = 2.0 * eased * tan(deg_to_rad(cam.fov) * 0.5) / maxf(1.0, get_viewport().get_visible_rect().size.y)
  var right = cam.global_basis.x

@@ -431,14 +431,14 @@ func furnish():
   thing.scale = Vector3.ONE * size
   var k = placed.get(place, 0)
   placed[place] = k + 1
-  riders.append({"node": thing, "place": place, "far": size_of(place) * (1.42 + 0.11 * (k % 5)) + 0.07 + 0.012 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.09 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
+  riders.append({"node": thing, "place": place, "far": size_of(place) * (1.62 + 0.14 * (k % 5)) + 0.08 + 0.014 * (k / 5), "from": k * 2.4, "lean": 0.0, "pace": 0.09 / pow(1.0 + 0.11 * (k % 5), 1.5), "lift": lift, "plane": Basis(Vector3.UP, k * 1.9) * Basis(Vector3.RIGHT, 0.15 + 0.3 * (k % 4))})
  # A station grows as a city does: its buildings are joined to it, and its infrastructure flies by itself.
  var hubs = {}
  var who_ = {}
  var hub_at = func(place, tone):
   if not hubs.has(place):
    hubs[place] = station_of(who_.f, "planetary" if R.station_name(sim, "planetary", place) == "Orbital station" else "stellar", place, tone)
-   hang.call(hubs[place], place, 0.34 if place == system.key else 0.16)
+   hang.call(hubs[place], place, 0.17 if place == system.key else 0.1)
   return hubs[place]
  var fix = func(thing, place):
   moving.add_child(thing)
@@ -452,10 +452,10 @@ func furnish():
   who_.f = f
   hubs.clear()
   var known = func(place): return mine or place == system.key or place == system.home_body() or sim.p.space.probed.has(place)
-  for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.08)
+  for place in f.space.get("sites", {}): if nodes.has(place) and known.call(place): hang.call(craft("station", tone), place, 0.05)
   if system.own and mine:
-   if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.08)
-   if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.06)
+   if f.space.get("stations", 0): for k in mini(3, f.space.stations): hang.call(craft("station", tone), system.bodies[2].name, 0.05)
+   if f.id >= 0 and "Satellite" in f.projects: hang.call(craft("probe", tone), system.bodies[2].name, 0.045)
   for place in r.get("stations", {}): if nodes.has(place) and known.call(place):
    var hub_ = hub_at.call(place, tone)
    if mine: plates.hubs[place] = hub_
@@ -486,7 +486,7 @@ func furnish():
      moving.add_child(m)
      riders.append({"node": m, "place": giant.name if host_ else place, "far": out, "from": 1.0, "lean": 0.0, "pace": 0.03, "lift": 0.0})
     elif R.hall(k): dock(hub_at.call(place, tone), named(craft(work_kind(k), tone), k), tone)
-    else: hang.call(named(craft(work_kind(k), tone), k), place, (0.4 if k in R.WONDERS else 0.15) if place == system.key else (0.12 if k in R.WONDERS or k in R.GATES.values() else 0.075))
+    else: hang.call(named(craft(work_kind(k), tone), k), place, (0.2 if k in R.WONDERS else 0.085) if place == system.key else (0.085 if k in R.WONDERS or k in R.GATES.values() else 0.05))
   for j in r.get("yard", []):
    if not nodes.has(j.place) or not mine: continue
    var frame = craft("Orbital shipyard", Color("ffdc78"))
@@ -502,7 +502,7 @@ func furnish():
    if not s.to: hang.call(ship, s.at, 0.125)
    else:
     moving.add_child(ship)
-    ship.scale = Vector3.ONE * 0.15
+    ship.scale = Vector3.ONE * 0.1
     Voyage.wake(self, ship, "planetary", tone)
     riders.append({"node": ship, "trip": [s.at, s.to, s.since, s.due]})
   if not mine: continue
@@ -550,7 +550,7 @@ func furnish():
   if not x.to: hang.call(ship, x.at, 0.125)
   elif nodes.has(x.to):
    moving.add_child(ship)
-   ship.scale = Vector3.ONE * 0.15
+   ship.scale = Vector3.ONE * 0.1
    Voyage.wake(self, ship, "planetary", tone)
    riders.append({"node": ship, "trip": [x.at, x.to, x.since, x.due]})
  for e in sim.Tempests.all(sim): if e.scale == "planetary" and nodes.has(e.place) and sim.Tempests.seen(sim, sim.p, e):
@@ -725,8 +725,8 @@ func _process(delta):
  place()
  if DisplayServer.get_name() != "headless": paint_faces()
  var at = nodes[selected].global_position if follow and selected and nodes.has(selected) else Vector3.ZERO
- var near = size_of(selected) * 2.4 if follow and selected else 4.0
- bounds[0] = maxf(0.5, near)
+ var near = closest() if follow and selected else 4.0
+ bounds[0] = near if near > 0.0 else 4.0
  distance = maxf(distance, bounds[0])
  aim(delta, at)
 

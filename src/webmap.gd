@@ -143,12 +143,12 @@ func ships():
    if s.scale != "galactic" or cosmos.find(s.at) < 0 or o.id != f.id and s.at != "Home galaxy" and not f.get("stars", {}).get("charted", {}).has(s.at): continue
    var ship = craft(craft_kind(s.unit.kind), tone)
    crew[s.unit.uid] = ship
-   ship.scale = Vector3.ONE * 0.8
+   ship.scale = Vector3.ONE * 0.4
    if s.to: Voyage.wake(self, ship, "galactic", tone)
    moving.add_child(ship)
    var a = cosmos.galaxies[cosmos.find(s.at)].pos
    heap[s.at] = heap.get(s.at, 0) + 1
-   if not s.to: circle(ship, a, nodes[s.at].get_meta("wide", 3.0) * 0.8 + 0.9 + 0.25 * (heap[s.at] % 4), heap[s.at])
+   if not s.to: circle(ship, a, nodes[s.at].get_meta("wide", 3.0) + 0.9 + 0.3 * (heap[s.at] % 4), heap[s.at])
    if s.to and cosmos.find(s.to) >= 0:
     var b = cosmos.galaxies[cosmos.find(s.to)].pos
     var part_ = clampf((sim.turn - s.since) / maxf(1.0, s.due - s.since), 0.05, 0.95)
@@ -178,9 +178,9 @@ func refresh_marks():
  for k in R.stations(sim.p): if nodes.has(k):
   var hub = station_of(sim.p, "galactic", k, tone)
   moving.add_child(hub)
-  hub.scale = Vector3.ONE * 1.15
+  hub.scale = Vector3.ONE * 0.6
   plates.hubs[k] = hub
-  circle(hub, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 0.9, 11)
+  circle(hub, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + 1.2, 11)
  for k in r.built:
   if cosmos.find(k) < 0: continue
   var great = r.built[k].filter(func(b): return R.STRUCTURES.has(b))
@@ -196,9 +196,9 @@ func refresh_marks():
     circle(m, cosmos.galaxies[cosmos.find(k)].pos, 0.0, 0)
     continue
    # In a ring round the galaxy, each with room of its own.
-   m.scale = Vector3.ONE * (2.4 if great[j] == "Artificial galaxy" else 0.75 if great[j] in R.WONDERS else (0.62 if great[j] in R.GATES.values() else 0.5))
+   m.scale = Vector3.ONE * (2.0 if great[j] == "Artificial galaxy" else 0.45 if great[j] in R.WONDERS else (0.38 if great[j] in R.GATES.values() else 0.28))
    moving.add_child(m)
-   circle(m, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + (2.6 if great[j] == "Artificial galaxy" else 1.3 + 0.3 * (j % 3)), j + 5)
+   circle(m, cosmos.galaxies[cosmos.find(k)].pos, nodes[k].get_meta("wide", 3.0) + (2.8 if great[j] == "Artificial galaxy" else 1.6 + 0.35 * (j % 3)), j + 5)
   if great: plates.sign_(k, WORKS_SIGN, tone.lightened(0.4), great.size())
  for k in r.hush:
   var veil = flare(26.0, Color(0.55, 0.03, 0.06, 0.55))
@@ -217,7 +217,7 @@ func refresh_marks():
   if cosmos.find(k) < 0: continue
   plates.sign_(k, sim.Emblems.of("Settler"), Color("7deedb"))
  ships()
- flights(func(k): return cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 1.6, 0) if cosmos.find(k) >= 0 else null, 0.8)
+ flights(func(k): return cosmos.galaxies[cosmos.find(k)].pos + Vector3(0, 1.6, 0) if cosmos.find(k) >= 0 else null, 0.45)
  realm.round_ = true
  realm.claim(realm.seats(sim, self, "galactic"), 6.5, 1.8)
  plates.settle("galactic")
@@ -240,4 +240,6 @@ func refresh():
 func _process(delta):
  if not visible or cosmos == null: return
  turn_round()
+ bounds[0] = closest() if closest() > 0.0 else 18.0
+ distance = maxf(distance, bounds[0])
  aim(delta, nodes[selected].position if selected and nodes.has(selected) else Vector3.ZERO)

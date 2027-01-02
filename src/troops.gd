@@ -208,6 +208,9 @@ func float_at(v, id):
  return g.R + 0.006 + (top if top > -INF else maxf(0.0, g.scape.level(v, id)))
 
 ## How high above the ground each kind keeps.
+## Whether anyone is still walking, fighting or at work on the map.
+func under_way(): return squads.values().any(func(s): return s.has("time") or s.has("act") or s.has("toil")) or g.clash != null and not g.clash.live.is_empty()
+
 func height_of(kind): return 0.2 if kind in LONG else (0.12 if kind in ["Drone swarm", "Helicopter", "Medevac crew", "Recon drones"] else (0.03 if kind in ["Hoverbikes", "Grav skimmers", "Phase riders", "Grav cutter"] else 0.0))
 
 func stand(s, v, id, yaw, lift = 0.0, file = 0.0):
