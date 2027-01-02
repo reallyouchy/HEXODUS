@@ -3446,17 +3446,19 @@ func sample(v: Vector3, c: int, visual: bool = false):
   var ledge: float = smoothstep(0.34, 0.68, depth + 0.105 * detail.get_noise_3dv(v * 3.4))
   h += minf(1.0, (shelf + depth) * 1.5) * 0.21 * (depth - ledge)
  if visual and icew > 0.0 and (cell.water or cell.bio == "Sea ice"):
-
-
-  var m: float = icew / wsum + 0.2 * detail.get_noise_3dv(v * 9.0) + 0.09 * detail.get_noise_3dv(v * 23.0)
-  var shelf: float = smoothstep(0.47, 0.5, m)
-  var floe: float = smoothstep(0.62, 0.66, detail.get_noise_3dv(v * 31.0) + 0.5) * smoothstep(0.3, 0.45, m) * (1.0 - shelf)
-  # A tabular shelf: sheer walls, pressure ridges on top and crevasses near the edge.
-  var crev: float = 1.0 - smoothstep(0.0, 0.07, absf(detail.get_noise_3dv(v * 12.0)))
-  var top: float = 0.15 + 0.04 * detail.get_noise_3dv(v * 6.0) + 0.022 * absf(detail.get_noise_3dv(v * 37.0)) - 0.045 * crev * (1.0 - smoothstep(0.62, 0.85, m))
-  h = lerpf(h, top, shelf)
-  h = lerpf(h, 0.045 + 0.02 * detail.get_noise_3dv(v * 19.0), floe)
-  facies.y = maxf(facies.y, maxf(shelf, floe))
+  # Sea ice is water frozen over: a flat, low pack in broken plates with open leads between them, a few ridges where plates
+  # press together, and loose floes toward the open sea. Thick, high ice is for land alone.
+  var m: float = icew / wsum + 0.22 * detail.get_noise_3dv(v * 1.2) + 0.1 * detail.get_noise_3dv(v * 3.5)
+  var packed: float = smoothstep(0.3, 0.95, m)
+  var gape: float = lerpf(0.12, -0.03, packed)
+  var leads: float = smoothstep(gape, gape + 0.05, absf(detail.get_noise_3dv(v * 1.5)))
+  leads *= smoothstep(gape * 0.8, gape * 0.8 + 0.05, absf(detail.get_noise_3dv(v * 2.1 + Vector3(3.1, 7.7, 1.9))))
+  var shelf: float = smoothstep(0.26, 0.32, m) * leads
+  var press_: float = 1.0 - smoothstep(0.0, 0.05, absf(detail.get_noise_3dv(v * 2.6 + Vector3(9.2, 1.3, 4.4))))
+  var top: float = 0.021 + 0.003 * detail.get_noise_3dv(v * 3.0) + 0.007 * press_ * packed
+  # The floor comes up under the pack, so that an open lead shows dark water and no pit.
+  h = lerpf(maxf(h, lerpf(h, -0.03, smoothstep(0.1, 0.3, m))), top, shelf)
+  facies.y = maxf(facies.y, shelf)
   facies.x *= 1.0 - shelf
  if visual and sea > 0.0 and about.islets: h = islets(h, raw, v, cell, c)
  # Open plains lie nearly level.

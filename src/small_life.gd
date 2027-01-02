@@ -60,7 +60,7 @@ static func strew(g, id, hosts) -> Array:
  if nat <= 0:
   for a in t.adj: if nat <= 0 and w.tiles[a].get("natural_id", -1) in [5, 11, 15, 17, 52, 53] and not t.water: nat = w.tiles[a].natural_id
  if WONDERS.has(nat):
-  for k in WONDERS[nat]: for n in 1 if k in ALONE else rng.randi_range(3, 5): if t.water == (k in SWIMS): put(g, id, rng, k, out, hosts)
+  for k in WONDERS[nat]: for n in 1 if k in ALONE else rng.randi_range(3, 5): if t.water or k not in SWIMS: put(g, id, rng, k, out, hosts)
   if not t.water: return out
  var icy = t.bio in ["Ice", "Sea ice"]
  if t.water and not icy and t.bio != "Mangroves":
@@ -82,7 +82,7 @@ static func put(g, id, rng, k, out, hosts):
  var w = g.w
  var t = w.tiles[id]
  var afloat = k in SWIMS
- for tries in 8:
+ for tries in 14:
   var n = rng.randi() % t.corners.size()
   var v
   if k == "Beaver dam": v = w.river_at(id, 0.35)[0].normalized()
@@ -102,7 +102,7 @@ static func put(g, id, rng, k, out, hosts):
   elif k == "Giant lilies":
    if s[2] < 0.25: continue
   elif h < (0.006 if t.bio not in ["Mangroves", "Sea ice"] else 0.0) * w.lay or s[2] > 0.12 and k not in ["Hippo", "Flamingo", "Heron", "Frog"]: continue
-  elif k in ["Tide pool", "Seashells"] and h > 0.045 * w.lay and tries < 7: continue
+  elif k in ["Tide pool", "Seashells"] and h > 0.045 * w.lay and tries < 12: continue
   var big = 0.062 * g.cell_scale() * size(k) * rng.randf_range(0.88, 1.12)
   var up = v if afloat or k in ["Dragon tree", "Giant groundsel", "Prayer flags", "Butterflies", "Morphos", "Dragonflies"] else preload("res://src/trifles.gd").lean(w, v, id, h)
   out.append([k, Transform3D(Basis(Quaternion(Vector3.UP, up)) * Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * big), v * (g.R + h - 0.001)), v.distance_to(t.p) / w.spacing, g.site_data(id, s)])

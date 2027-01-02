@@ -329,6 +329,8 @@ static func shift(sim) -> float:
  return d * (COLDER if d < 0.0 else WARMER)
 
 ## Turns so many tiles into what the climate now makes of them, those farthest from it first. `spare` lists tiles to leave alone.
+## Water colder than this freezes over, out from the ice that is there, and never beside what a people holds.
+const FREEZE = 0.13
 static func turn_land(sim, most, spare = {}):
  var w = sim.world
  var by = shift(sim)
@@ -344,7 +346,7 @@ static func turn_land(sim, most, spare = {}):
   if t.water:
    if t.kind == "Lake": continue
    if own == "Sea ice" and by >= 0.03 and t.heat + CAPS * by > 0.05: to = t.kind
-   if own != "Sea ice" and own == t.kind and by < 0.0 and absf(t.p.y) > 0.8 and t.heat + by < 0.06: to = "Sea ice"
+   if own != "Sea ice" and absf(t.p.y) > 0.7 and t.get("natural_id", 0) <= 0 and t.heat + by * (1.0 if by < 0.0 else CAPS) < FREEZE: to = "Sea ice"
   else:
    if t.kind not in ["Plains", "Hills"] or own not in LAND or t.get("domed", false) or t.get("natural_id", 0) > 0: continue
    to = country(t, own, by)
@@ -362,7 +364,7 @@ static func turn_land(sim, most, spare = {}):
   if n >= most: break
   var t = w.tiles[e[1]]
   if t.water:
-   if e[3] == "Sea ice" and (t.owner >= 0 or sim.unit_at(e[1]) or sim.beast_at(e[1]) or t.improvement or e[2] != "Sea ice" and not t.adj.any(func(a): return w.tiles[a].bio == "Sea ice")): continue
+   if e[3] == "Sea ice" and (t.owner >= 0 or sim.unit_at(e[1]) or sim.beast_at(e[1]) or t.improvement or e[2] != "Sea ice" and (not t.adj.any(func(a): return w.tiles[a].bio in ["Sea ice", "Ice"]) or t.adj.any(func(a): return w.tiles[a].owner >= 0))): continue
    froze = true
   else:
    # The cold never takes what a people already lives on, and nothing they built is swept away.

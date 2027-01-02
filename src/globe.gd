@@ -3092,10 +3092,12 @@ func woods_of(i, dist, band, zoom):
  var list = scatter[i]
  for j in range(0, list.size(), step):
   var e = list[j]
-  if blocked.has(i) and e[2] < 0.43: continue
-  if worked and scape.cleared(i, e[1].origin, j): continue
   var k = e[0]
   var small = Habitat.Small.has(k)
+  # What lives about a natural wonder stays, for nothing is ever built there.
+  var kept = small and t.get("natural_id", -1) > 0
+  if blocked.has(i) and e[2] < 0.43 and not kept: continue
+  if worked and not kept and scape.cleared(i, e[1].origin, j): continue
   var trifle = small or k in Habitat.Trifles.KINDS
   if trifle and not scenes: continue
   # Under another star, trees of its own stand where ours would.

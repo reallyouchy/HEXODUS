@@ -718,6 +718,33 @@ void fragment(){
 			vec3 glacier=mix(vec3(.62,.76,.86),vec3(.82,.9,.95),f2)*(1.-.35*crev);
 			col=mix(col,glacier,tongue*cold*.85);
 		}
+		// Sea ice lies flat and low: white plates with fine winding cracks between them, blue where they have just opened.
+		float pack_=alien?0.:ice*smoothstep(-.06,-.04,alt)*(1.-smoothstep(.040,.060,alt));
+		if(pack_>.01){
+			// Plates with straight broken sides, of two sizes, a little worn: how near each point is to the edge of its own.
+			vec3 wp_=place*7.+.22*vec3(vnoise(place*19.),vnoise(place*19.+7.),vnoise(place*19.+14.));
+			float split=0.,rim_=0.;
+			for(int s_=0;s_<2;s_++){
+				vec3 sp=wp_*(s_==0?1.:2.7),ip=floor(sp);
+				float e1=9.,e2=9.;
+				for(int i=0;i<27;i++){
+					vec3 o=vec3(float(i%3)-1.,float((i/3)%3)-1.,float(i/9)-1.);
+					vec3 cp=ip+o+texelFetch(lattice,ivec3(ip+o)&ivec3(63),0).gba-sp;
+					float d_=length(cp);
+					if(d_<e1){e2=e1;e1=d_;}else e2=min(e2,d_);
+				}
+				float w_=s_==0?.035+.10*smoothstep(.45,.75,vnoise(place*3.+5.)):.03;
+				float in_2=e2-e1;
+				split=max(split,(1.-smoothstep(w_,w_+.03,in_2))*(s_==0?1.:.55));
+				rim_=max(rim_,(1.-smoothstep(w_,w_+.16,in_2))*(s_==0?1.:.4));
+			}
+			vec3 plate=mix(vec3(.80,.89,.94),vec3(.95,.97,.985),smoothstep(.35,.7,vnoise(place*6.+11.)));
+			plate=mix(plate,vec3(.62,.82,.90),rim_*.55);
+			plate=mix(plate,vec3(.07,.24,.34),split);
+			plate=mix(vec3(.26,.58,.68),plate,smoothstep(-.004,.014,alt));
+			col=mix(col,plate,pack_);
+			snow*=1.-pack_;
+		}
 		// A river of solid ice: white and faintly blue on top, deep blue where it breaks or cracks open.
 		float solid_ice=alien?0.:smoothstep(1.02,1.3,facies.y);
 		if(solid_ice>.01){

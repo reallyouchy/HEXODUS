@@ -26,6 +26,8 @@ func run():
 	g.quality = 2
 	g.apply_visuals()
 	app.hud.visible = false
+	g.visuals.clouds = 1
+	g.apply_visuals()
 	app.set_process_input(false)
 	app.set_process_unhandled_input(false)
 	root.warp_mouse(Vector2(1150, 2))
@@ -59,9 +61,10 @@ func run():
 			g.focus_lon = atan2(list[n][1].x, list[n][1].z)
 			g.lat = asin(list[n][1].y)
 			g.lon = atan2(list[n][1].x, list[n][1].z)
-			await wait(130)
+			await wait(700)
 			var id = list[n][0]
 			print(k, " ", id, " in scatter ", g.scatter.get(id, []).filter(func(e): return e[0] == k.replace("_", " ")).size(), " band ", g.wood_cache.get(id, {}).keys(), " on screen ", g.cam.unproject_position(g.shell.to_global(list[n][1] * (g.R + w.landscape(list[n][1], id)[0]))))
+			for s in g.wood_cache.get(id, {}): print("  ", s, " ", g.wood_cache[id][s][0].keys().filter(func(q): return q.begins_with(k.replace("_", " "))), " marvel ", w.marvels.has(id), " heights ", g.scatter[id].filter(func(e): return e[0] == k.replace("_", " ")).map(func(e): return e[1].origin.length() - g.R), " shown ", g.cam.global_position.length() - g.R)
 			await shot("k_" + k)
 	var plain = range(w.tiles.size()).filter(func(i): return w.tiles[i].bio == "Savannah" and w.tiles[i].kind == "Plains" and w.tiles[i].adj.filter(func(a): return w.tiles[a].bio in ["Savannah", "Grassland", "Jungle", "Forest"]).size() >= 5)
 	if plain.is_empty(): plain = range(w.tiles.size()).filter(func(i): return w.tiles[i].bio == "Savannah")
