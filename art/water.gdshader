@@ -16,6 +16,7 @@ uniform float reveal=0.;
 uniform float season;
 uniform float storm=0.;
 uniform float golden=0.;
+uniform vec3 haze_tone : source_color=vec3(.7,.77,.84);
 uniform sampler2D ripples : repeat_enable, filter_linear_mipmap;
 uniform sampler2D state : filter_nearest;
 uniform sampler2D lens_tex : filter_nearest;
@@ -186,4 +187,10 @@ void fragment(){
 		EMISSION+=glow_tone*brew.y*(foam*.5+.5*smoothstep(.55,.8,patchy))*(.03+.95*smoothstep(.4,.95,night));
 	}
 	EMISSION*=.45+.55*visibility;
+	// Seen from low over it, the last of the sea before the horizon lies in haze.
+	float stand=length(CAMERA_POSITION_WORLD);
+	float haze=smoothstep(.62,1.,dist/sqrt(max(.1,stand*stand-100.)))*(1.-smoothstep(11.6,13.6,stand))*(1.-.5*foreign)*.5;
+	ALBEDO*=1.-haze;
+	SPECULAR*=1.-haze;
+	EMISSION=mix(EMISSION,haze_tone,haze);
 }

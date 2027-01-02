@@ -59,6 +59,7 @@ float standing(vec3 v,vec2 s,vec2 size){
 }
 void fragment(){
 	float hold=standing(VERTEX,SCREEN_UV,VIEWPORT_SIZE)*life;
+	hold*=over_sea(CAMERA_POSITION_WORLD,(INV_VIEW_MATRIX*vec4(normalize(VERTEX),0.)).xyz,length(VERTEX));
 	if(hold<.01)discard;
 	if(style>1.5){
 		// Rain slants down in streaks; snow drifts.

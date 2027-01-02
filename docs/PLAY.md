@@ -59,6 +59,9 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 - **Poor land.** A village or city whose land cannot feed it loses its people to hunger and to better places, tells you so, and is deserted when the last family has gone. The capital never is, nor is a place with enough food.
 - **Loyalty** is measured from the first turn. New camps, villages and colonies no longer show 100% before anyone was asked, and no longer carry that head start for years.
 - **Unexplored country** lies under the same soft clouds as the sky, by day and by night.
+- **The horizon at sea** is one clean line in a light haze. Cloud beyond it no longer shows through the water.
+- **The length of a game has a name:** Blitz, Quick, Standard or Epic. The lengths are the same as before, and the turns are in the hint of each button. Saved games show the name too.
+- **Birds of the rain forest.** Fewer of them, and of more kinds: blue and yellow macaws, green parrots, toucans, egrets, and now and then a pair of scarlet macaws.
 
 ## New in 0.69.0
 
@@ -89,7 +92,7 @@ Each new setup rolls a seed. Switching tabs or changing civilizations keeps that
 
 ## New in 0.66.0
 
-- **Every age lasts as long as the others.** 40 turns in an ordinary game, 20, 30 or 60 if you choose so. A game can begin in any age and be won in any age. The usual one runs from the Stone Age to the Planetary Age: its paths to victory open on turn 510, and the last turn is 540.
+- **Every age lasts as long as the others.** 40 turns in a Standard game, 20 in Blitz, 30 in Quick and 60 in Epic. A game can begin in any age and be won in any age. The usual one runs from the Stone Age to the Planetary Age: its paths to victory open on turn 510, and the last turn is 540.
 - **A slower start.** Life is hard before better tools ease it, so towns and peoples stay small for longer. Half of the people of a camp that breaks up reach your other settlements, the others are lost. How many towns a ruler can hold together grows with what the people know.
 - **Loyalty and happiness are harder to keep.** What binds a city to you is slow to build and what turns it against you works fast.
 - **Free cities** that nobody wins over for 24 turns become city states.

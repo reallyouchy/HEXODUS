@@ -295,7 +295,7 @@ func _ready():
  preload("res://src/stones.gd").add(meshes)
  Habitat.Trifles.add_scenes(meshes)
  Littoral.grow(meshes)
- for bird in ["Gull", "Macaw", "Egret"]: meshes[bird] = preload("res://src/birds.gd").mesh(bird)
+ for bird in FLYING: meshes[bird] = preload("res://src/birds.gd").mesh(bird)
  cloud_mesh.radius = 0.5
  cloud_mesh.height = 1
  cloud_mesh.radial_segments = 8
@@ -350,7 +350,7 @@ func mesh_node(parent, mesh, mat):
  parent.add_child(m)
  return m
 
-## The gull in other feathers: scarlet, gold and blue from the shoulder to the tip of the wing, or pure white.
+const FLYING = ["Gull", "Macaw", "Bluemacaw", "Parrot", "Toucan", "Egret"]
 func batch(cell, k, base, x, z, size, yaw = 0.0, factor = Vector3.ONE):
  if w:
   size *= cell_scale()
@@ -3351,6 +3351,7 @@ func catch_up():
 
 ## Spray, smoke and birds: what hangs in the air over ground that is on show.
 func adorn():
+ var kinds_flown = 0
  w.fresh()
  for child in maps.get_children():
   maps.remove_child(child)
@@ -3390,12 +3391,20 @@ func adorn():
    for j in 3:
     var perch = Transform3D(pose(t.p), place(i) + t.p * (0.28 + j * 0.029))
     batch(i, "Gull", perch, 0.13 * j, 0.08 * j, 0.045, 0.8)
-  # Macaws cross the rain forest in bright companies, and egrets stand up from the reeds.
+  # Birds of many kinds cross the rain forest, a few here and a pair there, and egrets stand up from the reeds.
   if horizon and quality >= 1 and not occupied and (t.has("amazon") or t.get("natural_id", -1) in [42, 44, 51, 56]):
-   var flock = "Egret" if t.get("natural_id", -1) == 51 else "Macaw"
-   for j in 7:
-    var perch = Transform3D(pose(t.p) * Basis(Vector3.UP, i * 1.7 + j / 4), place(i) + t.p * (0.21 + 0.02 * (j % 4)) * cell_scale())
-    batch(i, flock, perch, 0.1 * (j % 4) - 0.1, 0.13 * (j / 4) + 0.05 * (j % 2), 0.05, j * 0.12)
+   var luck = RandomNumberGenerator.new()
+   luck.seed = hash([w.opts.get("seed", 0), i, "birds"])
+   var fen = t.get("natural_id", -1) == 51
+   if fen or luck.randf() < 0.8:
+    var company = ["Egret", 3, 6] if fen else [["Bluemacaw", 2, 3], ["Parrot", 3, 5], ["Toucan", 1, 2], ["Egret", 2, 3], ["Macaw", 1, 2], ["Parrot", 2, 4]][kinds_flown % 6]
+    kinds_flown += 1
+    var high = luck.randf_range(0.17, 0.36)
+    var way = Basis(Vector3.UP, luck.randf() * TAU)
+    var off = Vector2.from_angle(luck.randf() * TAU) * luck.randf_range(0.0, 0.3)
+    for j in luck.randi_range(company[1], company[2]):
+     var perch = Transform3D(pose(t.p) * way, place(i) + t.p * (high + luck.randf_range(0.0, 0.05)) * cell_scale())
+     batch(i, company[0], perch, off.x + luck.randf_range(-0.14, 0.14), off.y + 0.1 * j + luck.randf_range(-0.03, 0.03), 0.05 * luck.randf_range(0.85, 1.1) * {"Parrot": 0.72, "Toucan": 0.8}.get(company[0], 1.0), luck.randf_range(-0.25, 0.25))
  for k in crowd:
   if not (k == "Cloud" or meshes.has(k)): continue
   var mm = MultiMesh.new()
@@ -3405,7 +3414,7 @@ func adorn():
   fill_instances(mm, crowd[k])
   var inst = MultiMeshInstance3D.new()
   inst.multimesh = mm
-  if k != "Cloud": inst.material_override = grove_mats[3] if wildlife else (grove_mats[4] if k in ["Gull", "Macaw", "Egret"] else prop_mat)
+  if k != "Cloud": inst.material_override = grove_mats[3] if wildlife else (grove_mats[4] if k in FLYING else prop_mat)
   inst.cast_shadow = 0
   maps.add_child(inst)
  build_aurora()
@@ -4484,6 +4493,7 @@ func _process(delta):
   var haze = (1.0 - smoothstep(3.0, 8.0, range_now)) * (1.0 - 0.6 * night)
   world_env.environment.fog_density = (0.009 + 0.008 * storm) * haze if horizon else 0.0
   world_env.environment.fog_light_color = Color("b4c4d6").lerp(Color("e9bf94"), golden * 0.75).lerp(Color("1d2740"), night).lerp(Color("8e98a4"), storm * 0.6)
+  tell(water_mat, "haze_tone", world_env.environment.fog_light_color)
   for m in [cover_mat, terrain_mat, water_mat, aurora_mat, river_mat, sky_mat]:
    if m.shader: tell(m, "night", night)
   for m in [terrain_mat, water_mat, river_mat]: tell(m, "season", year)

@@ -24,6 +24,7 @@ varying float seed;
 varying float level;
 varying float life;
 varying float height;
+varying float off;
 float lies(int i){return texelFetch(veil,ivec2(i%64,i/64),0).r;}
 void vertex(){
 	int more=int(INSTANCE_CUSTOM.b+.5);
@@ -57,7 +58,7 @@ void vertex(){
 	height=length(w)-10.;
 	// Drawn a little nearer to the eye than it stands, at the same size on screen, so that the deck it rests on
 	// never cuts it along a line.
-	float off=distance(CAMERA_POSITION_WORLD,at);
+	off=distance(CAMERA_POSITION_WORLD,at);
 	w=mix(w,CAMERA_POSITION_WORLD,min(size*1.5/off,.5));
 	crown=up;
 	if(life<.01)w=vec3(0.);
@@ -77,5 +78,5 @@ void fragment(){
 	float high=smoothstep(-.2,.7,level*.38+seed*.3+uv.y*.38-.12);
 	vec3 col=vapour_tone_of(lit*(.34+.72*high)+.10+(1.-dens)*.14,0.,golden)*vapor_tone;
 	ALBEDO=vapour_night(col,night,moonlit);
-	ALPHA=dens*life*mix(.78,.92,level);
+	ALPHA=dens*life*mix(.78,.92,level)*over_sea(CAMERA_POSITION_WORLD,(INV_VIEW_MATRIX*vec4(normalize(VERTEX),0.)).xyz,off);
 }

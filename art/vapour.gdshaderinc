@@ -10,6 +10,16 @@ vec3 vapour_tone_of(float lit,float dark,float golden){
 	return mix(shade,light,clamp(lit,0.,1.));
 }
 vec3 vapour_night(vec3 col,float night,float moonlit){return mix(col,col*mix(VAPOUR_NIGHT,VAPOUR_MOON,moonlit),night);}
+// How much of a cloud shows past the curve of the sea: none of what stands below the horizon. The water itself hides nothing,
+// being clear, so that cloud beyond the horizon was seen through it, cut off along the hills of the sea floor.
+// look: from the eye toward the point; off: how far away it stands.
+float over_sea(vec3 eye,vec3 look,float off){
+	float m=-dot(eye,look);
+	float b=sqrt(max(0.,dot(eye,eye)-m*m));
+	if(m<0.||b>=10.)return 1.;
+	float enter=m-sqrt(100.-b*b);
+	return max(smoothstep(9.985,10.,b),1.-smoothstep(.2,1.,off-enter));
+}
 // A soft ball of vapour drawn on a card. xyz: noise at three sizes, w: all of them together.
 vec4 vapour_folds(sampler2D tex,vec2 uv,float seed){
 	vec2 q=uv*.17+vec2(seed*5.,seed*9.);

@@ -866,6 +866,9 @@ func rise_in(f, c):
 const AGE_TURNS = 40
 const CALENDAR = [[0 / 15.0, -12000], [1 / 15.0, -10000], [2 / 15.0, -8000], [3 / 15.0, -5000], [4 / 15.0, -3300], [5 / 15.0, -1200], [6 / 15.0, 500], [7 / 15.0, 1000], [8 / 15.0, 1300], [9 / 15.0, 1500], [10 / 15.0, 1760], [11 / 15.0, 1970], [12 / 15.0, 2060], [13 / 15.0, 2300], [14 / 15.0, 2700], [15 / 15.0, 3000]]
 const OLD_CALENDAR = [[0.0, -12000], [0.0708, -10000], [0.1333, -8000], [0.1958, -5000], [0.2625, -3300], [0.35, -1200], [0.4375, 500], [0.5125, 1000], [0.5833, 1300], [0.6458, 1500], [0.7125, 1760], [0.7833, 1970], [0.8416, 2060], [0.9, 2300], [0.9541, 2700], [1.0, 3000]]
+## The name of the length of this game.
+const LENGTHS = preload("res://src/saves.gd").LENGTHS
+func length(): return preload("res://src/saves.gd").length(options)
 func calendar(): return CALENDAR if options.get("even", false) else OLD_CALENDAR
 func span():
  var limit = options.get("span", options.get("turn_limit", 320))

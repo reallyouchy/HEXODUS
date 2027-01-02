@@ -6,7 +6,7 @@ const Almanac = preload("res://src/almanac.gd")
 const LIFE = {
  "Stonehenge": "crow mist firefly:ridgewind", "Pyramids": "hawk dust:dunes", "Hanging Gardens": "dove firefly petal:brook", "Great Library": "gull firefly:tideline",
  "Colossus": "gull spray:seabirds", "Great Lighthouse": "gull spray beacon:surf", "Petra": "hawk dust incense:dunes", "Parthenon": "hawk incense firefly:crickets", "Colosseum": "dove dust:trade",
- "Machu Picchu": "condor mist:ridgewind", "Great Wall": "hawk mist:ridgewind", "Chichen Itza": "macaw firefly incense:rainforest", "Moai": "gull spray:surf", "Potala Palace": "hawk incense mist:ridgewind",
+ "Machu Picchu": "condor mist:ridgewind", "Great Wall": "hawk mist:ridgewind", "Chichen Itza": "macaw parrot firefly incense:rainforest", "Moai": "gull spray:surf", "Potala Palace": "hawk incense mist:ridgewind",
  "Neuschwanstein": "crow mist firefly:boreal", "Hagia Sophia": "gull incense:seabirds", "Angkor Wat": "egret mist firefly:rainforest", "Forbidden City": "dove incense:meadow", "Taj Mahal": "dove mist:brook",
  "Eiffel Tower": "dove beacon firefly:meadow", "Statue of Liberty": "gull spray:seabirds", "Hoover Dam": "hawk falls:brook", "Apollo Program": "egret steam:floodplain",
  "Göbekli Tepe": "hawk dust firefly:dunes", "Oracle of Delphi": "hawk incense mist:ridgewind", "Temple of Solomon": "dove incense:meadow", "Church of the Holy Sepulchre": "dove incense:meadow",
@@ -14,14 +14,14 @@ const LIFE = {
  "Ise Grand Shrine": "crane mist firefly:boreal", "Harmandir Sahib": "dove incense:brook", "Fire Temple of Yazd": "dove dust incense:dunes", "Temple of Heaven": "crane incense:meadow",
  "Borobudur": "egret mist firefly:rainforest", "Shwedagon Pagoda": "dove incense firefly:canopy", "Karnak": "egret dust incense:floodplain", "Newgrange": "crow mist:ridgewind", "Lalibela": "hawk incense dust:ridgewind",
  "Teotihuacan": "hawk dust incense:dunes", "Uppsala temple": "crow mist incense:boreal", "Mount Athos": "gull incense:surf", "Ellora Caves": "hawk incense mist:canopy", "Taputapuātea": "gull spray firefly:surf",
- "Christ the Redeemer": "macaw mist:rainforest", "Angkor Thom": "macaw mist firefly:rainforest", "Burj Khalifa": "beacon falls:trade", "Pantheon": "dove:trade", "Abu Simbel": "egret dust:tideline",
- "Terracotta Army": "crow dust incense:meadow", "Prambanan": "egret mist incense:rainforest", "Bagan": "egret mist dust:floodplain", "Tikal": "macaw mist firefly:rainforest", "Sagrada Família": "dove:meadow",
+ "Christ the Redeemer": "macaw parrot mist:rainforest", "Angkor Thom": "macaw parrot mist firefly:rainforest", "Burj Khalifa": "beacon falls:trade", "Pantheon": "dove:trade", "Abu Simbel": "egret dust:tideline",
+ "Terracotta Army": "crow dust incense:meadow", "Prambanan": "egret mist incense:rainforest", "Bagan": "egret mist dust:floodplain", "Tikal": "macaw parrot mist firefly:rainforest", "Sagrada Família": "dove:meadow",
  "Mont-Saint-Michel": "gull spray mist:tideline", "Notre-Dame": "dove incense:brook", "Saint Basil's Cathedral": "crow:meadow", "Meenakshi Temple": "dove incense firefly:canopy", "Las Vegas Strip": "beacon beams falls:trade",
  "Sydney Opera House": "gull spray:seabirds", "Temple of Artemis": "crane mist firefly incense:reedbed", "Statue of Zeus": "hawk incense firefly:crickets", "Mausoleum at Halicarnassus": "gull:tideline",
  "Alhambra": "dove petal firefly:brook", "Sigiriya": "egret hawk mist firefly:rainforest", "Himeji Castle": "crane petal mist:brook", "Leaning Tower of Pisa": "dove firefly:meadow"}
 ## Colour, how many, size against a gull, height, reach, speed.
 const BIRDS = {"gull": ["f4f4f0", 14, 1.0, 0.30, 0.34, 0.5], "crow": ["23252b", 12, 0.9, 0.26, 0.3, 0.55], "dove": ["dfe0e4", 20, 0.65, 0.24, 0.24, 0.8], "hawk": ["5a4028", 4, 1.5, 0.44, 0.36, 0.28],
- "condor": ["1d1b1c", 3, 2.2, 0.4, 0.4, 0.2], "macaw": ["d8432c", 10, 0.9, 0.24, 0.3, 0.6], "egret": ["fbfaf4", 12, 1.2, 0.18, 0.4, 0.35], "crane": ["f2efe8", 7, 1.6, 0.32, 0.38, 0.3]}
+ "condor": ["1d1b1c", 3, 2.2, 0.4, 0.4, 0.2], "macaw": ["d8432c", 3, 0.9, 0.24, 0.3, 0.6], "parrot": ["3c9c48", 6, 0.66, 0.28, 0.36, 0.75], "egret": ["fbfaf4", 12, 1.2, 0.18, 0.4, 0.35], "crane": ["f2efe8", 7, 1.6, 0.32, 0.38, 0.3]}
 ## Colour and strength, how many, seconds each lasts, size, spread, height, rise, sideways drift.
 const AIR = {"mist": ["dfe8ee", 0.13, 22, 9.0, 0.3, 0.46, 0.05, 0.004, 0.02], "incense": ["e8e4dc", 0.24, 16, 5.0, 0.05, 0.07, 0.03, 0.035, 0.012], "dust": ["d8bd8c", 0.12, 14, 6.0, 0.16, 0.42, 0.02, 0.006, 0.05],
  "steam": ["ffffff", 0.3, 18, 4.0, 0.08, 0.06, 0.02, 0.05, 0.02], "spray": ["ffffff", 0.34, 26, 1.8, 0.05, 0.4, 0.0, 0.05, 0.01], "falls": ["eef6fa", 0.35, 26, 1.6, 0.045, 0.07, 0.02, 0.05, 0.0],

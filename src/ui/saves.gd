@@ -44,7 +44,7 @@ static func show(app):
   ui.icon(b, "../civilizations/" + row[6], 12, 13, 48, Color(row[7]).lightened(0.25))
   ui.fit(ui.txt(b, i.name if i.name else row[0], 76, 8, 420, 32, 20, ui.PALE, true), 420)
   var kind = "Autosave" if not Saves.by_hand(slot) else "Saved by you"
-  ui.txt(b, ("%s   ·   " % row[0] if i.name else "") + "Turn %d   ·   %s Age   ·   %s" % [i.turn, app.sim.AGES[clampi(i.age, 0, app.sim.AGES.size() - 1)], kind], 76, 40, 440, 24, 14, ui.TEXT)
+  ui.txt(b, ("%s   ·   " % row[0] if i.name else "") + "Turn %d   ·   %s Age   ·   %s%s" % [i.turn, app.sim.AGES[clampi(i.age, 0, app.sim.AGES.size() - 1)], i.length + "   ·   " if i.get("length", "") else "", kind], 76, 40, 440, 24, 14, ui.TEXT)
   ui.txt(b, when(i.when), 440, 10, 150, 24, 13, ui.MUTED, false, 2)
   ui.btn(b, "Load", 604, 17, 96, 40, app.load_slot.bind(slot), 1, "The game you are in keeps its last autosave" if playing else "", 17)
   var drop = func():

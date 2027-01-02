@@ -42,9 +42,16 @@ static func read(slot):
  f = FileAccess.open_compressed(at, FileAccess.READ, FileAccess.COMPRESSION_ZSTD) if packed else FileAccess.open(at, FileAccess.READ)
  return f.get_var(false) if f else null
 
+## What a game of so many turns an age is called.
+const LENGTHS = {20: "Blitz", 30: "Quick", 40: "Standard", 60: "Epic"}
+## Nothing for a story, or for a campaign from before every age was as long as the others.
+static func length(options):
+ if not options is Dictionary or not options.get("even", false) or options.get("scenario"): return ""
+ return LENGTHS.get(roundi(float(options.get("span", 600)) / 15.0), "")
+
 static func about(players, active, turn, options, name = ""):
  var f = players[clampi(active, 0, players.size() - 1)]
- return {"civ": f.civ, "age": f.age, "turn": turn, "name": name, "id": options.get("campaign", "") if options is Dictionary else "", "when": int(Time.get_unix_time_from_system())}
+ return {"civ": f.civ, "age": f.age, "turn": turn, "name": name, "length": length(options), "id": options.get("campaign", "") if options is Dictionary else "", "when": int(Time.get_unix_time_from_system())}
 
 static func note(slot, info):
  var f = FileAccess.open(card(slot), FileAccess.WRITE)

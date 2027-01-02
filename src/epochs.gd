@@ -253,7 +253,7 @@ static func bare_shelf(sim, _near):
   for q in KEPT: if t.has(q): was[q] = t[q]
   sim.Terraform.make_land(w, i)
   t.bio = "Tundra" if t.heat < 0.55 else "Grassland" if t.wet > 0.35 else "Savannah"
-  if t.heat + by < 0.06 and not _near.has(i): t.bio = "Ice"
+  if t.heat + by < 0.06 and not _near.has(i) and not t.adj.any(func(a): return w.tiles[a].bio == "Jungle"): t.bio = "Ice"
   t.shelf = {"was": was, "need": lerpf(-3.0, -4.3, clampf(bare[i] - 1.0, 0.0, 1.0)) + lerpf(2.2, 1.5, clampf(bare[i] - 1.0, 0.0, 1.0)) * float(absi(hash([i / 4, "shelf"])) % 100) / 100.0}
  if bare: sim.Climate.settle(sim)
 
@@ -348,6 +348,8 @@ static func turn_land(sim, most, spare = {}):
   else:
    if t.kind not in ["Plains", "Hills"] or own not in LAND or t.get("domed", false) or t.get("natural_id", 0) > 0: continue
    to = country(t, own, by)
+   # No sheet of ice lies beside a rain forest.
+   if to == "Ice" and own != "Ice" and t.adj.any(func(a): return w.tiles[a].bio == "Jungle"): to = "Tundra"
   if to == t.bio: continue
   due.append([absf(t.heat - 0.5) + 0.05 * float(absi(hash([i, "clime"])) % 100) / 100.0, i, own, to])
  if due.is_empty(): return
