@@ -86,9 +86,9 @@ static func dry_out(sim, i, v):
  var w = sim.world
  var t = w.tiles[i]
  if t.water or t.kind not in ["Plains", "Hills"]: return
- if t.has("green"):
-  if t.bio != "Desert": t.erase("green")
-  elif v >= GREEN: turn(sim, i, t.green)
+ if t.has("was_bio"):
+  if t.bio != "Desert": t.erase("was_bio")
+  elif v >= GREEN: turn(sim, i, t.was_bio)
   return
  if v >= SERE or t.bio not in ["Savannah", "Grassland"] or t.bio == "Grassland" and (t.wet > 0.5 or t.heat < 0.4) or t.river >= 0 or t.get("oasis", false) or t.get("natural_id", 0) > 0 or t.get("domed", false) or sim.city_at(i):
   t.erase("sere")
@@ -97,13 +97,13 @@ static func dry_out(sim, i, v):
  t.sere = t.get("sere", 0) + 1
  if t.sere < 3: return
  t.erase("sere")
- t.green = t.bio
+ t.was_bio = t.bio
  turn(sim, i, "Desert")
 static func turn(sim, i, bio):
  var t = sim.world.tiles[i]
  t.bio = bio
  t.erase("clime")
- if bio != "Desert": t.erase("green")
+ if bio != "Desert": t.erase("was_bio")
  sim.society.changed.append(i)
  sim.work_cache.clear()
  if t.owner >= 0 and t.owner < sim.players.size():

@@ -1,6 +1,6 @@
 name: Windows build
 # Builds the Windows game, offers one ZIP as a download on the run's page, then starts the game from that same ZIP on Windows.
-# Last asked for: 0.71.0 with the new units, the health of nature, small life, sea ice and light effects, Jan 1 2027
+# Last asked for: 0.71.0 again, with historical maps mended, Jan 1 2027
 # Runs when this file changes, or by hand from the Actions tab once it is on the default branch.
 on:
   push:
