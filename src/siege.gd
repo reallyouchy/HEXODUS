@@ -226,8 +226,20 @@ static func awaiting(sim, f): return sim.towns(f.id).filter(func(c): return c.ha
 const FATE = {"annex": "Annex", "puppet": "Make a puppet", "raze": "Raze"}
 static func revolt_turns(c): return REVOLT + int(c.pop / 3.0)
 
+## Ruling a strange people takes more than winning the field: a puppet needs a government to answer to, a city taken into the realm
+## needs laws. Until then a prize can only be razed. Their own settlement, won back, a holy city and a seat of rule are kept in any age.
+const STATECRAFT = {"puppet": "Government", "annex": "Laws"}
+static func lacks(sim, c, choice):
+ var f = sim.players[c.owner]
+ if not STATECRAFT.has(choice) or sim.has(STATECRAFT[choice], f): return ""
+ return "" if choice == "annex" and (c.get("roots", -1) == f.id or unburnt(sim, c)) else STATECRAFT[choice]
+static func unburnt(sim, c): return c.get("holy", -1) == c.owner or sim.is_capital(c)
+## What becomes of a prize when its ruler says nothing.
+static func usual(sim, c): return "annex" if lacks(sim, c, "annex") == "" else ("puppet" if lacks(sim, c, "puppet") == "" else "raze")
+
 static func decide(sim, c, choice):
  var f = sim.players[c.owner]
+ if lacks(sim, c, choice): return "Learn %s first. Until then a captured settlement can only be razed" % lacks(sim, c, choice)
  if choice == "raze" and c.get("holy", -1) == f.id: return "Your people will not burn their own holy city"
  if choice == "raze" and sim.is_capital(c): return "The capital cannot be razed"
  var loser = c.get("fell", -1)
@@ -257,7 +269,13 @@ static func decide(sim, c, choice):
 
 static func stop_razing(sim, c):
  if not c.has("razing"): return ""
+ if usual(sim, c) == "raze": return "Learn Government or Laws to keep a captured settlement"
  c.erase("razing")
+ if usual(sim, c) == "puppet":
+  c.puppet = true
+  sim.work_cache.clear()
+  sim.log_event(c.owner, "The fires in %s were put out   ·   it is a puppet state now" % c.name)
+  return ""
  c.revolt = sim.turn + revolt_turns(c)
  sim.log_event(c.owner, "The fires in %s were put out" % c.name)
  return ""
@@ -310,7 +328,7 @@ static func burn(sim, c):
   gold += strip(sim, f, c, k)
  if c.pop > rate:
   flee(sim, c, rate)
-  sim.log_event(f.id, "%s burns   ·   +%d gold, %d residents left" % [c.name, gold, c.pop])
+  sim.log_event(f.id, "%s burns   ·   %s%d residents left" % [c.name, "+%d gold, " % gold if sim.has("Currency", f) else "", c.pop])
   if sim.has("Currency", f): f.stock.Gold += gold
   return
  for k in c.built.duplicate(): gold += strip(sim, f, c, k)
@@ -323,7 +341,7 @@ static func burn(sim, c):
  c.works = []
  raze(sim, c)
  sim.Treasures.house_all(sim, f)
- sim.log_event(f.id, "%s is no more   ·   +%d gold%s" % [c.name, gold, "   ·   %d treasures carried home" % haul if haul else ""])
+ sim.log_event(f.id, "%s is no more%s%s" % [c.name, "   ·   +%d gold" % gold if sim.has("Currency", f) else "", "   ·   %d treasures carried home" % haul if haul else ""])
 
 static func strip(sim, f, c, k):
  c.built.erase(k)
@@ -362,7 +380,7 @@ static func raze(sim, c):
 ## Start of a city's turn under siege, occupation or fire. Returns whether it does anything else this turn.
 static func suffer(sim, c):
  if c.has("fell") and c.owner >= sim.humans: decide(sim, c, taste(sim, c))
- elif c.has("fell"): decide(sim, c, "annex")
+ elif c.has("fell"): decide(sim, c, usual(sim, c))
  if c.has("razing"):
   burn(sim, c)
   return true
@@ -381,7 +399,8 @@ static func taste(sim, c):
  var f = sim.players[c.owner]
  var temper = sim.Temperament.warmth(sim, f)
  if temper <= -8 and c.pop <= 2 and c.works.is_empty() and not sim.is_capital(c): return "raze"
- return "puppet" if sim.towns(f.id).size() > 8 else "annex"
+ if sim.towns(f.id).size() > 8 and lacks(sim, c, "puppet") == "": return "puppet"
+ return usual(sim, c)
 
 ## A puppet council chooses its own work.
 const PLANS = ["Granary", "Library", "Workshop", "Monument", "Garden", "City walls", "Market", "Temple", "Aqueduct", "Harbor", "School", "Theater", "Bank", "University", "Hospital", "Museum", "Factory", "Stock exchange", "Broadcast tower", "Research lab"]

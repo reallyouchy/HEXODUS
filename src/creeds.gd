@@ -235,7 +235,7 @@ static func won(sim, f, u):
 ## A city has changed hands in war.
 static func taken(sim, f, c):
  match of(sim, f)[0]:
-  "cities":
+  "cities": if sim.Siege.lacks(sim, c, "annex") == "":
    c.loyalty = 100.0
    c.erase("fell")
    c.erase("revolt")

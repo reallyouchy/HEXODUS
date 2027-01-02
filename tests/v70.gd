@@ -9,6 +9,7 @@ func run():
 	space()
 	traders()
 	poor()
+	prizes()
 	for x in bad: print("FAIL ", x)
 	print("PASS v70" if bad.is_empty() else "FAILED %d" % bad.size())
 	quit(int(bad.size() > 0))
@@ -192,3 +193,29 @@ func poor():
 	made[0].census = 1
 	sim.lean_years()
 	check(made[0] in sim.cities, "a capital stays")
+
+## Before Government and Laws a prize can only be razed, and a people whose last town burns is out of the game.
+func prizes():
+	var sim = Sim.new()
+	sim.setup(78, 0, 1, 1, {"minors": 0, "turn_limit": 0})
+	for i in 75: sim.ai(); sim.next_turn()
+	var foe = sim.players.filter(func(f): return f.id > 0 and sim.towns(f.id))[0]
+	var p = sim.p
+	for k in ["Government", "Laws"]: p.tech.erase(k)
+	var c = sim.towns(foe.id)[0]
+	for o in sim.towns(foe.id): if o != c: sim.cities.erase(o)
+	for u in sim.troops(foe.id): sim.units.erase(u)
+	sim.Siege.seized(sim, c, foe.id)
+	c.owner = 0
+	sim.recount()
+	check(sim.Siege.decide(sim, c, "annex") != "" and sim.Siege.decide(sim, c, "puppet") != "" and c.has("fell"), "only razing in the stone age")
+	check(sim.Siege.usual(sim, c) == "raze", "and it burns by itself")
+	p.tech.append("Government")
+	check(sim.Siege.lacks(sim, c, "puppet") == "" and sim.Siege.lacks(sim, c, "annex") == "Laws", "Government opens puppets")
+	p.tech.append("Laws")
+	check(sim.Siege.lacks(sim, c, "annex") == "", "Laws open annexing")
+	for k in ["Government", "Laws"]: p.tech.erase(k)
+	c.pop = 1
+	for i in 3: sim.ai(); sim.next_turn()
+	check(c not in sim.cities and not sim.Bands.alive(sim, foe), "razed, and its people are out")
+	print("prizes: ", c in sim.cities, " ", p.events.slice(0, 3))

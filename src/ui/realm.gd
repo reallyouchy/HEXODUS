@@ -20,15 +20,18 @@ static func verdict(app):
  var j = 0
  for k in FATE_TEXT:
   var no = "The capital and your holy city cannot be razed" if k == "raze" and (sim.is_capital(c) or c.get("holy", -1) == sim.p.id) else ""
+  var need = sim.Siege.lacks(sim, c, k)
+  if need: no = "Requires " + need
   var card = ui.panel(d, 40 + j * 304, 134, 292, 350, ui.BLUE, Color("e8604c") if k == "raze" else ui.LINE)
+  if need: card.modulate = Color(1, 1, 1, 0.55)
   ui.icon(card, {"annex": "Government", "puppet": "Diplomacy", "raze": "Pillage"}[k], 116, 18, 60, Color("ef967e") if k == "raze" else ui.GOLD)
   ui.txt(card, sim.Siege.FATE[k], 10, 88, 272, 36, 24, ui.PALE, true, 1)
   var n = sim.Siege.revolt_turns(c) if k == "annex" else int(ceil(c.pop / maxf(1.0, ceil(c.pop / (2.0 + c.pop / 5.0)))))
   ui.txt(card, FATE_TEXT[k] % n if "%d" in FATE_TEXT[k] else FATE_TEXT[k], 18, 132, 256, 104, 15, ui.TEXT, false, 1, true)
   ui.txt(card, FATE_COST[k], 18, 240, 256, 44, 14, ui.MUTED, false, 1, true)
-  ui.btn(card, sim.Siege.FATE[k], 26, 292, 240, 44, decide.bind(app, c, k) if not no else Callable(), 5 if k == "raze" else 1, no)
+  ui.btn(card, no if need else sim.Siege.FATE[k], 26, 292, 240, 44, decide.bind(app, c, k) if not no else Callable(), 5 if k == "raze" else 1, no)
   j += 1
- ui.txt(d, "Undecided cities are annexed when the turn ends.", 40, 500, 900, 26, 14, ui.MUTED, false, 1)
+ ui.txt(d, {"annex": "Undecided cities are annexed when the turn ends.", "puppet": "Undecided cities become puppets when the turn ends.", "raze": "Until you learn Government or Laws a captured settlement can only be razed. Undecided ones burn when the turn ends."}[sim.Siege.usual(sim, c)], 40, 500, 900, 26, 14, ui.MUTED, false, 1)
 
 static func decide(app, c, k):
  var msg = app.sim.Siege.decide(app.sim, c, k)
